@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading.Tasks;
 
 using ChinhDo.Transactions;
 using log4net;
@@ -375,6 +376,12 @@ namespace CKAN
                 try
                 {
                     Directory.SetCurrentDirectory(GameDir);
+                    if (ExplorerLauncher.PrefersSystem32Dlls()
+                        && PlayGameThroughExplorer(binary, string.Join(" ", split.Skip(1)),
+                                                   SteamLibrary.IsSteamCmdLine(command), onExit))
+                    {
+                        return;
+                    }
                     Process p = new Process()
                     {
                         StartInfo = new ProcessStartInfo()
@@ -407,6 +414,60 @@ namespace CKAN
                     user.RaiseError(Properties.Resources.GameInstancePlayGameFailed, exception.Message);
                 }
             }
+        }
+
+        /// <summary>
+        /// Start the game through Explorer, so it doesn't inherit the PreferSystem32
+        /// mitigation that stops proxy-DLL mod loaders such as BepInEx's doorstop.
+        /// See ExplorerLauncher for why.
+        /// </summary>
+        /// <returns>true if Explorer started it, false to start it ourselves as usual</returns>
+        [ExcludeFromCodeCoverage]
+        private bool PlayGameThroughExplorer(string binary, string arguments,
+                                             bool isSteam, Action? onExit)
+        {
+            var path   = Path.GetFullPath(Path.IsPathRooted(binary) ? binary
+                                                                    : Path.Combine(GameDir, binary));
+            var isFile = File.Exists(path);
+            if (!isFile && !binary.Contains("://"))
+            {
+                // A command on the PATH; Explorer can't help with those
+                return false;
+            }
+            log.Info("This process loads DLLs from System32 first and passes that on to the game, which stops proxy-DLL mod loaders; starting the game through Explorer");
+            var since = DateTime.Now;
+            if (!ExplorerLauncher.TryStart(isFile ? path : binary, arguments,
+                                           Path.GetFullPath(GameDir)))
+            {
+                return false;
+            }
+            if (!isFile || isSteam)
+            {
+                // URLs go to their handler, and Steam tracks its own playtime
+                onExit?.Invoke();
+                return true;
+            }
+            Task.Run(() =>
+            {
+                if (ExplorerLauncher.FindStarted(path, since, TimeSpan.FromSeconds(30))
+                    is Process proc)
+                {
+                    playTime?.Start();
+                    proc.Exited += (sender, e) =>
+                    {
+                        playTime?.Stop(CkanDir);
+                        onExit?.Invoke();
+                    };
+                    // Raises Exited even if the game has already quit
+                    proc.EnableRaisingEvents = true;
+                }
+                else
+                {
+                    log.WarnFormat("Could not find the game process started from {0}", path);
+                    onExit?.Invoke();
+                }
+            });
+            return true;
         }
 
         public override string ToString()
