@@ -164,7 +164,9 @@ so it comes from the release workflow.
   Use four parts to record what a mod was tested with, not to keep it off other
   patches of the same minor version.
 - Metadata that uses four-part versions, `BepInEx/patchers` or a subfolder of
-  `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it.
+  `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it when it inflates a
+  `.netkan`. `--validate-ckan` checks a `.ckan` as written, so a hand-written one must
+  declare v1.37 itself.
 
 ## Releases
 
