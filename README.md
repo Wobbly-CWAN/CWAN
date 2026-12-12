@@ -44,13 +44,14 @@ WINEDLLOVERRIDES="winhttp=n,b" %command%
 - The [metadata spec](Spec.md) is CKAN's, with a few Wobbly Life additions:
   - install targets `BepInEx/plugins`, `BepInEx/patchers` and `GameRoot`
   - game versions have four parts, like `1.2.0.0`
+  - game version fields are `game_version`, `game_version_min`, `game_version_max` and `game_version_strict`; CKAN's `ksp_version*` names still work
   - `WobblyLife-Mono` and `WobblyLife-IL2CPP` are detected automatically and can be used in `depends` or `conflicts`
 - To check a `.ckan` file, run `chmod +x netkan-linux-x64` once, then `./netkan-linux-x64 --game WobblyLife --validate-ckan MyMod.ckan`. It downloads the mod, so the download URL must work.
 
 ## How this fork differs from upstream CKAN
 
 It's kept as close to upstream as possible, and the Wobbly Life game definition is written so it could be offered back. The fork-only changes are:
-- a separate data folder (`CWAN`), so it can sit next to an upstream CKAN that manages KSP
+- separate `CWAN` folders for app data and in each game folder, so it can sit next to an upstream CKAN that manages KSP
 - only Wobbly Life is auto-detected
 - the self-updater is off
 - the links point here

@@ -10,11 +10,12 @@ CWAN is also the name of the mod catalog. License: MIT, same as upstream
 ## How this fork differs from upstream
 
 The game definition is one self-contained commit that could go upstream as a PR:
-`Core/Games/WobblyLife.cs`, `Core/builds-wobbly.json`, the four-part `ksp_version`
+`Core/Games/WobblyLife.cs`, `Core/builds-wobbly.json`, the four-part game version
 patterns and the BepInEx install targets in `CKAN.schema`, and tests.
 Other upstreamable commits sit next to it: dots in NetKAN kref owner/repo names,
 the `0BSD` license, keeping the fourth version number in the instance list and
 modpacks for games that use it, the Wobbly Life launch and version fallback fixes,
+the `ksp_version*` to `game_version*` rename (old names still accepted),
 and the `spec_version` v1.37 gates. See [Upstream PR notes](#upstream-pr-notes).
 
 Fork-only commits, each prefixed `CWAN:`:
@@ -24,14 +25,16 @@ Fork-only commits, each prefixed `CWAN:`:
   so an upstream CKAN on the same machine keeps its own `CKAN` folder untouched.
   The override variable is `CWAN_CONFIG_FILE`. The fork also doesn't purge upstream's
   old `HKCU\Software\CKAN` registry keys and doesn't register itself as the `ckan://`
-  URL handler. Each game instance still has its own `<game>/CKAN/` folder.
+  URL handler.
+- **Per-game folder `CWAN`.** Each instance keeps its registry, lock file, settings,
+  history and downloads in `<game>/CWAN/`. An existing `<game>/CKAN/` folder isn't read
+  or moved.
 - **Only Wobbly Life is auto-detected.** With no instances registered, and in the
   GUI's "Import from Steam", the client registers Wobbly Life installs only
   (`GameInstanceManager.AutoDetectedGames`). KSP and KSP2 are still known games,
-  but a KSP instance's `<game>/CKAN/` folder (registry, `registry.locked`,
-  `GUIConfig.json`, compatible versions, history) is the same one an upstream CKAN
-  uses for that install. If you add a KSP or KSP2 instance by hand, both clients
-  read and write that folder, so don't do it on an install upstream CKAN manages.
+  but a KSP instance added by hand keeps its state in `<game>/CWAN/`, separate from
+  upstream CKAN's `<game>/CKAN/`. Both clients still install into the same game
+  folder, so each sees the other's mods as files it didn't install.
 - **Self-updater off.** `AutoUpdate.Enabled` is false, so there is no GitHub or S3
   update check, no first-run update prompt and no update button in Settings.
   `cwan upgrade cwan` prints the releases URL. Users update by downloading a new release.
@@ -112,7 +115,7 @@ so it comes from the release workflow.
 - **Until an instance is registered, run only `instance ...` (and `version`).**
   Anything that needs an instance (the GUI, ConsoleUI, `list`, `install`, ...)
   auto-registers every Wobbly Life install it finds in the Steam libraries when there
-  are no instances, and creates a `CKAN/` folder inside each of them. Register a game
+  are no instances, and creates a `CWAN/` folder inside each of them. Register a game
   *copy* first:
 
   ```sh
@@ -159,13 +162,13 @@ so it comes from the release workflow.
   Keep the two in sync when a game update ships.
 - Default compatibility is the installed major.minor, e.g. `1.2` for `1.2.0.0`
   (owner-approved). With that default, four-part pins are advisory: a mod with
-  `ksp_version: 1.2.0.0` or `ksp_version_max: 1.0.0.4` still counts as compatible
+  `game_version: 1.2.0.0` or `game_version_max: 1.0.0.4` still counts as compatible
   on 1.2.0.1 or 1.0.0.5, because the `1.2` or `1.0` entry matches. A pin only takes
   effect for users who untick the major.minor entry under compatible game versions.
   Use four parts to record what a mod was tested with, not to keep it off other
   patches of the same minor version.
-- Metadata that uses four-part versions, `BepInEx/patchers` or a subfolder of
-  `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it when it inflates a
+- Metadata that uses the `game_version*` names, four-part versions, `BepInEx/patchers`
+  or a subfolder of `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it when it inflates a
   `.netkan`. `--validate-ckan` checks a `.ckan` as written, so a hand-written one must
   declare v1.37 itself.
 
@@ -198,10 +201,12 @@ repository has Actions on, and the first push to master would start `deploy.yml`
 
 - The version comes from the first `## v` line in `CHANGELOG.md` plus a `.yyddd` build
   stamp. Master's `1.36.5` is an odd, dev-build number, and dev builds accept metadata
-  up to `spec_version` v1.37.999. The `0BSD` license, four-part game versions and the
-  Wobbly Life install targets need `spec_version` v1.37, which netkan sets
+  up to `spec_version` v1.37.999. The `0BSD` license, the `game_version*` names,
+  four-part game versions and the Wobbly Life install targets need `spec_version` v1.37, which netkan sets
   automatically. If the fork's CHANGELOG version ever becomes an even release such as
   `1.36.6`, the client stops accepting v1.37 metadata.
+- v1.36.5-cwan.1 ignores `game_version*`, so it treats re-inflated mods as compatible
+  with every game version. Ship a newer client before the catalog is re-inflated.
 - The instance list, the modpack editor and exported modpacks keep all four parts.
   Some GUI text still drops the fourth: the version ranges in a mod's Versions tab
   and in a few warnings (upstream's `GameVersionRange.ToSummaryString`), and the
@@ -224,6 +229,9 @@ Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
   compared token references, so a license inside an array never raised the minimum
   spec version. With the fix, existing metadata with `license: [ ..., "MPL-2.0" ]`
   gets v1.30 instead of a lower version the next time netkan inflates it.
+- **`game_version*` rename.** It's gated at v1.37, so netkan stops writing `sha1` for
+  any module with a game version, and modpacks become v1.37. A module with both the
+  old and the new name of the same field is rejected.
 - **The v1.37 gates assume upstream's next spec version is v1.37.** If upstream
   releases v1.37 first, renumber `0BSD`, the four-part versions and the Wobbly Life
   install targets to the next one.
