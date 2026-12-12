@@ -467,10 +467,10 @@ namespace Tests.Core
                     Assert.IsTrue(found?.Game is WobblyLife);
                     Assert.IsTrue(mgr.Instances.Values.All(inst => inst.Game is WobblyLife));
                     // The KSP folders were never opened as instances,
-                    // which would have created CKAN/history in them
+                    // which would have created CWAN/history in them
                     foreach (var kspDir in kspDirs.Append(nonSteamKSP.Directory.FullName))
                     {
-                        DirectoryAssert.DoesNotExist(Path.Combine(kspDir, "CKAN", "history"));
+                        DirectoryAssert.DoesNotExist(Path.Combine(kspDir, GameInstance.CkanDirName, "history"));
                     }
                     // Import from Steam finds the same
                     CollectionAssert.IsEmpty(mgr.FindDefaultInstances()

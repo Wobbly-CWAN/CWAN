@@ -56,8 +56,8 @@ namespace CKAN.Games.WobblyLife
 
         public string[] LeaveEmptyInClones => new string[]
         {
-            "CKAN/history",
-            "CKAN/downloads",
+            $"{GameInstance.CkanDirName}/history",
+            $"{GameInstance.CkanDirName}/downloads",
         };
 
         public string[] ReservedPaths => Array.Empty<string>();

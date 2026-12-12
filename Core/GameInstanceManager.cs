@@ -155,9 +155,11 @@ namespace CKAN
 
         /// <summary>
         /// CWAN fork: the games whose installs are found and registered automatically.
-        /// Only Wobbly Life. A KSP or KSP2 instance keeps its registry, settings and
-        /// lock file in its own CKAN folder, which an upstream CKAN on the same machine
-        /// also uses, so this client opens one only if the user adds it by hand.
+        /// Only Wobbly Life, so this client doesn't register KSP or KSP2 installs
+        /// (and create a CWAN folder in them) unless the user adds them by hand.
+        /// A hand-added instance keeps its registry, settings and lock file in
+        /// its own CWAN folder (<see cref="GameInstance.CkanDirName"/>), not in the
+        /// CKAN folder an upstream CKAN uses for the same install.
         /// </summary>
         public static readonly IGame[] AutoDetectedGames =
             KnownGames.knownGames.Where(g => g is WobblyLife).ToArray();
@@ -308,11 +310,16 @@ namespace CKAN
 
             log.Debug("Copying directory.");
             Utilities.CopyDirectory(existingInstance.GameDir, newPath,
-                                    new string[] { "CKAN/registry.locked", "CKAN/playtime.json", "CKAN/GUIConfig.json" },
+                                    new string[]
+                                    {
+                                        $"{GameInstance.CkanDirName}/registry.locked",
+                                        $"{GameInstance.CkanDirName}/playtime.json",
+                                        $"{GameInstance.CkanDirName}/GUIConfig.json",
+                                    },
                                     shareStockFolders ? existingInstance.Game.StockFolders
                                                       : Array.Empty<string>(),
                                     leaveEmpty,
-                                    new string[] { "CKAN" });
+                                    new string[] { GameInstance.CkanDirName });
 
             // Add the new instance to the config
             return AddInstance(new GameInstance(existingInstance.Game, newPath, newName));

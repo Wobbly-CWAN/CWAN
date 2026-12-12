@@ -102,7 +102,7 @@ namespace Tests.Core
         {
             // Arrange
             string gamedir  = TestData.NewTempDir();
-            string ckandir  = Path.Combine(gamedir, "CKAN");
+            string ckandir  = Path.Combine(gamedir, GameInstance.CkanDirName);
             string buildid  = Path.Combine(gamedir, "buildID.txt");
             string readme   = Path.Combine(gamedir, "readme.txt");
             string jsonpath = Path.Combine(ckandir, "compatible_ksp_versions.json");
@@ -116,7 +116,7 @@ namespace Tests.Core
             File.Delete(buildid);
             File.Delete(readme);
 
-            // Save GameDir/CKAN/compatible_ksp_versions.json
+            // Save GameDir/CWAN/compatible_ksp_versions.json
             Directory.CreateDirectory(ckandir);
             File.WriteAllText(jsonpath, compatible_ksp_versions_json);
 
@@ -134,7 +134,7 @@ namespace Tests.Core
         {
             // Arrange
             string gamedir  = TestData.NewTempDir();
-            string ckandir  = Path.Combine(gamedir, "CKAN");
+            string ckandir  = Path.Combine(gamedir, GameInstance.CkanDirName);
             string buildid  = Path.Combine(gamedir, "buildID.txt");
             string readme   = Path.Combine(gamedir, "readme.txt");
             string jsonpath = Path.Combine(ckandir, "compatible_ksp_versions.json");
@@ -148,7 +148,7 @@ namespace Tests.Core
             File.Delete(buildid);
             File.Delete(readme);
 
-            // Save GameDir/CKAN/compatible_ksp_versions.json
+            // Save GameDir/CWAN/compatible_ksp_versions.json
             Directory.CreateDirectory(ckandir);
             File.WriteAllText(jsonpath, compatible_ksp_versions_json);
 
@@ -167,7 +167,7 @@ namespace Tests.Core
             // Arrange
             using (var inst = new DisposableKSP())
             {
-                var path = inst.KSP.ToAbsoluteGameDir("CKAN/suppressed_compat_warning_identifiers.json");
+                var path = inst.KSP.ToAbsoluteGameDir($"{GameInstance.CkanDirName}/suppressed_compat_warning_identifiers.json");
 
                 // Act
                 FileAssert.DoesNotExist(path);

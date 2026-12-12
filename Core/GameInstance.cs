@@ -120,8 +120,15 @@ namespace CKAN
 
         private static readonly ILog log = LogManager.GetLogger(typeof(GameInstance));
 
+        /// <summary>
+        /// CWAN fork: name of the per-instance data folder inside the game folder,
+        /// "CWAN" instead of upstream's "CKAN". An upstream CKAN that manages the same
+        /// game folder keeps its registry and settings in its own CKAN folder.
+        /// </summary>
+        public const string CkanDirName = "CWAN";
+
         public string CkanDir
-            => ckanDir ??= CKANPathUtils.NormalizePath(Path.Combine(GameDir, "CKAN"));
+            => ckanDir ??= CKANPathUtils.NormalizePath(Path.Combine(GameDir, CkanDirName));
 
         public string DownloadCacheDir
             => downloadDir ??= CKANPathUtils.NormalizePath(Path.Combine(CkanDir, "downloads"));
@@ -350,11 +357,11 @@ namespace CKAN
         public long NonHardLinkableSize(string[] leaveEmpty)
             => Utilities.DirectoryNonHardLinkableSize(
                    new DirectoryInfo(GameDir),
-                   new string[] { "CKAN/registry.locked", "CKAN/playtime.json" },
+                   new string[] { $"{CkanDirName}/registry.locked", $"{CkanDirName}/playtime.json" },
                    Platform.IsWindows ? Game.StockFolders
                                       : Array.Empty<string>(),
                    leaveEmpty,
-                   new string[] { "CKAN" });
+                   new string[] { CkanDirName });
 
         [ExcludeFromCodeCoverage]
         public void PlayGame(string command, IUser user, Action? onExit = null)

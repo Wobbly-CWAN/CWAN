@@ -581,8 +581,8 @@ namespace Tests.Core.Games
             => Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
                         .Select(CKANPathUtils.NormalizePath)
                         .Select(f => CKANPathUtils.ToRelative(f, dir))
-                        // CKAN's own folder (registry, history) is expected to appear
-                        .Where(f => !f.StartsWith("CKAN/"))
+                        // The client's own folder (registry, history) is expected to appear
+                        .Where(f => !f.StartsWith($"{CKAN.GameInstance.CkanDirName}/"))
                         .ToArray();
 
         private static void WriteZip(string path, params string[] entries)

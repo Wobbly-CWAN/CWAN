@@ -73,8 +73,8 @@ namespace CKAN.Games.KerbalSpaceProgram
             "Screenshots",
             "thumbs",
             "Logs",
-            "CKAN/history",
-            "CKAN/downloads",
+            $"{GameInstance.CkanDirName}/history",
+            $"{GameInstance.CkanDirName}/downloads",
         };
 
         public string[] ReservedPaths => new string[]

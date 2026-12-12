@@ -36,7 +36,7 @@ namespace Tests.Data
         public DisposableKSP(string registryFile)
             : this()
         {
-            var registryDir = Path.Combine(_disposableDir, "CKAN");
+            var registryDir = KSP.CkanDir;
             Directory.CreateDirectory(registryDir);
             File.Copy(registryFile, Path.Combine(registryDir, "registry.json"), true);
         }
