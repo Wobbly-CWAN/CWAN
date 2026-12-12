@@ -19,6 +19,7 @@ using log4net.Core;
 using CKAN.Configuration;
 using CKAN.Versioning;
 using CKAN.Games;
+using CKAN.IO;
 
 namespace CKAN.CmdLine
 {
@@ -78,6 +79,9 @@ namespace CKAN.CmdLine
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12
                                                   | SecurityProtocolType.Tls13;
             #pragma warning restore SYSLIB0014
+
+            // CWAN fork (D32): a download that was interrupted may have left a Steam login behind
+            DepotDownloaderLogins.FinishInterrupted(DepotDownloaderTool.ToolDir(CKANPathUtils.AppDataPath));
 
             try
             {

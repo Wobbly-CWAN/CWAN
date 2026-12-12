@@ -143,7 +143,8 @@ namespace CKAN.IO
 
         /// <summary>
         /// Arguments to download one depot manifest into dir, logging in by QR code.
-        /// No -remember-password: nothing about the login is stored.
+        /// No -remember-password, so the saved login is never used again; but DepotDownloader
+        /// saves it anyway, so Run deletes it afterwards (DepotDownloaderLogins).
         /// </summary>
         public static string[] DownloadArguments(ulong appId, ulong depotId, string manifest, string dir)
             => new string[]
@@ -330,13 +331,35 @@ namespace CKAN.IO
 
         /// <summary>
         /// Run DepotDownloader with stdin closed, feeding its output to the parser.
-        /// Stops it if it asks for input or if cancelled.
+        /// Stops it if it asks for input or if cancelled. Deletes the Steam login it saves,
+        /// however the run ends.
         /// </summary>
         [ExcludeFromCodeCoverage]
         public static void Run(string             exe,
                                string[]           args,
                                OutputParser       parser,
                                CancellationToken  cancel)
+        {
+            var root    = DepotDownloaderLogins.DefaultRoot;
+            var pending = DepotDownloaderLogins.PendingFile(Path.GetDirectoryName(exe) ?? "");
+            // An earlier run that was interrupted first, then a record of what's there now
+            DepotDownloaderLogins.Clean(root, pending);
+            DepotDownloaderLogins.Snapshot(root, pending);
+            try
+            {
+                RunProcess(exe, args, parser, cancel);
+            }
+            finally
+            {
+                DepotDownloaderLogins.Clean(root, pending);
+            }
+        }
+
+        [ExcludeFromCodeCoverage]
+        private static void RunProcess(string             exe,
+                                       string[]           args,
+                                       OutputParser       parser,
+                                       CancellationToken  cancel)
         {
             var psi = new ProcessStartInfo(exe)
             {

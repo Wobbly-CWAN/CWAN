@@ -97,7 +97,7 @@ namespace Tests.Core.Instances
         }
 
         [Test]
-        public void DownloadArguments_Always_QrLoginAndNothingRemembered()
+        public void DownloadArguments_Always_QrLoginNeverReused()
         {
             var args = DepotDownloaderTool.DownloadArguments(1211020, 1211023, "4367422623285986484", "/copies/old");
 
