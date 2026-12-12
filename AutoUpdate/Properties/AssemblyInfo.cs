@@ -2,7 +2,7 @@ using System.Resources;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-[assembly: AssemblyTitle("CKAN-AutoUpdater")]
+[assembly: AssemblyTitle("CWAN-AutoUpdater")]
 [assembly: AssemblyDescription("CWAN Auto-update Executable")]
 [assembly: NeutralResourcesLanguage("en-GB")]
 

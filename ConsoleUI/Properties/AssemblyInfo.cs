@@ -2,7 +2,7 @@ using System.Resources;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-[assembly: AssemblyTitle("CKAN-ConsoleUI")]
+[assembly: AssemblyTitle("CWAN-ConsoleUI")]
 [assembly: AssemblyDescription("CWAN ConsoleUI Client")]
 [assembly: NeutralResourcesLanguage("en-GB")]
 

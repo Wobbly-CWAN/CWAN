@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-[assembly: AssemblyTitle("CKAN-NetKAN")]
+[assembly: AssemblyTitle("CWAN-NetKAN")]
 [assembly: AssemblyDescription("CWAN NetKAN Client")]
 
 [assembly: InternalsVisibleTo("CKAN.Tests")]

@@ -683,13 +683,13 @@ Para obtener ayuda, escriba help y presione enter. Para salir, escriba {0} y pre
     <value>Encontrados {0} nuevos módulos, {1} eliminados y {2} actualizados.</value>
   </data>
   <data name="UpdateAddedHeader" xml:space="preserve">
-    <value>Nuevos módulos [Nombre (identificador CKAN)]:</value>
+    <value>Nuevos módulos [Nombre (identificador CWAN)]:</value>
   </data>
   <data name="UpdateRemovedHeader" xml:space="preserve">
-    <value>Módulos eliminados [Nombre (identificador CKAN)]:</value>
+    <value>Módulos eliminados [Nombre (identificador CWAN)]:</value>
   </data>
   <data name="UpdateUpdatedHeader" xml:space="preserve">
-    <value>Módulos actualizados [Nombre (identificador CKAN)]:</value>
+    <value>Módulos actualizados [Nombre (identificador CWAN)]:</value>
   </data>
   <data name="UpdateSummary" xml:space="preserve">
     <value>Información de {0} módulos actualizada.</value>

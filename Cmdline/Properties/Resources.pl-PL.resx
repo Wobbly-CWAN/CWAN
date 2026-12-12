@@ -669,13 +669,13 @@ Naciśnij tab, aby automatycznie uzupełniać polecenia i moduły.
     <value>Znaleziono {0} nowych modułów, {1} usuniętych modułów i {2} zaktualizowanych modułów</value>
   </data>
   <data name="UpdateAddedHeader" xml:space="preserve">
-    <value>Nowe moduły [Nazwa (identyfikator CKAN)]:</value>
+    <value>Nowe moduły [Nazwa (identyfikator CWAN)]:</value>
   </data>
   <data name="UpdateRemovedHeader" xml:space="preserve">
-    <value>Usunięte moduły [Nazwa (identyfikator CKAN)]:</value>
+    <value>Usunięte moduły [Nazwa (identyfikator CWAN)]:</value>
   </data>
   <data name="UpdateUpdatedHeader" xml:space="preserve">
-    <value>Zaktualizowane moduły [Nazwa (identyfikator CKAN)]:</value>
+    <value>Zaktualizowane moduły [Nazwa (identyfikator CWAN)]:</value>
   </data>
   <data name="UpdateSummary" xml:space="preserve">
     <value>Zaktualizowano informacje o kompatybilnych modułach {0}</value>

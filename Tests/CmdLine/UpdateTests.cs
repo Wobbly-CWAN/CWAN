@@ -50,7 +50,7 @@ namespace Tests.CmdLine
                                               $"Downloading {TestData.TestKANTarGz()} ...",
                                               "Updated information on 37 modules.",
                                               "Found 37 new modules, 0 removed modules, and 0 updated modules.",
-                                              "New modules [Name (CKAN identifier)]:",
+                                              "New modules [Name (CWAN identifier)]:",
                                           }
                                               .Concat(compatible)
                                               .Append("")
@@ -102,7 +102,7 @@ namespace Tests.CmdLine
                                               $"Downloading {TestData.TestKANTarGz()} ...",
                                               "Updated information on 41 modules.",
                                               "Found 39 new modules, 0 removed modules, and 0 updated modules.",
-                                              "New modules [Name (CKAN identifier)]:",
+                                              "New modules [Name (CWAN identifier)]:",
                                           }
                                               .Concat(compatible.Concat(incompatible)
                                                                 .Order())

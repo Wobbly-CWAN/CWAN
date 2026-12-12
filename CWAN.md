@@ -213,6 +213,9 @@ repository has Actions on, and the first push to master would start `deploy.yml`
   "don't show again" text of the launch warning, so `1.2.0.0` shows as `1.2.0`.
   That is display only. The compatibility check uses all four parts.
 
+- `build.sh deb` and `build.sh rpm` (the `debian/` and `rpm/` packaging) are upstream's and
+  still expect `ckan.exe`. The fork doesn't ship Linux packages, so they're left as is.
+
 ## Upstream PR notes
 
 Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:

@@ -669,10 +669,10 @@ Premi tab per il completamento automatico dei comandi e dei moduli.
     <value>Sono stati trovati {0} nuovi moduli, {1} moduli rimossi e {2} moduli aggiornati</value>
   </data>
   <data name="UpdateAddedHeader" xml:space="preserve">
-    <value>Nuovi moduli [Nome (identificatore CKAN)]:</value>
+    <value>Nuovi moduli [Nome (identificatore CWAN)]:</value>
   </data>
   <data name="UpdateRemovedHeader" xml:space="preserve">
-    <value>Moduli rimossi [Nome (identificatore CKAN)]:</value>
+    <value>Moduli rimossi [Nome (identificatore CWAN)]:</value>
   </data>
   <data name="UpdateUpdatedHeader" xml:space="preserve">
     <value>Moduli aggiornati [Nome (identificatore CNAN)]:</value>

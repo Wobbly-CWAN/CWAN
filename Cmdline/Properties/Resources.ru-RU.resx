@@ -629,13 +629,13 @@
     <value>Найдено {0} новых модулей, {1} удалённых модулей и {2} обновлённых модулей</value>
   </data>
   <data name="UpdateAddedHeader" xml:space="preserve">
-    <value>Новые модули [Имя (идентификатор CKAN)]:</value>
+    <value>Новые модули [Имя (идентификатор CWAN)]:</value>
   </data>
   <data name="UpdateRemovedHeader" xml:space="preserve">
-    <value>Удалённые модули [Имя (идентификатор CKAN)]:</value>
+    <value>Удалённые модули [Имя (идентификатор CWAN)]:</value>
   </data>
   <data name="UpdateUpdatedHeader" xml:space="preserve">
-    <value>Обновлённые модули [Имя (идентификатор CKAN)]:</value>
+    <value>Обновлённые модули [Имя (идентификатор CWAN)]:</value>
   </data>
   <data name="UpdateSummary" xml:space="preserve">
     <value>Обновлены сведения о {0} совместимых модулях</value>

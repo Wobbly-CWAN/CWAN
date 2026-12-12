@@ -2,7 +2,7 @@ using System.Resources;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-[assembly: AssemblyTitle("CKAN-CmdLine")]
+[assembly: AssemblyTitle("CWAN-CmdLine")]
 [assembly: AssemblyDescription("CWAN CLI Client")]
 [assembly: NeutralResourcesLanguage("en-GB")]
 

@@ -684,13 +684,13 @@ Appuyez sur tabulation pour compléter les commandes et les modules.
     <value>{0} nouveaux modules, {1} modules retirés, and {2} modules mis à jour ont été trouvés.</value>
   </data>
   <data name="UpdateAddedHeader" xml:space="preserve">
-    <value>Nouveaux modules [Nom (identifiant CKAN)] :</value>
+    <value>Nouveaux modules [Nom (identifiant CWAN)] :</value>
   </data>
   <data name="UpdateRemovedHeader" xml:space="preserve">
-    <value>Modules retirés [Nom (identifiant CKAN)] :</value>
+    <value>Modules retirés [Nom (identifiant CWAN)] :</value>
   </data>
   <data name="UpdateUpdatedHeader" xml:space="preserve">
-    <value>Modules mis à jour [Nom (identifiant CKAN)] :</value>
+    <value>Modules mis à jour [Nom (identifiant CWAN)] :</value>
   </data>
   <data name="UpdateSummary" xml:space="preserve">
     <value>Informations sur {0} modules mises à jour.</value>

@@ -328,7 +328,7 @@ Consult this page for help:
   <data name="KrakenAlreadyRunning" xml:space="preserve"><value>Lock file with live process ID found at:
 {0}
 
-Another active CWAN process probably is accessing this game folder. Check your operating system's task manager application. If you are sure the lock file is stale, you may delete it to continue, but if it's not, then it's very likely that the two running CKANs will clash and corrupt your mod registry and game folder.
+Another active CWAN process probably is accessing this game folder. Check your operating system's task manager application. If you are sure the lock file is stale, you may delete it to continue, but if it's not, then it's very likely that the two running CWANs will clash and corrupt your mod registry and game folder.
 
 Do you want to delete this lock file to force access?</value></data>
   <data name="KrakenIsDLC" xml:space="preserve"><value>CWAN can't install, upgrade, or remove expansion '{0}' for you.</value></data>
