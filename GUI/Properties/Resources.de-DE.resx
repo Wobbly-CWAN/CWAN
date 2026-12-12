@@ -307,8 +307,8 @@ Einstellungen jetzt öffnen?</value>
   </data>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Falls die Fehlermeldung ein Download-Problem andeutet, versuche es bitte erneut. Andernfalls melde bitte den Fehler bei uns.
-Wenn du ein Fehler mit den Mod-Metadaten vermutest: https://github.com/KSP-CKAN/NetKAN/issues/new/choose
-Wenn du ein Fehler mit dem CKAN Client vermutest: https://github.com/KSP-CKAN/CKAN/issues/new/choose</value>
+Wenn du ein Fehler mit den Mod-Metadaten vermutest: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
+Wenn du ein Fehler mit dem CKAN Client vermutest: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>Installation fehlgeschlagen!</value>
@@ -510,7 +510,7 @@ Wenn du ein Fehler mit dem CKAN Client vermutest: https://github.com/KSP-CKAN/CK
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Fehler bei der Aktualisierung.
-CKAN kann nicht automatisch aktualisiert werden, da ckan.exe schreibgeschützt ist oder wir es nicht überschreiben dürfen. Bitte aktualisiere manuell via https://github.com/KSP-CKAN/CKAN/releases/latest.</value>
+CKAN kann nicht automatisch aktualisiert werden, da ckan.exe schreibgeschützt ist oder wir es nicht überschreiben dürfen. Bitte aktualisiere manuell via https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
     <value>CKAN benötigt eine Erlaubnis, um einen Handler für ckan:// URLs hinzuzufügen.

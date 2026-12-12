@@ -77,7 +77,7 @@ namespace CKAN.GUI
             this.licenseLinkLabel.AutoSize = true;
             this.licenseLinkLabel.Location = new System.Drawing.Point(110, 55);
             this.licenseLinkLabel.Name = "licenseLinkLabel";
-            this.licenseLinkLabel.Text = "https://github.com/KSP-CKAN/CKAN/blob/master/LICENSE.md";
+            this.licenseLinkLabel.Text = "https://github.com/Wobbly-CWAN/CKAN/blob/master/LICENSE.md";
             this.licenseLinkLabel.Size = new System.Drawing.Size(430, 16);
             this.licenseLinkLabel.TabIndex = 3;
             this.licenseLinkLabel.TabStop = true;
@@ -120,7 +120,7 @@ namespace CKAN.GUI
             this.sourceLinkLabel.AutoSize = true;
             this.sourceLinkLabel.Location = new System.Drawing.Point(110, 95);
             this.sourceLinkLabel.Name = "sourceLinkLabel";
-            this.sourceLinkLabel.Text = "https://github.com/KSP-CKAN/CKAN/";
+            this.sourceLinkLabel.Text = "https://github.com/Wobbly-CWAN/CKAN/";
             this.sourceLinkLabel.Size = new System.Drawing.Size(430, 16);
             this.sourceLinkLabel.TabIndex = 7;
             this.sourceLinkLabel.TabStop = true;
@@ -141,7 +141,7 @@ namespace CKAN.GUI
             this.forumthreadLinkLabel.AutoSize = true;
             this.forumthreadLinkLabel.Location = new System.Drawing.Point(110, 115);
             this.forumthreadLinkLabel.Name = "forumthreadLinkLabel";
-            this.forumthreadLinkLabel.Text = "https://forum.kerbalspaceprogram.com/index.php?/topic/197082-ckan";
+            this.forumthreadLinkLabel.Text = "https://github.com/Wobbly-CWAN";
             this.forumthreadLinkLabel.Size = new System.Drawing.Size(430, 16);
             this.forumthreadLinkLabel.TabIndex = 9;
             this.forumthreadLinkLabel.TabStop = true;
@@ -163,7 +163,7 @@ namespace CKAN.GUI
             this.homepageLinkLabel.AutoSize = true;
             this.homepageLinkLabel.Location = new System.Drawing.Point(110, 135);
             this.homepageLinkLabel.Name = "homepageLinkLabel";
-            this.homepageLinkLabel.Text = "https://ksp-ckan.space";
+            this.homepageLinkLabel.Text = "https://github.com/Wobbly-CWAN";
             this.homepageLinkLabel.Size = new System.Drawing.Size(430, 16);
             this.homepageLinkLabel.TabIndex = 11;
             this.homepageLinkLabel.TabStop = true;

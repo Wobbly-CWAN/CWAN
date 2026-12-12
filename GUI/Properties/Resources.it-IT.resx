@@ -373,8 +373,8 @@ Aprire le impostazioni ora?</value>
   </data>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Se il messaggio precedente indica un errore di download, riprova. In caso contrario, apri un problema per consentirci di indagare.
-Se sospetti un problema di metadati: https://github.com/KSP-CKAN/NetKAN/issues/new/choose
-Se sospetti un bug nel client: https://github.com/KSP-CKAN/CKAN/issues/new/choose</value>
+Se sospetti un problema di metadati: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
+Se sospetti un bug nel client: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>Installazione fallita!</value>
@@ -642,7 +642,7 @@ Se sospetti un bug nel client: https://github.com/KSP-CKAN/CKAN/issues/new/choos
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Errore durante l'aggiornamento.
-Impossibile aggiornare automaticamente, perché ckan.exe è in sola lettura o non siamo autorizzati a sovrascriverlo. Per favore aggiorna manualmente tramite https://github.com/KSP-CKAN/CKAN/releases/latest.</value>
+Impossibile aggiornare automaticamente, perché ckan.exe è in sola lettura o non siamo autorizzati a sovrascriverlo. Per favore aggiorna manualmente tramite https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
     <value>CKAN richiede l'autorizzazione per aggiungere un gestore per gli URL ckan:/.

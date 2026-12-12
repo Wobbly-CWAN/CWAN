@@ -51,8 +51,8 @@ namespace CKAN.ConsoleUI {
             // Specially formatted snippets
             var ckanPiece = new FancyLinePiece(Meta.ProductName, theme.ExitInnerBg, theme.ExitHighlightFg);
             var ckanVersionPiece = new FancyLinePiece($"{Meta.ProductName} {Meta.GetVersion()}", theme.ExitInnerBg, theme.ExitHighlightFg);
-            var releaseLinkPiece = new FancyLinePiece("https://github.com/KSP-CKAN/CKAN/releases/latest", theme.ExitInnerBg, theme.ExitLinkFg);
-            var issuesLinkPiece = new FancyLinePiece("https://github.com/KSP-CKAN/CKAN/issues", theme.ExitInnerBg, theme.ExitLinkFg);
+            var releaseLinkPiece = new FancyLinePiece("https://github.com/Wobbly-CWAN/CKAN/releases/latest", theme.ExitInnerBg, theme.ExitLinkFg);
+            var issuesLinkPiece = new FancyLinePiece("https://github.com/Wobbly-CWAN/CKAN/issues", theme.ExitInnerBg, theme.ExitLinkFg);
             var authorsLinkPiece = new FancyLinePiece("https://github.com/KSP-CKAN/CKAN/graphs/contributors", theme.ExitInnerBg, theme.ExitLinkFg);
 
             FancyLinePiece[][] lines = new FancyLinePiece[][] {

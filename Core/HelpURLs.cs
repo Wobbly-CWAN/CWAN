@@ -29,8 +29,9 @@ namespace CKAN
         #region Support
 
         // See IGame.ModSupportURL for in-game support links
-        public const string CKANDiscord = "https://discord.gg/Mb4nXQD";
-        public const string CKANIssues = "https://github.com/KSP-CKAN/CKAN/issues/new/choose";
+        // CWAN fork: support for this client is the Wobbly-CWAN organization, not upstream CKAN's
+        public const string CKANDiscord = "https://github.com/Wobbly-CWAN";
+        public const string CKANIssues = "https://github.com/Wobbly-CWAN/CKAN/issues/new";
 
         #endregion
     }

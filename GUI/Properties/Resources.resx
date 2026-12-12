@@ -234,8 +234,8 @@ Open settings now?</value></data>
   <data name="MainInstallSuccess" xml:space="preserve"><value>Success!</value></data>
   <data name="MainInstallErrorInstalling" xml:space="preserve"><value>Error during installation!</value></data>
   <data name="MainInstallKnownError" xml:space="preserve"><value>If the above message indicates a download error, please try again. Otherwise, please open an issue for us to investigate.
-If you suspect a metadata problem: https://github.com/KSP-CKAN/NetKAN/issues/new/choose
-If you suspect a bug in the client: https://github.com/KSP-CKAN/CKAN/issues/new/choose</value></data>
+If you suspect a metadata problem: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
+If you suspect a bug in the client: https://github.com/Wobbly-CWAN/CKAN/issues/new</value></data>
   <data name="MainInstallFailed" xml:space="preserve"><value>Installation failed!</value></data>
   <data name="ModInfoNSlashA" xml:space="preserve"><value>N/A</value></data>
   <data name="ModInfoVirtual" xml:space="preserve"><value>{0} (virtual)</value></data>
@@ -347,7 +347,7 @@ Find the folder where your game is installed and choose one of these files:
   <data name="AddAuthTokenInvalidHost" xml:space="preserve"><value>{0} is not a valid host name.</value></data>
   <data name="AddAuthTokenDupHost" xml:space="preserve"><value>{0} already has an authentication token.</value></data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve"><value>Error during update.
-Can't update automatically, because ckan.exe is read-only or we are not allowed to overwrite it. Please update manually via https://github.com/KSP-CKAN/CKAN/releases/latest.</value></data>
+Can't update automatically, because ckan.exe is read-only or we are not allowed to overwrite it. Please update manually via https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value></data>
   <data name="URLHandlersPrompt" xml:space="preserve"><value>CKAN requires permission to add a handler for ckan:// URLs.
 Do you want to allow CKAN to do this? If you click no you won't see this message again.</value></data>
   <data name="UtilCopyLink" xml:space="preserve"><value>&amp;Copy link address</value></data>

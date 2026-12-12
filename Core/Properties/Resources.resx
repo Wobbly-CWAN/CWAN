@@ -287,7 +287,7 @@ If the game is still running, close it and try again. Otherwise check the permis
   <data name="KrakenFileExistsWithOwner" xml:space="preserve"><value>Oh no! We tried to overwrite a file owned by another mod!
 
 Please report it at:
-https://github.com/KSP-CKAN/NetKAN/issues/new/choose
+https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
 
 Include the following information in your report:
 
