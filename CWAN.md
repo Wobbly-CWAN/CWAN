@@ -39,6 +39,7 @@ Fork-only commits, each prefixed `CWAN:`:
 - **Workflows.** `cwan-ci.yml` and `cwan-release.yml`, plus a guard in `build.yml`
   that skips Coveralls outside KSP-CKAN.
 - **This file and `cwan-build.Dockerfile`.**
+- **`README.md`** is the fork's own, written for Wobbly Life players.
 
 Sync with upstream by **merging** `upstream/master`, never by rebasing and force-pushing:
 
@@ -46,6 +47,9 @@ Sync with upstream by **merging** `upstream/master`, never by rebasing and force
 git fetch upstream
 git merge upstream/master
 ```
+
+`README.md` is fork-owned. If a merge conflicts on it, keep ours
+(`git checkout --ours README.md`) and port anything useful from upstream's by hand.
 
 ## Building locally (Linux, in a container)
 

@@ -1,75 +1,65 @@
-# The Comprehensive Kerbal Archive Network (CKAN)
+# CKAN for Wobbly Life
 
-[<img src="https://img.shields.io/github/downloads/KSP-CKAN/CKAN/total.svg?label=%E2%A4%93Download&style=plastic" height="48px" style="height:48px;" />](https://github.com/KSP-CKAN/CKAN/releases/latest)
+[<img src="https://img.shields.io/github/downloads/Wobbly-CWAN/CKAN/total.svg?label=%E2%A4%93Download&style=plastic" height="48px" style="height:48px;" />](https://github.com/Wobbly-CWAN/CKAN/releases/latest)
 
-[![Coverage Status](https://coveralls.io/repos/github/KSP-CKAN/CKAN/badge.svg?branch=master)](https://coveralls.io/github/KSP-CKAN/CKAN?branch=master)
-[![NuGet Version](https://img.shields.io/nuget/v/CKAN?label=NuGet&style=plastic&logo=nuget)](https://www.nuget.org/packages/CKAN)
-[![Crowdin](https://img.shields.io/badge/Crowdin-2E3340.svg?plastic&logo=Crowdin&logoColor=white)](https://crowdin.com/project/ckan)
+A mod manager for [Wobbly Life](https://store.steampowered.com/app/1211020/Wobbly_Life/). It finds, installs, updates and removes mods for you, and keeps track of dependencies, conflicts and which game version each mod works with. It installs the mod loader (BepInEx) too.
 
+This is the [Wobbly-CWAN](https://github.com/Wobbly-CWAN) fork of [CKAN](https://github.com/KSP-CKAN/CKAN), the mod manager built for Kerbal Space Program. The app is still called CKAN. CWAN, the Comprehensive Wobbly Archive Network, is the mod catalog it reads: a plain git repository ([CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta)) that anyone can clone or mirror.
 
-[Click here to open a new CKAN issue][6]
+[Report a problem with the client](https://github.com/Wobbly-CWAN/CKAN/issues/new) ·
+[Report a problem with a mod's listing](https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new) ·
+[Metadata spec](Spec.md)
 
-[Click here to go to the CKAN wiki][5]
+## Download
 
-[Click here to view the CKAN metadata specification](Spec.md)
+Get the latest release from [Releases](https://github.com/Wobbly-CWAN/CKAN/releases/latest):
 
-## What's the CKAN?
+| File | For |
+|---|---|
+| `ckan-windows.exe` | Windows. Self-contained, nothing else to install. Windows SmartScreen will warn you the first time, because the file isn't code-signed. |
+| `ckan.exe` | Linux (and Windows with .NET Framework 4.8.1). On Linux, run it with Mono: `mono ckan.exe`. You need `mono` and its WinForms package. |
+| `netkan-linux-x64` | The catalog indexer. Only needed by catalog maintainers. |
+| `SHA256SUMS` | Checksums for the files above. |
 
-The CKAN is a metadata repository and associated tools to allow you to find, install, and manage mods for Kerbal Space Program.
-It provides strong assurances that mods are installed in the way prescribed by their metadata files,
-for the correct version of Kerbal Space Program, alongside their dependencies, and without any conflicting mods.
+The built-in updater is turned off in this fork. To update, download the new release.
 
-CKAN is great for players _and_ for authors:
+## Getting started
 
-- players can find new content and install it with just a few clicks;
-- modders don't have to worry about misinstall problems or outdated versions;
+1. **Back up your saves** before installing mods. On Windows they are in `%USERPROFILE%\AppData\LocalLow\RubberBandGames\Wobbly Life\Save`.
+2. Start CKAN. The first time, it looks for Wobbly Life in your Steam libraries, on Windows and Linux, and adds it. Flatpak Steam isn't searched. If it doesn't find the game, it opens *Manage game instances*: choose *New game instance → Add instance to CKAN* and pick the folder with `Wobbly Life.exe`. Later you can get back there with *File → Manage game instances*, or use `ckan instance add <name> <path>` on the command line.
+3. Pick mods and click *Apply*. CKAN pulls in BepInEx and anything else a mod needs.
 
-The CKAN has been inspired by the solid and proven metadata formats from both the Debian project and the CPAN, each of which manages tens of thousands of packages.
+**Linux (Steam with Proton):** BepInEx loads through a `winhttp.dll` proxy, which Proton ignores unless you tell it otherwise. Set the game's Steam launch option to:
 
-## What's the status of the CKAN?
+```
+WINEDLLOVERRIDES="winhttp=n,b" %command%
+```
 
-The CKAN is currently under [active development][1].
-We very much welcome contributions, discussions, and especially pull-requests.
+**Which version of the game?** Mods here are for the Steam version, which is a Mono build using BepInEx 5. The Xbox app / PC Game Pass version is an IL2CPP build that needs different mods. CKAN detects which build a folder holds and won't install Steam mods on the wrong one.
 
-## The CKAN spec
+## For modders
 
-At the core of the CKAN is the **[metadata specification](Spec.md)**,
-which comes with a corresponding [JSON Schema](CKAN.schema) that you can also find in the [Schema Store][8]
+- Start from [mod-template](https://github.com/Wobbly-CWAN/mod-template) and build on [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit).
+- Publish a GitHub release, then open a pull request in [CWAN-NetKAN](https://github.com/Wobbly-CWAN/CWAN-NetKAN) with a short `.netkan` file. A bot adds every new release to the catalog after that.
+- The [metadata spec](Spec.md) is CKAN's, with a few Wobbly Life additions:
+  - install targets `BepInEx/plugins`, `BepInEx/patchers` and `GameRoot`
+  - game versions have four parts, like `1.2.0.0`
+  - `WobblyLife-Mono` and `WobblyLife-IL2CPP` are detected automatically and can be used in `depends` or `conflicts`
+- To check a `.ckan` file, run `chmod +x netkan-linux-x64` once, then `./netkan-linux-x64 --game WobblyLife --validate-ckan MyMod.ckan`. It downloads the mod, so the download URL must work.
 
-This repository includes a validator that you can use to [validate your files][3].
+## How this fork differs from upstream CKAN
 
-## CKAN for players
+It's kept as close to upstream as possible, and the Wobbly Life game definition is written so it could be offered back. The fork-only changes are:
+- a separate data folder (`CWAN`), so it can sit next to an upstream CKAN that manages KSP
+- only Wobbly Life is auto-detected
+- the self-updater is off
+- the links point here
+- its own release workflow
 
-CKAN can download, install and update mods in just a few clicks. See the [User guide][2] to get started with CKAN.
+[CWAN.md](CWAN.md) has the details, including how to build it.
 
-## CKAN for modders
+## Credits and license
 
-While anyone can contribute metadata for your mod, we believe that you know your mod best.
-So while contributors will endeavor to be as accurate as possible, we would appreciate any efforts made by mod authors to ensure our metadata's accuracy.
-If the metadata we have is incorrect please [open an issue][7] and let us know.
+CKAN is the work of the [KSP-CKAN contributors](https://github.com/KSP-CKAN/CKAN/graphs/contributors). This fork only adds Wobbly Life support on top. Problems with this fork belong [here](https://github.com/Wobbly-CWAN/CKAN/issues), not upstream.
 
-## Contributing to CKAN
-
-**No technical expertise is required to contribute to CKAN**
-
-If you want to contribute, please read our [CONTRIBUTING][4] file.
-
-## Thanks
-
-Our sincere thanks to [SignPath.io][10] for allowing us to use their free code signing service, and to [the SignPath Foundation][11] for giving us a free code signing certificate!
-
----
-
-Note: Are you looking for the Open Data portal software called CKAN? If so, their GitHub repository is found [here][9].
-
- [1]: https://github.com/KSP-CKAN/CKAN/commits/master
- [2]: https://github.com/KSP-CKAN/CKAN/wiki/User-guide
- [3]: https://github.com/KSP-CKAN/CKAN/wiki/Adding-a-mod-to-the-CKAN#verifying-metadata-files
- [4]: https://github.com/KSP-CKAN/.github/blob/master/CONTRIBUTING.md
- [5]: https://github.com/KSP-CKAN/CKAN/wiki
- [6]: https://github.com/KSP-CKAN/CKAN/issues/new
- [7]: https://github.com/KSP-CKAN/NetKAN/issues/new
- [8]: https://schemastore.org/
- [9]: https://github.com/ckan/ckan
- [10]: https://signpath.io/
- [11]: https://signpath.org/
+MIT licensed, same as upstream ([LICENSE.md](LICENSE.md)). Not affiliated with RubberBandGames or the KSP-CKAN project.
