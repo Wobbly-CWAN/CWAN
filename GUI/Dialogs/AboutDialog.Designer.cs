@@ -41,6 +41,9 @@ namespace CKAN.GUI
             this.homepageLinkLabel = new System.Windows.Forms.LinkLabel();
             this.forumthreadLabel = new System.Windows.Forms.Label();
             this.forumthreadLinkLabel = new System.Windows.Forms.LinkLabel();
+            this.basedOnLabel = new System.Windows.Forms.Label();
+            this.upstreamLabel = new System.Windows.Forms.Label();
+            this.upstreamLinkLabel = new System.Windows.Forms.LinkLabel();
             this.SuspendLayout();
             //
             // projectNameLabel
@@ -63,10 +66,19 @@ namespace CKAN.GUI
             this.versionLabel.TabIndex = 1;
             resources.ApplyResources(this.versionLabel, "versionLabel");
             //
+            // basedOnLabel
+            //
+            this.basedOnLabel.AutoSize = true;
+            this.basedOnLabel.Location = new System.Drawing.Point(6, 45);
+            this.basedOnLabel.Name = "basedOnLabel";
+            this.basedOnLabel.Size = new System.Drawing.Size(300, 16);
+            this.basedOnLabel.TabIndex = 12;
+            resources.ApplyResources(this.basedOnLabel, "basedOnLabel");
+            //
             // licenseLabel
             //
             this.licenseLabel.AutoSize = true;
-            this.licenseLabel.Location = new System.Drawing.Point(6, 55);
+            this.licenseLabel.Location = new System.Drawing.Point(6, 75);
             this.licenseLabel.Name = "licenseLabel";
             this.licenseLabel.Size = new System.Drawing.Size(100, 16);
             this.licenseLabel.TabIndex = 2;
@@ -75,7 +87,7 @@ namespace CKAN.GUI
             // licenseLinkLabel
             //
             this.licenseLinkLabel.AutoSize = true;
-            this.licenseLinkLabel.Location = new System.Drawing.Point(110, 55);
+            this.licenseLinkLabel.Location = new System.Drawing.Point(110, 75);
             this.licenseLinkLabel.Name = "licenseLinkLabel";
             this.licenseLinkLabel.Text = "https://github.com/Wobbly-CWAN/CKAN/blob/master/LICENSE.md";
             this.licenseLinkLabel.Size = new System.Drawing.Size(430, 16);
@@ -88,7 +100,7 @@ namespace CKAN.GUI
             // authorsLabel
             //
             this.authorsLabel.AutoSize = true;
-            this.authorsLabel.Location = new System.Drawing.Point(6, 75);
+            this.authorsLabel.Location = new System.Drawing.Point(6, 95);
             this.authorsLabel.Name = "authorsLabel";
             this.authorsLabel.Size = new System.Drawing.Size(100, 16);
             this.authorsLabel.TabIndex = 4;
@@ -97,7 +109,7 @@ namespace CKAN.GUI
             // authorsLinkLabel
             //
             this.authorsLinkLabel.AutoSize = true;
-            this.authorsLinkLabel.Location = new System.Drawing.Point(110, 75);
+            this.authorsLinkLabel.Location = new System.Drawing.Point(110, 95);
             this.authorsLinkLabel.Name = "authorsLinkLabel";
             this.authorsLinkLabel.Text = "https://github.com/KSP-CKAN/CKAN/graphs/contributors";
             this.authorsLinkLabel.Size = new System.Drawing.Size(430, 16);
@@ -109,7 +121,7 @@ namespace CKAN.GUI
             // sourceLabel
             //
             this.sourceLabel.AutoSize = true;
-            this.sourceLabel.Location = new System.Drawing.Point(6, 95);
+            this.sourceLabel.Location = new System.Drawing.Point(6, 115);
             this.sourceLabel.Name = "sourceLabel";
             this.sourceLabel.Size = new System.Drawing.Size(100, 16);
             this.sourceLabel.TabIndex = 6;
@@ -118,7 +130,7 @@ namespace CKAN.GUI
             // sourceLinkLabel
             //
             this.sourceLinkLabel.AutoSize = true;
-            this.sourceLinkLabel.Location = new System.Drawing.Point(110, 95);
+            this.sourceLinkLabel.Location = new System.Drawing.Point(110, 115);
             this.sourceLinkLabel.Name = "sourceLinkLabel";
             this.sourceLinkLabel.Text = "https://github.com/Wobbly-CWAN/CKAN/";
             this.sourceLinkLabel.Size = new System.Drawing.Size(430, 16);
@@ -127,10 +139,31 @@ namespace CKAN.GUI
             this.sourceLinkLabel.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.linkLabel_LinkClicked);
             this.sourceLinkLabel.KeyDown += new System.Windows.Forms.KeyEventHandler(this.linkLabel_KeyDown);
             //
+            // upstreamLabel
+            //
+            this.upstreamLabel.AutoSize = true;
+            this.upstreamLabel.Location = new System.Drawing.Point(6, 135);
+            this.upstreamLabel.Name = "upstreamLabel";
+            this.upstreamLabel.Size = new System.Drawing.Size(100, 16);
+            this.upstreamLabel.TabIndex = 13;
+            resources.ApplyResources(this.upstreamLabel, "upstreamLabel");
+            //
+            // upstreamLinkLabel
+            //
+            this.upstreamLinkLabel.AutoSize = true;
+            this.upstreamLinkLabel.Location = new System.Drawing.Point(110, 135);
+            this.upstreamLinkLabel.Name = "upstreamLinkLabel";
+            this.upstreamLinkLabel.Text = "https://github.com/KSP-CKAN/CKAN";
+            this.upstreamLinkLabel.Size = new System.Drawing.Size(430, 16);
+            this.upstreamLinkLabel.TabIndex = 14;
+            this.upstreamLinkLabel.TabStop = true;
+            this.upstreamLinkLabel.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.linkLabel_LinkClicked);
+            this.upstreamLinkLabel.KeyDown += new System.Windows.Forms.KeyEventHandler(this.linkLabel_KeyDown);
+            //
             // forumthreadLabel
             //
             this.forumthreadLabel.AutoSize = true;
-            this.forumthreadLabel.Location = new System.Drawing.Point(6, 115);
+            this.forumthreadLabel.Location = new System.Drawing.Point(6, 155);
             this.forumthreadLabel.Name = "forumthreadLinkLabel";
             this.forumthreadLabel.Size = new System.Drawing.Size(100, 16);
             this.forumthreadLabel.TabIndex = 8;
@@ -139,7 +172,7 @@ namespace CKAN.GUI
             // forumthreadLinkLabel
             //
             this.forumthreadLinkLabel.AutoSize = true;
-            this.forumthreadLinkLabel.Location = new System.Drawing.Point(110, 115);
+            this.forumthreadLinkLabel.Location = new System.Drawing.Point(110, 155);
             this.forumthreadLinkLabel.Name = "forumthreadLinkLabel";
             this.forumthreadLinkLabel.Text = "https://github.com/Wobbly-CWAN";
             this.forumthreadLinkLabel.Size = new System.Drawing.Size(430, 16);
@@ -152,7 +185,7 @@ namespace CKAN.GUI
             // homepageLabel
             //
             this.homepageLabel.AutoSize = true;
-            this.homepageLabel.Location = new System.Drawing.Point(6, 135);
+            this.homepageLabel.Location = new System.Drawing.Point(6, 175);
             this.homepageLabel.Name = "homepageLinkLabel";
             this.homepageLabel.Size = new System.Drawing.Size(100, 16);
             this.homepageLabel.TabIndex = 10;
@@ -161,7 +194,7 @@ namespace CKAN.GUI
             // homepageLinkLabel
             //
             this.homepageLinkLabel.AutoSize = true;
-            this.homepageLinkLabel.Location = new System.Drawing.Point(110, 135);
+            this.homepageLinkLabel.Location = new System.Drawing.Point(110, 175);
             this.homepageLinkLabel.Name = "homepageLinkLabel";
             this.homepageLinkLabel.Text = "https://github.com/Wobbly-CWAN";
             this.homepageLinkLabel.Size = new System.Drawing.Size(430, 16);
@@ -174,15 +207,18 @@ namespace CKAN.GUI
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(550, 165);
+            this.ClientSize = new System.Drawing.Size(550, 205);
             this.Controls.Add(this.projectNameLabel);
             this.Controls.Add(this.versionLabel);
+            this.Controls.Add(this.basedOnLabel);
             this.Controls.Add(this.licenseLabel);
             this.Controls.Add(this.licenseLinkLabel);
             this.Controls.Add(this.authorsLabel);
             this.Controls.Add(this.authorsLinkLabel);
             this.Controls.Add(this.sourceLabel);
             this.Controls.Add(this.sourceLinkLabel);
+            this.Controls.Add(this.upstreamLabel);
+            this.Controls.Add(this.upstreamLinkLabel);
             this.Controls.Add(this.forumthreadLabel);
             this.Controls.Add(this.forumthreadLinkLabel);
             this.Controls.Add(this.homepageLabel);
@@ -203,6 +239,9 @@ namespace CKAN.GUI
         #endregion
 
         private System.Windows.Forms.Label projectNameLabel;
+        private System.Windows.Forms.Label basedOnLabel;
+        private System.Windows.Forms.Label upstreamLabel;
+        private System.Windows.Forms.LinkLabel upstreamLinkLabel;
         private System.Windows.Forms.Label versionLabel;
         private System.Windows.Forms.Label licenseLabel;
         private System.Windows.Forms.LinkLabel licenseLinkLabel;
