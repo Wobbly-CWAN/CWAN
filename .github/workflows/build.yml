@@ -95,6 +95,13 @@ jobs:
             _build/lib/nuget
             ~/.nuget/packages
           key: nuget-oldref-modules-${{ hashFiles('**/packages.config') }}-${{ hashFiles('**/*.csproj') }}
+      - name: Install .NET SDK 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pin .NET SDK 10
+        # Mono's MSBuild 16.10 can't load SDK 11 or later, which the runner image now defaults to
+        run: echo '{"sdk":{"version":"10.0.100","rollForward":"latestFeature"}}' > global.json
       - name: Build and run tests on Linux
         run: |
           sudo apt-get install -y xvfb
