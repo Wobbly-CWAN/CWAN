@@ -114,7 +114,7 @@ $(MANDEST): $(MANSRC)
 	umask 0022 && gzip --best -n -c $< > $@
 
 define icon_rule_template =
-$$(DESTDIR)/usr/share/icons/hicolor/$(1)x$(1)/apps/ckan.png: ../assets/ckan-$(1).png
+$$(DESTDIR)/usr/share/icons/hicolor/$(1)x$(1)/apps/ckan.png: ../assets/cwan-$(1).png
 	umask 0022 && mkdir -p $$(shell dirname $$@)
 	umask 0022 && cp $$< $$@
 endef

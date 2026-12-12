@@ -14,13 +14,13 @@ Source2: ckan.1
 Source3: ckan.desktop
 Source4: ckan-consoleui.desktop
 Source5: ckan-cmdprompt.desktop
-Source6: ckan-16.png
-Source7: ckan-32.png
-Source8: ckan-48.png
-Source9: ckan-64.png
-Source10: ckan-96.png
-Source11: ckan-128.png
-Source12: ckan-256.png
+Source6: cwan-16.png
+Source7: cwan-32.png
+Source8: cwan-48.png
+Source9: cwan-64.png
+Source10: cwan-96.png
+Source11: cwan-128.png
+Source12: cwan-256.png
 
 %description
 KSP-CKAN official client.
