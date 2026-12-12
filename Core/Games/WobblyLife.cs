@@ -102,17 +102,34 @@ namespace CKAN.Games.WobblyLife
             }
         }
 
+        /// <summary>
+        /// One command line per edition present in the folder, in the order Steam offers them,
+        /// plus the Steam URL, which shows Steam's own edition picker
+        /// </summary>
         public string[] DefaultCommandLines(SteamLibrary steamLib, DirectoryInfo path)
         {
-            var exe = string.Format(Platform.IsWindows ? "{0}" : "./{0}",
-                                    InstanceAnchorFiles.First());
+            var exes = Editions.Select(ed => ed.Exe)
+                               .Where(exe => exe == InstanceAnchorFiles.First()
+                                             || File.Exists(Path.Combine(path.FullName, exe)))
+                               .Select(exe => string.Format(Platform.IsWindows ? "{0}" : "./{0}",
+                                                            exe));
             var steamURLs = steamLib.GameAppURLs(path)
                                     .Select(url => url.ToString());
             // The game is Windows-only, so elsewhere it normally runs via Steam and Proton
-            return (Platform.IsWindows ? steamURLs.Prepend(exe)
-                                       : steamURLs.Append(exe))
+            return (Platform.IsWindows ? exes.Concat(steamURLs)
+                                       : steamURLs.Concat(exes))
                    .ToArray();
         }
+
+        /// <summary>
+        /// Steam's name for the edition a command line starts, for the Play menu
+        /// </summary>
+        /// <param name="cmdLine">A command line from the instance's list</param>
+        /// <returns>"Crossplay", "Steam Workshop", or null if it names neither exe</returns>
+        public static string? EditionName(string cmdLine)
+            => Editions.Where(ed => cmdLine.Contains(ed.Exe))
+                       .Select(ed => (string?)ed.Name)
+                       .FirstOrDefault();
 
         /// <summary>
         /// GameInstance.PlayGame splits the command line on spaces,
@@ -284,11 +301,17 @@ namespace CKAN.Games.WobblyLife
         private const string DataDir    = "Wobbly Life_Data";
         private const string EosDataDir = "Wobbly Life_EOS_Data";
 
+        // The game's editions, named as in Steam's launch options, in Steam's order
+        private static readonly (string Exe, string Name)[] Editions =
+        {
+            ("Wobbly Life_EOS.exe", "Crossplay"),
+            ("Wobbly Life.exe",     "Steam Workshop"),
+        };
+
         // The game's executables, split on spaces as PlayGame splits command lines
         private static readonly string[][] ExeNamePieces =
-            new string[] { "Wobbly Life.exe", "Wobbly Life_EOS.exe" }
-                .Select(exe => exe.Split(' '))
-                .ToArray();
+            Editions.Select(ed => ed.Exe.Split(' '))
+                    .ToArray();
 
         // E.g. STANDALONEWINDOWS64_1.2.0.0-e212af2372d
         private static readonly Regex VersionTxtPattern = new Regex(

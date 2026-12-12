@@ -32,7 +32,7 @@ namespace CKAN.GUI
             System.ComponentModel.ComponentResourceManager resources = new SingleAssemblyComponentResourceManager(typeof(ManageMods));
             this.ToolTip = new System.Windows.Forms.ToolTip();
             this.Toolbar = new System.Windows.Forms.MenuStrip();
-            this.LaunchGameToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.LaunchGameToolStripMenuItem = new System.Windows.Forms.ToolStripSplitButton();
             this.CommandLinesToolStripSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.EditCommandLinesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.RefreshToolButton = new System.Windows.Forms.ToolStripMenuItem();
@@ -127,11 +127,10 @@ namespace CKAN.GUI
             EditCommandLinesToolStripMenuItem});
             this.LaunchGameToolStripMenuItem.Image = global::CKAN.GUI.EmbeddedImages.ksp;
             this.LaunchGameToolStripMenuItem.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.LaunchGameToolStripMenuItem.MouseHover += new System.EventHandler(LaunchGameToolStripMenuItem_MouseHover);
             this.LaunchGameToolStripMenuItem.Name = "LaunchGameToolStripMenuItem";
             this.LaunchGameToolStripMenuItem.Size = new System.Drawing.Size(146, 56);
             this.LaunchGameToolStripMenuItem.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
-            this.LaunchGameToolStripMenuItem.Click += new System.EventHandler(this.LaunchGameToolStripMenuItem_Click);
+            this.LaunchGameToolStripMenuItem.ButtonClick += new System.EventHandler(this.LaunchGameToolStripMenuItem_Click);
             this.LaunchGameToolStripMenuItem.DropDown.Opening += new System.ComponentModel.CancelEventHandler(LaunchGameToolStripMenuItem_DropDown_Opening);
             resources.ApplyResources(this.LaunchGameToolStripMenuItem, "LaunchGameToolStripMenuItem");
             //
@@ -613,7 +612,7 @@ namespace CKAN.GUI
         private System.Windows.Forms.ToolTip ToolTip;
         private System.Windows.Forms.MenuStrip Toolbar;
         private System.Windows.Forms.CheckBox InstallAllCheckbox;
-        private System.Windows.Forms.ToolStripMenuItem LaunchGameToolStripMenuItem;
+        private System.Windows.Forms.ToolStripSplitButton LaunchGameToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator CommandLinesToolStripSeparator;
         private System.Windows.Forms.ToolStripMenuItem EditCommandLinesToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem RefreshToolButton;

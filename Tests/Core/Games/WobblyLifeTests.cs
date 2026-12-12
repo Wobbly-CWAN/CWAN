@@ -191,6 +191,34 @@ namespace Tests.Core.Games
         public string AdjustCommandLine_SplitExeName_Rejoined(string command)
             => string.Join("|", new WobblyLife().AdjustCommandLine(command.Split(' '), null));
 
+        [TestCase(true,  ExpectedResult = "Wobbly Life_EOS.exe|Wobbly Life.exe"),
+         TestCase(false, ExpectedResult = "Wobbly Life.exe")]
+        public string DefaultCommandLines_EditionsPresent_OnePerEditionCrossplayFirst(bool withEos)
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                File.WriteAllText(Path.Combine(dir, "Wobbly Life.exe"), "");
+                if (withEos)
+                {
+                    File.WriteAllText(Path.Combine(dir, "Wobbly Life_EOS.exe"), "");
+                }
+                // No Steam library, so no steam:// URLs
+                var cmdLines = new WobblyLife().DefaultCommandLines(new SteamLibrary(null),
+                                                                    new DirectoryInfo(dir));
+                var prefix = Platform.IsWindows ? "" : "./";
+                Assert.That(cmdLines, Has.All.StartsWith(prefix));
+                return string.Join("|", cmdLines.Select(c => c.Substring(prefix.Length)));
+            }
+        }
+
+        [TestCase("Wobbly Life_EOS.exe",                    ExpectedResult = "Crossplay"),
+         TestCase("./Wobbly Life_EOS.exe -screen-width 1", ExpectedResult = "Crossplay"),
+         TestCase("Wobbly Life.exe",                        ExpectedResult = "Steam Workshop"),
+         TestCase("wine ./Wobbly Life.exe",                 ExpectedResult = "Steam Workshop"),
+         TestCase("steam://rungameid/1211020",              ExpectedResult = null)]
+        public string? EditionName_CommandLine_SteamsName(string cmdLine)
+            => WobblyLife.EditionName(cmdLine);
+
         [TestCase("wine ./Wobbly Life.exe -screen-fullscreen 0",
                   "wine", @"""./Wobbly Life.exe"" -screen-fullscreen 0"),
          TestCase("./Wobbly Life_EOS.exe -screen-fullscreen 0",

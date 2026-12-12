@@ -672,14 +672,6 @@ namespace CKAN.GUI
             StartChangeSet?.Invoke(currentChangeSet, Conflicts);
         }
 
-        private void LaunchGameToolStripMenuItem_MouseHover(object? sender, EventArgs? e)
-        {
-            if (guiConfig != null)
-            {
-                LaunchGameToolStripMenuItem.ShowDropDown();
-            }
-        }
-
         private void LaunchGameToolStripMenuItem_DropDown_Opening(object? sender, CancelEventArgs? e)
         {
             if (guiConfig != null)
@@ -688,7 +680,7 @@ namespace CKAN.GUI
                 LaunchGameToolStripMenuItem.DropDownItems.Clear();
                 LaunchGameToolStripMenuItem.DropDownItems.AddRange(
                     cmdLines.Select(cmdLine => (ToolStripItem)
-                                               new ToolStripMenuItem(cmdLine, null,
+                                               new ToolStripMenuItem(CmdLineLabel(cmdLine), null,
                                                                      LaunchGameToolStripMenuItem_Click)
                                                {
                                                    Tag = cmdLine,
@@ -700,6 +692,15 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>
+        /// Show which edition a command line starts, as Steam names them
+        /// </summary>
+        private static string CmdLineLabel(string cmdLine)
+            => manager?.CurrentInstance?.Game is Games.WobblyLife.WobblyLife
+               && Games.WobblyLife.WobblyLife.EditionName(cmdLine) is string edition
+                   ? $"{edition}: {cmdLine}"
+                   : cmdLine;
+
         private static string CmdLineHelp(string cmdLine)
             => manager?.SteamLibrary.Games.Length > 0
                 ? SteamLibrary.IsSteamCmdLine(cmdLine)
@@ -710,9 +711,9 @@ namespace CKAN.GUI
 
         private void LaunchGameToolStripMenuItem_Click(object? sender, EventArgs? e)
         {
-            if (sender is ToolStripMenuItem menuItem
-                && (menuItem.Tag as string
-                    ?? guiConfig?.CommandLines.First()) is string cmd)
+            // A command line from the drop-down, or the first one for the button itself
+            if (((sender as ToolStripItem)?.Tag as string
+                 ?? guiConfig?.CommandLines.FirstOrDefault()) is string cmd)
             {
                 if (!SteamLibrary.IsSteamCmdLine(cmd))
                 {
