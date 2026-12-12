@@ -29,6 +29,7 @@ namespace CKAN.IO
                 && OpenRead(libFoldersConfigPath) is FileStream stream)
             {
                 log.InfoFormat("Found Steam at {0}", Platform.FormatPath(libraryPath));
+                SteamRoot         = libraryPath;
                 var txtParser     = KVSerializer.Create(KVSerializationFormat.KeyValues1Text);
                 var appPaths      = (Utilities.DefaultIfThrows(
                                                    () => DeserializeAll<Dictionary<int, LibraryFolder>>(txtParser, stream),
@@ -45,6 +46,7 @@ namespace CKAN.IO
                                                .OfType<string>()
                                               ?? Enumerable.Empty<string>())
                                     .ToArray();
+                AppsPaths         = appPaths;
                 var steamGames    = appPaths.SelectMany(p => LibraryPathGames(txtParser, p));
                 var binParser     = KVSerializer.Create(KVSerializationFormat.KeyValues1Binary);
                 var nonSteamGames = Directory.EnumerateDirectories(Path.Combine(libraryPath, "userdata"))
@@ -70,6 +72,16 @@ namespace CKAN.IO
                     .Select(g => g.LaunchUrl);
 
         public readonly GameBase[] Games;
+
+        /// <summary>
+        /// CWAN fork: Steam's own folder (where steam.sh or steam.exe and config/ live), or null if Steam wasn't found
+        /// </summary>
+        public readonly string? SteamRoot;
+
+        /// <summary>
+        /// CWAN fork: the steamapps folder of every Steam library, the main one included
+        /// </summary>
+        public readonly string[] AppsPaths = Array.Empty<string>();
 
         public static bool IsSteamCmdLine(string command)
             => command.StartsWith("steam://", StringComparison.InvariantCultureIgnoreCase);

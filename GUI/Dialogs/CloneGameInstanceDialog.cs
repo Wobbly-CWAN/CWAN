@@ -56,7 +56,13 @@ namespace CKAN.GUI
                                              ?? manager.Configuration.AutoStartInstance
                                              ?? "";
 
-            if (Platform.IsWindows)
+            if (manager.Instances.Values.Any(i => i.Game is ICopyBasedGame))
+            {
+                // CWAN fork (D28): modded copies are always full copies, without links
+                checkBoxShareStock.Checked = false;
+                checkBoxShareStock.Visible = false;
+            }
+            else if (Platform.IsWindows)
             {
                 checkBoxShareStock.Checked = true;
             }
@@ -157,8 +163,13 @@ namespace CKAN.GUI
                                       && existingPath == Platform.FormatPath(instFromBox.GameDir)
                                           ? instFromBox
                                           : manager.DetermineGame(new DirectoryInfo(existingPath), user) is IGame sourceGame
-                                              ? new GameInstance(sourceGame, existingPath,
-                                                                 "irrelevant")
+                                              // CWAN fork: never open a game source as an instance (D26)
+                                              ? (sourceGame is ICopyBasedGame && manager.IsSource(existingPath)
+                                                     ? throw new PathErrorKraken(existingPath,
+                                                           string.Format(CKAN.Properties.Resources.GameSourceNotInstance,
+                                                                         Platform.FormatPath(existingPath)))
+                                                     : new GameInstance(sourceGame, existingPath,
+                                                                        "irrelevant"))
                                               : null;
                 if (instanceToClone == null)
                 {

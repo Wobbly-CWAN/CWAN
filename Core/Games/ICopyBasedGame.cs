@@ -1,0 +1,71 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+
+using CKAN.Versioning;
+
+namespace CKAN.Games
+{
+    /// <summary>
+    /// CWAN fork: a game whose modded instances are copies of a vanilla install (a "source").
+    /// The client never registers or writes into a source. It copies the game's files into
+    /// a new folder, gives the copy its own saves, and launches the copy directly.
+    /// Only games that implement this get the copy behaviour, so the other games keep upstream's.
+    /// </summary>
+    public interface ICopyBasedGame : IGame
+    {
+        /// <summary>Steam app id, to find Steam installs and the Proton prefix</summary>
+        ulong SteamAppId { get; }
+
+        /// <summary>Steam depot that holds the Windows game files</summary>
+        ulong SteamDepotId { get; }
+
+        /// <summary>
+        /// Relative paths (forward slashes) a copy never takes from its source:
+        /// the mod loader's files and the client's own folder.
+        /// </summary>
+        string[] NotCopiedFromSource { get; }
+
+        /// <summary>The build hash of the game in a folder, e.g. "e212af2372d", or null</summary>
+        string? DetectBuildHash(DirectoryInfo where);
+
+        /// <summary>
+        /// The game's per-user data folder below Windows' LocalLow,
+        /// e.g. "RubberBandGames/Wobbly Life". Saves live in its "Save" subfolder.
+        /// </summary>
+        string UserDataRelativePath { get; }
+
+        /// <summary>
+        /// Where the list of game builds that can be downloaded from Steam lives (D32), or null
+        /// </summary>
+        Uri? SteamDepotsUrl { get; }
+
+        /// <summary>The game's name as players know it, e.g. "Wobbly Life"</summary>
+        string DisplayName { get; }
+
+        /// <summary>
+        /// Whether the game is running from this folder. Its files can't be replaced meanwhile.
+        /// </summary>
+        bool IsRunningFrom(string gameDir);
+
+        /// <summary>Identifier of the module every copy must have installed</summary>
+        string RequiredModIdentifier { get; }
+
+        /// <summary>Lowest version of <see cref="RequiredModIdentifier"/> that keeps a copy's saves apart</summary>
+        ModuleVersion RequiredModMinVersion { get; }
+
+        /// <summary>
+        /// Checks to run before starting a copy, off the UI thread.
+        /// </summary>
+        /// <returns>false to cancel the launch; the reason has been shown to the user</returns>
+        bool BeforeLaunch(GameInstance inst, IUser user);
+
+        /// <summary>
+        /// How to start a command line of this instance, or null to start it the usual way
+        /// </summary>
+        /// <param name="inst">The instance being started</param>
+        /// <param name="binary">First part of the command line, e.g. "Wobbly Life.exe"</param>
+        /// <param name="arguments">The rest of the command line</param>
+        ProcessStartInfo? LaunchStartInfo(GameInstance inst, string binary, string arguments);
+    }
+}

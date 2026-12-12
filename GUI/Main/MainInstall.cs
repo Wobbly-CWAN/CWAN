@@ -35,6 +35,12 @@ namespace CKAN.GUI
         public InstallArgument(List<ModChange> changes, RelationshipResolverOptions options)
             : base(changes, options)
         { }
+
+        /// <summary>
+        /// CWAN fork: install without the recommendations and suggestions screen,
+        /// e.g. ModdingToolkit right after making a copy (D27, D30)
+        /// </summary>
+        public bool SkipRecommendations { get; set; }
     }
 
     public partial class Main
@@ -184,7 +190,8 @@ namespace CKAN.GUI
                                                      .Select(ch => ch.Mod))
                                                      .Distinct()
                                                      .ToArray();
-                    while (ModuleInstaller.FindRecommendations(
+                    while (e.Argument is not InstallArgument { SkipRecommendations: true }
+                           && ModuleInstaller.FindRecommendations(
                         CurrentInstance, sourceModules, toInstall, allUninstalling, shown, registry,
                         out Dictionary<CkanModule, Tuple<bool, List<string>>> recommendations,
                         out Dictionary<CkanModule, List<string>> suggestions,

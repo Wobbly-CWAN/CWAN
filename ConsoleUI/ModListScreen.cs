@@ -498,7 +498,12 @@ namespace CKAN.ConsoleUI {
 
         private bool PlayGame(string commandLine)
         {
-            manager.CurrentInstance?.PlayGame(commandLine, this);
+            // CWAN fork: e.g. refuse to start a copy into a Proton prefix that's busy
+            if (manager.CurrentInstance is GameInstance inst
+                && inst.PrepareLaunch(this))
+            {
+                inst.PlayGame(commandLine, this);
+            }
             return true;
         }
 

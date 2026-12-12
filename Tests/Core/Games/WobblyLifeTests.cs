@@ -111,13 +111,13 @@ namespace Tests.Core.Games
             CollectionAssert.Contains(versions, GameVersion.Parse("1.2.0.0"));
         }
 
-        [TestCase("1.2.0.0", "1.2"),
-         TestCase("1.0.0.5", "1.0"),
-         TestCase("0.9.6.5", "0.9")]
-        public void DefaultCompatibleVersions_SameMajorMinor(string installed, string expected)
+        [TestCase("1.2.0.0"),
+         TestCase("1.0.0.5"),
+         TestCase("0.9.6.5")]
+        public void DefaultCompatibleVersions_OnlyTheExactVersion(string installed)
         {
-            CollectionAssert.AreEqual(new GameVersion[] { GameVersion.Parse(expected) },
-                                      new WobblyLife().DefaultCompatibleVersions(GameVersion.Parse(installed)));
+            // GameVersionCriteria always includes the installed version itself (D27)
+            CollectionAssert.IsEmpty(new WobblyLife().DefaultCompatibleVersions(GameVersion.Parse(installed)));
         }
 
         [TestCase(@"""ksp_version"": ""1.2.0.0""",     "1.2.0.0", new string[] { },      ExpectedResult = true),

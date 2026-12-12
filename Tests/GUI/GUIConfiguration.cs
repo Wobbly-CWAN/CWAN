@@ -15,6 +15,23 @@ namespace Tests.GUI
     public class GuiConfigurationTests
     {
         [Test]
+        public void LoadOrCreateConfiguration_EmptyJSON_NoFirstStartQuestions()
+        {
+            // CWAN fork (D27): no refresh or update questions on first start
+            using (var inst = new DisposableKSP())
+            {
+                File.WriteAllText(Path.Combine(inst.KSP.CkanDir, "GUIConfig.json"), "{}");
+                var steamLib = new SteamLibrary(null);
+
+                var result = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, steamLib);
+
+                Assert.IsTrue(result.RefreshOnStartupNoNag);
+                Assert.IsTrue(result.CheckForUpdatesOnLaunch);
+                Assert.IsTrue(result.CheckForUpdatesOnLaunchNoNag);
+            }
+        }
+
+        [Test]
         public void LoadOrCreateConfiguration_MalformedXMLFile_ThrowsKraken()
         {
             // Arrange

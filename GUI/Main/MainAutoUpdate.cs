@@ -29,9 +29,8 @@ namespace CKAN.GUI
 
             if (!coreConfig.DevBuilds.HasValue && guiConfig.CheckForUpdatesOnLaunch && AutoUpdate.CanUpdate)
             {
-                coreConfig.DevBuilds = !YesNoDialog(Properties.Resources.MainReleasesOrDevBuildsPrompt,
-                                                    Properties.Resources.MainReleasesOrDevBuildsYes,
-                                                    Properties.Resources.MainReleasesOrDevBuildsNo);
+                // CWAN fork (D27): releases only, without asking; the fork publishes no dev builds
+                coreConfig.DevBuilds = false;
             }
         }
 

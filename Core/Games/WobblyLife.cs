@@ -4,7 +4,9 @@ using System.IO;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 
 using log4net;
 using Newtonsoft.Json;
@@ -13,6 +15,7 @@ using Newtonsoft.Json.Linq;
 using CKAN.IO;
 using CKAN.DLC;
 using CKAN.Games.WobblyLife.DLC;
+using CKAN.Instances;
 using CKAN.Versioning;
 using CKAN.Extensions;
 
@@ -22,7 +25,7 @@ namespace CKAN.Games.WobblyLife
     /// Wobbly Life by RubberBandGames (Steam app 1211020).
     /// A Windows-only Unity game using the Mono backend, modded with BepInEx 5.
     /// </summary>
-    public class WobblyLife : IGame
+    public class WobblyLife : ICopyBasedGame
     {
         public string ShortName => "WobblyLife";
 
@@ -113,6 +116,12 @@ namespace CKAN.Games.WobblyLife
                                              || File.Exists(Path.Combine(path.FullName, exe)))
                                .Select(exe => string.Format(Platform.IsWindows ? "{0}" : "./{0}",
                                                             exe));
+            if (CopyMetadata.Load(path.FullName) != null)
+            {
+                // A modded copy starts its own exes (under Proton elsewhere than Windows, see
+                // LaunchStartInfo); Steam's URL would start the vanilla game instead
+                return exes.ToArray();
+            }
             var steamURLs = steamLib.GameAppURLs(path)
                                     .Select(url => url.ToString());
             // The game is Windows-only, so elsewhere it normally runs via Steam and Proton
@@ -273,13 +282,190 @@ namespace CKAN.Games.WobblyLife
                    ? v
                    : null;
 
+        /// <summary>
+        /// None besides the installed version itself (GameVersionCriteria always includes it):
+        /// a mod built for one game version can break on another (D27)
+        /// </summary>
         public GameVersion[] DefaultCompatibleVersions(GameVersion installedVersion)
-            => new GameVersion[]
-               {
-                   new GameVersion(installedVersion.Major, installedVersion.Minor),
-               };
+            => Array.Empty<GameVersion>();
 
         public string CompatibleVersionsFile => "compatible_game_versions.json";
+
+        #region Copies (CWAN fork, D14, D26-D30)
+
+        public ulong SteamAppId => 1211020;
+
+        public ulong SteamDepotId => 1211023;
+
+        public string[] NotCopiedFromSource => new string[]
+        {
+            GameInstance.CkanDirName,
+            "BepInEx",
+            ".DepotDownloader",
+            "winhttp.dll",
+            "doorstop_config.ini",
+            ".doorstop_version",
+        };
+
+        public string? DetectBuildHash(DirectoryInfo where)
+            => BuildHashFromVersionTxt(Path.Combine(where.FullName, "version.txt"));
+
+        internal static string? BuildHashFromVersionTxt(string path)
+            => File.Exists(path)
+               && VersionTxtPattern.Match(File.ReadAllText(path).Trim())
+                  is { Success: true } match
+               && match.Groups["hash"].Success
+                   ? match.Groups["hash"].Value
+                   : null;
+
+        public string UserDataRelativePath => "RubberBandGames/Wobbly Life";
+
+        public string DisplayName => "Wobbly Life";
+
+        public Uri? SteamDepotsUrl
+            => new Uri("https://raw.githubusercontent.com/Wobbly-CWAN/CWAN-meta/main/steam-depots.json");
+
+        public bool IsRunningFrom(string gameDir)
+            => Platform.IsWindows ? RunningFrom(gameDir)
+                                  : ProtonLauncher.ProcessesRunningFrom(gameDir).Any();
+
+        public string RequiredModIdentifier => "ModdingToolkit";
+
+        public ModuleVersion RequiredModMinVersion => new ModuleVersion("0.2.0");
+
+        /// <summary>
+        /// Copies need the Steam client: the game logs into Steam at start, and the
+        /// Crossplay edition logs into Epic Online Services with a Steam token.
+        /// Under Proton, a launch into a prefix that's already busy would wait silently
+        /// for the other game to quit, so refuse it instead.
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        public bool BeforeLaunch(GameInstance inst, IUser user)
+        {
+            if (CopyMetadata.Load(inst.GameDir) == null)
+            {
+                return true;
+            }
+            if (!Platform.IsWindows)
+            {
+                if (ProtonLauncher.Find(new SteamLibrary(), SteamAppId, out string? problem)
+                    is not ProtonSetup setup)
+                {
+                    user.RaiseError("{0}", problem ?? "");
+                    return false;
+                }
+                if (ProtonLauncher.PrefixBusy(setup))
+                {
+                    user.RaiseError("{0}", Properties.Resources.WobblyLifeAlreadyRunning);
+                    return false;
+                }
+            }
+            else if (RunningFrom(inst.GameDir))
+            {
+                user.RaiseError("{0}", Properties.Resources.WobblyLifeAlreadyRunning);
+                return false;
+            }
+            if (!SteamRunning())
+            {
+                user.RaiseMessage("{0}", Properties.Resources.WobblyLifeStartingSteam);
+                StartSteam();
+                var waited = Stopwatch.StartNew();
+                while (!SteamRunning() && waited.Elapsed < TimeSpan.FromSeconds(60))
+                {
+                    Thread.Sleep(1000);
+                }
+                if (!SteamRunning())
+                {
+                    user.RaiseError("{0}", Properties.Resources.WobblyLifeSteamNotRunning);
+                    return false;
+                }
+                // The process appears before Steam has logged in
+                Thread.Sleep(TimeSpan.FromSeconds(15));
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Elsewhere than Windows, start a copy's exe under Proton as Steam would,
+        /// with the winhttp override BepInEx needs set for this launch only (D6)
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        public ProcessStartInfo? LaunchStartInfo(GameInstance inst, string binary, string arguments)
+        {
+            if (Platform.IsWindows
+                || !binary.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+                || CopyMetadata.Load(inst.GameDir) == null)
+            {
+                return null;
+            }
+            var exe = Path.GetFullPath(Path.IsPathRooted(binary) ? binary
+                                                                 : Path.Combine(inst.GameDir, binary));
+            if (ProtonLauncher.Find(new SteamLibrary(), SteamAppId, out string? problem)
+                is not ProtonSetup setup)
+            {
+                throw new Kraken(problem);
+            }
+            return ProtonLauncher.StartInfo(setup, inst.GameDir, exe, arguments);
+        }
+
+        [ExcludeFromCodeCoverage]
+        private static bool SteamRunning()
+            => Process.GetProcessesByName("steam").Length > 0
+               || Process.GetProcessesByName("steamwebhelper").Length > 0;
+
+        [ExcludeFromCodeCoverage]
+        private static void StartSteam()
+        {
+            try
+            {
+                if (Platform.IsWindows)
+                {
+                    // Opened from Firefox, a process started by us would inherit PreferSystem32
+                    if (!(ExplorerLauncher.PrefersSystem32Dlls()
+                          && ExplorerLauncher.TryStart("steam://open/main", "",
+                                                       Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))))
+                    {
+                        Process.Start(new ProcessStartInfo("steam://open/main") { UseShellExecute = true });
+                    }
+                }
+                else
+                {
+                    Process.Start(new ProcessStartInfo("steam", "-silent") { UseShellExecute = false });
+                }
+            }
+            catch (Exception exc)
+            {
+                log.Warn("Could not start Steam", exc);
+            }
+        }
+
+        [ExcludeFromCodeCoverage]
+        private static bool RunningFrom(string gameDir)
+        {
+            var dir = CKANPathUtils.NormalizePath(Path.GetFullPath(gameDir));
+            foreach (var name in Editions.Select(ed => Path.GetFileNameWithoutExtension(ed.Exe)))
+            {
+                foreach (var proc in Process.GetProcessesByName(name))
+                {
+                    try
+                    {
+                        if (proc.MainModule?.FileName is string file
+                            && CKANPathUtils.NormalizePath(file)
+                                            .StartsWith(dir + "/", Platform.PathComparison))
+                        {
+                            return true;
+                        }
+                    }
+                    catch
+                    {
+                        // Can't read another user's process; it isn't ours to worry about
+                    }
+                }
+            }
+            return false;
+        }
+
+        #endregion
 
         // The Epic Online Services variant "Wobbly Life_EOS.exe"
         // shares this folder and its BepInEx install

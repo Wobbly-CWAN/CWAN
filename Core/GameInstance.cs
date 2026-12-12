@@ -51,6 +51,14 @@ namespace CKAN
             }
             SetupCkanDirectories();
             LoadCompatibleVersions();
+            // CWAN fork (D27): don't ask about compatible versions for a new copy-based instance,
+            // store the default (the exact version) right away
+            if (Game is ICopyBasedGame
+                && !File.Exists(CompatibleGameVersionsFile)
+                && Version() != null)
+            {
+                SetCompatibleVersions(_compatibleVersions.Versions);
+            }
         }
 
         /// <returns>
@@ -148,6 +156,25 @@ namespace CKAN
 
         public GameVersion? Version()
             => version ??= DetectVersion(GameDir);
+
+        /// <summary>
+        /// CWAN fork: the game files were replaced (upgrade or rollback of a modded copy),
+        /// so read the version again and store the new exact version as the only compatible one (D27)
+        /// </summary>
+        public void GameFilesReplaced()
+        {
+            version = null;
+            var compat = CompatibleGameVersionsFile;
+            if (File.Exists(compat))
+            {
+                File.Delete(compat);
+            }
+            LoadCompatibleVersions();
+            if (Game is ICopyBasedGame && Version() != null)
+            {
+                SetCompatibleVersions(_compatibleVersions.Versions);
+            }
+        }
 
         public GameVersionCriteria VersionCriteria()
             => new GameVersionCriteria(Version(), _compatibleVersions.Versions);
@@ -364,6 +391,16 @@ namespace CKAN
                    leaveEmpty,
                    new string[] { CkanDirName });
 
+        /// <summary>
+        /// CWAN fork: checks before starting the game that may wait (e.g. for Steam to start),
+        /// so call this off the UI thread
+        /// </summary>
+        /// <returns>false to cancel the launch</returns>
+        [ExcludeFromCodeCoverage]
+        public bool PrepareLaunch(IUser user)
+            => Game is not ICopyBasedGame copyGame
+               || copyGame.BeforeLaunch(this, user);
+
         [ExcludeFromCodeCoverage]
         public void PlayGame(string command, IUser user, Action? onExit = null)
         {
@@ -376,6 +413,25 @@ namespace CKAN
                 try
                 {
                     Directory.SetCurrentDirectory(GameDir);
+                    if (Game is ICopyBasedGame copyGame
+                        && copyGame.LaunchStartInfo(this, binary, string.Join(" ", split.Skip(1)))
+                           is ProcessStartInfo startInfo)
+                    {
+                        // CWAN fork: e.g. a copy started under Proton
+                        var proc = new Process()
+                        {
+                            StartInfo           = startInfo,
+                            EnableRaisingEvents = true,
+                        };
+                        proc.Exited += (sender, e) =>
+                        {
+                            playTime?.Stop(CkanDir);
+                            onExit?.Invoke();
+                        };
+                        proc.Start();
+                        playTime?.Start();
+                        return;
+                    }
                     if (ExplorerLauncher.PrefersSystem32Dlls()
                         && PlayGameThroughExplorer(binary, string.Join(" ", split.Skip(1)),
                                                    SteamLibrary.IsSteamCmdLine(command), onExit))

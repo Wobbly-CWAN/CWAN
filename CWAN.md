@@ -29,11 +29,20 @@ Fork-only commits, each prefixed `CWAN:`:
 - **Per-game folder `CWAN`.** Each instance keeps its registry, lock file, settings,
   history and downloads in `<game>/CWAN/`. An existing `<game>/CKAN/` folder isn't read
   or moved.
-- **Only Wobbly Life is auto-detected.** With no instances registered, and in the
-  GUI's "Import from Steam", the client registers Wobbly Life installs only
-  (`GameInstanceManager.AutoDetectedGames`). KSP and KSP2 are still known games,
-  but a KSP instance added by hand keeps its state in `<game>/CWAN/`, separate from
-  upstream CKAN's `<game>/CKAN/`. Both clients still install into the same game
+- **Modded copies (Wobbly Life only).** `ICopyBasedGame`, implemented only by
+  `WobblyLife`, switches a game to copies: installs found in Steam libraries are
+  *game sources* (`Core/Instances/GameSource.cs`), read but never written, and every
+  instance is a full copy with `CWAN/instance.json` (its id, source and version).
+  The client copies the saves, installs ModdingToolkit (which redirects the copy's
+  saves), starts copies through Proton itself on Linux (`Core/IO/ProtonLauncher.cs`),
+  upgrades and rolls them back with a journal (`Core/Instances/InstanceUpgrader.cs`),
+  and downloads older builds with DepotDownloader (`Core/IO/DepotDownloaderTool.cs`,
+  QR login only). KSP and KSP2 code paths are unchanged.
+- **Only Wobbly Life is auto-detected.** KSP and KSP2 are still known games, but
+  auto-detection and "Import from Steam" look for Wobbly Life only
+  (`GameInstanceManager.AutoDetectedGames`), and it is listed as a source, not
+  registered. A KSP instance added by hand keeps its state in `<game>/CWAN/`, separate
+  from upstream CKAN's `<game>/CKAN/`. Both clients still install into the same game
   folder, so each sees the other's mods as files it didn't install.
 - **Self-updater off.** `AutoUpdate.Enabled` is false, so there is no GitHub or S3
   update check, no first-run update prompt and no update button in Settings.

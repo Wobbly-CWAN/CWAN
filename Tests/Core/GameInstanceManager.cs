@@ -404,7 +404,7 @@ namespace Tests.Core
 
 
         [Test]
-        public void FindAndRegisterDefaultInstances_WithMockedSteam_FindsOnlyWobblyLife()
+        public void FindAndRegisterDefaultInstances_WithMockedSteam_RegistersNothingAndWritesNothing()
         {
             // Arrange
             using (var config         = new FakeConfiguration(new List<Tuple<string, string, string>>(), null, null))
@@ -431,7 +431,7 @@ namespace Tests.Core
                                       absPath: nonSteamWobbly),
                                  }))
             {
-                MakeWobblyLifeDir(nonSteamWobbly);
+                WobblyLifeDirs.Make(nonSteamWobbly);
                 var steamLib = new SteamLibrary(dir);
                 using (var mgr = new GameInstanceManager(new NullUser(), config, steamLib))
                 {
@@ -452,39 +452,38 @@ namespace Tests.Core
                                                 Array.Empty<string>(),
                                                 Array.Empty<string>());
                     }
-                    MakeWobblyLifeDir(steamDirs["Wobbly Life"]);
+                    var steamWobbly = steamDirs["Wobbly Life"];
+                    WobblyLifeDirs.Make(steamWobbly);
+                    var wobblyFilesBefore = Directory.GetFileSystemEntries(steamWobbly, "*",
+                                                                          SearchOption.AllDirectories);
 
                     // Act
-                    var found = mgr.FindAndRegisterDefaultInstances();
+                    var found   = mgr.FindAndRegisterDefaultInstances();
+                    var sources = mgr.FindSources();
 
                     // Assert
-                    CollectionAssert.AreEquivalent(new string[]
-                                                   {
-                                                       "Wobbly Life",
-                                                       "Wobbly Copy",
-                                                   },
-                                                   mgr.Instances.Keys);
-                    Assert.IsTrue(found?.Game is WobblyLife);
-                    Assert.IsTrue(mgr.Instances.Values.All(inst => inst.Game is WobblyLife));
-                    // The KSP folders were never opened as instances,
-                    // which would have created CWAN/history in them
-                    foreach (var kspDir in kspDirs.Append(nonSteamKSP.Directory.FullName))
+                    // Wobbly Life installs are game sources (D26), never registered as instances
+                    Assert.IsNull(found);
+                    CollectionAssert.IsEmpty(mgr.Instances.Keys);
+                    CollectionAssert.IsEmpty(mgr.FindDefaultInstances());
+                    // Only the real Steam app is a source, not the non-Steam shortcut
+                    Assert.AreEqual(1, sources.Count);
+                    Assert.IsTrue(sources[0].IsAt(steamWobbly));
+                    // Nothing was opened as an instance, which would have created CWAN/history in it
+                    // (the KSP test data has a CWAN folder of its own)
+                    foreach (var d in kspDirs.Append(nonSteamKSP.Directory.FullName))
                     {
-                        DirectoryAssert.DoesNotExist(Path.Combine(kspDir, GameInstance.CkanDirName, "history"));
+                        DirectoryAssert.DoesNotExist(Path.Combine(d, GameInstance.CkanDirName, "history"));
                     }
-                    // Import from Steam finds the same
-                    CollectionAssert.IsEmpty(mgr.FindDefaultInstances()
-                                                .Where(inst => inst.Game is not WobblyLife));
+                    foreach (var d in new string[] { steamWobbly, nonSteamWobbly.Directory.FullName })
+                    {
+                        DirectoryAssert.DoesNotExist(Path.Combine(d, GameInstance.CkanDirName));
+                    }
+                    CollectionAssert.AreEquivalent(wobblyFilesBefore,
+                                                   Directory.GetFileSystemEntries(steamWobbly, "*",
+                                                                                  SearchOption.AllDirectories));
                 }
             }
-        }
-
-        private static void MakeWobblyLifeDir(string dir)
-        {
-            Directory.CreateDirectory(Path.Combine(dir, "Wobbly Life_Data"));
-            File.WriteAllBytes(Path.Combine(dir, "Wobbly Life.exe"), new byte[1024]);
-            File.WriteAllText(Path.Combine(dir, "version.txt"),
-                              "STANDALONEWINDOWS64_1.2.0.0-e212af2372d\r\n");
         }
 
         [Test]

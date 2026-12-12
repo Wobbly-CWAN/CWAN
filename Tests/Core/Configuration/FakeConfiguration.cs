@@ -45,6 +45,8 @@ namespace Tests.Core.Configuration
                                       : new TemporaryDirectory(downloadCachePath));
         }
 
+        public string[] GameSources { get; set; } = Array.Empty<string>();
+
         /// <summary>
         /// The instances in the fake registry
         /// </summary>

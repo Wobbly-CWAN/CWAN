@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Transactions;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 
 using Autofac;
 using ChinhDo.Transactions;
@@ -17,6 +18,7 @@ using CKAN.Games.KerbalSpaceProgram;
 using CKAN.Games.KerbalSpaceProgram.GameVersionProviders;
 using CKAN.Games.WobblyLife;
 using CKAN.DLC;
+using CKAN.Instances;
 
 namespace CKAN
 {
@@ -82,6 +84,9 @@ namespace CKAN
             // Note that this *does not* register in the config.
             switch (KnownGames.knownGames.Select(g => GameInstance.PortableDir(g)
                                                       is string p
+                                                      // CWAN fork: never treat a game source as a portable instance
+                                                      && (g is not ICopyBasedGame
+                                                          || CopyMetadata.Load(p) != null)
                                                           ? new GameInstance(g, p,
                                                                              Properties.Resources.GameInstanceManagerPortable)
                                                           : null)
@@ -160,9 +165,11 @@ namespace CKAN
         /// A hand-added instance keeps its registry, settings and lock file in
         /// its own CWAN folder (<see cref="GameInstance.CkanDirName"/>), not in the
         /// CKAN folder an upstream CKAN uses for the same install.
+        /// Copy-based games (Wobbly Life) are left out too: their installs are game sources,
+        /// listed by <see cref="FindSources"/> and never registered as instances (D26).
         /// </summary>
         public static readonly IGame[] AutoDetectedGames =
-            KnownGames.knownGames.Where(g => g is WobblyLife).ToArray();
+            KnownGames.knownGames.Where(g => g is WobblyLife && g is not ICopyBasedGame).ToArray();
 
         /// <summary>
         /// Find installs of the games in <see cref="AutoDetectedGames"/>
@@ -222,6 +229,7 @@ namespace CKAN
             if (instance.Valid)
             {
                 string name = instance.Name;
+                EnsureUniqueCopyId(instance, instances.Values);
                 instances.Add(name, instance);
                 Configuration.SetRegistryToInstances(instances);
             }
@@ -243,8 +251,417 @@ namespace CKAN
         public GameInstance? AddInstance(string path, string name, IUser user)
         {
             var game = DetermineGame(new DirectoryInfo(path), user);
+            RefuseSource(game, path);
             return game == null ? null : AddInstance(new GameInstance(game, path, name));
         }
+
+        #region Game sources and copies (CWAN fork, D14, D26-D30)
+
+        /// <summary>
+        /// The game's per-user data folder, where saves live (see <see cref="CopySaves"/>)
+        /// </summary>
+        public string? UserDataDir(ICopyBasedGame game)
+            => userDataDirOverride?.Invoke(game) ?? CopySaves.UserDataDir(game, SteamLibrary);
+
+        /// <summary>For tests: where the per-user data folder is</summary>
+        internal Func<ICopyBasedGame, string?>? userDataDirOverride;
+
+        /// <summary>
+        /// Every game source the client knows: Steam installs and the ones the user added
+        /// </summary>
+        public IReadOnlyList<GameSource> FindSources()
+            => GameSource.FindAll(SteamLibrary, Configuration);
+
+        /// <summary>
+        /// True if the folder is a game source, which the client must never modify
+        /// </summary>
+        public bool IsSource(string path)
+            => FindSources().Any(src => src.IsAt(path));
+
+        public GameSource AddSource(string path)
+        {
+            var game = KnownGames.knownGames.OfType<ICopyBasedGame>()
+                                 .FirstOrDefault(g => Directory.Exists(path)
+                                                      && g.GameInFolder(new DirectoryInfo(path)));
+            if (game == null)
+            {
+                throw new NotGameDirKraken(path);
+            }
+            if (CopyMetadata.Load(path) != null)
+            {
+                throw new PathErrorKraken(path, string.Format(Properties.Resources.GameSourceIsCopy,
+                                                              Platform.FormatPath(path)));
+            }
+            var source = new GameSource(game, path, GameSourceKind.Added);
+            if (!FindSources().Any(src => src.IsAt(source.GameDir)))
+            {
+                Configuration.GameSources = Configuration.GameSources
+                                                         .Append(source.GameDir)
+                                                         .ToArray();
+            }
+            return source;
+        }
+
+        public void RemoveSource(string path)
+        {
+            Configuration.GameSources = Configuration.GameSources
+                                                     .Where(p => !CKANPathUtils.NormalizePath(Path.GetFullPath(p))
+                                                                               .Equals(CKANPathUtils.NormalizePath(Path.GetFullPath(path)),
+                                                                                       Platform.PathComparison))
+                                                     .ToArray();
+        }
+
+        /// <summary>
+        /// Where a new copy goes unless the user picks a folder:
+        /// the client's own data folder, not inside Steam's
+        /// (uninstalling Steam or steam --reset would delete it)
+        /// </summary>
+        public static string DefaultCopyPath(string name)
+            => Path.Combine(CKANPathUtils.AppDataPath, "instances",
+                            string.Join("", name.Split(Path.GetInvalidFileNameChars())).Trim());
+
+        /// <summary>
+        /// A name for a new copy of a source that isn't taken yet
+        /// </summary>
+        public string SuggestCopyName(GameSource source)
+            => SuggestCopyName(source.Version?.ToString() ?? "");
+
+        /// <summary>
+        /// A free name for a modded copy of this game version
+        /// </summary>
+        public string SuggestCopyName(string version)
+        {
+            var baseName = string.Format(Properties.Resources.GameSourceCopyName, version);
+            var name = baseName;
+            for (int i = 2; HasInstance(name) || Directory.Exists(DefaultCopyPath(name)); ++i)
+            {
+                name = $"{baseName} ({i})";
+            }
+            return name;
+        }
+
+        /// <summary>
+        /// Bytes a copy of the source needs
+        /// </summary>
+        public static long CopySize(GameSource source)
+            => GameCopier.Plan(source.GameDir, source.Game.NotCopiedFromSource).TotalBytes;
+
+        /// <summary>
+        /// Make a modded copy of a game source: a full copy of the stock game files,
+        /// its own id, a copy of the current saves, and the exact game version as its
+        /// only compatible version. Registers and returns it.
+        /// The required mod (ModdingToolkit) is still to be installed: see
+        /// <see cref="CopyMetadata.PendingToolkitInstall"/>.
+        /// </summary>
+        public GameInstance CopyFromSource(GameSource               source,
+                                           string                   newName,
+                                           string                   newPath,
+                                           IProgress<CopyProgress>? progress,
+                                           CancellationToken        cancel)
+        {
+            if (HasInstance(newName))
+            {
+                throw new InstanceNameTakenKraken(newName);
+            }
+            if (!source.Valid || source.Version == null)
+            {
+                throw new NotGameDirKraken(source.GameDir);
+            }
+            if (IsInside(newPath, source.GameDir))
+            {
+                throw new PathErrorKraken(newPath, Properties.Resources.GameCopierInsideSource);
+            }
+            var before = CheckSteamIdle(source, null);
+            var plan   = GameCopier.Plan(source.GameDir, source.Game.NotCopiedFromSource);
+            CKANPathUtils.CheckFreeSpace(new DirectoryInfo(newPath) switch
+                                         {
+                                             { Exists: true } di => di,
+                                             var di              => di.Parent ?? di.Root,
+                                         },
+                                         plan.TotalBytes,
+                                         Properties.Resources.GameInstanceManagerCloneNotEnoughFreeSpace);
+            log.InfoFormat("Copying {0} ({1} files) to {2}", source.GameDir, plan.Files.Count, newPath);
+            var created = !Directory.Exists(newPath);
+            GameCopier.Copy(source.GameDir, newPath, plan, progress, cancel);
+            Guid? seededId = null;
+            try
+            {
+                CheckSteamIdle(source, before);
+                var meta = new CopyMetadata()
+                {
+                    SourcePath            = source.GameDir,
+                    SourceKind            = source.Kind,
+                    Version               = source.Version.ToString(),
+                    BuildHash             = source.BuildHash,
+                    SteamManifest         = source.SteamManifest,
+                    PendingToolkitInstall = true,
+                };
+                meta.Save(newPath);
+                plan.Save(newPath);
+                if (UserDataDir(source.Game) is string userData)
+                {
+                    seededId = meta.Id;
+                    CopySaves.SeedFromGame(userData, meta.Id);
+                }
+                else
+                {
+                    log.Warn("Could not find the game's saves to copy; the copy starts with none");
+                }
+                // Writes the compatible versions file with the exact version (D27)
+                return AddInstance(new GameInstance(source.Game, newPath, newName));
+            }
+            catch
+            {
+                RemoveUnfinishedCopy(source.Game, newPath, created, seededId);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Don't leave a half-made copy behind, but only delete what we made
+        /// </summary>
+        private void RemoveUnfinishedCopy(ICopyBasedGame game, string newPath, bool created, Guid? seededId)
+        {
+            try
+            {
+                if (created)
+                {
+                    Directory.Delete(newPath, true);
+                }
+                else
+                {
+                    foreach (var entry in new DirectoryInfo(newPath).EnumerateFileSystemInfos())
+                    {
+                        if (entry is DirectoryInfo d)
+                        {
+                            d.Delete(true);
+                        }
+                        else
+                        {
+                            entry.Delete();
+                        }
+                    }
+                }
+                if (seededId is Guid id && UserDataDir(game) is string userData
+                    && Directory.Exists(CopySaves.CopyDataDir(userData, id)))
+                {
+                    Directory.Delete(CopySaves.CopyDataDir(userData, id), true);
+                }
+            }
+            catch (Exception exc)
+            {
+                log.Error($"Could not remove the unfinished copy at {newPath}", exc);
+            }
+        }
+
+        /// <summary>
+        /// CWAN fork (D32): make a modded copy of an older game build, downloaded from Steam.
+        /// The copy belongs to the Steam source, so it can be upgraded from it later.
+        /// </summary>
+        /// <param name="steamSource">The Steam install of the game</param>
+        /// <param name="build">The build to download, from the catalog's steam-depots.json</param>
+        /// <param name="newName">Name of the new instance</param>
+        /// <param name="newPath">Folder for the copy, new or empty</param>
+        /// <param name="download">Downloads the build's depot manifest into the folder it's given</param>
+        public GameInstance CopyFromSteamDepot(GameSource      steamSource,
+                                               SteamDepotBuild build,
+                                               string          newName,
+                                               string          newPath,
+                                               Action<string>  download)
+        {
+            if (HasInstance(newName))
+            {
+                throw new InstanceNameTakenKraken(newName);
+            }
+            var game = steamSource.Game;
+            if (steamSource.Kind != GameSourceKind.Steam)
+            {
+                throw new NotGameDirKraken(steamSource.GameDir);
+            }
+            if (!build.SaveIsolation || build.ManifestFor(game.SteamDepotId.ToString()) is not string manifest)
+            {
+                throw new Kraken(string.Format(Properties.Resources.GameCopierBuildNotOffered, build.Description));
+            }
+            if (IsInside(newPath, steamSource.GameDir))
+            {
+                throw new PathErrorKraken(newPath, Properties.Resources.GameCopierInsideSource);
+            }
+            if (Directory.Exists(newPath) && Directory.EnumerateFileSystemEntries(newPath).Any())
+            {
+                throw new PathErrorKraken(newPath, Properties.Resources.GameCopierTargetNotEmpty);
+            }
+            // The installed build's size is the best estimate there is
+            CKANPathUtils.CheckFreeSpace(new DirectoryInfo(newPath) switch
+                                         {
+                                             { Exists: true } di => di,
+                                             var di              => di.Parent ?? di.Root,
+                                         },
+                                         steamSource.Valid ? CopySize(steamSource) : 0,
+                                         Properties.Resources.GameInstanceManagerCloneNotEnoughFreeSpace);
+            var created = !Directory.Exists(newPath);
+            Directory.CreateDirectory(newPath);
+            Guid? seededId = null;
+            try
+            {
+                log.InfoFormat("Downloading build {0} (manifest {1}) to {2}", build.Description, manifest, newPath);
+                download(newPath);
+                var state = Path.Combine(newPath, DepotDownloaderTool.StateFolder);
+                if (Directory.Exists(state))
+                {
+                    Directory.Delete(state, true);
+                }
+                var dir     = new DirectoryInfo(newPath);
+                var version = steamSource.Game.DetectVersion(dir)?.ToString();
+                var hash    = game.DetectBuildHash(dir);
+                if (version != build.Version
+                    || (build.BuildHash != null && hash != build.BuildHash))
+                {
+                    throw new Kraken(string.Format(Properties.Resources.GameCopierWrongBuild,
+                                                   build.Description,
+                                                   GameSource.DescribeVersion(version, hash)));
+                }
+                var meta = new CopyMetadata()
+                {
+                    SourcePath            = steamSource.GameDir,
+                    SourceKind            = GameSourceKind.SteamDepot,
+                    Version               = version,
+                    BuildHash             = hash,
+                    SteamManifest         = manifest,
+                    PendingToolkitInstall = true,
+                };
+                meta.Save(newPath);
+                GameCopier.Plan(newPath, game.NotCopiedFromSource).Save(newPath);
+                if (UserDataDir(steamSource.Game) is string userData)
+                {
+                    seededId = meta.Id;
+                    CopySaves.SeedFromGame(userData, meta.Id);
+                }
+                return AddInstance(new GameInstance(steamSource.Game, newPath, newName));
+            }
+            catch
+            {
+                RemoveUnfinishedCopy(steamSource.Game, newPath, created, seededId);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Steam must not be changing a Steam source's files while we copy them.
+        /// Returns the build id seen, and throws if Steam is updating or the build changed
+        /// since <paramref name="before"/>.
+        /// </summary>
+        private static ulong? CheckSteamIdle(GameSource source, ulong? before)
+        {
+            if (source.ReadSteamManifest() is not SteamAppManifest mf)
+            {
+                return null;
+            }
+            if (!mf.IsFullyInstalled || (before != null && before != mf.BuildId))
+            {
+                throw new Kraken(Properties.Resources.GameCopierSteamUpdating);
+            }
+            return mf.BuildId;
+        }
+
+        /// <summary>
+        /// Clone a modded copy: a full copy (no links), a new id, and a copy of the
+        /// original copy's saves
+        /// </summary>
+        private GameInstance CloneCopy(GameInstance existing, CopyMetadata meta,
+                                       string newName, string newPath)
+        {
+            var game = (ICopyBasedGame)existing.Game;
+            var skip = new string[]
+            {
+                $"{GameInstance.CkanDirName}/registry.locked",
+                $"{GameInstance.CkanDirName}/playtime.json",
+                $"{GameInstance.CkanDirName}/GUIConfig.json",
+                $"{GameInstance.CkanDirName}/{InstanceUpgrader.RollbackDirName}",
+            }.Concat(game.LeaveEmptyInClones)
+             .ToArray();
+            var plan = GameCopier.Plan(existing.GameDir, skip);
+            CKANPathUtils.CheckFreeSpace(new DirectoryInfo(newPath) switch
+                                         {
+                                             { Exists: true } di => di,
+                                             var di              => di.Parent ?? di.Root,
+                                         },
+                                         plan.TotalBytes,
+                                         Properties.Resources.GameInstanceManagerCloneNotEnoughFreeSpace);
+            GameCopier.Copy(existing.GameDir, newPath, plan, null, CancellationToken.None);
+            foreach (var dir in game.LeaveEmptyInClones)
+            {
+                Directory.CreateDirectory(Path.Combine(newPath, dir));
+            }
+            var oldId = meta.Id;
+            meta.Id         = Guid.NewGuid();
+            meta.CreatedUtc = DateTime.UtcNow;
+            meta.Save(newPath);
+            if (UserDataDir(game) is string userData)
+            {
+                CopySaves.SeedFromCopy(userData, oldId, meta.Id);
+            }
+            return AddInstance(new GameInstance(existing.Game, newPath, newName));
+        }
+
+        /// <summary>
+        /// Two registered copies with the same id would share saves, e.g. after a copy
+        /// folder was duplicated by hand. Give each later one its own id and a copy of the saves.
+        /// </summary>
+        private void FixDuplicateCopyIds()
+        {
+            var seen = new List<GameInstance>();
+            foreach (var inst in instances.Values)
+            {
+                EnsureUniqueCopyId(inst, seen);
+                seen.Add(inst);
+            }
+        }
+
+        private void EnsureUniqueCopyId(GameInstance inst, IEnumerable<GameInstance> others)
+        {
+            if (inst.Game is not ICopyBasedGame game
+                || CopyMetadata.Load(inst.GameDir) is not CopyMetadata meta)
+            {
+                return;
+            }
+            var dir = CKANPathUtils.NormalizePath(Path.GetFullPath(inst.GameDir));
+            if (!others.Any(o => o.Game is ICopyBasedGame
+                                 && !CKANPathUtils.NormalizePath(Path.GetFullPath(o.GameDir))
+                                                  .Equals(dir, Platform.PathComparison)
+                                 && CopyMetadata.Load(o.GameDir)?.Id == meta.Id))
+            {
+                return;
+            }
+            var oldId = meta.Id;
+            meta.Id = Guid.NewGuid();
+            meta.Save(inst.GameDir);
+            if (UserDataDir(game) is string userData)
+            {
+                CopySaves.SeedFromCopy(userData, oldId, meta.Id);
+            }
+            log.WarnFormat("Copy {0} had the same id as another copy; gave it its own id {1}",
+                           inst.Name, meta.Id);
+            User.RaiseMessage(Properties.Resources.GameCopyDuplicateId, inst.Name);
+        }
+
+        private void RefuseSource(IGame? game, string path)
+        {
+            if (game is ICopyBasedGame && CopyMetadata.Load(path) == null && IsSource(path))
+            {
+                throw new PathErrorKraken(path, string.Format(Properties.Resources.GameSourceNotInstance,
+                                                              Platform.FormatPath(path)));
+            }
+        }
+
+        private static bool IsInside(string path, string dir)
+        {
+            var p = CKANPathUtils.NormalizePath(Path.GetFullPath(path));
+            var d = CKANPathUtils.NormalizePath(Path.GetFullPath(dir));
+            return p.Equals(d, Platform.PathComparison)
+                   || p.StartsWith(d + "/", Platform.PathComparison);
+        }
+
+        #endregion
 
         /// <summary>
         /// Clones an existing game installation.
@@ -293,6 +710,15 @@ namespace CKAN
             {
                 throw new NotGameDirKraken(existingInstance.GameDir, string.Format(
                     Properties.Resources.GameInstanceCloneInvalid, existingInstance.Game.ShortName));
+            }
+            if (existingInstance.Game is ICopyBasedGame)
+            {
+                // CWAN fork: never hard-link or symlink into a copy (D28), never clone a source
+                if (CopyMetadata.Load(existingInstance.GameDir) is CopyMetadata meta)
+                {
+                    return CloneCopy(existingInstance, meta, newName, newPath);
+                }
+                RefuseSource(existingInstance.Game, existingInstance.GameDir);
             }
 
             CKANPathUtils.CheckFreeSpace(new DirectoryInfo(newPath) switch
@@ -541,6 +967,7 @@ namespace CKAN
             var di = new DirectoryInfo(path);
             if (DetermineGame(di, User) is IGame game)
             {
+                RefuseSource(game, path);
                 var inst = new GameInstance(game, path,
                                             Properties.Resources.GameInstanceByPathName);
                 if (inst.Valid)
@@ -574,6 +1001,7 @@ namespace CKAN
         public bool HasInstance(string name)
             => instances.ContainsKey(name);
 
+
         public void ClearAutoStart()
         {
             Configuration.AutoStartInstance = null;
@@ -604,6 +1032,14 @@ namespace CKAN
                     log.Error($"Failed to load game instance with name=\"{name}\" path=\"{path}\" game=\"{gameName}\"",
                         exc);
                 }
+            }
+            try
+            {
+                FixDuplicateCopyIds();
+            }
+            catch (Exception exc)
+            {
+                log.Error("Could not check copies for duplicate ids", exc);
             }
         }
 

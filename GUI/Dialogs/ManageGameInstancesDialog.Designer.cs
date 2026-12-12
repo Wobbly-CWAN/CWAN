@@ -40,6 +40,11 @@ namespace CKAN.GUI
             this.GameInstallVersion = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
             this.GamePlayTime = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
             this.GameInstallPath = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
+            this.GameInstallStatus = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
+            this.HeaderLabel = new System.Windows.Forms.Label();
+            this.AddSourceMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.UpgradeMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.RollbackMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.SelectButton = new System.Windows.Forms.Button();
             this.AddNewButton = new CKAN.GUI.DropdownMenuButton();
             this.AddNewMenu = new System.Windows.Forms.ContextMenuStrip(this.components);
@@ -64,16 +69,17 @@ namespace CKAN.GUI
             this.GameInstallName,
             this.Game,
             this.GameInstallVersion,
+            this.GameInstallStatus,
             this.GamePlayTime,
             this.GameInstallPath});
             this.GameInstancesListView.FullRowSelect = true;
             this.GameInstancesListView.HideSelection = false;
             this.GameInstancesListView.Items.AddRange(new System.Windows.Forms.ListViewItem[] {
             listViewItem1});
-            this.GameInstancesListView.Location = new System.Drawing.Point(12, 13);
+            this.GameInstancesListView.Location = new System.Drawing.Point(12, 36);
             this.GameInstancesListView.MultiSelect = false;
             this.GameInstancesListView.Name = "GameInstancesListView";
-            this.GameInstancesListView.Size = new System.Drawing.Size(522, 301);
+            this.GameInstancesListView.Size = new System.Drawing.Size(616, 278);
             this.GameInstancesListView.TabIndex = 0;
             this.GameInstancesListView.UseCompatibleStateImageBehavior = false;
             this.GameInstancesListView.View = System.Windows.Forms.View.Details;
@@ -84,7 +90,10 @@ namespace CKAN.GUI
             //
             // InstanceListContextMenuStrip
             //
-            this.InstanceListContextMenuStrip.Items.Add(this.openDirectoryMenuItem);
+            this.InstanceListContextMenuStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.openDirectoryMenuItem,
+            this.UpgradeMenuItem,
+            this.RollbackMenuItem});
             this.InstanceListContextMenuStrip.Name = "InstanceListContextMenuStrip";
             this.InstanceListContextMenuStrip.Size = new System.Drawing.Size(180, 30);
             //
@@ -94,6 +103,31 @@ namespace CKAN.GUI
             this.openDirectoryMenuItem.Size = new System.Drawing.Size(180, 30);
             this.openDirectoryMenuItem.Click += new System.EventHandler(this.OpenDirectoryMenuItem_Click);
             resources.ApplyResources(this.openDirectoryMenuItem, "openDirectoryMenuItem");
+            //
+            // UpgradeMenuItem
+            //
+            this.UpgradeMenuItem.Name = "UpgradeMenuItem";
+            this.UpgradeMenuItem.Size = new System.Drawing.Size(180, 30);
+            this.UpgradeMenuItem.Click += new System.EventHandler(this.UpgradeMenuItem_Click);
+            //
+            // RollbackMenuItem
+            //
+            this.RollbackMenuItem.Name = "RollbackMenuItem";
+            this.RollbackMenuItem.Size = new System.Drawing.Size(180, 30);
+            this.RollbackMenuItem.Click += new System.EventHandler(this.RollbackMenuItem_Click);
+            //
+            // HeaderLabel
+            //
+            this.HeaderLabel.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.HeaderLabel.AutoEllipsis = true;
+            this.HeaderLabel.Location = new System.Drawing.Point(12, 10);
+            this.HeaderLabel.Name = "HeaderLabel";
+            this.HeaderLabel.Size = new System.Drawing.Size(616, 20);
+            //
+            // GameInstallStatus
+            //
+            this.GameInstallStatus.Width = 150;
             //
             // GameInstallName
             //
@@ -141,7 +175,7 @@ namespace CKAN.GUI
             this.ForgetButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowOnly;
             this.ForgetButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.ForgetButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.ForgetButton.Location = new System.Drawing.Point(121, 320);
+            this.ForgetButton.Location = new System.Drawing.Point(150, 320);
             this.ForgetButton.Name = "ForgetButton";
             this.ForgetButton.Size = new System.Drawing.Size(80, 23);
             this.ForgetButton.TabIndex = 5;
@@ -155,7 +189,7 @@ namespace CKAN.GUI
             this.RenameButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowOnly;
             this.RenameButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.RenameButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.RenameButton.Location = new System.Drawing.Point(207, 320);
+            this.RenameButton.Location = new System.Drawing.Point(236, 320);
             this.RenameButton.Name = "RenameButton";
             this.RenameButton.Size = new System.Drawing.Size(80, 23);
             this.RenameButton.TabIndex = 3;
@@ -169,7 +203,7 @@ namespace CKAN.GUI
             this.AddNewButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowOnly;
             this.AddNewButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.AddNewButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.AddNewButton.Location = new System.Drawing.Point(293, 320);
+            this.AddNewButton.Location = new System.Drawing.Point(322, 320);
             this.AddNewButton.Padding = new System.Windows.Forms.Padding(0);
             this.AddNewButton.Menu = this.AddNewMenu;
             this.AddNewButton.Name = "AddNewButton";
@@ -181,11 +215,18 @@ namespace CKAN.GUI
             // AddNewMenu
             //
             this.AddNewMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.AddSourceMenuItem,
             this.AddToCKANMenuItem,
             this.ImportFromSteamMenuItem,
             this.CloneGameInstanceMenuItem});
             this.AddNewMenu.Name = "AddNewMenu";
             this.AddNewMenu.Size = new System.Drawing.Size(222, 48);
+            //
+            // AddSourceMenuItem
+            //
+            this.AddSourceMenuItem.Name = "AddSourceMenuItem";
+            this.AddSourceMenuItem.Size = new System.Drawing.Size(216, 22);
+            this.AddSourceMenuItem.Click += new System.EventHandler(this.AddSourceMenuItem_Click);
             //
             // AddToCKANMenuItem
             //
@@ -215,9 +256,9 @@ namespace CKAN.GUI
             this.SelectButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.SelectButton.Enabled = false;
             this.SelectButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.SelectButton.Location = new System.Drawing.Point(459, 320);
+            this.SelectButton.Location = new System.Drawing.Point(488, 320);
             this.SelectButton.Name = "SelectButton";
-            this.SelectButton.Size = new System.Drawing.Size(75, 23);
+            this.SelectButton.Size = new System.Drawing.Size(140, 23);
             this.SelectButton.TabIndex = 1;
             this.SelectButton.UseVisualStyleBackColor = true;
             this.SelectButton.Click += new System.EventHandler(this.SelectButton_Click);
@@ -228,18 +269,19 @@ namespace CKAN.GUI
             this.AcceptButton = this.SelectButton;
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(546, 355);
+            this.ClientSize = new System.Drawing.Size(640, 355);
             this.Controls.Add(this.ForgetButton);
             this.Controls.Add(this.SetAsDefaultCheckbox);
             this.Controls.Add(this.RenameButton);
             this.Controls.Add(this.AddNewButton);
             this.Controls.Add(this.SelectButton);
             this.Controls.Add(this.GameInstancesListView);
+            this.Controls.Add(this.HeaderLabel);
             this.MinimizeBox = false;
             this.MaximizeBox = false;
             this.HelpButton = true;
             this.Icon = EmbeddedImages.AppIcon;
-            this.MinimumSize = new System.Drawing.Size(560, 200);
+            this.MinimumSize = new System.Drawing.Size(654, 200);
             this.Name = "ManageGameInstancesDialog";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             resources.ApplyResources(this, "$this");
@@ -258,6 +300,11 @@ namespace CKAN.GUI
         private System.Windows.Forms.ColumnHeader GameInstallVersion;
         private System.Windows.Forms.ColumnHeader GamePlayTime;
         private System.Windows.Forms.ColumnHeader GameInstallPath;
+        private System.Windows.Forms.ColumnHeader GameInstallStatus;
+        private System.Windows.Forms.Label HeaderLabel;
+        private System.Windows.Forms.ToolStripMenuItem AddSourceMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem UpgradeMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem RollbackMenuItem;
         private System.Windows.Forms.Button SelectButton;
         private CKAN.GUI.DropdownMenuButton AddNewButton;
         private System.Windows.Forms.ContextMenuStrip AddNewMenu;

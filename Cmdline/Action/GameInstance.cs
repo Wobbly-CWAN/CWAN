@@ -7,8 +7,15 @@ using CommandLine;
 using CommandLine.Text;
 using log4net;
 
+using System.IO;
+using System.Threading;
+
+using Autofac;
+
 using CKAN.Versioning;
 using CKAN.Games;
+using CKAN.Instances;
+using CKAN.IO;
 using CKAN.Games.KerbalSpaceProgram.DLC;
 
 namespace CKAN.CmdLine
@@ -36,6 +43,18 @@ namespace CKAN.CmdLine
 
         [VerbOption("fake",    HelpText = "Fake a game instance")]
         public FakeOptions?    FakeOptions    { get; set; }
+
+        [VerbOption("sources", HelpText = "List game sources that modded copies are made from")]
+        public SourcesOptions? SourcesOptions { get; set; }
+
+        [VerbOption("copy",    HelpText = "Make a modded copy of a game source")]
+        public CopyOptions?    CopyOptions    { get; set; }
+
+        [VerbOption("upgrade", HelpText = "Upgrade a modded copy to its source's game version")]
+        public CopyUpgradeOptions? CopyUpgradeOptions { get; set; }
+
+        [VerbOption("rollback", HelpText = "Roll a modded copy back to its previous game version")]
+        public RollbackOptions? RollbackOptions { get; set; }
 
         [HelpVerbOption]
         public string GetUsage(string verb)
@@ -72,6 +91,16 @@ namespace CKAN.CmdLine
                         yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}] instanceNameOrPath newname newpath";
                         break;
 
+                    case "copy":
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--from <source path> | --version <game version>] [--no-toolkit] name [path]";
+                        break;
+                    case "upgrade":
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--finish|--undo] name";
+                        break;
+                    case "rollback":
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--saves pre-upgrade|current] name";
+                        break;
+
                     // Second the commands with two string arguments
                     case "add":
                         yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}] name url";
@@ -100,6 +129,44 @@ namespace CKAN.CmdLine
     }
 
     internal class ListInstancesOptions : CommonOptions { }
+
+    internal class SourcesOptions : CommonOptions { }
+
+    internal class CopyUpgradeOptions : CommonOptions
+    {
+        [Option("finish", DefaultValue = false, HelpText = "Finish an interrupted upgrade or rollback")]
+        public bool finish { get; set; }
+
+        [Option("undo", DefaultValue = false, HelpText = "Undo an interrupted upgrade or rollback")]
+        public bool undo { get; set; }
+
+        [GameInstances]
+        [ValueOption(0)] public string? name { get; set; }
+    }
+
+    internal class RollbackOptions : CommonOptions
+    {
+        [Option("saves", DefaultValue = "pre-upgrade", HelpText = "Saves to use: pre-upgrade (the default) or current")]
+        public string? saves { get; set; }
+
+        [GameInstances]
+        [ValueOption(0)] public string? name { get; set; }
+    }
+
+    internal class CopyOptions : CommonOptions
+    {
+        [Option("from", HelpText = "Folder of the game source to copy (default: the only one, or Steam's)")]
+        public string? from { get; set; }
+
+        [Option("no-toolkit", DefaultValue = false, HelpText = "Don't refresh the catalog and install ModdingToolkit into the copy")]
+        public bool noToolkit { get; set; }
+
+        [Option("version", HelpText = "Download this older game version from Steam instead (QR code login)")]
+        public string? version { get; set; }
+
+        [ValueOption(0)] public string? name { get; set; }
+        [ValueOption(1)] public string? path { get; set; }
+    }
 
     internal class AddOptions : CommonOptions
     {
@@ -207,6 +274,10 @@ namespace CKAN.CmdLine
                             ForgetOptions  opts  => ForgetInstance(opts),
                             DefaultOptions opts  => SetDefaultInstance(opts),
                             FakeOptions    opts  => FakeNewGameInstance(opts),
+                            SourcesOptions       => ListSources(),
+                            CopyOptions    opts  => CopyFromSource(opts),
+                            CopyUpgradeOptions opts => UpgradeCopy(opts),
+                            RollbackOptions opts => RollbackCopy(opts),
                             // The parser makes this case impossible,
                             // but the compiler doesn't know that
                             _                    => UnknownCommand(option),
@@ -221,6 +292,311 @@ namespace CKAN.CmdLine
         private readonly GameInstanceManager Manager;
 
         #region option functions
+
+        private int ListSources()
+        {
+            var sources = Manager.FindSources();
+            if (sources.Count == 0)
+            {
+                user.RaiseMessage("{0}", Properties.Resources.InstanceSourcesNone);
+                return Exit.OK;
+            }
+            var copies = Manager.Instances.Values
+                                .Select(i => (inst: i, meta: CopyMetadata.Load(i.GameDir)))
+                                .Where(t => t.meta != null)
+                                .ToList();
+            foreach (var src in sources)
+            {
+                user.RaiseMessage(Properties.Resources.InstanceSourcesLine,
+                                  src.Kind, src.VersionDescription,
+                                  Platform.FormatPath(src.GameDir));
+                if (src.SteamManifest != null)
+                {
+                    user.RaiseMessage(Properties.Resources.InstanceSourcesManifest,
+                                      src.Game.SteamDepotId, src.SteamManifest);
+                }
+                foreach (var (inst, meta) in copies.Where(t => t.meta!.SourcePath != null
+                                                               && src.IsAt(t.meta.SourcePath)))
+                {
+                    user.RaiseMessage(Properties.Resources.InstanceSourcesCopyLine,
+                                      inst.Name,
+                                      GameSource.DescribeVersion(meta!.Version, meta.BuildHash),
+                                      Platform.FormatPath(inst.GameDir));
+                }
+            }
+            return Exit.OK;
+        }
+
+        private int CopyFromSource(CopyOptions options)
+        {
+            if (options.name == null)
+            {
+                user.RaiseError(Properties.Resources.ArgumentMissing);
+                PrintUsage("copy");
+                return Exit.BADOPT;
+            }
+            var sources = Manager.FindSources();
+            GameSource? source;
+            if (options.from != null)
+            {
+                source = sources.FirstOrDefault(s => s.IsAt(options.from))
+                         ?? Utilities.DefaultIfThrows(() => Manager.AddSource(options.from));
+                if (source == null)
+                {
+                    user.RaiseError(Properties.Resources.InstanceCopyNoSourceAt,
+                                    Platform.FormatPath(options.from));
+                    return Exit.BADOPT;
+                }
+            }
+            else
+            {
+                source = sources.FirstOrDefault(s => s.Kind == GameSourceKind.Steam)
+                         ?? (sources.Count == 1 ? sources[0] : null);
+                if (source == null)
+                {
+                    user.RaiseError("{0}", Properties.Resources.InstanceCopyPickSource);
+                    return Exit.BADOPT;
+                }
+            }
+            var path = options.path ?? GameInstanceManager.DefaultCopyPath(options.name);
+            if (options.version != null)
+            {
+                return CopyFromSteamDepot(options, source, path);
+            }
+            user.RaiseMessage(Properties.Resources.InstanceCopyNotice,
+                              source.VersionDescription,
+                              Platform.FormatPath(source.GameDir),
+                              Platform.FormatPath(path),
+                              CkanModule.FmtSize(GameInstanceManager.CopySize(source)));
+            int lastPercent = -1;
+            CKAN.GameInstance inst;
+            try
+            {
+                inst = Manager.CopyFromSource(source, options.name, path,
+                                              new ProgressImmediate<CopyProgress>(p =>
+                                              {
+                                                  if (p.Percent != lastPercent)
+                                                  {
+                                                      lastPercent = p.Percent;
+                                                      user.RaiseProgress(Properties.Resources.InstanceCopyProgress,
+                                                                         p.Percent);
+                                                  }
+                                              }),
+                                              CancellationToken.None);
+            }
+            catch (Kraken k)
+            {
+                user.RaiseError("{0}", k.Message);
+                return Exit.ERROR;
+            }
+            catch (IOException exc)
+            {
+                user.RaiseError("{0}", exc.Message);
+                return Exit.ERROR;
+            }
+            user.RaiseMessage(Properties.Resources.InstanceCopyDone, inst.Name,
+                              Platform.FormatPath(inst.GameDir));
+            if (!options.noToolkit)
+            {
+                return InstallToolkit(inst, options.NetUserAgent);
+            }
+            return Exit.OK;
+        }
+
+        /// <summary>
+        /// CWAN fork (D32): a copy of an older build, downloaded from Steam by DepotDownloader
+        /// </summary>
+        private int CopyFromSteamDepot(CopyOptions options, GameSource source, string path)
+        {
+            if (source.Kind != GameSourceKind.Steam)
+            {
+                user.RaiseError("{0}", Properties.Resources.InstanceCopyDepotNeedsSteam);
+                return Exit.BADOPT;
+            }
+            var offered = SteamDepots.Offered(SteamDepots.Load(source.Game, options.NetUserAgent), source.Game);
+            if (offered.FirstOrDefault(b => b.Version == options.version) is not SteamDepotBuild build)
+            {
+                user.RaiseError(Properties.Resources.InstanceCopyNoSuchVersion, options.version ?? "",
+                                offered.Count > 0 ? string.Join(", ", offered.Select(b => b.Version))
+                                                  : "-");
+                return Exit.BADOPT;
+            }
+            user.RaiseMessage(Properties.Resources.InstanceCopyDepotNotice,
+                              build.Description,
+                              Platform.FormatPath(path),
+                              CkanModule.FmtSize(GameInstanceManager.CopySize(source)));
+            CKAN.GameInstance inst;
+            try
+            {
+                inst = Manager.CopyFromSteamDepot(source, build, options.name!, path, dir =>
+                {
+                    var exe = DepotDownloaderTool.Ensure(CKANPathUtils.AppDataPath, options.NetUserAgent, user);
+                    var parser = new DepotDownloaderTool.OutputParser();
+                    int lastPercent = -1;
+                    parser.QrCode += modules =>
+                    {
+                        user.RaiseMessage("{0}", Properties.Resources.InstanceCopyScanQr);
+                        for (int y = 0; y < modules.GetLength(0); ++y)
+                        {
+                            user.RaiseMessage("{0}", string.Concat(Enumerable.Range(0, modules.GetLength(1))
+                                                                             .Select(x => modules[y, x] ? "██" : "  ")));
+                        }
+                    };
+                    parser.LoggedIn += () => user.RaiseMessage("{0}", Properties.Resources.InstanceCopyLoggedIn);
+                    parser.Progress += pct =>
+                    {
+                        if ((int)pct != lastPercent)
+                        {
+                            lastPercent = (int)pct;
+                            user.RaiseProgress(Properties.Resources.InstanceCopyProgress, lastPercent);
+                        }
+                    };
+                    DepotDownloaderTool.Run(exe,
+                                            DepotDownloaderTool.DownloadArguments(source.Game.SteamAppId,
+                                                                                  source.Game.SteamDepotId,
+                                                                                  build.ManifestFor(source.Game.SteamDepotId.ToString())!,
+                                                                                  dir),
+                                            parser, CancellationToken.None);
+                });
+            }
+            catch (Kraken k)
+            {
+                user.RaiseError("{0}", k.Message);
+                return Exit.ERROR;
+            }
+            catch (IOException exc)
+            {
+                user.RaiseError("{0}", exc.Message);
+                return Exit.ERROR;
+            }
+            user.RaiseMessage(Properties.Resources.InstanceCopyDone, inst.Name,
+                              Platform.FormatPath(inst.GameDir));
+            return options.noToolkit ? Exit.OK : InstallToolkit(inst, options.NetUserAgent);
+        }
+
+        private int UpgradeCopy(CopyUpgradeOptions options)
+        {
+            if (options.name == null || !Manager.Instances.TryGetValue(options.name, out CKAN.GameInstance? inst))
+            {
+                user.RaiseError(Properties.Resources.InstanceNotFound, options.name ?? "");
+                PrintUsage("upgrade");
+                return Exit.BADOPT;
+            }
+            try
+            {
+                if (options.finish || options.undo)
+                {
+                    var done = options.finish ? InstanceUpgrader.Resume(Manager, inst)
+                                              : InstanceUpgrader.Undo(Manager, inst);
+                    user.RaiseMessage(Properties.Resources.InstanceUpgradeNowAt, done.Name,
+                                      done.Version()?.ToString() ?? "");
+                    return Exit.OK;
+                }
+                var meta = CopyMetadata.Load(inst.GameDir);
+                var src = meta?.SourcePath is string p
+                              ? Manager.FindSources().FirstOrDefault(s => s.IsAt(p))
+                              : null;
+                if (src == null)
+                {
+                    user.RaiseError(Properties.Resources.InstanceUpgradeNoSource, inst.Name);
+                    return Exit.ERROR;
+                }
+                if (meta!.Version == src.Version?.ToString() && meta.BuildHash == src.BuildHash)
+                {
+                    user.RaiseMessage(Properties.Resources.InstanceUpgradeUpToDate, inst.Name, src.VersionDescription);
+                    return Exit.OK;
+                }
+                int lastPercent = -1;
+                var upgraded = InstanceUpgrader.Upgrade(Manager, inst, src,
+                                                        new ProgressImmediate<CopyProgress>(pr =>
+                                                        {
+                                                            if (pr.Percent != lastPercent)
+                                                            {
+                                                                lastPercent = pr.Percent;
+                                                                user.RaiseProgress(Properties.Resources.InstanceCopyProgress,
+                                                                                   pr.Percent);
+                                                            }
+                                                        }),
+                                                        SteamDepots.Redownloadable(src.Game, options.NetUserAgent));
+                user.RaiseMessage(Properties.Resources.InstanceUpgradeNowAt, upgraded.Name,
+                                  upgraded.Version()?.ToString() ?? "");
+                return Exit.OK;
+            }
+            catch (Kraken k)
+            {
+                user.RaiseError("{0}", k.Message);
+                return Exit.ERROR;
+            }
+            catch (IOException exc)
+            {
+                user.RaiseError("{0}", exc.Message);
+                return Exit.ERROR;
+            }
+        }
+
+        private int RollbackCopy(RollbackOptions options)
+        {
+            if (options.name == null || !Manager.Instances.TryGetValue(options.name, out CKAN.GameInstance? inst))
+            {
+                user.RaiseError(Properties.Resources.InstanceNotFound, options.name ?? "");
+                PrintUsage("rollback");
+                return Exit.BADOPT;
+            }
+            if (options.saves is not ("pre-upgrade" or "current"))
+            {
+                PrintUsage("rollback");
+                return Exit.BADOPT;
+            }
+            try
+            {
+                var back = InstanceUpgrader.Rollback(Manager, inst, options.saves == "pre-upgrade");
+                user.RaiseMessage(Properties.Resources.InstanceUpgradeNowAt, back.Name,
+                                  back.Version()?.ToString() ?? "");
+                return Exit.OK;
+            }
+            catch (Kraken k)
+            {
+                user.RaiseError("{0}", k.Message);
+                return Exit.ERROR;
+            }
+            catch (IOException exc)
+            {
+                user.RaiseError("{0}", exc.Message);
+                return Exit.ERROR;
+            }
+        }
+
+        private int InstallToolkit(CKAN.GameInstance inst, string? userAgent)
+        {
+            if (Manager.Cache == null)
+            {
+                return Exit.ERROR;
+            }
+            var repoData = ServiceLocator.Container.Resolve<RepositoryDataManager>();
+            var regMgr   = RegistryManager.Instance(inst, repoData, headless: user.Headless);
+            try
+            {
+                repoData.Update(regMgr.registry.Repositories.Values.ToArray(),
+                                inst.Game, false,
+                                new NetAsyncDownloader(user, () => null, userAgent),
+                                user, userAgent);
+                if (!CopyToolkit.Install(inst, regMgr, Manager.Cache, Manager.Configuration, user,
+                                         new InstalledFilesDeduplicator(inst, Manager.Instances.Values,
+                                                                        repoData),
+                                         userAgent))
+                {
+                    user.RaiseError("{0}", Properties.Resources.InstanceCopyNoToolkit);
+                    return Exit.ERROR;
+                }
+            }
+            catch (Kraken k)
+            {
+                user.RaiseError("{0}", k.Message);
+                user.RaiseError("{0}", Properties.Resources.InstanceCopyNoToolkit);
+                return Exit.ERROR;
+            }
+            return Exit.OK;
+        }
 
         private int ListInstances()
         {

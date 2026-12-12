@@ -28,13 +28,14 @@ namespace CKAN.GUI
         [DefaultValue(false)]
         public bool URLHandlerNoNag = false;
 
+        // CWAN fork (D27): check for client updates by default, without asking
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
-        [DefaultValue(false)]
-        public bool CheckForUpdatesOnLaunch = false;
+        [DefaultValue(true)]
+        public bool CheckForUpdatesOnLaunch = true;
 
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
-        [DefaultValue(false)]
-        public bool CheckForUpdatesOnLaunchNoNag = false;
+        [DefaultValue(true)]
+        public bool CheckForUpdatesOnLaunchNoNag = true;
 
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
         [DefaultValue(false)]
@@ -57,9 +58,10 @@ namespace CKAN.GUI
         [DefaultValue(true)]
         public bool RefreshOnStartup = true;
 
+        // CWAN fork (D27): refresh on every start without asking first
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
-        [DefaultValue(false)]
-        public bool RefreshOnStartupNoNag = false;
+        [DefaultValue(true)]
+        public bool RefreshOnStartupNoNag = true;
 
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
         [DefaultValue(false)]

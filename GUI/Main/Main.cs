@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -15,6 +16,7 @@ using log4net;
 using Autofac;
 
 using CKAN.IO;
+using CKAN.Instances;
 using CKAN.Versioning;
 using CKAN.GUI.Attributes;
 using CKAN.Configuration;
@@ -260,6 +262,8 @@ namespace CKAN.GUI
                                 // We now have a tentative instance. Check if it's locked.
                                 try
                                 {
+                                    // CWAN fork: finish or undo an interrupted upgrade first (D14)
+                                    InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
                                     // This will throw RegistryInUseKraken if locked by another process
                                     regMgr = RegistryManager.Instance(CurrentInstance, repoData);
                                     // Tell the user their registry was reset if it was corrupted
@@ -422,6 +426,8 @@ namespace CKAN.GUI
                 return;
             }
             CurrentInstance.StabilityToleranceConfig.Changed += StabilityToleranceConfig_Changed;
+            // CWAN fork: finish or undo an interrupted upgrade first (D14)
+            InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
             // This will throw RegistryInUseKraken if locked by another process
             var regMgr = RegistryManager.Instance(CurrentInstance, repoData);
             log.Debug("Current instance updated, scanning");
@@ -987,6 +993,11 @@ namespace CKAN.GUI
             if (CurrentInstance != null)
             {
                 var registry = RegistryManager.Instance(CurrentInstance, repoData).registry;
+                if (!ToolkitReadyToPlay(registry))
+                {
+                    ManageMods.OnGameExit();
+                    return;
+                }
                 var suppressedIdentifiers = CurrentInstance.GetSuppressedCompatWarningIdentifiers;
                 var incomp = registry.IncompatibleInstalled(CurrentInstance.VersionCriteria())
                     .Where(m => !m.Module.IsDLC && !suppressedIdentifiers.Contains(m.identifier))
@@ -1017,13 +1028,38 @@ namespace CKAN.GUI
                     }
                 }
 
-                CurrentInstance.PlayGame(command,
-                                         currentUser,
-                                         () =>
-                                         {
-                                             ManageMods.OnGameExit();
-                                             UpdateStatusBar();
-                                         });
+                // CWAN fork: checks that may wait (starting Steam) run off the UI thread
+                var inst = CurrentInstance;
+                Task.Run(() => inst.PrepareLaunch(currentUser))
+                    .ContinueWith(t => Util.Invoke(this, () =>
+                    {
+                        if (t.Status == TaskStatus.RanToCompletion && t.Result)
+                        {
+                            try
+                            {
+                                inst.PlayGame(command,
+                                              currentUser,
+                                              () =>
+                                              {
+                                                  ManageMods.OnGameExit();
+                                                  UpdateStatusBar();
+                                              });
+                            }
+                            catch (Exception exc)
+                            {
+                                currentUser.RaiseError("{0}", exc.Message);
+                                ManageMods.OnGameExit();
+                            }
+                        }
+                        else
+                        {
+                            if (t.Exception?.GetBaseException() is Exception exc)
+                            {
+                                currentUser.RaiseError("{0}", exc.Message);
+                            }
+                            ManageMods.OnGameExit();
+                        }
+                    }));
             }
         }
 
@@ -1078,6 +1114,8 @@ namespace CKAN.GUI
                                 // Only do it the first time
                                 focusIdent = null;
                             }
+                            // CWAN fork (D30): a new copy gets ModdingToolkit once the catalog is loaded
+                            InstallToolkitIfPending();
                             break;
                     }
                 },

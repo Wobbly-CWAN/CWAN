@@ -496,4 +496,75 @@ Using this checkbox will de-select these mods. This cannot be undone.
 Are you sure?</value></data>
   <data name="InstallAllCheckboxConfirmationYes" xml:space="preserve"><value>De-select</value></data>
   <data name="InstallAllCheckboxConfirmationNo" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ManageGameInstancesHeader" xml:space="preserve"><value>Pick the game you want to mod. CWAN makes a copy for your mods; the original stays as it is.</value></data>
+  <data name="ManageGameInstancesStatusColumn" xml:space="preserve"><value>Status</value></data>
+  <data name="ManageGameInstancesAddSource" xml:space="preserve"><value>Add game source...</value></data>
+  <data name="ManageGameInstancesAddExisting" xml:space="preserve"><value>Add existing instance...</value></data>
+  <data name="ManageGameInstancesUpgrade" xml:space="preserve"><value>Upgrade...</value></data>
+  <data name="ManageGameInstancesRollback" xml:space="preserve"><value>Roll back...</value></data>
+  <data name="ManageGameInstancesOtherInstances" xml:space="preserve"><value>Other instances</value></data>
+  <data name="ManageGameInstancesSourceSteam" xml:space="preserve"><value>{0} (Steam)</value></data>
+  <data name="ManageGameInstancesSourceAdded" xml:space="preserve"><value>{0} (added)</value></data>
+  <data name="ManageGameInstancesStatusSource" xml:space="preserve"><value>Original game, not modded</value></data>
+  <data name="ManageGameInstancesStatusNoToolkit" xml:space="preserve"><value>ModdingToolkit not installed yet</value></data>
+  <data name="ManageGameInstancesStatusSourceMissing" xml:space="preserve"><value>Original game not found</value></data>
+  <data name="ManageGameInstancesStatusUpdate" xml:space="preserve"><value>Update available: {0}</value></data>
+  <data name="ManageGameInstancesStatusUpToDate" xml:space="preserve"><value>Same version as the original</value></data>
+  <data name="ManageGameInstancesMakeCopy" xml:space="preserve"><value>Make modded copy...</value></data>
+  <data name="ManageGameInstancesSelect" xml:space="preserve"><value>Select</value></data>
+  <data name="MakeCopyDialogTitle" xml:space="preserve"><value>Make a modded copy</value></data>
+  <data name="MakeCopyDialogName" xml:space="preserve"><value>Name:</value></data>
+  <data name="MakeCopyDialogFolder" xml:space="preserve"><value>Folder:</value></data>
+  <data name="MakeCopyDialogBrowse" xml:space="preserve"><value>Browse...</value></data>
+  <data name="MakeCopyDialogBrowseDescription" xml:space="preserve"><value>Pick where the copy goes. CWAN makes a new folder for it there.</value></data>
+  <data name="MakeCopyDialogCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="MakeCopyDialogOK" xml:space="preserve"><value>Make copy</value></data>
+  <data name="MakeCopyDialogNameTaken" xml:space="preserve"><value>There's already an instance called {0}. Pick another name.</value></data>
+  <data name="MakeCopyDialogNotice" xml:space="preserve"><value>CWAN will copy {0} version {1} from
+{2}
+into a new folder, {3} ({4}).
+
+Your mods go into the copy. The original game stays as it is, so Steam can keep updating it and you can still play it without mods.
+
+Your current saves are copied too. From then on the copy's saves are kept separate, on this computer only: Steam Cloud doesn't sync them.
+
+When it's done, CWAN installs BepInEx and ModdingToolkit into the copy.</value></data>
+  <data name="UpgradeCopyDialogUpgradeTitle" xml:space="preserve"><value>Upgrade modded copy</value></data>
+  <data name="UpgradeCopyDialogRollbackTitle" xml:space="preserve"><value>Roll back modded copy</value></data>
+  <data name="UpgradeCopyDialogUpgradeNotice" xml:space="preserve"><value>Upgrade {0} from {1} to {2}, copying the new game files from
+{3}
+
+Your mods stay installed. The current game files and saves are kept, so you can roll back.</value></data>
+  <data name="UpgradeCopyDialogModsReport" xml:space="preserve"><value>Installed mods with a release for {0}: {1}
+Not yet: {2}</value></data>
+  <data name="UpgradeCopyDialogNone" xml:space="preserve"><value>none</value></data>
+  <data name="UpgradeCopyDialogRollbackNotice" xml:space="preserve"><value>Roll {0} back from {1} to {2}, with the mods it had then.
+
+The current version is kept, so you can go forward again.</value></data>
+  <data name="UpgradeCopyDialogPreUpgradeSaves" xml:space="preserve"><value>Use the saves from before the upgrade ({0})</value></data>
+  <data name="UpgradeCopyDialogCurrentSaves" xml:space="preserve"><value>Keep the current saves (the older game version might not load them)</value></data>
+  <data name="UpgradeCopyDialogSavesKept" xml:space="preserve"><value>The saves you don't pick are kept in a snapshot, not deleted.</value></data>
+  <data name="UpgradeCopyDialogUpgrade" xml:space="preserve"><value>Upgrade</value></data>
+  <data name="UpgradeCopyDialogRollback" xml:space="preserve"><value>Roll back</value></data>
+  <data name="MainInstallingToolkit" xml:space="preserve"><value>Installing {0} into {1}. It keeps the copy's saves apart from the Steam game's.</value></data>
+  <data name="MainToolkitNotInCatalog" xml:space="preserve"><value>ModdingToolkit isn't in the mod list yet. CWAN installs it into {0} after the next refresh.</value></data>
+  <data name="MainPlayNeedsToolkit" xml:space="preserve"><value>{0} is a modded copy without {1}. Without it, the game would save into your Steam game's saves.
+
+Install {1} now?</value></data>
+  <data name="MainPlayInstallToolkit" xml:space="preserve"><value>Install it</value></data>
+  <data name="MainPlayNeedsToolkitNoRelease" xml:space="preserve"><value>{0} is a modded copy without ModdingToolkit, which keeps its saves apart from the Steam game's. Refresh the mod list and install ModdingToolkit before playing.</value></data>
+  <data name="ManageGameInstancesUpdateLinkText" xml:space="preserve"><value>Update available: {0}.</value></data>
+  <data name="ManageGameInstancesRollbackLinkText" xml:space="preserve"><value>Previous version kept: {0}.</value></data>
+  <data name="MakeCopyDialogVersion" xml:space="preserve"><value>Version:</value></data>
+  <data name="MakeCopyDialogInstalledVersion" xml:space="preserve"><value>{0}, copied from your Steam install</value></data>
+  <data name="MakeCopyDialogDownloadVersion" xml:space="preserve"><value>{0}, downloaded from Steam</value></data>
+  <data name="MakeCopyDialogDownloadNotice" xml:space="preserve"><value>CWAN will download {0} version {1} from Steam with your Steam account into a new folder, {2} (about {3}). You log in by scanning a QR code with the Steam app on your phone; CWAN never sees your password.
+
+Your mods go into the copy. Your Steam install stays as it is, so Steam can keep updating it and you can still play it without mods.
+
+Your current saves are copied too. From then on the copy's saves are kept separate, on this computer only: Steam Cloud doesn't sync them.
+
+When it's done, CWAN installs BepInEx and ModdingToolkit into the copy.</value></data>
+  <data name="SteamQrLoginDialogTitle" xml:space="preserve"><value>Log in to Steam</value></data>
+  <data name="SteamQrLoginDialogText" xml:space="preserve"><value>Open the Steam app on your phone and scan this code to let CWAN download the game with your account. Steam replaces the code every so often; scan the one shown. CWAN never sees your password.</value></data>
 </root>

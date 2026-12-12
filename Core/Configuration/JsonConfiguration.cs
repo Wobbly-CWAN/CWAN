@@ -30,6 +30,7 @@ namespace CKAN.Configuration
             public int?                          RefreshRate          { get; set; }
             public string?                       Language             { get; set; }
             public IList<GameInstanceEntry>?     GameInstances        { get; set; } = new List<GameInstanceEntry>();
+            public string[]?                     GameSources          { get; set; } = Array.Empty<string>();
             public IDictionary<string, string>?  AuthTokens           { get; set; } = new Dictionary<string, string>();
             [JsonProperty("GlobalInstallFiltersByGame")]
             [JsonConverter(typeof(JsonToGamesDictionaryConverter))]
@@ -162,6 +163,17 @@ namespace CKAN.Configuration
             set
             {
                 config.AutoStartInstance = value;
+                SaveConfig();
+            }
+        }
+
+        public string[] GameSources
+        {
+            get => config.GameSources ?? Array.Empty<string>();
+
+            set
+            {
+                config.GameSources = value;
                 SaveConfig();
             }
         }

@@ -15,8 +15,21 @@ namespace CKAN.GUI
         private void ManageGameInstancesToolStripMenuItem_Click(object? sender, EventArgs? e)
         {
             var old_instance = CurrentInstance;
-            var result = new ManageGameInstancesDialog(Manager, !actuallyVisible, currentUser).ShowDialog(this);
-            if (result == DialogResult.OK && !Equals(old_instance, CurrentInstance))
+            if (needRegistrySave && old_instance != null)
+            {
+                // CWAN fork: upgrading or rolling back the current copy closes its registry
+                using (var transaction = CkanTransaction.CreateTransactionScope())
+                {
+                    RegistryManager.Instance(old_instance, repoData).Save(false);
+                    transaction.Complete();
+                    needRegistrySave = false;
+                }
+            }
+            var dialog = new ManageGameInstancesDialog(Manager, !actuallyVisible, currentUser);
+            var result = dialog.ShowDialog(this);
+            // CWAN fork: an upgrade or rollback of the current copy changes its game version and registry
+            if ((result == DialogResult.OK && !Equals(old_instance, CurrentInstance))
+                || (dialog.CurrentInstanceGameReplaced && Equals(old_instance, CurrentInstance)))
             {
                 for (bool done = false; !done;)
                 {

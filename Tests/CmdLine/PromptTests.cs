@@ -38,7 +38,7 @@ namespace Tests.CmdLine
          TestCase("cache ",     ExpectedResult = new string[] { "clear", "list", "reset", "set", "setlimit", "showlimit" }),
          TestCase("compat ",    ExpectedResult = new string[] { "add", "clear", "forget", "list", "set" }),
          TestCase("filter ",    ExpectedResult = new string[] { "add", "list", "remove" }),
-         TestCase("instance ",  ExpectedResult = new string[] { "add", "clone", "default", "fake", "forget", "list", "rename" }),
+         TestCase("instance ",  ExpectedResult = new string[] { "add", "clone", "copy", "default", "fake", "forget", "list", "rename", "rollback", "sources", "upgrade" }),
          TestCase("mark ",      ExpectedResult = new string[] { "auto", "user"}),
          TestCase("repair ",    ExpectedResult = new string[] { "registry" }),
          TestCase("repo ",      ExpectedResult = new string[] { "add", "available", "default", "forget", "list", "priority" }),

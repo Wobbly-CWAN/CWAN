@@ -56,6 +56,12 @@ namespace CKAN.Configuration
         /// <param name="token">Token to set, or null to delete</param>
         void SetAuthToken(string host, string? token);
 
+        /// <summary>
+        /// CWAN fork: folders of game installs the user added as sources for modded copies,
+        /// besides the ones found in Steam. The client never writes into these.
+        /// </summary>
+        string[] GameSources { get; set; }
+
         void SetRegistryToInstances(SortedList<string, GameInstance> instances);
         IEnumerable<Tuple<string, string, string>> GetInstances();
 

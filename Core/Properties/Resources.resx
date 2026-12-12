@@ -387,4 +387,44 @@ Free up space on that device or change your settings to use another location.
   <data name="RelationshipTypeSuggests" xml:space="preserve"><value>Suggests</value></data>
   <data name="RelationshipTypeSupports" xml:space="preserve"><value>Supports</value></data>
   <data name="RelationshipTypeConflicts" xml:space="preserve"><value>Conflicts</value></data>
+  <data name="GameSourceVersionUnknown" xml:space="preserve"><value>unknown version</value></data>
+  <data name="GameSourceVersionWithBuild" xml:space="preserve"><value>{0} (build {1})</value></data>
+  <data name="GameSourceCopyName" xml:space="preserve"><value>Wobbly Life {0} (modded)</value></data>
+  <data name="GameSourceIsCopy" xml:space="preserve"><value>{0} is a modded copy, not a game source.</value></data>
+  <data name="GameSourceNotInstance" xml:space="preserve"><value>{0} is a game source, so CWAN won't put mods in it. Make a modded copy of it instead: Manage instances, then Make modded copy (or cwan instance copy).</value></data>
+  <data name="GameCopierTargetNotEmpty" xml:space="preserve"><value>The folder {0} isn't empty. Pick an empty or new folder for the copy.</value></data>
+  <data name="GameCopierTooDeep" xml:space="preserve"><value>Folders are nested too deeply at {0}. Is there a symbolic link loop?</value></data>
+  <data name="GameCopierInsideSource" xml:space="preserve"><value>The copy can't go inside the game source's folder.</value></data>
+  <data name="GameCopierSteamUpdating" xml:space="preserve"><value>Steam is updating or verifying the game right now. Wait until it's done, then try again.</value></data>
+  <data name="GameCopyDuplicateId" xml:space="preserve"><value>{0} had the same id as another copy, so the two would have shared saves. It now has its own id and a copy of the saves.</value></data>
+  <data name="ProtonNoSteam" xml:space="preserve"><value>Steam isn't installed, so the game can't be started under Proton.</value></data>
+  <data name="ProtonNoPrefix" xml:space="preserve"><value>Wobbly Life hasn't run under Proton on this computer yet. Start it once from Steam, then try again.</value></data>
+  <data name="ProtonNotFound" xml:space="preserve"><value>Steam has no Proton installed. Start the game once from Steam, so Steam installs Proton, then try again.</value></data>
+  <data name="WobblyLifeAlreadyRunning" xml:space="preserve"><value>Wobbly Life is already running, from Steam or from a copy. Quit it first.</value></data>
+  <data name="WobblyLifeStartingSteam" xml:space="preserve"><value>Starting Steam, which the game needs...</value></data>
+  <data name="WobblyLifeSteamNotRunning" xml:space="preserve"><value>Steam didn't start. Start Steam and log in, then press Play again.</value></data>
+  <data name="InstanceUpgraderNotACopy" xml:space="preserve"><value>{0} is not a modded copy, so it can't be upgraded or rolled back.</value></data>
+  <data name="InstanceUpgraderUnfinished" xml:space="preserve"><value>An upgrade or rollback of {0} didn't finish. Finish or undo it first.</value></data>
+  <data name="InstanceUpgraderNoRollback" xml:space="preserve"><value>{0} has no previous version to roll back to.</value></data>
+  <data name="InstanceUpgraderNothingUnfinished" xml:space="preserve"><value>{0} has no unfinished upgrade or rollback.</value></data>
+  <data name="InstanceUpgraderRollbackIncomplete" xml:space="preserve"><value>The files of the previous version {0} are incomplete ({1} missing), so CWAN won't roll back to it.</value></data>
+  <data name="InstanceUpgraderTooLateToUndo" xml:space="preserve"><value>The upgrade or rollback of {0} had already put all the new files in place. Finish it instead of undoing it.</value></data>
+  <data name="InstanceUpgraderUndoIncomplete" xml:space="preserve"><value>{0} files could not be moved back. They are still in {1}; nothing was deleted.</value></data>
+  <data name="InstanceUpgraderUnfinishedUpgrade" xml:space="preserve"><value>The upgrade of {0} to {1} didn't finish.</value></data>
+  <data name="InstanceUpgraderUnfinishedRollback" xml:space="preserve"><value>The rollback of {0} to {1} didn't finish.</value></data>
+  <data name="InstanceUpgraderFinishOrUndo" xml:space="preserve"><value>{0}
+
+Yes: finish it now.
+No: undo it, so the copy is back at {1} as before.</value></data>
+  <data name="InstanceUpgraderFinishing" xml:space="preserve"><value>Finishing the interrupted upgrade or rollback of {0}...</value></data>
+  <data name="InstanceUpgraderUndoing" xml:space="preserve"><value>Undoing the interrupted upgrade or rollback of {0}...</value></data>
+  <data name="InstanceUpgraderGameRunning" xml:space="preserve"><value>Close {0} first: it is running from {1}, and its files can't be replaced while it runs.</value></data>
+  <data name="DepotDownloaderNoPlatform" xml:space="preserve"><value>Downloading older game versions from Steam works on 64-bit Windows and Linux only.</value></data>
+  <data name="DepotDownloaderBadHash" xml:space="preserve"><value>The DepotDownloader download {0} isn't the expected file (SHA-256 {2} instead of {1}), so CWAN won't run it.</value></data>
+  <data name="DepotDownloaderNoExe" xml:space="preserve"><value>{0} is missing from the DepotDownloader download.</value></data>
+  <data name="DepotDownloaderAskedForInput" xml:space="preserve"><value>Steam asked for a password or a code instead of the QR code login. CWAN never handles passwords, so the download stopped. Try again and scan the QR code with the Steam app.</value></data>
+  <data name="DepotDownloaderFailed" xml:space="preserve"><value>Downloading from Steam failed (DepotDownloader exit code {0}):
+{1}</value></data>
+  <data name="GameCopierBuildNotOffered" xml:space="preserve"><value>Version {0} can't be copied: its saves can't be kept apart from the Steam game's.</value></data>
+  <data name="GameCopierWrongBuild" xml:space="preserve"><value>Steam sent version {1} instead of {0}. The download was removed.</value></data>
 </root>
