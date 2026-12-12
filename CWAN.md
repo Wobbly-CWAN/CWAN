@@ -140,6 +140,16 @@ so it comes from the release workflow.
 - The hash after the version is ignored. A hotfix that ships with the same version
   number and only a new hash looks like the same game version, so there's no
   compatibility prompt, and metadata can't target it.
+- Build flavours: `WobblyLife-Mono` (found when `Wobbly Life_Data/Managed/Game.dll`
+  exists, the Steam build) and `WobblyLife-IL2CPP` (`GameAssembly.dll`, the Xbox app /
+  PC Game Pass build) are auto-detected pseudo-modules, implemented as DLC detectors
+  in `Core/Games/WobblyLife/DLC/`. Their version is the game version. `BepInEx` in the
+  catalog depends on `WobblyLife-Mono`, so BepInEx 5 and every mod needing it can only
+  be installed on the Mono build.
+- `instance fake` can't fake a flavour (its DLC options are KSP's `--MakingHistory`
+  and `--BreakingGround`), so a fake Wobbly Life instance has neither and can't
+  install BepInEx. Test on a copy of a real install, or create an empty
+  `Wobbly Life_Data/Managed/Game.dll` in the fake folder.
 - Install targets: `GameRoot` (BepInEx itself), `BepInEx/plugins` (with an optional
   subfolder) and `BepInEx/patchers`. `BepInEx/config` isn't a target because BepInEx
   and the user write config files there.
