@@ -81,9 +81,10 @@ namespace CKAN.Configuration
 
         // The standard location of the config file. Where this actually points is platform dependent,
         // but it's the same place as the downloads folder. The location can be overwritten with the
-        // CKAN_CONFIG_FILE environment variable.
+        // CWAN_CONFIG_FILE environment variable (CWAN fork: not CKAN_CONFIG_FILE,
+        // which belongs to an upstream CKAN on the same machine).
         public static readonly string defaultConfigFile =
-            Environment.GetEnvironmentVariable("CKAN_CONFIG_FILE")
+            Environment.GetEnvironmentVariable("CWAN_CONFIG_FILE")
             ?? Path.Combine(CKANPathUtils.AppDataPath, "config.json");
 
         // The actual config file state and its location on the disk (we allow
@@ -334,15 +335,9 @@ namespace CKAN.Configuration
 
                 SaveConfig();
             }
-            if (
-                #if NET6_0_OR_GREATER
-                Platform.IsWindows &&
-                #endif
-                Win32RegistryConfiguration.DoesRegistryConfigurationExist())
-            {
-                // Clean up very old Windows registry keys
-                Win32RegistryConfiguration.DeleteAllKeys();
-            }
+            // CWAN fork: upstream deletes its very old HKCU\Software\CKAN registry keys
+            // (on Mono, ~/.mono/registry) here. Those belong to upstream CKAN,
+            // so this client leaves them alone.
         }
     }
 }

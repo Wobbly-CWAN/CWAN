@@ -11,10 +11,19 @@ namespace CKAN.IO
     {
         /// <summary>
         /// Path to save CKAN data shared across all game instances
+        /// (config.json, repository data, download cache, build maps).
+        /// CWAN fork: a "CWAN" folder instead of "CKAN" (Meta.ProductName),
+        /// so this client never reads or writes the data of an upstream CKAN
+        /// on the same machine, e.g. ~/.local/share/CKAN or %LOCALAPPDATA%\CKAN.
         /// </summary>
         public static readonly string AppDataPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Meta.ProductName);
+            AppDataFolderName);
+
+        /// <summary>
+        /// CWAN fork: name of the folder under LocalApplicationData
+        /// </summary>
+        public const string AppDataFolderName = "CWAN";
 
         private static readonly ILog log = LogManager.GetLogger(typeof(CKANPathUtils));
 

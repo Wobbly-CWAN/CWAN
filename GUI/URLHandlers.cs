@@ -21,6 +21,9 @@ namespace CKAN.GUI
         private static readonly ILog log = LogManager.GetLogger(typeof(URLHandlers));
         public  const  string UrlRegistrationArgument = "registerUrl";
 
+        // CWAN fork: off, see RegisterURLHandler
+        private static readonly bool RegisterAsURLHandler = false;
+
         private static readonly string ApplicationsPath = ".local/share/applications/";
         private const           string HandlerFileName  = "ckan-handler.desktop";
 
@@ -44,6 +47,13 @@ namespace CKAN.GUI
 
         public static void RegisterURLHandler(GUIConfiguration? config, GameInstance? instance, IUser? user)
         {
+            // CWAN fork: don't register as the ckan:// handler. Registering would overwrite
+            // upstream CKAN's ckan-handler.desktop / HKCR\ckan entry and send its links here.
+            if (!RegisterAsURLHandler)
+            {
+                log.Info("Not registering the ckan:// URL handler (disabled in this fork)");
+                return;
+            }
             try
             {
                 if (Platform.IsUnix)
