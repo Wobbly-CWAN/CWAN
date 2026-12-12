@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,15 +11,17 @@ namespace CKAN.Games
         {
             new KerbalSpaceProgram.KerbalSpaceProgram(),
             new KerbalSpaceProgram2.KerbalSpaceProgram2(),
+            new WobblyLife.WobblyLife(),
         };
 
         /// <summary>
-        /// Return a game object based on its short name
+        /// Return a game object based on its short name, ignoring case
         /// </summary>
         /// <param name="shortName">The short name to find</param>
         /// <returns>A game object or null if none found</returns>
         public static IGame? GameByShortName(string? shortName)
-            => knownGames.FirstOrDefault(g => g.ShortName == shortName);
+            => knownGames.FirstOrDefault(g => string.Equals(g.ShortName, shortName,
+                                                            StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         /// Return the short names of all known games

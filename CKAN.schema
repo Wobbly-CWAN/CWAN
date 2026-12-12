@@ -395,7 +395,7 @@
         "ksp_version" : {
             "description" : "A game version",
             "type"        : "string",
-            "pattern"     : "^(any|[0-9]+(\\.[0-9]+(\\.[0-9]+)?)?)$"
+            "pattern"     : "^(any|[0-9]+(\\.[0-9]+(\\.[0-9]+(\\.[0-9]+)?)?)?)$"
         },
         "relationship" : {
             "description" : "A relationship to a list of mods",
@@ -489,6 +489,15 @@
                     "description" : "KSP2 BepInEx plugins folder",
                     "type"        : "string",
                     "pattern"     : "^BepInEx/plugins$"
+                },
+                {
+                    "description" : "Wobbly Life BepInEx plugins folder with subfolder",
+                    "type"        : "string",
+                    "pattern"     : "^BepInEx/plugins/"
+                },
+                {
+                    "description" : "Wobbly Life BepInEx patchers folder",
+                    "enum"        : [ "BepInEx/patchers" ]
                 }
             ]
         },

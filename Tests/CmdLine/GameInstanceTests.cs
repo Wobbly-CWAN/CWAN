@@ -457,6 +457,39 @@ namespace Tests.CmdLine
             }
         }
 
+        [TestCase("1.2.0.0", "1.2.0.0"),
+         TestCase("1.0.0.4", "1.0.0.4"),
+         TestCase("1.1",     "1.1.0.0")]
+        public void RunSubCommand_FakeWobblyLife_KeepsFourPartVersion(string version,
+                                                                      string expected)
+        {
+            // Arrange
+            var user = new CapturingUser(false, q => true, (msg, objs) => 0);
+            using (var inst    = new DisposableKSP())
+            using (var fakeDir = new TemporaryDirectory())
+            using (var config  = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager = new GameInstanceManager(user, config))
+            {
+                ISubCommand sut     = new GameInstance(manager, user);
+                var         args    = new string[]
+                                      {
+                                          "instance", "fake",
+                                          "fakeWobbly", fakeDir, version,
+                                          "--game", "WobblyLife",
+                                      };
+                var         subOpts = new SubCommandOptions(args);
+
+                // Act
+                sut.RunSubCommand(null, subOpts);
+
+                // Assert
+                CollectionAssert.IsEmpty(user.RaisedErrors);
+                Assert.AreEqual(CKAN.Versioning.GameVersion.Parse(expected),
+                                manager.Instances["fakeWobbly"].Version());
+                Assert.AreEqual("WobblyLife", manager.Instances["fakeWobbly"].Game.ShortName);
+            }
+        }
+
         [Test]
         public void RunSubCommand_FakeDuplicateName_Fails()
         {
@@ -553,7 +586,7 @@ namespace Tests.CmdLine
                   new string[]
                   {
                       "instance fake - Fake a game instance",
-                      "Usage: ckan instance fake [options] name path version [--game KSP|KSP2] [--MakingHistory <version>] [--BreakingGround <version>]",
+                      "Usage: ckan instance fake [options] name path version [--game KSP|KSP2|WobblyLife] [--MakingHistory <version>] [--BreakingGround <version>]",
                   }),
         ]
         public void RunSubCommand_NoArguments_PrintsHelp(string verb, string[] help)

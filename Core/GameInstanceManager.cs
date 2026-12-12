@@ -342,10 +342,14 @@ namespace CKAN
                 txFileMgr.CreateDirectory(Path.Combine(newPath, game.PrimaryModDirectoryRelative));
                 game.RebuildSubdirectories(newPath);
 
+                // KSP's fourth number is a build ID, stored in buildID.txt below.
+                // Other games use all four numbers as their version.
+                var anchorVersion = game is KerbalSpaceProgram ? version.WithoutBuild
+                                                               : version;
                 foreach (var anchor in game.InstanceAnchorFiles)
                 {
                     txFileMgr.WriteAllBytes(Path.Combine(newPath, anchor),
-                                            Encoding.UTF8.GetBytes(version.WithoutBuild.ToString() ?? ""));
+                                            Encoding.UTF8.GetBytes(anchorVersion.ToString() ?? ""));
                 }
 
                 // Don't write the buildID.txts if we have no build, otherwise it would be -1.

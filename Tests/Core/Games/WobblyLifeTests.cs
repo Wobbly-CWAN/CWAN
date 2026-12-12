@@ -1,0 +1,390 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+using NUnit.Framework;
+using ICSharpCode.SharpZipLib.Zip;
+
+using CKAN;
+using CKAN.IO;
+using CKAN.Versioning;
+using CKAN.Games.WobblyLife;
+using Tests.Core.Configuration;
+using Tests.Core.Relationships;
+using Tests.Data;
+
+namespace Tests.Core.Games
+{
+    [TestFixture]
+    public class WobblyLifeTests
+    {
+        [Test]
+        public void GameInFolder_VanillaInstall_True()
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(dir);
+                Assert.IsTrue(new WobblyLife().GameInFolder(dir.Directory));
+            }
+        }
+
+        [Test]
+        public void GameInFolder_NoDataFolder_False()
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                File.WriteAllText(Path.Combine(dir, "Wobbly Life.exe"), "");
+                Assert.IsFalse(new WobblyLife().GameInFolder(dir.Directory));
+            }
+        }
+
+        [Test]
+        public void GameInFolder_KSPInstall_False()
+        {
+            Assert.IsFalse(new WobblyLife().GameInFolder(new DirectoryInfo(TestData.good_ksp_dir())));
+        }
+
+        [TestCase("STANDALONEWINDOWS64_1.2.0.0-e212af2372d\r\n", "1.2.0.0"),
+         TestCase("STANDALONEWINDOWS64_1.0.0.5-0123abcdef",      "1.0.0.5"),
+         TestCase("STANDALONEWINDOWS64_0.9.6.5-0123abcdef\n",    "0.9.6.5"),
+         TestCase("1.1.0.0\n",                                   "1.1.0.0")]
+        public void DetectVersion_VersionTxt_KeepsAllFourParts(string versionTxt, string expected)
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(dir, versionTxt);
+                Assert.AreEqual(GameVersion.Parse(expected),
+                                new WobblyLife().DetectVersion(dir.Directory));
+            }
+        }
+
+        [Test]
+        public void DetectVersion_FakeInstanceExe_ReadsExeText()
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                Directory.CreateDirectory(Path.Combine(dir, "Wobbly Life_Data"));
+                File.WriteAllText(Path.Combine(dir, "Wobbly Life.exe"), "1.0.0.4");
+                Assert.AreEqual(GameVersion.Parse("1.0.0.4"),
+                                new WobblyLife().DetectVersion(dir.Directory));
+            }
+        }
+
+        [TestCase(null),
+         TestCase("garbage")]
+        public void DetectVersion_NoVersionFound_LatestKnown(string? versionTxt)
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(dir, versionTxt);
+                var game = new WobblyLife();
+                Assert.AreEqual(game.KnownVersions.Last(),
+                                game.DetectVersion(dir.Directory));
+            }
+        }
+
+        [Test]
+        public void EmbeddedGameVersions_FourPartsInOrder()
+        {
+            var versions = new WobblyLife().EmbeddedGameVersions;
+            Assert.IsTrue(versions.All(v => v.IsFullyDefined));
+            CollectionAssert.IsOrdered(versions);
+            CollectionAssert.Contains(versions, GameVersion.Parse("1.0.0.5"));
+            CollectionAssert.Contains(versions, GameVersion.Parse("1.2.0.0"));
+        }
+
+        [TestCase("1.2.0.0", "1.2"),
+         TestCase("1.0.0.5", "1.0"),
+         TestCase("0.9.6.5", "0.9")]
+        public void DefaultCompatibleVersions_SameMajorMinor(string installed, string expected)
+        {
+            CollectionAssert.AreEqual(new GameVersion[] { GameVersion.Parse(expected) },
+                                      new WobblyLife().DefaultCompatibleVersions(GameVersion.Parse(installed)));
+        }
+
+        [TestCase(@"""ksp_version"": ""1.2.0.0""",     "1.2.0.0", new string[] { },      ExpectedResult = true),
+         TestCase(@"""ksp_version"": ""1.2.0.0""",     "1.2.0.1", new string[] { },      ExpectedResult = false),
+         TestCase(@"""ksp_version"": ""1.2.0.5""",     "1.2.0.0", new string[] { },      ExpectedResult = false),
+         TestCase(@"""ksp_version"": ""1.2.0.0""",     "1.2.0.1", new string[] { "1.2" }, ExpectedResult = true),
+         TestCase(@"""ksp_version"": ""1.2.0.0""",     "1.3.0.0", new string[] { "1.3" }, ExpectedResult = false),
+         TestCase(@"""ksp_version"": ""1.2""",         "1.2.0.5", new string[] { },      ExpectedResult = true),
+         TestCase(@"""ksp_version_min"": ""1.0.0.4"", ""ksp_version_max"": ""1.0.0.5""",
+                  "1.0.0.5", new string[] { }, ExpectedResult = true),
+         TestCase(@"""ksp_version_min"": ""1.0.0.4"", ""ksp_version_max"": ""1.0.0.5""",
+                  "1.0.0.3", new string[] { }, ExpectedResult = false),
+         TestCase(@"""ksp_version_min"": ""1.0.0.4"", ""ksp_version_max"": ""1.0.0.5""",
+                  "1.1.0.0", new string[] { }, ExpectedResult = false),
+         TestCase(@"""ksp_version_min"": ""1.0.0.4""",
+                  "1.2.0.0", new string[] { }, ExpectedResult = true),
+        ]
+        public bool IsCompatible_FourPartVersions_MatchesExactly(string   compatJson,
+                                                                 string   installed,
+                                                                 string[] compatibleVersions)
+        {
+            // Arrange
+            var module = CkanModule.FromJson(RelationshipResolverTests.MergeWithDefaults(
+                $@"{{ ""identifier"": ""FourPartMod"", {compatJson} }}"));
+            var crit = new GameVersionCriteria(GameVersion.Parse(installed),
+                                               compatibleVersions.Select(GameVersion.Parse)
+                                                                 .ToList());
+
+            // Act
+            return module.IsCompatible(crit);
+        }
+
+        [TestCase(@"""ksp_version"": ""1.2.0.0""",
+                  @"""install_to"": ""BepInEx/plugins"""),
+         TestCase(@"""ksp_version_min"": ""1.0.0.4"", ""ksp_version_max"": ""1.2.0.0""",
+                  @"""install_to"": ""BepInEx/plugins/MyMod"""),
+         TestCase(@"""ksp_version"": ""1.2""",
+                  @"""install_to"": ""BepInEx/patchers"""),
+         TestCase(@"""ksp_version"": ""any""",
+                  @"""install_to"": ""GameRoot"""),
+        ]
+        public void Schema_WobblyLifeModule_Valid(string compatJson, string installToJson)
+        {
+            var errors = CKANSchema.schema!.Validate(SchemaTestModule(compatJson, installToJson));
+            CollectionAssert.IsEmpty(errors, string.Join(Environment.NewLine, errors));
+        }
+
+        [TestCase(@"""ksp_version"": ""1.2.0.0.0""",
+                  @"""install_to"": ""BepInEx/plugins"""),
+         TestCase(@"""ksp_version"": ""1.2.0.0""",
+                  @"""install_to"": ""BepInEx/config"""),
+         TestCase(@"""ksp_version"": ""1.2.0.0""",
+                  @"""install_to"": ""BepInEx/patchers/MyMod"""),
+        ]
+        public void Schema_BadWobblyLifeModule_Invalid(string compatJson, string installToJson)
+        {
+            CollectionAssert.IsNotEmpty(CKANSchema.schema!.Validate(SchemaTestModule(compatJson, installToJson)));
+        }
+
+        // GameInstance.PlayGame splits the command line on spaces before calling AdjustCommandLine
+        [TestCase("Wobbly Life.exe",                      ExpectedResult = "Wobbly Life.exe"),
+         TestCase("./Wobbly Life.exe -screen-fullscreen 0", ExpectedResult = "./Wobbly Life.exe|-screen-fullscreen|0"),
+         TestCase("wine ./Wobbly Life.exe",               ExpectedResult = "wine|./Wobbly Life.exe"),
+         TestCase("steam://rungameid/1211020",            ExpectedResult = "steam://rungameid/1211020"),
+         TestCase("NotWobbly Life.exe",                   ExpectedResult = "NotWobbly|Life.exe"),
+        ]
+        public string AdjustCommandLine_SplitExeName_Rejoined(string command)
+            => string.Join("|", new WobblyLife().AdjustCommandLine(command.Split(' '), null));
+
+        [Test]
+        public void AllowInstallationIn_Patchers_AllowedButConfigIsNot()
+        {
+            var game = new WobblyLife();
+            Assert.IsTrue(game.AllowInstallationIn("BepInEx/patchers", out string? path));
+            Assert.AreEqual("BepInEx/patchers", path);
+            Assert.IsFalse(game.AllowInstallationIn("BepInEx/config", out _));
+            Assert.IsFalse(game.AllowInstallationIn("BepInEx", out _));
+        }
+
+        [Test]
+        public void FakeInstance_FourPartVersion_DetectedWithAllFourParts()
+        {
+            // Arrange
+            var user = new NullUser();
+            using (var instDir = new TemporaryDirectory())
+            using (var config  = new FakeConfiguration(new List<Tuple<string, string, string>>(),
+                                                       null, null))
+            using (var manager = new GameInstanceManager(user, config))
+            {
+                // Act
+                var inst = manager.FakeInstance(new WobblyLife(), "fake", instDir,
+                                                GameVersion.Parse("1.0.0.5"));
+
+                // Assert
+                Assert.AreEqual(GameVersion.Parse("1.0.0.5"), inst.Version());
+                DirectoryAssert.Exists(Path.Combine(instDir, "BepInEx", "plugins"));
+            }
+        }
+
+        [Test]
+        public void InstallAndUninstall_VanillaFolderWithBepInExAndPlugin_OnlyCKANFolderLeft()
+        {
+            // Arrange
+            var user = new NullUser();
+            using (var gameDir  = new TemporaryDirectory())
+            using (var zipDir   = new TemporaryDirectory())
+            using (var cacheDir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(gameDir);
+                var vanillaFiles = RelativeFiles(gameDir);
+
+                // The layout of BepInEx_win_x64_5.4.23.x.zip
+                var bepInExZip = Path.Combine(zipDir, "BepInEx.zip");
+                WriteZip(bepInExZip,
+                         ".doorstop_version",
+                         "changelog.txt",
+                         "doorstop_config.ini",
+                         "winhttp.dll",
+                         "BepInEx/core/0Harmony.dll",
+                         "BepInEx/core/BepInEx.dll",
+                         "BepInEx/core/BepInEx.Preloader.dll");
+                var pluginZip = Path.Combine(zipDir, "TestPlugin.zip");
+                WriteZip(pluginZip,
+                         "TestPlugin/TestPlugin.dll",
+                         "TestPlugin/README.md",
+                         "patchers/TestPatcher.dll");
+
+                using (var repo = new TemporaryRepository(RelationshipResolverTests.MergeWithDefaults(
+                           @"{
+                               ""identifier"":  ""BepInEx"",
+                               ""version"":     ""5.4.23.3"",
+                               ""download"":    ""https://example.com/BepInEx.zip"",
+                               ""ksp_version"": ""any"",
+                               ""install"": [
+                                   { ""file"": ""winhttp.dll"",         ""install_to"": ""GameRoot"" },
+                                   { ""file"": ""doorstop_config.ini"", ""install_to"": ""GameRoot"" },
+                                   { ""file"": "".doorstop_version"",   ""install_to"": ""GameRoot"" },
+                                   { ""find"": ""BepInEx"",             ""install_to"": ""GameRoot"",
+                                     ""include_only"": [ ""core"" ] }
+                               ]
+                           }",
+                           @"{
+                               ""identifier"":  ""TestPlugin"",
+                               ""version"":     ""1.0"",
+                               ""download"":    ""https://example.com/TestPlugin.zip"",
+                               ""ksp_version"": ""1.2.0.0"",
+                               ""depends"":     [ { ""name"": ""BepInEx"" } ],
+                               ""install"": [
+                                   { ""find"": ""TestPlugin"",               ""install_to"": ""BepInEx/plugins"" },
+                                   { ""file"": ""patchers/TestPatcher.dll"", ""install_to"": ""BepInEx/patchers"" }
+                               ]
+                           }").ToArray()))
+                using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+                {
+                    var inst = new CKAN.GameInstance(new WobblyLife(), gameDir, "vanilla");
+                    try
+                    {
+                        using (var config = new FakeConfiguration(inst, inst.Name))
+                        using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
+                                                                     new Repository[] { repo.repo }))
+                        using (var cache  = new NetModuleCache(cacheDir))
+                        {
+                            Assert.AreEqual(GameVersion.Parse("1.2.0.0"), inst.Version());
+                            // No BepInEx folder yet, scanning must cope
+                            Assert.DoesNotThrow(() => regMgr.ScanUnmanagedFiles());
+
+                            var bepInEx = regMgr.registry.LatestAvailable("BepInEx",
+                                                                          inst.StabilityToleranceConfig,
+                                                                          inst.VersionCriteria())!;
+                            var plugin  = regMgr.registry.LatestAvailable("TestPlugin",
+                                                                          inst.StabilityToleranceConfig,
+                                                                          inst.VersionCriteria())!;
+                            Assert.IsNotNull(bepInEx);
+                            Assert.IsNotNull(plugin);
+                            cache.Store(bepInEx, bepInExZip, null);
+                            cache.Store(plugin,  pluginZip,  null);
+                            var installer = new ModuleInstaller(inst, cache, config, user);
+                            HashSet<string>? possibleConfigOnlyDirs = null;
+
+                            // Act
+                            installer.InstallList(new CkanModule[] { plugin },
+                                                  new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                                                  regMgr, ref possibleConfigOnlyDirs,
+                                                  ConfirmPrompt: false);
+
+                            // Assert
+                            CollectionAssert.AreEquivalent(
+                                vanillaFiles.Concat(new string[]
+                                {
+                                    ".doorstop_version",
+                                    "doorstop_config.ini",
+                                    "winhttp.dll",
+                                    "BepInEx/core/0Harmony.dll",
+                                    "BepInEx/core/BepInEx.dll",
+                                    "BepInEx/core/BepInEx.Preloader.dll",
+                                    "BepInEx/plugins/TestPlugin/TestPlugin.dll",
+                                    "BepInEx/plugins/TestPlugin/README.md",
+                                    "BepInEx/patchers/TestPatcher.dll",
+                                }),
+                                RelativeFiles(gameDir));
+                            CollectionAssert.AreEquivalent(new string[] { "BepInEx", "TestPlugin" },
+                                                           regMgr.registry.InstalledModules
+                                                                          .Select(im => im.identifier));
+                            // Files installed by CKAN are not reported as unmanaged
+                            CollectionAssert.IsEmpty(inst.UnmanagedFiles(regMgr.registry)
+                                                         .Except(vanillaFiles));
+
+                            // Act
+                            installer.UninstallList(new string[] { "TestPlugin", "BepInEx" },
+                                                    ref possibleConfigOnlyDirs, regMgr,
+                                                    ConfirmPrompt: false);
+
+                            // Assert
+                            CollectionAssert.AreEquivalent(vanillaFiles, RelativeFiles(gameDir));
+                            CollectionAssert.IsEmpty(regMgr.registry.InstalledModules);
+                            DirectoryAssert.DoesNotExist(Path.Combine(gameDir, "BepInEx", "core"));
+                            DirectoryAssert.DoesNotExist(Path.Combine(gameDir, "BepInEx", "patchers"));
+                        }
+                    }
+                    finally
+                    {
+                        RegistryManager.DisposeInstance(inst);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Lay out the parts of a Steam install that the game definition looks at
+        /// </summary>
+        private static void MakeVanillaInstall(string  dir,
+                                               string? versionTxt = "STANDALONEWINDOWS64_1.2.0.0-e212af2372d\r\n")
+        {
+            // Stand-ins for the Unity player, too big to pass for a fake instance's version file
+            File.WriteAllBytes(Path.Combine(dir, "Wobbly Life.exe"),     new byte[1024]);
+            File.WriteAllBytes(Path.Combine(dir, "Wobbly Life_EOS.exe"), new byte[1024]);
+            File.WriteAllBytes(Path.Combine(dir, "UnityPlayer.dll"),     new byte[16]);
+            File.WriteAllText(Path.Combine(dir, "steam_appid.txt"), "1211020");
+            foreach (var managed in new string[] { "Wobbly Life_Data", "Wobbly Life_EOS_Data" })
+            {
+                Directory.CreateDirectory(Path.Combine(dir, managed, "Managed"));
+                File.WriteAllBytes(Path.Combine(dir, managed, "Managed", "Game.dll"), new byte[16]);
+            }
+            Directory.CreateDirectory(Path.Combine(dir, "MonoBleedingEdge"));
+            if (versionTxt != null)
+            {
+                File.WriteAllText(Path.Combine(dir, "version.txt"), versionTxt);
+            }
+        }
+
+        private static string[] RelativeFiles(string dir)
+            => Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+                        .Select(CKANPathUtils.NormalizePath)
+                        .Select(f => CKANPathUtils.ToRelative(f, dir))
+                        // CKAN's own folder (registry, history) is expected to appear
+                        .Where(f => !f.StartsWith("CKAN/"))
+                        .ToArray();
+
+        private static void WriteZip(string path, params string[] entries)
+        {
+            using (var zos = new ZipOutputStream(File.Create(path)))
+            {
+                foreach (var name in entries)
+                {
+                    zos.PutNextEntry(new ZipEntry(name));
+                    var bytes = System.Text.Encoding.UTF8.GetBytes(name);
+                    zos.Write(bytes, 0, bytes.Length);
+                    zos.CloseEntry();
+                }
+            }
+        }
+
+        private static string SchemaTestModule(string compatJson, string installToJson)
+            => $@"{{
+                ""spec_version"": ""v1.34"",
+                ""identifier"":   ""WobblyMod"",
+                ""name"":         ""Wobbly Mod"",
+                ""abstract"":     ""A module for Wobbly Life"",
+                ""author"":       ""Someone"",
+                ""version"":      ""1.0.0"",
+                ""license"":      ""MIT"",
+                ""download"":     ""https://example.com/WobblyMod.zip"",
+                {compatJson},
+                ""install"": [ {{ ""find"": ""WobblyMod"", {installToJson} }} ]
+            }}";
+    }
+}
