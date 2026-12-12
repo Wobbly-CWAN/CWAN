@@ -1,0 +1,169 @@
+# CWAN fork of CKAN
+
+This is the [Wobbly-CWAN](https://github.com/Wobbly-CWAN) fork of
+[KSP-CKAN/CKAN](https://github.com/KSP-CKAN/CKAN). It adds Wobbly Life as a game
+and is the client and indexer (`netkan`) for the CWAN mod catalog. The client is still
+called CKAN; CWAN is the name of the mod network. License: MIT, same as upstream
+(see [LICENSE.md](LICENSE.md)).
+
+## How this fork differs from upstream
+
+The game definition is one self-contained commit that could go upstream as a PR:
+`Core/Games/WobblyLife.cs`, `Core/builds-wobbly.json`, the four-part `ksp_version`
+patterns and the BepInEx install targets in `CKAN.schema`, and tests.
+Two other small upstreamable commits sit next to it: dots in NetKAN kref
+owner/repo names, and the `0BSD` license.
+
+Fork-only commits, each prefixed `CWAN:`:
+
+- **App data folder `CWAN`.** Config, repository data, download cache and build maps
+  live in `~/.local/share/CWAN` (Linux) or `%LOCALAPPDATA%\CWAN` (Windows),
+  so an upstream CKAN on the same machine keeps its own `CKAN` folder untouched.
+  The override variable is `CWAN_CONFIG_FILE`. The fork also doesn't purge upstream's
+  old `HKCU\Software\CKAN` registry keys and doesn't register itself as the `ckan://`
+  URL handler. Each game instance still has its own `<game>/CKAN/` folder.
+- **Self-updater off.** `AutoUpdate.Enabled` is false, so there is no GitHub or S3
+  update check, no first-run update prompt and no update button in Settings.
+  `ckan upgrade ckan` prints the releases URL. Users update by downloading a new release.
+- **Links.** Issue, About and support links point at Wobbly-CWAN repos.
+  The user-guide wiki links and the contributors links still point at upstream.
+- **Workflows.** `cwan-ci.yml` and `cwan-release.yml`, plus a guard in `build.yml`
+  that skips Coveralls outside KSP-CKAN.
+- **This file and `cwan-build.Dockerfile`.**
+
+Sync with upstream by **merging** `upstream/master`, never by rebasing and force-pushing:
+
+```sh
+git fetch upstream
+git merge upstream/master
+```
+
+## Building locally (Linux, in a container)
+
+The full build needs Mono's msbuild and `/usr/lib/mono/4.8-api`
+for the net481 WinForms GUI. Fedora has neither, so the build runs in a container
+that mirrors upstream's Linux CI job: Ubuntu 22.04, Mono 6.12 with msbuild from the
+mono-project repo, .NET 10 SDK and xvfb. See `cwan-build.Dockerfile`.
+
+Build the image once. Use an empty build context so podman doesn't upload the repo:
+
+```sh
+mkdir -p /tmp/cwan-empty-ctx
+podman build -t localhost/cwan-build:22.04 -f cwan-build.Dockerfile /tmp/cwan-empty-ctx
+```
+
+Run commands from the repo root. The flags matter:
+
+- `--userns=keep-id`: rootless podman with your own uid, so build outputs belong to you.
+- `--security-opt label=disable`: SELinux would otherwise block the bind mount.
+  Don't use `:Z`, which relabels your files.
+- `--init`: `xvfb-run` hangs when it runs as PID 1.
+- The repo is mounted at the same path as on the host, so paths in `obj/` stay valid.
+- `HOME` is inside `_build/`, so NuGet, dotnet and the tests' app data never
+  touch your real home directory.
+
+```sh
+cwan() {
+  podman run --rm --init --userns=keep-id --security-opt label=disable \
+    -v "$PWD:$PWD" -w "$PWD" -e HOME="$PWD/_build/cwan-home" \
+    localhost/cwan-build:22.04 bash -c 'mkdir -p "$HOME" && "$@"' cwan "$@"
+}
+
+# Release build: ckan.exe, netkan.exe, and the linux-x64 single-file publishes
+cwan ./build.sh --configuration=Release
+
+# Full test run, as upstream CI does it
+cwan xvfb-run -a ./build.sh test --configuration=Debug --where="Category!=FlakyNetwork"
+
+# Quick loop: .NET 10 only, no GUI, no Mono
+cwan dotnet build Tests/Tests.csproj -c NoGUI -f net10.0
+cwan dotnet test Tests/Tests.csproj -c NoGUI -f net10.0 --no-build --filter "FullyQualifiedName~WobblyLife"
+```
+
+Outputs:
+
+| File | What |
+|---|---|
+| `_build/repack/Release/ckan.exe` | Client, net481, ILRepacked. Runs with Mono on Linux |
+| `_build/repack/Release/netkan.exe` | Indexer, net481 |
+| `_build/out/CKAN-NetKAN/Release/bin/net10.0/linux-x64/publish/CKAN-NetKAN` | Indexer, self-contained linux-x64 (the release's `netkan-linux-x64`) |
+| `_build/out/CKAN-CmdLine/Release/bin/net10.0/linux-x64/publish/CKAN-CmdLine` | Command-line client, self-contained linux-x64 |
+| `_build/ckan.exe`, `_build/netkan.exe` | Copies of the **last** build. A Debug test run overwrites them, so use the `repack/Release` paths |
+
+`ckan-windows.exe` (self-contained .NET 10 for Windows) is only built on Windows,
+so it comes from the release workflow.
+
+## Running the client safely
+
+- **Until an instance is registered, run only `instance ...` (and `version`).**
+  Anything that needs an instance (the GUI, ConsoleUI, `list`, `install`, ...)
+  auto-registers every Steam game it finds when there are no instances, Wobbly Life
+  included, and creates a `CKAN/` folder inside each of them. Register a game
+  *copy* first:
+
+  ```sh
+  mono _build/repack/Release/ckan.exe instance add cwan-test /path/to/copy/of/Wobbly\ Life
+  mono _build/repack/Release/ckan.exe instance default cwan-test
+  ```
+
+  `instance` subcommands are dispatched before any instance lookup
+  (`Cmdline/Main.cs`), so they don't trigger the auto-registration.
+- On Linux this fork keeps its data in `~/.local/share/CWAN`. An upstream CKAN's
+  `~/.local/share/CKAN` isn't read or written.
+- Check a `.ckan` file against the Wobbly Life rules. The default game is KSP, which
+  rejects `BepInEx/plugins`. Validation downloads the mod, so the URL must be real:
+
+  ```sh
+  ./netkan-linux-x64 --game WobblyLife --validate-ckan MyMod.ckan
+  ```
+
+## Wobbly Life specifics
+
+- Detected by `Wobbly Life.exe` plus `Wobbly Life_Data/`.
+- Version comes from `version.txt` (`STANDALONEWINDOWS64_1.2.0.0-e212af2372d` means
+  `1.2.0.0`). All four parts count: patches often change only the last one.
+  Use four parts in `ksp_version` when a mod only works with one patch.
+- Install targets: `GameRoot` (BepInEx itself), `BepInEx/plugins` (with an optional
+  subfolder) and `BepInEx/patchers`. `BepInEx/config` isn't a target because BepInEx
+  and the user write config files there.
+- Known builds: `Core/builds-wobbly.json`, refreshed at run time from
+  `builds.json` in [CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta).
+  Keep the two in sync when a game update ships.
+- Default compatibility is the installed major.minor, e.g. `1.2` for `1.2.0.0`.
+
+## Releases
+
+Pushing a tag `v<CHANGELOG version>-cwan.<n>`, e.g. `v1.36.5-cwan.1`, runs
+`.github/workflows/cwan-release.yml`. The trigger only matches `v*-cwan.*` and the
+first step checks the full pattern, so upstream's `v1.x.y` tags (the clone has all
+of them) never start a release. Still, don't push upstream tags to the fork
+(`git push --tags`, `--follow-tags`).
+A `windows-latest` job runs `build.ps1 --configuration=Release`,
+then a normal release (not a prerelease, marked latest) gets:
+
+- `ckan.exe`, `ckan-windows.exe`
+- `netkan-linux-x64`. Download it from
+  `https://github.com/Wobbly-CWAN/CKAN/releases/latest/download/netkan-linux-x64`
+  and `chmod +x` it, since release assets lose the executable bit.
+- `SHA256SUMS`
+
+`.github/workflows/cwan-ci.yml` runs upstream's `build.yml` (Windows and Linux,
+build and tests) on pushes to master and on pull requests.
+
+Upstream workflows that must stay **disabled** on the fork, because they deploy to
+upstream's S3, Docker Hub, NuGet and Discord: `deploy.yml`, `release.yml`, `sign.yml`,
+`smoke.yml`, `bounce.yml`, `notify.yml`. `build.yml` stays enabled, since `cwan-ci.yml`
+calls it. Disable them (or Actions as a whole) **before the first push**: a new
+repository has Actions on, and the first push to master would start `deploy.yml`.
+
+## Gotchas
+
+- The version comes from the first `## v` line in `CHANGELOG.md` plus a `.yyddd` build
+  stamp. Master's `1.36.5` is an odd, dev-build number, and dev builds accept metadata
+  up to `spec_version` v1.37.999. The `0BSD` license needs `spec_version` v1.37, which
+  netkan sets automatically. If the fork's CHANGELOG version ever becomes an even
+  release such as `1.36.6`, the client stops accepting v1.37 metadata.
+- Some GUI text drops the fourth part of a game version: the version ranges in a
+  mod's Versions tab and in a few GUI warnings (upstream's
+  `GameVersionRange.ToSummaryString`), so `1.2.0.0` shows as `1.2.0`.
+  That is display only. The compatibility check uses all four parts.
