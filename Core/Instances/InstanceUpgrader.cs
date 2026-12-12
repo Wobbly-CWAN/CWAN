@@ -435,6 +435,13 @@ namespace CKAN.Instances
                                                    left, Platform.FormatPath(journal.StashDir)));
                 }
                 DeleteTree(journal.StashDir);
+                // Don't leave an empty rollback folder from the first upgrade behind
+                if (Path.GetDirectoryName(journal.StashDir) is string rollbacks
+                    && Directory.Exists(rollbacks)
+                    && !Directory.EnumerateFileSystemEntries(rollbacks).Any())
+                {
+                    Directory.Delete(rollbacks);
+                }
             }
             UpgradeJournal.Delete(inst.GameDir);
             return Reload(manager, inst);

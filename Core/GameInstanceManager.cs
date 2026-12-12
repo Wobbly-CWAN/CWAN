@@ -593,6 +593,7 @@ namespace CKAN
                 $"{GameInstance.CkanDirName}/playtime.json",
                 $"{GameInstance.CkanDirName}/GUIConfig.json",
                 $"{GameInstance.CkanDirName}/{InstanceUpgrader.RollbackDirName}",
+                GameCopier.UnfinishedMarker,
             }.Concat(game.LeaveEmptyInClones)
              .ToArray();
             var plan = GameCopier.Plan(existing.GameDir, skip);
@@ -603,20 +604,33 @@ namespace CKAN
                                          },
                                          plan.TotalBytes,
                                          Properties.Resources.GameInstanceManagerCloneNotEnoughFreeSpace);
-            GameCopier.Copy(existing.GameDir, newPath, plan, null, CancellationToken.None);
-            foreach (var dir in game.LeaveEmptyInClones)
-            {
-                Directory.CreateDirectory(Path.Combine(newPath, dir));
-            }
+            RefuseRegisteredFolder(newPath);
+            var created = GameCopier.StartTarget(newPath);
             var oldId = meta.Id;
-            meta.Id         = Guid.NewGuid();
-            meta.CreatedUtc = DateTime.UtcNow;
-            meta.Save(newPath);
-            if (UserDataDir(game) is string userData)
+            Guid? seededId = null;
+            try
             {
-                CopySaves.SeedFromCopy(userData, oldId, meta.Id);
+                GameCopier.Copy(existing.GameDir, newPath, plan, null, CancellationToken.None);
+                foreach (var dir in game.LeaveEmptyInClones)
+                {
+                    Directory.CreateDirectory(Path.Combine(newPath, dir));
+                }
+                meta.Id         = Guid.NewGuid();
+                meta.CreatedUtc = DateTime.UtcNow;
+                meta.Save(newPath);
+                if (UserDataDir(game) is string userData)
+                {
+                    seededId = meta.Id;
+                    CopySaves.SeedFromCopy(userData, oldId, meta.Id);
+                }
+                GameCopier.FinishTarget(newPath);
+                return AddInstance(new GameInstance(existing.Game, newPath, newName));
             }
-            return AddInstance(new GameInstance(existing.Game, newPath, newName));
+            catch
+            {
+                RemoveUnfinishedCopy(game, newPath, created, seededId);
+                throw;
+            }
         }
 
         /// <summary>
