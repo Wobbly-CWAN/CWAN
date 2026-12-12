@@ -2,8 +2,9 @@
 
 This is the [Wobbly-CWAN](https://github.com/Wobbly-CWAN) fork of
 [KSP-CKAN/CKAN](https://github.com/KSP-CKAN/CKAN). It adds Wobbly Life as a game
-and is the client and indexer (`netkan`) for the CWAN mod catalog. The client is still
-called CKAN; CWAN is the name of the mod network. License: MIT, same as upstream
+and is the client and indexer (`netkan`) for the CWAN mod catalog. The client is called
+CWAN (code internals keep CKAN's names, so upstream merges stay workable);
+CWAN is also the name of the mod catalog. License: MIT, same as upstream
 (see [LICENSE.md](LICENSE.md)).
 
 ## How this fork differs from upstream
@@ -33,7 +34,7 @@ Fork-only commits, each prefixed `CWAN:`:
   read and write that folder, so don't do it on an install upstream CKAN manages.
 - **Self-updater off.** `AutoUpdate.Enabled` is false, so there is no GitHub or S3
   update check, no first-run update prompt and no update button in Settings.
-  `ckan upgrade ckan` prints the releases URL. Users update by downloading a new release.
+  `cwan upgrade cwan` prints the releases URL. Users update by downloading a new release.
 - **Links.** Issue, About and support links point at Wobbly-CWAN repos.
   The user-guide wiki links and the contributors links still point at upstream.
 - **Workflows.** `cwan-ci.yml` and `cwan-release.yml`, plus a guard in `build.yml`
@@ -82,7 +83,7 @@ cwan() {
     localhost/cwan-build:22.04 bash -c 'mkdir -p "$HOME" && "$@"' cwan "$@"
 }
 
-# Release build: ckan.exe, netkan.exe, and the linux-x64 single-file publishes
+# Release build: cwan.exe, netkan.exe, and the linux-x64 single-file publishes
 cwan ./build.sh --configuration=Release
 
 # Full test run, as upstream CI does it
@@ -97,13 +98,13 @@ Outputs:
 
 | File | What |
 |---|---|
-| `_build/repack/Release/ckan.exe` | Client, net481, ILRepacked. Runs with Mono on Linux |
+| `_build/repack/Release/cwan.exe` | Client, net481, ILRepacked. Runs with Mono on Linux |
 | `_build/repack/Release/netkan.exe` | Indexer, net481 |
 | `_build/out/CKAN-NetKAN/Release/bin/net10.0/linux-x64/publish/CKAN-NetKAN` | Indexer, self-contained linux-x64 (the release's `netkan-linux-x64`) |
 | `_build/out/CKAN-CmdLine/Release/bin/net10.0/linux-x64/publish/CKAN-CmdLine` | Command-line client, self-contained linux-x64 |
-| `_build/ckan.exe`, `_build/netkan.exe` | Copies of the **last** build. A Debug test run overwrites them, so use the `repack/Release` paths |
+| `_build/cwan.exe`, `_build/netkan.exe` | Copies of the **last** build. A Debug test run overwrites them, so use the `repack/Release` paths |
 
-`ckan-windows.exe` (self-contained .NET 10 for Windows) is only built on Windows,
+`cwan-windows.exe` (self-contained .NET 10 for Windows) is only built on Windows,
 so it comes from the release workflow.
 
 ## Running the client safely
@@ -115,8 +116,8 @@ so it comes from the release workflow.
   *copy* first:
 
   ```sh
-  mono _build/repack/Release/ckan.exe instance add cwan-test /path/to/copy/of/Wobbly\ Life
-  mono _build/repack/Release/ckan.exe instance default cwan-test
+  mono _build/repack/Release/cwan.exe instance add cwan-test /path/to/copy/of/Wobbly\ Life
+  mono _build/repack/Release/cwan.exe instance default cwan-test
   ```
 
   `instance` subcommands are dispatched before any instance lookup
@@ -178,7 +179,7 @@ of them) never start a release. Still, don't push upstream tags to the fork
 A `windows-latest` job runs `build.ps1 --configuration=Release`,
 then a normal release (not a prerelease, marked latest) gets:
 
-- `ckan.exe`, `ckan-windows.exe`
+- `cwan.exe`, `cwan-windows.exe`
 - `netkan-linux-x64`. Download it from
   `https://github.com/Wobbly-CWAN/CKAN/releases/latest/download/netkan-linux-x64`
   and `chmod +x` it, since release assets lose the executable bit.

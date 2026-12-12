@@ -1,10 +1,10 @@
-# CKAN for Wobbly Life
+# CWAN for Wobbly Life
 
 [<img src="https://img.shields.io/github/downloads/Wobbly-CWAN/CKAN/total.svg?label=%E2%A4%93Download&style=plastic" height="48px" style="height:48px;" />](https://github.com/Wobbly-CWAN/CKAN/releases/latest)
 
 A mod manager for [Wobbly Life](https://store.steampowered.com/app/1211020/Wobbly_Life/). It finds, installs, updates and removes mods for you, and keeps track of dependencies, conflicts and which game version each mod works with. It installs the mod loader (BepInEx) too.
 
-This is the [Wobbly-CWAN](https://github.com/Wobbly-CWAN) fork of [CKAN](https://github.com/KSP-CKAN/CKAN), the mod manager built for Kerbal Space Program. The app is still called CKAN. CWAN, the Comprehensive Wobbly Archive Network, is the mod catalog it reads: a plain git repository ([CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta)) that anyone can clone or mirror.
+CWAN, the Comprehensive Wobbly Archive Network, is the [Wobbly-CWAN](https://github.com/Wobbly-CWAN) fork of [CKAN](https://github.com/KSP-CKAN/CKAN), the mod manager built for Kerbal Space Program. It is based on CKAN by the KSP-CKAN contributors. The mod catalog it reads is called CWAN too: a plain git repository ([CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta)) that anyone can clone or mirror.
 
 [Report a problem with the client](https://github.com/Wobbly-CWAN/CKAN/issues/new) ·
 [Report a problem with a mod's listing](https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new) ·
@@ -16,8 +16,8 @@ Get the latest release from [Releases](https://github.com/Wobbly-CWAN/CKAN/relea
 
 | File | For |
 |---|---|
-| `ckan-windows.exe` | Windows. Self-contained, nothing else to install. Windows SmartScreen will warn you the first time, because the file isn't code-signed. |
-| `ckan.exe` | Linux (and Windows with .NET Framework 4.8.1). On Linux, run it with Mono: `mono ckan.exe`. You need `mono` and its WinForms package. |
+| `cwan-windows.exe` | Windows. Self-contained, nothing else to install. Windows SmartScreen will warn you the first time, because the file isn't code-signed. |
+| `cwan.exe` | Linux (and Windows with .NET Framework 4.8.1). On Linux, run it with Mono: `mono cwan.exe`. You need `mono` and its WinForms package. |
 | `netkan-linux-x64` | The catalog indexer. Only needed by catalog maintainers. |
 | `SHA256SUMS` | Checksums for the files above. |
 
@@ -26,8 +26,8 @@ The built-in updater is turned off in this fork. To update, download the new rel
 ## Getting started
 
 1. **Back up your saves** before installing mods. On Windows they are in `%USERPROFILE%\AppData\LocalLow\RubberBandGames\Wobbly Life\Save`.
-2. Start CKAN. The first time, it looks for Wobbly Life in your Steam libraries, on Windows and Linux, and adds it. Flatpak Steam isn't searched. If it doesn't find the game, it opens *Manage game instances*: choose *New game instance → Add instance to CKAN* and pick the folder with `Wobbly Life.exe`. Later you can get back there with *File → Manage game instances*, or use `ckan instance add <name> <path>` on the command line.
-3. Pick mods and click *Apply*. CKAN pulls in BepInEx and anything else a mod needs.
+2. Start CWAN. The first time, it looks for Wobbly Life in your Steam libraries, on Windows and Linux, and adds it. Flatpak Steam isn't searched. If it doesn't find the game, it opens *Manage game instances*: choose *New game instance → Add instance to CWAN* and pick the folder with `Wobbly Life.exe`. Later you can get back there with *File → Manage game instances*, or use `cwan instance add <name> <path>` on the command line.
+3. Pick mods and click *Apply*. CWAN pulls in BepInEx and anything else a mod needs.
 
 **Linux (Steam with Proton):** BepInEx loads through a `winhttp.dll` proxy, which Proton ignores unless you tell it otherwise. Set the game's Steam launch option to:
 
@@ -35,7 +35,7 @@ The built-in updater is turned off in this fork. To update, download the new rel
 WINEDLLOVERRIDES="winhttp=n,b" %command%
 ```
 
-**Which version of the game?** Mods here are for the Steam version, which is a Mono build using BepInEx 5. The Xbox app / PC Game Pass version is an IL2CPP build that needs different mods. CKAN detects which build a folder holds and won't install Steam mods on the wrong one.
+**Which version of the game?** Mods here are for the Steam version, which is a Mono build using BepInEx 5. The Xbox app / PC Game Pass version is an IL2CPP build that needs different mods. CWAN detects which build a folder holds and won't install Steam mods on the wrong one.
 
 ## For modders
 
