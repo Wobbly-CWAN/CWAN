@@ -3,6 +3,9 @@ using System;
 using NUnit.Framework;
 
 using CKAN.Versioning;
+using CKAN.Games.KerbalSpaceProgram;
+using CKAN.Games.KerbalSpaceProgram2;
+using CKAN.Games.WobblyLife;
 
 #pragma warning disable 219, 414
 
@@ -399,6 +402,32 @@ namespace Tests.Core.Versioning
 
             // Assert
             Assert.That(act, Throws.ArgumentException);
+        }
+
+        [Test]
+        public void WithoutBuildUnlessUsedBy_KSP_DropsBuildID()
+        {
+            var game = new KerbalSpaceProgram();
+            Assert.IsFalse(GameVersion.UsesBuildNumbers(game));
+            Assert.AreEqual(GameVersion.Parse("1.12.5"),
+                            GameVersion.Parse("1.12.5.3190").WithoutBuildUnlessUsedBy(game));
+        }
+
+        [TestCase("1.0.0.5"),
+         TestCase("1.2.0.0")]
+        public void WithoutBuildUnlessUsedBy_WobblyLife_KeepsFourParts(string version)
+        {
+            var game = new WobblyLife();
+            Assert.IsTrue(GameVersion.UsesBuildNumbers(game));
+            Assert.AreEqual(GameVersion.Parse(version),
+                            GameVersion.Parse(version).WithoutBuildUnlessUsedBy(game));
+        }
+
+        [Test]
+        public void WithoutBuildUnlessUsedBy_KSP2_KeepsFourParts()
+        {
+            Assert.AreEqual(GameVersion.Parse("0.1.3.2"),
+                            GameVersion.Parse("0.1.3.2").WithoutBuildUnlessUsedBy(new KerbalSpaceProgram2()));
         }
 
         [Test]

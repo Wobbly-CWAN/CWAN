@@ -129,6 +129,22 @@ namespace Tests.Core.Versioning
             Assert.IsTrue(nonGenericEquals);
         }
 
+        [TestCase("1.0.0.5",      false, "1"),
+         TestCase("1.0.0.5",      true,  "1.0.0.5"),
+         TestCase("1.2.0.0",      true,  "1.2"),
+         TestCase("1.12.5.3190",  false, "1.12.5"),
+         TestCase("1.12.5.0",     true,  "1.12.5")]
+        public void AsInclusiveLower_InclusiveWithBuild_KeepsBuildIfAsked(string version,
+                                                                          bool   keepBuild,
+                                                                          string expected)
+        {
+            // Arrange
+            var sut = new GameVersionBound(GameVersion.Parse(version), inclusive: true);
+
+            // Act / Assert
+            Assert.AreEqual(GameVersion.Parse(expected), sut.AsInclusiveLower(keepBuild));
+        }
+
         [Test]
         public void GetHashCodeDoesNotThrow(
             [Random(0, int.MaxValue, 1)]int major,

@@ -32,10 +32,15 @@ namespace CKAN.Versioning
             _string = inclusive ? string.Format("[{0}]", valueStr) : string.Format("({0})", valueStr);
         }
 
-        public GameVersion AsInclusiveLower()
+        /// <param name="keepBuild">
+        /// true to keep a nonzero build number, for games that release patches
+        /// that change only the fourth number; false to drop it like a KSP build ID
+        /// </param>
+        public GameVersion AsInclusiveLower(bool keepBuild = false)
             => Inclusive
                 // Already inclusive? Drop all trailing 0 values
-                ? (Value.IsPatchDefined && Value.Patch > 0 ? new GameVersion(Value.Major, Value.Minor, Value.Patch)
+                ? (keepBuild && Value.IsBuildDefined && Value.Build > 0 ? Value
+                 : Value.IsPatchDefined && Value.Patch > 0 ? new GameVersion(Value.Major, Value.Minor, Value.Patch)
                  : Value.IsMinorDefined && Value.Minor > 0 ? new GameVersion(Value.Major, Value.Minor)
                  : Value.IsMajorDefined && Value.Major > 0 ? new GameVersion(Value.Major)
                  : GameVersion.Any)

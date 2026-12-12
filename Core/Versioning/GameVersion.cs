@@ -269,6 +269,24 @@ namespace CKAN.Versioning
                                                           : this;
 
         /// <summary>
+        /// Strip off the build number if the game doesn't use it in its version numbers.
+        /// KSP's fourth number is a build ID, which its known versions leave out.
+        /// Other games, such as KSP2 and Wobbly Life, number their releases with all four.
+        /// </summary>
+        /// <param name="game">The game this version belongs to</param>
+        /// <returns>This version, without the build number for games that don't use it</returns>
+        public GameVersion WithoutBuildUnlessUsedBy(IGame game)
+            => UsesBuildNumbers(game) ? this : WithoutBuild;
+
+        /// <summary>
+        /// Check whether a game's version numbers have a meaningful fourth number
+        /// </summary>
+        /// <param name="game">The game to check</param>
+        /// <returns>true if any of the game's known versions has a build number, false otherwise</returns>
+        public static bool UsesBuildNumbers(IGame game)
+            => game.KnownVersions.Any(v => v.IsBuildDefined);
+
+        /// <summary>
         /// Converts the value of the current <see cref="GameVersion"/> to its equivalent
         /// <see cref="GameVersionRange"/>.
         /// </summary>

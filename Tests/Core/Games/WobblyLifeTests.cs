@@ -328,6 +328,42 @@ namespace Tests.Core.Games
             }
         }
 
+        [TestCase(new string[] { },       "1.0.0.5", "1.0.0.5"),
+         TestCase(new string[] { "1.0" }, "1",       "1.0")]
+        public void GenerateModpack_FourPartVersion_KeepsFourthNumber(string[] compatibleVersions,
+                                                                      string   expectedMin,
+                                                                      string   expectedMax)
+        {
+            // Arrange
+            var user = new NullUser();
+            using (var gameDir  = new TemporaryDirectory())
+            using (var repo     = new TemporaryRepository())
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            {
+                MakeVanillaInstall(gameDir, "STANDALONEWINDOWS64_1.0.0.5-0123abcdef");
+                var inst = new CKAN.GameInstance(new WobblyLife(), gameDir, "modpack");
+                try
+                {
+                    inst.SetCompatibleVersions(compatibleVersions.Select(GameVersion.Parse)
+                                                                 .ToList());
+                    using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
+                                                                 new Repository[] { repo.repo }))
+                    {
+                        // Act
+                        var modpack = regMgr.GenerateModpack();
+
+                        // Assert
+                        Assert.AreEqual(GameVersion.Parse(expectedMin), modpack.ksp_version_min);
+                        Assert.AreEqual(GameVersion.Parse(expectedMax), modpack.ksp_version_max);
+                    }
+                }
+                finally
+                {
+                    RegistryManager.DisposeInstance(inst);
+                }
+            }
+        }
+
         /// <summary>
         /// Lay out the parts of a Steam install that the game definition looks at
         /// </summary>

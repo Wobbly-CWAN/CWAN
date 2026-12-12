@@ -125,7 +125,7 @@ namespace CKAN.GUI
                 list.Add(instance.Game.ShortName);
             }
 
-            list.Add(FormatVersion(instance.Version()));
+            list.Add(FormatVersion(instance.Version(), instance.Game));
 
             if (includePlayTime)
             {
@@ -152,11 +152,12 @@ namespace CKAN.GUI
             evt.Cancel = Util.TryOpenWebPage(HelpURLs.ManageInstances);
         }
 
-        private static string FormatVersion(GameVersion? v)
+        private static string FormatVersion(GameVersion? v, IGame game)
             => v == null
                 ? Properties.Resources.CompatibleGameVersionsDialogNone
-                // The BUILD component is not useful visually
-                : new GameVersion(v.Major, v.Minor, v.Patch).ToString() ?? "";
+                // KSP's BUILD component is not useful visually,
+                // but other games' fourth number tells patches apart
+                : v.WithoutBuildUnlessUsedBy(game).ToString() ?? "";
 
         private void AddToCKANMenuItem_Click(object? sender, EventArgs? e)
         {

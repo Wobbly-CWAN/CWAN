@@ -480,6 +480,8 @@ namespace CKAN
             string name      = string.Format(Properties.Resources.ModpackName, gameInstanceName);
             var    crit      = gameInstance.VersionCriteria();
             var    minAndMax = crit.MinAndMax;
+            // Keep the fourth number for games that release patches with it
+            var    useBuild  = GameVersion.UsesBuildNumbers(gameInstance.Game);
             var module = new CkanModule(
                 new ModuleVersion("v1.6"),
                 Identifier.Sanitize(name),
@@ -492,8 +494,10 @@ namespace CKAN
                 null,
                 ModuleKind.metapackage)
             {
-                ksp_version_min       = minAndMax.Lower.AsInclusiveLower().WithoutBuild,
-                ksp_version_max       = minAndMax.Upper.AsInclusiveUpper().WithoutBuild,
+                ksp_version_min       = useBuild ? minAndMax.Lower.AsInclusiveLower(keepBuild: true)
+                                                 : minAndMax.Lower.AsInclusiveLower().WithoutBuild,
+                ksp_version_max       = useBuild ? minAndMax.Upper.AsInclusiveUpper()
+                                                 : minAndMax.Upper.AsInclusiveUpper().WithoutBuild,
                 download_content_type = typeof(CkanModule).GetTypeInfo()
                                             ?.GetDeclaredField("download_content_type")
                                             ?.GetCustomAttribute<DefaultValueAttribute>()

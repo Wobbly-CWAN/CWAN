@@ -58,6 +58,9 @@ namespace CKAN.GUI
                 var options = new string[] { "" }.Concat(
                     Main.Instance?.CurrentInstance?.Game.KnownVersions
                     .SelectMany(v => new GameVersion[] {
+                            // KSP's known versions have three numbers,
+                            // games that release four-number patches have four
+                            v,
                             new GameVersion(v.Major, v.Minor, v.Patch),
                             new GameVersion(v.Major, v.Minor)
                         })
