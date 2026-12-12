@@ -79,8 +79,24 @@ namespace Tests.Core.Games
             {
                 MakeVanillaInstall(dir, versionTxt);
                 var game = new WobblyLife();
-                Assert.AreEqual(game.KnownVersions.Last(),
+                Assert.AreEqual(game.KnownVersions.Max(),
                                 game.DetectVersion(dir.Directory));
+            }
+        }
+
+        [Test]
+        public void DetectVersion_NoVersionFoundUnsortedBuildMap_HighestKnown()
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(dir, null);
+                var game = new WobblyLife();
+                var highest = game.KnownVersions.Max();
+                // A hand-edited builds.json with an old version appended
+                game.KnownVersions.Add(GameVersion.Parse("0.9.4.0"));
+                Assert.AreNotEqual(highest, game.KnownVersions.Last());
+
+                Assert.AreEqual(highest, game.DetectVersion(dir.Directory));
             }
         }
 

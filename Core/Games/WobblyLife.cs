@@ -209,8 +209,19 @@ namespace CKAN.Games.WobblyLife
             => VersionFromVersionTxt(Path.Combine(where.FullName, "version.txt"))
                 ?? VersionFromFakeExecutable(Path.Combine(where.FullName,
                                                           InstanceAnchorFiles.First()))
-                // Fall back to the most recent version
-                ?? KnownVersions.LastOrDefault();
+                ?? LatestKnownVersion(where);
+
+        /// <summary>
+        /// Fall back to the highest known version if the folder's version can't be read.
+        /// The build map is maintained by hand, so don't rely on its order.
+        /// </summary>
+        private GameVersion? LatestKnownVersion(DirectoryInfo where)
+        {
+            var latest = KnownVersions.Max();
+            log.WarnFormat("Could not read the game version from {0}, assuming the latest known version {1}",
+                           Path.Combine(where.FullName, "version.txt"), latest);
+            return latest;
+        }
 
         /// <summary>
         /// Parse the version.txt file in the game root,
