@@ -10,6 +10,7 @@ using CKAN;
 using CKAN.IO;
 using CKAN.Versioning;
 using CKAN.Games.WobblyLife;
+using CKAN.Games.WobblyLife.DLC;
 using Tests.Core.Configuration;
 using Tests.Core.Relationships;
 using Tests.Data;
@@ -337,7 +338,7 @@ namespace Tests.Core.Games
                                     "BepInEx/patchers/TestPatcher.dll",
                                 }),
                                 RelativeFiles(gameDir));
-                            CollectionAssert.AreEquivalent(new string[] { "BepInEx", "TestPlugin" },
+                            CollectionAssert.AreEquivalent(new string[] { "WobblyLife-Mono", "BepInEx", "TestPlugin" },
                                                            regMgr.registry.InstalledModules
                                                                           .Select(im => im.identifier));
                             // Files installed by CKAN are not reported as unmanaged
@@ -351,7 +352,10 @@ namespace Tests.Core.Games
 
                             // Assert
                             CollectionAssert.AreEquivalent(vanillaFiles, RelativeFiles(gameDir));
-                            CollectionAssert.IsEmpty(regMgr.registry.InstalledModules);
+                            // Only the detected Mono flavour is left
+                            CollectionAssert.AreEquivalent(new string[] { "WobblyLife-Mono" },
+                                                           regMgr.registry.InstalledModules
+                                                                          .Select(im => im.identifier));
                             DirectoryAssert.DoesNotExist(Path.Combine(gameDir, "BepInEx", "core"));
                             DirectoryAssert.DoesNotExist(Path.Combine(gameDir, "BepInEx", "patchers"));
                         }
@@ -400,6 +404,154 @@ namespace Tests.Core.Games
                     RegistryManager.DisposeInstance(inst);
                 }
             }
+        }
+
+        [Test]
+        public void FlavourDetectors_RegisteredWithGame()
+        {
+            CollectionAssert.AreEquivalent(
+                new string[] { "WobblyLife-Mono", "WobblyLife-IL2CPP" },
+                new WobblyLife().DlcDetectors.Select(d => d.IdentifierBaseName));
+        }
+
+        [Test]
+        public void ScanDlc_MonoLayout_OnlyMonoFlavour()
+        {
+            CollectionAssert.AreEqual(new string[] { "WobblyLife-Mono" },
+                            FlavourIdentifiers(dir => MakeVanillaInstall(dir)));
+        }
+
+        [Test]
+        public void ScanDlc_Il2CppLayout_OnlyIl2CppFlavour()
+        {
+            CollectionAssert.AreEqual(new string[] { "WobblyLife-IL2CPP" },
+                            FlavourIdentifiers(MakeIl2CppInstall));
+        }
+
+        [Test]
+        public void ScanDlc_NeitherLayout_NoFlavour()
+        {
+            CollectionAssert.IsEmpty(FlavourIdentifiers(dir =>
+            {
+                MakeVanillaInstall(dir);
+                File.Delete(Path.Combine(dir, "Wobbly Life_Data", "Managed", "Game.dll"));
+            }));
+        }
+
+        [Test]
+        public void IsInstalled_FlavourVersion_IsGameVersion()
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(dir);
+                var inst = new CKAN.GameInstance(new WobblyLife(), dir, "vanilla");
+                Assert.IsTrue(new MonoFlavourDetector().IsInstalled(inst, out string? ident,
+                                                                    out UnmanagedModuleVersion? ver));
+                Assert.AreEqual("WobblyLife-Mono", ident);
+                Assert.AreEqual("1.2.0.0", ver?.OriginalString);
+                Assert.IsFalse(new Il2CppFlavourDetector().IsInstalled(inst, out _, out _));
+            }
+        }
+
+        [TestCase(true,  "WobblyLife-Mono",   ExpectedResult = true),
+         TestCase(true,  "WobblyLife-IL2CPP", ExpectedResult = false),
+         TestCase(false, "WobblyLife-IL2CPP", ExpectedResult = true),
+         TestCase(false, "WobblyLife-Mono",   ExpectedResult = false)]
+        public bool Resolver_DependsOnFlavour_OnlyInstallableOnThatFlavour(bool   monoInstance,
+                                                                          string flavour)
+        {
+            // Arrange
+            var user = new NullUser();
+            using (var gameDir = new TemporaryDirectory())
+            {
+                if (monoInstance)
+                {
+                    MakeVanillaInstall(gameDir);
+                }
+                else
+                {
+                    MakeIl2CppInstall(gameDir);
+                }
+                using (var repo = new TemporaryRepository(new string[]
+                       {
+                           RelationshipResolverTests.MergeWithDefaults($@"{{
+                               ""identifier"":  ""FlavourMod"",
+                               ""version"":     ""1.0"",
+                               ""ksp_version"": ""1.2.0.0"",
+                               ""depends"":     [ {{ ""name"": ""{flavour}"" }} ]
+                           }}")
+                       }))
+                using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+                {
+                    var inst = new CKAN.GameInstance(new WobblyLife(), gameDir, "vanilla");
+                    try
+                    {
+                        using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
+                                                                     new Repository[] { repo.repo }))
+                        {
+                            regMgr.ScanDlc();
+                            var mod = regMgr.registry.LatestAvailable("FlavourMod",
+                                                                      inst.StabilityToleranceConfig,
+                                                                      inst.VersionCriteria())!;
+
+                            // Act
+                            try
+                            {
+                                new RelationshipResolver(new CkanModule[] { mod }, null,
+                                                         new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                                                         regMgr.registry, inst.Game, inst.VersionCriteria());
+                                return true;
+                            }
+                            catch (DependenciesNotSatisfiedKraken)
+                            {
+                                return false;
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        RegistryManager.DisposeInstance(inst);
+                    }
+                }
+            }
+        }
+
+        private static string[] FlavourIdentifiers(Action<string> makeInstall)
+        {
+            var user = new NullUser();
+            using (var gameDir = new TemporaryDirectory())
+            using (var repoData = new TemporaryRepositoryData(user))
+            {
+                makeInstall(gameDir);
+                var inst = new CKAN.GameInstance(new WobblyLife(), gameDir, "flavour");
+                try
+                {
+                    using (var regMgr = RegistryManager.Instance(inst, repoData.Manager))
+                    {
+                        regMgr.ScanDlc();
+                        return regMgr.registry.InstalledDlc.Keys.ToArray();
+                    }
+                }
+                finally
+                {
+                    RegistryManager.DisposeInstance(inst);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Lay out the parts of an Xbox app / Game Pass install that the flavour detector looks at.
+        /// The real folder layout is unknown, so this is a vanilla install
+        /// with the Mono assemblies swapped for the IL2CPP game library.
+        /// </summary>
+        private static void MakeIl2CppInstall(string dir)
+        {
+            MakeVanillaInstall(dir);
+            foreach (var game in Directory.EnumerateFiles(dir, "Game.dll", SearchOption.AllDirectories))
+            {
+                File.Delete(game);
+            }
+            File.WriteAllBytes(Path.Combine(dir, "GameAssembly.dll"), new byte[16]);
         }
 
         /// <summary>

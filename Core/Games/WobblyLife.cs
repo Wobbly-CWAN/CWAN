@@ -12,6 +12,7 @@ using Newtonsoft.Json.Linq;
 
 using CKAN.IO;
 using CKAN.DLC;
+using CKAN.Games.WobblyLife.DLC;
 using CKAN.Versioning;
 using CKAN.Extensions;
 
@@ -150,7 +151,11 @@ namespace CKAN.Games.WobblyLife
             return result.ToArray();
         }
 
-        public IDlcDetector[] DlcDetectors => Array.Empty<IDlcDetector>();
+        public IDlcDetector[] DlcDetectors => new IDlcDetector[]
+        {
+            new MonoFlavourDetector(),
+            new Il2CppFlavourDetector(),
+        };
 
         public IDictionary<string, string[]> InstallFilterPresets =>
             new Dictionary<string, string[]>();
