@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -368,7 +369,6 @@ namespace CKAN.IO
                 RedirectStandardInput  = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError  = true,
-                StandardOutputEncoding = System.Text.Encoding.UTF8,
                 WorkingDirectory       = Path.GetDirectoryName(exe) ?? "",
             };
             psi.Arguments = string.Join(" ", args.Select(QuoteArgument));
@@ -398,24 +398,27 @@ namespace CKAN.IO
                         }
                     };
                     proc.BeginErrorReadLine();
-                    // Prompts are written without a newline, so read by character
-                    var line = new System.Text.StringBuilder();
-                    int ch;
-                    while ((ch = proc.StandardOutput.Read()) != -1)
+                    // Read bytes, decoded line by line (see DecodeLine).
+                    // Prompts are written without a newline, so check partial lines too.
+                    var oem    = WindowsOemEncoding();
+                    var stdout = new BufferedStream(proc.StandardOutput.BaseStream);
+                    var line   = new List<byte>();
+                    int b;
+                    while ((b = stdout.ReadByte()) != -1)
                     {
-                        if (ch == '\n')
+                        if (b == '\n')
                         {
-                            var text = line.ToString().TrimEnd('\r');
+                            var text = DecodeLine(line.ToArray(), oem).TrimEnd('\r');
                             line.Clear();
                             log.Debug(text);
                             parser.Line(text);
                         }
                         else
                         {
-                            line.Append((char)ch);
-                            if ((ch == ':' || ch == ' ') && line.Length < 200)
+                            line.Add((byte)b);
+                            if ((b == ':' || b == ' ') && line.Count < 200)
                             {
-                                var partial = line.ToString();
+                                var partial = DecodeLine(line.ToArray(), oem);
                                 var probe = new OutputParser();
                                 probe.Line(partial);
                                 if (probe.AskedForInput)
@@ -450,6 +453,65 @@ namespace CKAN.IO
                 }
             }
         }
+
+        /// <summary>
+        /// DepotDownloader writes in its console's code page: UTF-8 on Linux, but on Windows the
+        /// OEM code page (437 on an English Windows, where the QR code's \u2588 is the single
+        /// byte 0xDB). A line that isn't valid UTF-8 is read in that code page instead.
+        /// </summary>
+        /// <param name="bytes">One line of output, without the newline</param>
+        /// <param name="oem">The Windows OEM code page, or null to fall back to ASCII plus the block characters</param>
+        public static string DecodeLine(byte[] bytes, System.Text.Encoding? oem)
+        {
+            try
+            {
+                return StrictUtf8.GetString(bytes);
+            }
+            catch (System.Text.DecoderFallbackException)
+            {
+            }
+            if (oem != null)
+            {
+                return oem.GetString(bytes);
+            }
+            // The block characters are at the same place in every DOS code page
+            return new string(bytes.Select(b => b < 0x80 ? (char)b
+                                              : b == 0xDB ? '\u2588'
+                                              : b == 0xDC ? '\u2584'
+                                              : b == 0xDF ? '\u2580'
+                                              : '?')
+                                   .ToArray());
+        }
+
+        private static readonly System.Text.Encoding StrictUtf8 = new System.Text.UTF8Encoding(false, true);
+
+        /// <summary>
+        /// The code page a new console gets on this Windows (GetOEMCP, which follows the
+        /// "use Unicode UTF-8" setting), or null elsewhere or if it isn't available
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        public static System.Text.Encoding? WindowsOemEncoding()
+        {
+            if (!Platform.IsWindows)
+            {
+                return null;
+            }
+            try
+            {
+                #if NET5_0_OR_GREATER
+                System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+                #endif
+                return System.Text.Encoding.GetEncoding((int)GetOEMCP());
+            }
+            catch (Exception exc)
+            {
+                log.Warn("Can't get the OEM code page", exc);
+                return null;
+            }
+        }
+
+        [DllImport("kernel32.dll")]
+        private static extern uint GetOEMCP();
 
         private static string QuoteArgument(string arg)
             => arg.Length > 0 && arg.All(c => !char.IsWhiteSpace(c) && c != '"')

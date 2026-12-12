@@ -111,6 +111,56 @@ namespace Tests.Core.Instances
                                         args);
         }
 
+        // DepotDownloader on an English Windows writes the QR code in code page 437,
+        // one byte 0xDB per block character (seen on the kids' PC, 2026-12-12)
+        private static byte[] Cp437(string row)
+            => row.Select(c => c == '\u2588' ? (byte)0xDB : (byte)c).ToArray();
+
+        [TestCase("Logging in with QR code...")]
+        [TestCase("\u2588\u2588  \u2588\u2588")]
+        public void DecodeLine_Utf8_Unchanged(string line)
+        {
+            Assert.AreEqual(line, DepotDownloaderTool.DecodeLine(System.Text.Encoding.UTF8.GetBytes(line), null));
+        }
+
+        [Test]
+        public void DecodeLine_Cp437BlocksWithoutTheCodePage_BlocksAndAscii()
+        {
+            Assert.AreEqual("\u2588\u2588  \u2588\u2588 ok",
+                            DepotDownloaderTool.DecodeLine(Cp437("\u2588\u2588  \u2588\u2588 ok"), null));
+        }
+
+        #if NET5_0_OR_GREATER
+        [Test]
+        public void DecodeLine_Cp437BlocksWithTheCodePage_Blocks()
+        {
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+            Assert.AreEqual("\u2588\u2588  \u2588\u2588",
+                            DepotDownloaderTool.DecodeLine(Cp437("\u2588\u2588  \u2588\u2588"),
+                                                           System.Text.Encoding.GetEncoding(437)));
+        }
+        #endif
+
+        [Test]
+        public void OutputParser_WindowsCodePageQrCode_Raised()
+        {
+            var parser = new DepotDownloaderTool.OutputParser();
+            bool[,]? qr = null;
+            parser.QrCode += m => qr = m;
+
+            foreach (var line in new string[] { "Use the Steam Mobile App to sign in with this QR code:",
+                                                "\u2588\u2588  \u2588\u2588",
+                                                "  \u2588\u2588\u2588\u2588",
+                                                "\u2588\u2588    " })
+            {
+                parser.Line(DepotDownloaderTool.DecodeLine(Cp437(line), null));
+            }
+
+            Assert.IsNotNull(qr);
+            Assert.AreEqual(3, qr!.GetLength(0));
+            CollectionAssert.IsEmpty(parser.LastLines.Where(l => l.Contains('\u2588')));
+        }
+
         [Test]
         public void OutputParser_QrCodeThenLoginThenProgress_RaisesEachInOrder()
         {
