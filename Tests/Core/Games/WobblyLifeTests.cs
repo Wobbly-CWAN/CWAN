@@ -369,7 +369,7 @@ namespace Tests.Core.Games
         }
 
         [TestCase(new string[] { },       "1.0.0.5", "1.0.0.5", "v1.37"),
-         TestCase(new string[] { "1.0" }, "1",       "1.0",     "v1.6")]
+         TestCase(new string[] { "1.0" }, "1",       "1.0",     "v1.37")]
         public void GenerateModpack_FourPartVersion_KeepsFourthNumber(string[] compatibleVersions,
                                                                       string   expectedMin,
                                                                       string   expectedMax,

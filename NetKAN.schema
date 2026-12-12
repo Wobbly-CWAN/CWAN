@@ -17,6 +17,10 @@
         "identifier": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/identifier" },
         "install": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/install" },
         "install_size": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/install_size" },
+        "game_version": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/game_version" },
+        "game_version_max": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/game_version_max" },
+        "game_version_min": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/game_version_min" },
+        "game_version_strict": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/game_version_strict" },
         "kind": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/kind" },
         "ksp_version": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/ksp_version" },
         "ksp_version_max": { "$ref": "https://raw.githubusercontent.com/Wobbly-CWAN/CKAN/master/CKAN.schema#/properties/ksp_version_max" },
@@ -243,6 +247,15 @@
     "required" : [
         "identifier"
     ],
+    "not": {
+        "description": "A deprecated game version property and the property that replaced it",
+        "anyOf": [
+            { "required": [ "game_version",        "ksp_version"        ] },
+            { "required": [ "game_version_min",    "ksp_version_min"    ] },
+            { "required": [ "game_version_max",    "ksp_version_max"    ] },
+            { "required": [ "game_version_strict", "ksp_version_strict" ] }
+        ]
+    },
     "oneOf": [
         {
             "required": [ "$kref" ]

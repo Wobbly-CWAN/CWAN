@@ -58,6 +58,8 @@ namespace CKAN.NetKAN.Transformers
                                                     .ToArray();
                     foreach (var targetJson in targetJsons)
                     {
+                        // Rename ksp_version* to game_version* before merging
+                        GameVersionProperties.Normalize(targetJson);
                         var targetMetadata =  new Metadata(targetJson);
                         if (targetMetadata.Kref == null || targetMetadata.Kref.Source != "netkan")
                         {

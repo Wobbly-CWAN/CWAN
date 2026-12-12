@@ -4,6 +4,7 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 using Tests.Data;
+using CKAN;
 using CKAN.NetKAN.Model;
 using CKAN.NetKAN.Transformers;
 
@@ -145,6 +146,40 @@ namespace Tests.NetKAN
             var transformedMetadata2 = lateTransformer.Transform(new Metadata(transformedMetadata1), opts).First();
 
             Assert.AreEqual((string?)transformedMetadata2.Json()["name"], "LATE");
+        }
+
+        [Test]
+        public void Override_OldGameVersionName_SetsNewName()
+        {
+            // DogeCoinFlag_101 has ksp_version 0.25
+            JObject new_metadata = ProcessOverrides(
+                (JObject)such_metadata.DeepClone(),
+                @"[{
+                    ""version"" : ""1.01"",
+                    ""override"" : { ""ksp_version_max"" : ""1.0"" }
+                }]");
+
+            Assert.AreEqual("0.25", (string?)new_metadata["game_version_min"]);
+            Assert.AreEqual("1.0",  (string?)new_metadata["game_version_max"]);
+            CollectionAssert.IsEmpty(GameVersionProperties.Aliases.Keys.Where(new_metadata.ContainsKey));
+        }
+
+        [Test]
+        public void Delete_OldGameVersionName_DeletesNewName()
+        {
+            // The inflator renames ksp_version to game_version before the overrides run
+            var metadata = (JObject)such_metadata.DeepClone();
+            GameVersionProperties.Normalize(metadata);
+
+            JObject new_metadata = ProcessOverrides(
+                metadata,
+                @"[{
+                    ""version"" : ""1.01"",
+                    ""delete""  : [ ""ksp_version"" ]
+                }]");
+
+            Assert.IsNull(new_metadata["game_version"]);
+            Assert.IsNull(new_metadata["ksp_version"]);
         }
 
         /// <summary>

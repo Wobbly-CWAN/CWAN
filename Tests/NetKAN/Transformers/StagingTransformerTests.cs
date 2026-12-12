@@ -20,7 +20,7 @@ namespace Tests.NetKAN.Transformers
             var opts     = new TransformOptions(1, null, null, null, false, null);
             var metadata = new Metadata(new JObject()
             {
-                { "ksp_version", "1.12.5" },
+                { "game_version", "1.12.5" },
             });
 
             // Act
@@ -39,7 +39,7 @@ namespace Tests.NetKAN.Transformers
             var opts     = new TransformOptions(1, null, null, null, false, null);
             var metadata = new Metadata(new JObject()
             {
-                { "ksp_version", "1.12.4" },
+                { "game_version", "1.12.4" },
             });
 
             // Act

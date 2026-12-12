@@ -110,20 +110,36 @@
             "description" : "Optional release status",
             "enum"        : [ "stable", "testing", "development" ]
         },
+        "game_version" : {
+            "description" : "Optional target game version (v1.37)",
+            "$ref"        : "#/definitions/game_version"
+        },
+        "game_version_min" : {
+            "description" : "Optional minimum game version (v1.37)",
+            "$ref"        : "#/definitions/game_version"
+        },
+        "game_version_max" : {
+            "description" : "Optional maximum game version (v1.37)",
+            "$ref"        : "#/definitions/game_version"
+        },
+        "game_version_strict" : {
+            "description" : "Optional enforcement of strict version checks (defaults to false) (v1.37)",
+            "type"        : "boolean"
+        },
         "ksp_version" : {
-            "description" : "Optional target game version",
-            "$ref"        : "#/definitions/ksp_version"
+            "description" : "Deprecated, use game_version",
+            "$ref"        : "#/definitions/game_version"
         },
         "ksp_version_min" : {
-            "description" : "Optional minimum game version",
-            "$ref"        : "#/definitions/ksp_version"
+            "description" : "Deprecated, use game_version_min",
+            "$ref"        : "#/definitions/game_version"
         },
         "ksp_version_max" : {
-            "description" : "Optional maximum game version",
-            "$ref"        : "#/definitions/ksp_version"
+            "description" : "Deprecated, use game_version_max",
+            "$ref"        : "#/definitions/game_version"
         },
         "ksp_version_strict" : {
-            "description" : "Optional enforcement of strict version checks (defaults to false)",
+            "description" : "Deprecated, use game_version_strict",
             "type"        : "boolean"
         },
         "tags" : {
@@ -366,6 +382,15 @@
         "license",
         "version"
     ],
+    "not" : {
+        "description" : "A deprecated game version property and the property that replaced it",
+        "anyOf" : [
+            { "required" : [ "game_version",        "ksp_version"        ] },
+            { "required" : [ "game_version_min",    "ksp_version_min"    ] },
+            { "required" : [ "game_version_max",    "ksp_version_max"    ] },
+            { "required" : [ "game_version_strict", "ksp_version_strict" ] }
+        ]
+    },
     "oneOf": [
         {
             "required": [ "download" ]
@@ -392,7 +417,7 @@
             "description" : "A version string",
             "type"        : "string"
         },
-        "ksp_version" : {
+        "game_version" : {
             "description" : "A game version",
             "type"        : "string",
             "pattern"     : "^(any|[0-9]+(\\.[0-9]+(\\.[0-9]+(\\.[0-9]+)?)?)?)$"

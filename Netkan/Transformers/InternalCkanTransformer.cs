@@ -49,6 +49,8 @@ namespace CKAN.NetKAN.Transformers
                         Log.InfoFormat("Executing internal CKAN transformation with {0}", metadata.Kref);
                         Log.DebugFormat("Input metadata:{0}{1}", Environment.NewLine, metadata.AllJson);
 
+                        // Rename ksp_version* to game_version* before merging
+                        GameVersionProperties.Normalize(internalJson);
                         foreach (var property in internalJson.Properties())
                         {
                             // We've already got the file, too late to tell us where it lives

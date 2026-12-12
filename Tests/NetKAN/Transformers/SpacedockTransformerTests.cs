@@ -57,7 +57,7 @@ namespace Tests.NetKAN.Transformers
             {
                 { "spec_version",    1                    },
                 { "$kref",           "#/ckan/spacedock/1" },
-                { "ksp_version_min", "0.23.5"             },
+                { "game_version_min", "0.23.5"            },
             });
 
             // Act
@@ -65,9 +65,9 @@ namespace Tests.NetKAN.Transformers
             var transformedJson = result.Json();
 
             // Assert
-            Assert.AreEqual(null,     (string?)transformedJson["ksp_version"]);
-            Assert.AreEqual(null,     (string?)transformedJson["ksp_version_max"]);
-            Assert.AreEqual("0.23.5", (string?)transformedJson["ksp_version_min"]);
+            Assert.AreEqual(null,     (string?)transformedJson["game_version"]);
+            Assert.AreEqual(null,     (string?)transformedJson["game_version_max"]);
+            Assert.AreEqual("0.23.5", (string?)transformedJson["game_version_min"]);
             Assert.AreEqual("https://spacedock.info/content/background.jpg",
                             (string?)transformedJson["resources"]?["x_screenshot"]);
             Assert.AreEqual("https://github.com/ExampleAccount/ExampleProject",
@@ -125,7 +125,7 @@ namespace Tests.NetKAN.Transformers
             var transformedJson = result.Json();
 
             // Assert
-            Assert.AreEqual("1.12.5", (string?)transformedJson["ksp_version"]);
+            Assert.AreEqual("1.12.5", (string?)transformedJson["game_version"]);
             return (string?)transformedJson["license"]!;
         }
 

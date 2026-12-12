@@ -9,7 +9,7 @@ namespace CKAN.NetKAN.Validators
         {
             var json = metadata.AllJson;
             if (metadata.SpecVersion != null
-                && metadata.SpecVersion < v1p16 && json.ContainsKey("ksp_version_strict"))
+                && metadata.SpecVersion < v1p16 && json.ContainsKey(GameVersionProperties.OldStrict))
             {
                 throw new Kraken("spec_version v1.16+ required for 'ksp_version_strict'");
             }
@@ -17,6 +17,11 @@ namespace CKAN.NetKAN.Validators
                 && metadata.SpecVersion < v1p37 && SpecVersionAnalyzer.HasFourPartGameVersion(json))
             {
                 throw new Kraken("spec_version v1.37+ required for four-part game versions");
+            }
+            if (metadata.SpecVersion != null
+                && metadata.SpecVersion < v1p37 && GameVersionProperties.HasCurrentNames(json))
+            {
+                throw new Kraken("spec_version v1.37+ required for 'game_version', 'game_version_min', 'game_version_max' and 'game_version_strict'");
             }
         }
 

@@ -626,6 +626,7 @@ namespace CKAN.Versioning
         /// Update the game versions of a module.
         /// Final range will be the union of the previous and new ranges.
         /// Note that this means we always increase, never decrease, compatibility.
+        /// Properties with their pre-v1.37 names (ksp_version*) are renamed to game_version*.
         /// </summary>
         /// <param name="json">The module being inflated</param>
         /// <param name="ver">The single game version</param>
@@ -636,10 +637,12 @@ namespace CKAN.Versioning
                                                 GameVersion? minVer,
                                                 GameVersion? maxVer)
         {
+            GameVersionProperties.Normalize(json);
+
             // Get the minimum and maximum game versions that already exist in the metadata.
             // Use specific game version if min/max don't exist.
-            var existingMinStr = json.Value<string>("ksp_version_min") ?? json.Value<string>("ksp_version");
-            var existingMaxStr = json.Value<string>("ksp_version_max") ?? json.Value<string>("ksp_version");
+            var existingMinStr = json.Value<string>(GameVersionProperties.Min) ?? json.Value<string>(GameVersionProperties.Version);
+            var existingMaxStr = json.Value<string>(GameVersionProperties.Max) ?? json.Value<string>(GameVersionProperties.Version);
 
             var existingMin = existingMinStr == null ? null : Parse(existingMinStr);
             var existingMax = existingMaxStr == null ? null : Parse(existingMaxStr);
@@ -688,25 +691,25 @@ namespace CKAN.Versioning
             {
                 // If we have either a minimum or maximum game version, remove all existing game version
                 // information from the metadata.
-                json.Remove("ksp_version");
-                json.Remove("ksp_version_min");
-                json.Remove("ksp_version_max");
+                json.Remove(GameVersionProperties.Version);
+                json.Remove(GameVersionProperties.Min);
+                json.Remove(GameVersionProperties.Max);
 
                 if (gameVerMin != null && gameVerMax != null)
                 {
                     // If we have both a minimum and maximum game version...
                     if (gameVerMin.Equals(gameVerMax))
                     {
-                        // ...and they are equal, then just set ksp_version
-                        log.DebugFormat("Min and max game versions are same, setting ksp_version");
-                        json["ksp_version"] = gameVerMin.ToString();
+                        // ...and they are equal, then just set game_version
+                        log.DebugFormat("Min and max game versions are same, setting game_version");
+                        json[GameVersionProperties.Version] = gameVerMin.ToString();
                     }
                     else
                     {
-                        // ...otherwise set both ksp_version_min and ksp_version_max
+                        // ...otherwise set both game_version_min and game_version_max
                         log.DebugFormat("Min and max game versions are different, setting both");
-                        json["ksp_version_min"] = gameVerMin.ToString();
-                        json["ksp_version_max"] = gameVerMax.ToString();
+                        json[GameVersionProperties.Min] = gameVerMin.ToString();
+                        json[GameVersionProperties.Max] = gameVerMax.ToString();
                     }
                 }
                 else
@@ -715,12 +718,12 @@ namespace CKAN.Versioning
                     if (gameVerMin != null)
                     {
                         log.DebugFormat("Only min game version is set");
-                        json["ksp_version_min"] = gameVerMin.ToString();
+                        json[GameVersionProperties.Min] = gameVerMin.ToString();
                     }
                     if (gameVerMax != null)
                     {
                         log.DebugFormat("Only max game version is set");
-                        json["ksp_version_max"] = gameVerMax.ToString();
+                        json[GameVersionProperties.Max] = gameVerMax.ToString();
                     }
                 }
             }

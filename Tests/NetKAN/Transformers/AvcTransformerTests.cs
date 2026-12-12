@@ -55,7 +55,7 @@ namespace Tests.NetKAN.Transformers
             Assert.That((string?)transformedJson["version"], Is.EqualTo("1.0.0"),
                 "AvcTransformer should add the version specified in the AVC version file."
             );
-            Assert.That((string?)transformedJson["ksp_version"], Is.EqualTo("1.0.4"),
+            Assert.That((string?)transformedJson["game_version"], Is.EqualTo("1.0.4"),
                 "AvcTransformer should add the game version specified in the AVC version file."
             );
         }
@@ -95,13 +95,13 @@ namespace Tests.NetKAN.Transformers
             var transformedJson = result.Json();
 
             // Assert
-            Assert.That((string?)transformedJson["ksp_version_min"], Is.EqualTo("0.90"),
+            Assert.That((string?)transformedJson["game_version_min"], Is.EqualTo("0.90"),
                 "AvcTransformer should add the KSP min version specified in the AVC version file."
             );
-            Assert.That((string?)transformedJson["ksp_version_max"], Is.EqualTo("1.0.3"),
+            Assert.That((string?)transformedJson["game_version_max"], Is.EqualTo("1.0.3"),
                 "AvcTransformer should add the KSP min version specified in the AVC version file."
             );
-            Assert.That(transformedJson["ksp_version"], Is.Null,
+            Assert.That(transformedJson["game_version"], Is.Null,
                 "AvcTransformer should not add a KSP version if min or max versions are specified."
             );
         }
@@ -244,16 +244,16 @@ namespace Tests.NetKAN.Transformers
             var transformedJson = result.Json();
 
             // Assert
-            Assert.That((string?)transformedJson["ksp_version"], Is.EqualTo(expectedKsp),
-                "AvcTransformer should calculate ksp_version correctly"
+            Assert.That((string?)transformedJson["game_version"], Is.EqualTo(expectedKsp),
+                "AvcTransformer should calculate game_version correctly"
             );
 
-            Assert.That((string?)transformedJson["ksp_version_min"], Is.EqualTo(expectedKspMin),
-                "AvcTransformer should calculate ksp_version_min correctly"
+            Assert.That((string?)transformedJson["game_version_min"], Is.EqualTo(expectedKspMin),
+                "AvcTransformer should calculate game_version_min correctly"
             );
 
-            Assert.That((string?)transformedJson["ksp_version_max"], Is.EqualTo(expectedKspMax),
-                "AvcTransformer should calculate ksp_version_max correctly"
+            Assert.That((string?)transformedJson["game_version_max"], Is.EqualTo(expectedKspMax),
+                "AvcTransformer should calculate game_version_max correctly"
             );
         }
 

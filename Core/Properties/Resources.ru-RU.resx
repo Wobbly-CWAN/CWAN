@@ -219,7 +219,7 @@
     <value>В {0} не заполнено требуемое поле {1}</value>
   </data>
   <data name="CkanModuleKspVersionMixed" xml:space="preserve">
-    <value>ksp_version используется вместе с ksp_version_(min|max)</value>
+    <value>game_version используется вместе с game_version_(min|max)</value>
   </data>
   <data name="CkanModuleNotAvailable" xml:space="preserve">
     <value>Версия {1} модуля «{0}» недоступна</value>

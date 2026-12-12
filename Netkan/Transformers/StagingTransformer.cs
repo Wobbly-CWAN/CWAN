@@ -35,8 +35,8 @@ namespace CKAN.NetKAN.Transformers
         private bool VersionsNeedManualReview(Metadata metadata, out string reason)
         {
             JObject json = metadata.AllJson;
-            var minStr = json["ksp_version_min"] ?? json["ksp_version"];
-            var maxStr = json["ksp_version_max"] ?? json["ksp_version"];
+            var minStr = json[GameVersionProperties.Min] ?? json[GameVersionProperties.Version];
+            var maxStr = json[GameVersionProperties.Max] ?? json[GameVersionProperties.Version];
             var minVer = (string?)minStr is string s1 ? GameVersion.Parse(s1) : GameVersion.Any;
             var maxVer = (string?)maxStr is string s2 ? GameVersion.Parse(s2) : GameVersion.Any;
             if (currentRelease != null && currentRelease.IntersectWith(new GameVersionRange(minVer, maxVer)) == null)

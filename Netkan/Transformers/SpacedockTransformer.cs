@@ -70,10 +70,10 @@ namespace CKAN.NetKAN.Transformers
             Log.InfoFormat("Found SpaceDock mod: {0} {1}", sdMod.name, latestVersion.friendly_version);
 
             // Only pre-fill version info if there's none already. GH #199
-            if (json["ksp_version_min"] == null && json["ksp_version_max"] == null && json["ksp_version"] == null)
+            if (json[GameVersionProperties.Min] == null && json[GameVersionProperties.Max] == null && json[GameVersionProperties.Version] == null)
             {
-                Log.DebugFormat("Writing ksp_version from SpaceDock: {0}", latestVersion.KSP_version);
-                json["ksp_version"] = latestVersion.KSP_version?.WithoutBuild.ToString();
+                Log.DebugFormat("Writing game_version from SpaceDock: {0}", latestVersion.KSP_version);
+                json[GameVersionProperties.Version] = latestVersion.KSP_version?.WithoutBuild.ToString();
             }
 
             json.SafeAdd("name", sdMod.name);

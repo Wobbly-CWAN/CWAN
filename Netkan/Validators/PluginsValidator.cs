@@ -48,11 +48,13 @@ namespace CKAN.NetKAN.Validators
                                            string.Join(", ", plugins));
                         }
 
-                        bool boundedCompatibility = json.ContainsKey("ksp_version")
-                                                    || json.ContainsKey("ksp_version_max");
+                        bool boundedCompatibility = json.ContainsKey(GameVersionProperties.Version)
+                                                    || json.ContainsKey(GameVersionProperties.Max)
+                                                    || json.ContainsKey(GameVersionProperties.OldVersion)
+                                                    || json.ContainsKey(GameVersionProperties.OldMax);
                         if (!boundedCompatibility)
                         {
-                            Log.Warn("Unbounded future compatibility for module with a plugin, consider setting $vref or ksp_version or ksp_version_max");
+                            Log.Warn("Unbounded future compatibility for module with a plugin, consider setting $vref or game_version or game_version_max");
                         }
                     }
                     else if (_moduleService.GetSourceCode(mod, zip)

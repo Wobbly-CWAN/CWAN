@@ -85,6 +85,110 @@ namespace Tests.NetKAN.Processors
         }
 
         [Test]
+        public void Inflate_OldGameVersionNames_WritesNewNames()
+        {
+            // Arrange
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetFileCache(cacheDir))
+            {
+                var http     = new Mock<IHttpService>();
+                var game     = new KerbalSpaceProgram();
+                var modSvc   = new ModuleService(game);
+                var fileSvc  = new FileService(cache);
+                var sut      = new Inflator(null, null, null,
+                                            game, cache, http.Object, modSvc, fileSvc);
+                var netkans  = YamlExtensions.Parse(@"
+                                   identifier: DogeCoinFlag
+                                   $kref: '#/ckan/github/testuser/testrepo'
+                                   ksp_version_min: '1.8'
+                                   ksp_version_max: '1.12'
+                                   x_netkan_override:
+                                     - version: '1.0'
+                                       override:
+                                         ksp_version_strict: true
+                                   ")
+                                             .Select(yaml => new Metadata(yaml))
+                                             .ToArray();
+                var opts     = new TransformOptions(1, 0, null, null, false, null);
+                http.Setup(h => h.DownloadText(It.Is<Uri>(u => u.AbsolutePath.StartsWith("/repos/")
+                                                               && !u.AbsolutePath.EndsWith("/releases")),
+                                               It.IsAny<string?>(), It.IsAny<string?>()))
+                    .Returns(@"{
+                                 ""name"": ""Example Project"",
+                                 ""owner"": {
+                                     ""login"": ""authoruser"",
+                                     ""type"":  ""User""
+                                 },
+                                 ""license"": {
+                                     ""spdx_id"": ""GPL-3.0""
+                                 },
+                                 ""html_url"": ""https://github.com/ExampleAccount/ExampleProject"",
+                             }");
+                http.Setup(h => h.DownloadText(It.Is<Uri>(u => u.AbsolutePath.StartsWith("/repos/")
+                                                               && u.AbsolutePath.EndsWith("/releases")),
+                                               It.IsAny<string?>(), It.IsAny<string?>()))
+                    .Returns(@"[
+                                 {
+                                     ""author"": {
+                                         ""login"": ""ExampleProject""
+                                     },
+                                     ""tag_name"": ""1.0"",
+                                     ""published_at"": ""2025-01-05T00:00:00Z"",
+                                     ""assets"": [
+                                         {
+                                             ""name"":                 ""download.zip"",
+                                             ""browser_download_url"": ""http://github.example/download/1.0""
+                                         }
+                                     ]
+                                 }
+                             ]");
+                http.Setup(h => h.DownloadModule(It.IsAny<Metadata>()))
+                    .Returns(TestData.DogeCoinFlagImportableZip());
+
+                // Act
+                var json = sut.Inflate("DogeCoinFlag.netkan", netkans, opts)
+                              .Single()
+                              .AllJson;
+
+                // Assert
+                CollectionAssert.IsEmpty(GameVersionProperties.Aliases.Keys.Where(json.ContainsKey),
+                                         "No ksp_version* properties in the output");
+                Assert.IsNotNull(json["game_version_min"]);
+                Assert.AreEqual("1.12", (string?)json["game_version_max"]);
+                Assert.AreEqual(true,   (bool?)json["game_version_strict"]);
+                Assert.AreEqual("v1.37", (string?)json["spec_version"]);
+            }
+        }
+
+        [Test]
+        public void Inflate_BothGameVersionNames_Throws()
+        {
+            // Arrange
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetFileCache(cacheDir))
+            {
+                var http    = new Mock<IHttpService>();
+                var game    = new KerbalSpaceProgram();
+                var sut     = new Inflator(null, null, null, game, cache, http.Object,
+                                           new ModuleService(game), new FileService(cache));
+                var netkans = YamlExtensions.Parse(@"
+                                  identifier: DogeCoinFlag
+                                  $kref: '#/ckan/github/testuser/testrepo'
+                                  game_version: '1.12'
+                                  ksp_version: '1.11'
+                                  ")
+                                            .Select(yaml => new Metadata(yaml))
+                                            .ToArray();
+                var opts    = new TransformOptions(1, 0, null, null, false, null);
+
+                // Act / Assert
+                var exc = Assert.Throws<BadMetadataKraken>(() =>
+                    sut.Inflate("DogeCoinFlag.netkan", netkans, opts).ToArray());
+                StringAssert.Contains("ksp_version", exc?.Message);
+            }
+        }
+
+        [Test]
         public void ValidateCkan_ValidModule_DoesNotThrow()
         {
             // Arrange

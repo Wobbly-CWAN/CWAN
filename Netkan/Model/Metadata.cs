@@ -177,6 +177,22 @@ namespace CKAN.NetKAN.Model
             return new Metadata(main);
         }
 
+        /// <summary>
+        /// Rename the pre-v1.37 game version properties (ksp_version*) to game_version*
+        /// </summary>
+        /// <returns>This object if it has none of the old names, otherwise a new one</returns>
+        /// <exception cref="BadMetadataKraken">Both names of a property are present</exception>
+        public Metadata WithCurrentGameVersionNames()
+        {
+            if (!GameVersionProperties.Aliases.Keys.Any(AllJson.ContainsKey))
+            {
+                return this;
+            }
+            var json = Json();
+            GameVersionProperties.Normalize(json);
+            return new Metadata(json);
+        }
+
         private static JObject MergeJson(JObject[] jsons)
         {
             var downloads = jsons.SelectMany(json => json["download"] is JArray arr

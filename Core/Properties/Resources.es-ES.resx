@@ -236,7 +236,7 @@ Actualice CKAN para cargar esta instancia de juego.</value>
     <value>{0} falta el campo requerido {1}</value>
   </data>
   <data name="CkanModuleKspVersionMixed" xml:space="preserve">
-    <value>ksp_version mezclado con ksp_version_(min|max)</value>
+    <value>game_version mezclado con game_version_(min|max)</value>
   </data>
   <data name="CkanModuleNotAvailable" xml:space="preserve">
     <value>El Módulo {0} versión {1} no está disponible</value>

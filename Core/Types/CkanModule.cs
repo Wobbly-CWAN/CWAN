@@ -90,18 +90,59 @@ namespace CKAN
         [JsonProperty("identifier", Order = 3, Required = Required.Always)]
         public string identifier;
 
-        [JsonProperty("ksp_version", Order = 9, NullValueHandling = NullValueHandling.Ignore)]
+        // The game version properties were called ksp_version* before spec v1.37.
+        // The fields keep those names, the JSON uses the new ones.
+        // The old names are still read, see the aliases below.
+
+        [JsonProperty(GameVersionProperties.Version, Order = 9, NullValueHandling = NullValueHandling.Ignore)]
         public GameVersion? ksp_version;
 
-        [JsonProperty("ksp_version_max", Order = 11, NullValueHandling = NullValueHandling.Ignore)]
+        [JsonProperty(GameVersionProperties.Max, Order = 11, NullValueHandling = NullValueHandling.Ignore)]
         public GameVersion? ksp_version_max;
 
-        [JsonProperty("ksp_version_min", Order = 10, NullValueHandling = NullValueHandling.Ignore)]
+        [JsonProperty(GameVersionProperties.Min, Order = 10, NullValueHandling = NullValueHandling.Ignore)]
         public GameVersion? ksp_version_min;
 
-        [JsonProperty("ksp_version_strict", Order = 12, DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
-        [DefaultValue(false)]
         public bool? ksp_version_strict = false;
+
+        // A property rather than a field so we know whether the JSON had it,
+        // even when its value is false. DefaultValueHandling.Ignore would skip
+        // reading a false value, so false is left out of the output as null instead.
+        [JsonProperty(GameVersionProperties.Strict, Order = 12, NullValueHandling = NullValueHandling.Ignore)]
+        private bool? GameVersionStrictJson
+        {
+            get => ksp_version_strict is true ? true : null;
+            set
+            {
+                ksp_version_strict     = value;
+                foundGameVersionStrict = true;
+            }
+        }
+
+        [JsonIgnore]
+        private bool foundGameVersionStrict;
+
+        // Pre-v1.37 names of the game version properties.
+        // Read but never written (setter only), and copied into the fields
+        // in DeSerialisationFixes, which rejects a module that has both names.
+
+        [JsonProperty(GameVersionProperties.OldVersion)]
+        private GameVersion? OldGameVersionJson { set => oldGameVersion = value; }
+
+        [JsonProperty(GameVersionProperties.OldMin)]
+        private GameVersion? OldGameVersionMinJson { set => oldGameVersionMin = value; }
+
+        [JsonProperty(GameVersionProperties.OldMax)]
+        private GameVersion? OldGameVersionMaxJson { set => oldGameVersionMax = value; }
+
+        [JsonProperty(GameVersionProperties.OldStrict)]
+        private bool? OldGameVersionStrictJson { set => oldGameVersionStrict = value; }
+
+        [JsonIgnore]
+        private GameVersion? oldGameVersion, oldGameVersionMin, oldGameVersionMax;
+
+        [JsonIgnore]
+        private bool? oldGameVersionStrict;
 
         [JsonProperty("license", Order = 13)]
         [JsonConverter(typeof(JsonSingleOrArrayConverter<License>))]
@@ -401,6 +442,25 @@ namespace CKAN
             // Make sure our version fields are populated.
             // TODO: There's got to be a better way of doing this, right?
 
+            // Accept the pre-v1.37 names of the game version properties,
+            // but not alongside the new names
+            ksp_version     = FromOldName(ksp_version,     oldGameVersion,
+                                          GameVersionProperties.OldVersion, GameVersionProperties.Version);
+            ksp_version_min = FromOldName(ksp_version_min, oldGameVersionMin,
+                                          GameVersionProperties.OldMin,     GameVersionProperties.Min);
+            ksp_version_max = FromOldName(ksp_version_max, oldGameVersionMax,
+                                          GameVersionProperties.OldMax,     GameVersionProperties.Max);
+            if (oldGameVersionStrict != null)
+            {
+                if (foundGameVersionStrict)
+                {
+                    throw new BadMetadataKraken(this, GameVersionProperties.BothNamesMessage(
+                                                          GameVersionProperties.OldStrict,
+                                                          GameVersionProperties.Strict));
+                }
+                ksp_version_strict = oldGameVersionStrict;
+            }
+
             // Now see if we've got version with version min/max.
             if (ksp_version != null && (ksp_version_max != null || ksp_version_min != null))
             {
@@ -419,6 +479,14 @@ namespace CKAN
 
             CalculateSearchables();
         }
+
+        private GameVersion? FromOldName(GameVersion? current,
+                                         GameVersion? old,
+                                         string       oldName,
+                                         string       newName)
+            => old == null     ? current
+             : current == null ? old
+             : throw new BadMetadataKraken(this, GameVersionProperties.BothNamesMessage(oldName, newName));
 
         /// <summary>
         /// Tries to parse an identifier in the format identifier=version and returns a matching CkanModule from the registry.

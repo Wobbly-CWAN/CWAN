@@ -63,7 +63,7 @@ namespace Tests.NetKAN.Transformers
             // Assert
             var json = m?.Json();
             Assert.AreEqual(version,     (string?)json?["version"]);
-            Assert.AreEqual(GameVersion, (string?)json?["ksp_version"]);
+            Assert.AreEqual(GameVersion, (string?)json?["game_version"]);
             Assert.AreEqual(download,    (string?)json?["download"]);
             Assert.AreEqual("https://github.com/AwesomeModder/AwesomeMod",
                             (string?)json?["resources"]?["repository"]);

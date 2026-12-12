@@ -61,7 +61,7 @@ namespace CKAN.NetKAN.Transformers
                                            },
                                        });
                     }
-                    // Use standard KSP-AVC logic to set version and the ksp_version_* properties
+                    // Use standard KSP-AVC logic to set version and the game_version* properties
                     AvcTransformer.ApplyVersions(metadata, json, remoteAvc);
                     Log.DebugFormat("Transformed metadata:{0}{1}", Environment.NewLine, json);
 

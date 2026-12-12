@@ -252,12 +252,12 @@ namespace Tests.CmdLine
                 CollectionAssert.AreEqual(new string[]
                                           {
                                             "{",
-                                            "    \"spec_version\": \"v1.6\",",
+                                            "    \"spec_version\": \"v1.37\",",
                                             "    \"identifier\": \"installed-disposable\",",
                                             "    \"name\": \"installed-disposable\",",
                                             "    \"abstract\": \"A list of modules installed on the disposable KSP instance\",",
-                                            "    \"ksp_version_min\": \"0.25\",",
-                                            "    \"ksp_version_max\": \"0.25\",",
+                                            "    \"game_version_min\": \"0.25\",",
+                                            "    \"game_version_max\": \"0.25\",",
                                             "    \"license\": \"unknown\",",
                                             "    \"depends\": [",
                                             "        {",
@@ -784,7 +784,7 @@ namespace Tests.CmdLine
                 // Assert
                 CollectionAssert.AreEqual(new string[]
                                           {
-                                            "identifier,version,name,abstract,description,author,kind,download,download_size,ksp_version,ksp_version_min,ksp_version_max,license,release_status,repository,homepage,bugtracker,discussions,spacedock,curse",
+                                            "identifier,version,name,abstract,description,author,kind,download,download_size,game_version,game_version_min,game_version_max,license,release_status,repository,homepage,bugtracker,discussions,spacedock,curse",
                                             "Service-Compartments-6S,1.2,6S Service Compartment Tubes,\"It's a tube.. and a hull... and a cargo bay... and a.. well, just about everything. And it is only 2 PARTS!!!\",,nothke,package,http://addons.cursecdn.com/files/2201/755/tubes.zip,0,0.25,,,CC-BY-NC-SA,stable,,http://forum.kerbalspaceprogram.com/threads/61040-0-23-6S-Service-Compartment-Tubes-Design-smooth!,,,,",
                                             "AGExt,1.23c,Action Groups Extended,Increases the number of action groups to 250 and allows in-flight editing.,,Diazo,package,https://github.com/SirDiazo/AGExt/releases/download/1.23c/ActionGroupsExtended123c.zip,63784,0.25,,,GPL-3.0,stable,https://github.com/SirDiazo/AGExt,http://forum.kerbalspaceprogram.com/threads/74195,,,,",
                                             "AJE,1.6.4,Advanced Jet Engine (AJE),Realistic jet engines for KSP,,,package,https://github.com/camlost2/AJE/archive/1.6.4.zip,0,0.25,,,LGPL-2.1,stable,,http://forum.kerbalspaceprogram.com/threads/70008,,,,",
@@ -883,7 +883,7 @@ namespace Tests.CmdLine
                 // Assert
                 CollectionAssert.AreEqual(new string[]
                                           {
-                                            "identifier	version	name	abstract	description	author	kind	download	download_size	ksp_version	ksp_version_min	ksp_version_max	license	release_status	repository	homepage	bugtracker	discussions	spacedock	curse",
+                                            "identifier	version	name	abstract	description	author	kind	download	download_size	game_version	game_version_min	game_version_max	license	release_status	repository	homepage	bugtracker	discussions	spacedock	curse",
                                             "Service-Compartments-6S	1.2	6S Service Compartment Tubes	It's a tube.. and a hull... and a cargo bay... and a.. well, just about everything. And it is only 2 PARTS!!!		nothke	package	http://addons.cursecdn.com/files/2201/755/tubes.zip	0	0.25			CC-BY-NC-SA	stable		http://forum.kerbalspaceprogram.com/threads/61040-0-23-6S-Service-Compartment-Tubes-Design-smooth!				",
                                             "AGExt	1.23c	Action Groups Extended	Increases the number of action groups to 250 and allows in-flight editing.		Diazo	package	https://github.com/SirDiazo/AGExt/releases/download/1.23c/ActionGroupsExtended123c.zip	63784	0.25			GPL-3.0	stable	https://github.com/SirDiazo/AGExt	http://forum.kerbalspaceprogram.com/threads/74195				",
                                             "AJE	1.6.4	Advanced Jet Engine (AJE)	Realistic jet engines for KSP			package	https://github.com/camlost2/AJE/archive/1.6.4.zip	0	0.25			LGPL-2.1	stable		http://forum.kerbalspaceprogram.com/threads/70008				",

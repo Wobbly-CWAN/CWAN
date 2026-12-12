@@ -41,7 +41,7 @@ namespace Tests.NetKAN.Validators
                     new string[]
                     {
                         "No plugin matching the identifier, manual installations won't be detected: GameData/DogeCoinPlugin/Plugins/DogeCoinPlugin.dll",
-                        "Unbounded future compatibility for module with a plugin, consider setting $vref or ksp_version or ksp_version_max"
+                        "Unbounded future compatibility for module with a plugin, consider setting $vref or game_version or game_version_max"
                     },
                     appender.Warnings);
             }

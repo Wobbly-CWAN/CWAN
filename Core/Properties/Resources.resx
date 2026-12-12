@@ -159,7 +159,8 @@ Update CKAN to load this game instance.</value></data>
   <data name="CkanModuleDeserialisationError" xml:space="preserve"><value>JSON deserialisation error: {0}</value></data>
   <data name="CkanModuleUnsupportedSpec" xml:space="preserve"><value>{0} requires CKAN {1}, we can't read it.</value></data>
   <data name="CkanModuleMissingRequired" xml:space="preserve"><value>{0} missing required field {1}</value></data>
-  <data name="CkanModuleKspVersionMixed" xml:space="preserve"><value>ksp_version mixed with ksp_version_(min|max)</value></data>
+  <data name="CkanModuleKspVersionMixed" xml:space="preserve"><value>game_version mixed with game_version_(min|max)</value></data>
+  <data name="GameVersionPropertiesBothNames" xml:space="preserve"><value>Both {1} and its old name {0} are present, remove {0}</value></data>
   <data name="CkanModuleNotAvailable" xml:space="preserve"><value>Module {0} version {1} not available</value></data>
   <data name="CkanModuleAllVersions" xml:space="preserve"><value>All versions</value></data>
   <data name="LicenceInvalid" xml:space="preserve"><value>The licence {0} is invalid</value></data>

@@ -72,7 +72,7 @@ and the
 
 ```json
     {
-        "spec_version"   : 1,
+        "spec_version"   : "v1.37",
         "name"           : "Advanced Jet Engine (AJE)",
         "abstract"       : "Realistic jet engines for KSP",
         "identifier"     : "AJE",
@@ -80,7 +80,7 @@ and the
         "license"        : "LGPL-2.1",
         "version"        : "1.6",
         "release_status" : "stable",
-        "ksp_version"    : "0.25",
+        "game_version"   : "0.25",
         "resources" : {
             "homepage"     : "https://forum.kerbalspaceprogram.com/index.php?showtopic=139868",
             "repository"   : "https://github.com/camlost2/AJE"
@@ -363,44 +363,53 @@ The release status of the mod, one of `stable`, `testing` or `development`,
 in order of decreasing stability.  If not specified, a value of `stable` is
 assumed.
 
-##### ksp_version
+##### game_version
 
-The version of KSP this mod is targeting. This may be the string "any",
+(**v1.37**) Before v1.37 the game version fields were called `ksp_version`,
+`ksp_version_min`, `ksp_version_max` and `ksp_version_strict`. Clients still
+accept the old names, but it is an error to include a field under both its
+old and its new name, for example both `game_version` and `ksp_version`.
+
+The version of the game this mod is targeting. This may be the string "any",
 a number (eg: `0.23.5`) or may only contain the first two parts of
 the version string (eg: `0.25`). In the latter case, any release
-starting with the `ksp_version` is considered acceptable.
+starting with the `game_version` is considered acceptable.
 (**v1.37**) Games whose patch releases change the fourth number (such as
 Wobbly Life) may also use all four parts (eg: `1.2.0.0`). This applies to
-`ksp_version_min` and `ksp_version_max` too.
+`game_version_min` and `game_version_max` too.
 
-If no KSP target version is included, a default of "any" is assumed.
+If no game target version is included, a default of "any" is assumed.
 
-##### ksp_version_min
+##### game_version_min
 
-The minimum version of KSP the mod requires to operate correctly.
-Same format as `ksp_version`. It is an error to include both this
-and the `ksp_version` field.
+(**v1.37**, previously `ksp_version_min`)
 
-##### ksp_version_max
+The minimum version of the game the mod requires to operate correctly.
+Same format as `game_version`. It is an error to include both this
+and the `game_version` field.
 
-The maximum version of KSP the mod requires to operate correctly.
-Same format as `ksp_version`. It is an error to include both this
-and the `ksp_version` field.
+##### game_version_max
 
-##### ksp_version_strict
+(**v1.37**, previously `ksp_version_max`)
 
-(**v1.16**)
+The maximum version of the game the mod requires to operate correctly.
+Same format as `game_version`. It is an error to include both this
+and the `game_version` field.
 
-If `true`, the mod will only be installed if the user's KSP version is
+##### game_version_strict
+
+(**v1.16** as `ksp_version_strict`, **v1.37** as `game_version_strict`)
+
+If `true`, the mod will only be installed if the user's game version is
 exactly targeted by the mod.
 
-If `false`, the mod will be installed if the KSP version it targets is
-"generally recognised" as being compatible with the KSP version
+If `false`, the mod will be installed if the game version it targets is
+"generally recognised" as being compatible with the game version
 the user has installed. It is up to the CKAN client to determine what is
 "generally recognised" as working.
 
-As an example, a mod with a `ksp_version` of `1.0.3` will also install in
-KSP `1.0.4` (but not any other version) when `ksp_version_strict` is false.
+As an example, a mod with a `game_version` of `1.0.3` will also install in
+KSP `1.0.4` (but not any other version) when `game_version_strict` is false.
 
 This field defaults to `false`, including for `spec_version`s less than
 `v1.16`, however CKAN clients prior to `v1.16` would only perform strict
@@ -795,7 +804,7 @@ When used, the following fields will be auto-filled if not already present:
 - `resources.repository`
 - `resources.bugtracker`
 - `resources.x_screenshot`
-- `ksp_version`
+- `game_version`
 - `release_date`
 - `release_status`
 
@@ -997,9 +1006,9 @@ When used, the following fields will be auto-filled if not already present:
 - `download_content_type`
 - `resources.repository`
 - `version`
-- `ksp_version`
-- `ksp_version_min`
-- `ksp_version_max`
+- `game_version`
+- `game_version_min`
+- `game_version_max`
 
 ###### `#/ckan/netkan/:url`
 
@@ -1052,14 +1061,14 @@ file downloaded by the `download` field. The following conditions apply:
 
 When used, the following fields are auto-generated:
 
-- `ksp_version`
-- `ksp_version_min`
-- `ksp_version_max`
+- `game_version`
+- `game_version_min`
+- `game_version_max`
 - `resources.remote-avc` (if the `URL` property is present in the version file)
 
 Version information is generated in such a way as to ensure maximum compatibility. For example if the `.version` file
 specifies that the mod is compatible with KSP version `1.0.2` but the existing `version` specifies `1.0.5` then the
-version information generated will give a `ksp_version_min` of `1.0.2` and a `ksp_version_max` of `1.0.5`.
+version information generated will give a `game_version_min` of `1.0.2` and a `game_version_max` of `1.0.5`.
 
 If (and only if) no mod version number has been identified (e.g., when `$kref` is `#/ckan/http/:url`), then the following field will also be auto-generated:
 
@@ -1075,9 +1084,9 @@ file downloaded by the `download` field.
 
 When used, the following fields are auto-generated:
 
-- `ksp_version`
-- `ksp_version_min`
-- `ksp_version_max`
+- `game_version`
+- `game_version_min`
+- `game_version_max`
 - `name`
 - `author`
 - `abstract`

@@ -231,7 +231,7 @@ Zainstaluj pakiet `mono-complete` lub pasujący do twojego systemu operacyjnego.
     <value>{0} brakuje wymaganego pola {1}</value>
   </data>
   <data name="CkanModuleKspVersionMixed" xml:space="preserve">
-    <value>ksp_version wymieszane z ksp_version_(min|maks)</value>
+    <value>game_version wymieszane z game_version_(min|maks)</value>
   </data>
   <data name="CkanModuleNotAvailable" xml:space="preserve">
     <value>Moduł {0} wersja {1} nie jest dostępny</value>

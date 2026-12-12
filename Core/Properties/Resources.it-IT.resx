@@ -232,7 +232,7 @@ Aggiorna CKAN per caricare questa istanza di gioco.</value>
     <value>{0} non contiene il campo obbligatorio {1}</value>
   </data>
   <data name="CkanModuleKspVersionMixed" xml:space="preserve">
-    <value>ksp_version miscelato con ksp_version_(min|max)</value>
+    <value>game_version miscelato con game_version_(min|max)</value>
   </data>
   <data name="CkanModuleNotAvailable" xml:space="preserve">
     <value>Il modulo {0} versione {1} non è disponibile</value>

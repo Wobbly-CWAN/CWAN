@@ -42,6 +42,23 @@ namespace Tests.NetKAN.Validators
             Assert.DoesNotThrow(() => TryGameVersion("v1.2", property, version));
         }
 
+        [TestCase("game_version",     "1.2.0"),
+         TestCase("game_version",     "1.2.0.0"),
+         TestCase("game_version_min", "1.0"),
+         TestCase("game_version_max", "1.12")]
+        public void Validate_NewGameVersionName_OnlyThrowsBeforeV1p37(string property, string version)
+        {
+            Assert.Throws<CKAN.Kraken>(() => TryGameVersion("v1.36", property, version));
+            Assert.DoesNotThrow(() => TryGameVersion("v1.37", property, version));
+        }
+
+        [Test]
+        public void Validate_NewStrictName_OnlyThrowsBeforeV1p37()
+        {
+            Assert.Throws<CKAN.Kraken>(() => TryVersionStrict("v1.36", true, "game_version_strict"));
+            Assert.DoesNotThrow(() => TryVersionStrict("v1.37", true, "game_version_strict"));
+        }
+
         private static void TryGameVersion(string spec_version, string property, string version)
         {
             var json = new JObject()
@@ -53,7 +70,8 @@ namespace Tests.NetKAN.Validators
             new VersionStrictValidator().Validate(new Metadata(json));
         }
 
-        private static void TryVersionStrict(string spec_version, bool strict)
+        private static void TryVersionStrict(string spec_version, bool strict,
+                                             string property = "ksp_version_strict")
         {
             // Arrange
             var json = new JObject();
@@ -61,7 +79,7 @@ namespace Tests.NetKAN.Validators
             json["identifier"]   = "AwesomeMod";
             if (strict)
             {
-                json["ksp_version_strict"] = true;
+                json[property] = true;
             }
 
             // Act

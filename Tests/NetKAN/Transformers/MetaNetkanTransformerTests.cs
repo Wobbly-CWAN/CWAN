@@ -125,5 +125,39 @@ namespace Tests.NetKAN.Transformers
                 "MetaNetkanTransformer should not override existing properties."
             );
         }
+
+        [Test]
+        public void Transform_TargetWithOldGameVersionNames_RenamedAndDoesNotOverride()
+        {
+            // Arrange
+            var targetJson = new JObject()
+            {
+                { "spec_version",       1     },
+                { "ksp_version",        "1.1" },
+                { "ksp_version_strict", true  },
+            };
+
+            var mHttp = new Mock<IHttpService>();
+            mHttp.Setup(i => i.DownloadText(It.IsAny<Uri>(), It.IsAny<string?>(), It.IsAny<string?>()))
+                .Returns(targetJson.ToString());
+
+            var sut = new MetaNetkanTransformer(mHttp.Object, null);
+
+            var json = new JObject()
+            {
+                { "spec_version", 1 },
+                { "$kref",        "#/ckan/netkan/http://awesomemod.example/AwesomeMod.netkan" },
+                { "game_version", "1.2" },
+            };
+
+            // Act
+            var result = sut.Transform(new Metadata(json), opts).First();
+            var transformedJson = result.Json();
+
+            // Assert
+            Assert.AreEqual("1.2", (string?)transformedJson["game_version"]);
+            Assert.AreEqual(true,  (bool?)transformedJson["game_version_strict"]);
+            CollectionAssert.IsEmpty(GameVersionProperties.Aliases.Keys.Where(transformedJson.ContainsKey));
+        }
     }
 }

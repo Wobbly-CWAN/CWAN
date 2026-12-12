@@ -15,6 +15,7 @@ namespace CKAN
         public static ModuleVersion MinimumSpecVersion(JObject json)
             // Add new stuff at the top, versions in this function should be in descending order
             => HasLicense(json, "0BSD")
+               || GameVersionProperties.HasCurrentNames(json)
                || HasFourPartGameVersion(json)
                || (json["install"] as JArray)?.OfType<JObject>().Any(stanza =>
                       IsWobblyLifeOnlyInstallTo((string?)stanza["install_to"])) == true ? v1p37
@@ -60,7 +61,7 @@ namespace CKAN
              : (json["install"] as JArray)?.OfType<JObject>()
                                            .Any(stanza => stanza.ContainsKey("as")) ?? false ? v1p18
 
-             : json.ContainsKey("ksp_version_strict") ? v1p16
+             : json.ContainsKey(GameVersionProperties.OldStrict) ? v1p16
 
              : (json["install"] as JArray)?.OfType<JObject>()
                                            .Any(stanza => ((string?)stanza["install_to"] ?? "").StartsWith("Ships/@thumbs")) ?? false ? v1p16
@@ -99,9 +100,10 @@ namespace CKAN
         /// Games such as Wobbly Life release patches that change only the fourth one.
         /// </summary>
         /// <param name="json">The module's metadata</param>
-        /// <returns>true if ksp_version, ksp_version_min or ksp_version_max has four numbers</returns>
+        /// <returns>true if game_version, game_version_min or game_version_max
+        /// (or one of their pre-v1.37 names) has four numbers</returns>
         public static bool HasFourPartGameVersion(JObject json)
-            => new string[] { "ksp_version", "ksp_version_min", "ksp_version_max" }
+            => fourPartProps
                    .Any(prop => json[prop] is JValue { Type: JTokenType.String } val
                                 && GameVersion.TryParse((string?)val, out GameVersion? ver)
                                 && ver.IsBuildDefined);
@@ -125,6 +127,16 @@ namespace CKAN
         private static IEnumerable<JObject> AllRelationships(JObject json)
             => relProps.SelectMany(p => json[p] is JArray array ? array.OfType<JObject>()
                                                                 : Enumerable.Empty<JObject>());
+
+        private static readonly string[] fourPartProps = new string[]
+        {
+            GameVersionProperties.Version,
+            GameVersionProperties.Min,
+            GameVersionProperties.Max,
+            GameVersionProperties.OldVersion,
+            GameVersionProperties.OldMin,
+            GameVersionProperties.OldMax,
+        };
 
         private static readonly string[] relProps = new string[]
         {

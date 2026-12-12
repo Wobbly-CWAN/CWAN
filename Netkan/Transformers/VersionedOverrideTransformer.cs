@@ -86,13 +86,15 @@ namespace CKAN.NetKAN.Transformers
                 // in the override.
                 if (overrideStanza.Override != null)
                 {
+                    // Rename ksp_version* to game_version*
+                    GameVersionProperties.Normalize(overrideStanza.Override);
                     if (gameVersionProperties.Any(overrideStanza.Override.ContainsKey))
                     {
                         GameVersion.SetJsonCompatibility(
                             json,
-                            VersionProperty(overrideStanza.Override, "ksp_version"),
-                            VersionProperty(overrideStanza.Override, "ksp_version_min"),
-                            VersionProperty(overrideStanza.Override, "ksp_version_max"));
+                            VersionProperty(overrideStanza.Override, GameVersionProperties.Version),
+                            VersionProperty(overrideStanza.Override, GameVersionProperties.Min),
+                            VersionProperty(overrideStanza.Override, GameVersionProperties.Max));
                         foreach (var p in gameVersionProperties)
                         {
                             overrideStanza.Override.Remove(p);
@@ -109,7 +111,7 @@ namespace CKAN.NetKAN.Transformers
                 {
                     foreach (var key in overrideStanza.Delete)
                     {
-                        json.Remove(key);
+                        json.Remove(GameVersionProperties.CurrentName(key));
                     }
                 }
             }
@@ -123,7 +125,7 @@ namespace CKAN.NetKAN.Transformers
 
         private readonly string[] gameVersionProperties = new string[]
         {
-            "ksp_version", "ksp_version_min", "ksp_version_max"
+            GameVersionProperties.Version, GameVersionProperties.Min, GameVersionProperties.Max
         };
 
         /// <summary>

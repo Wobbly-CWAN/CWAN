@@ -236,7 +236,7 @@
     <value>{0} 缺少必填字段 {1}</value>
   </data>
   <data name="CkanModuleKspVersionMixed" xml:space="preserve">
-    <value>ksp_version 不能与 ksp_version_(min|max) 混用</value>
+    <value>game_version 不能与 game_version_(min|max) 混用</value>
   </data>
   <data name="CkanModuleNotAvailable" xml:space="preserve">
     <value>模组 {0} 的版本 {1} 不可用</value>

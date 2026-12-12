@@ -80,6 +80,10 @@ namespace CKAN.NetKAN.Processors
                 // Tell the downloader that we're starting a new request
                 http.ClearRequestedURLs();
 
+                // Rename ksp_version* to game_version* before anything merges or reads them
+                netkans = netkans.Select(nk => nk.WithCurrentGameVersionNames())
+                                 .ToArray();
+
                 if (netkans.Length > 1)
                 {
                     // Mix properties between sections if they don't start with x_netkan
