@@ -30,6 +30,8 @@ jobs:
         shell: powershell
         run: .\build.ps1 test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork"
       - name: Report Coveralls
+        # CWAN fork: Coveralls is only set up for upstream
+        if: github.repository_owner == 'KSP-CKAN'
         uses: coverallsapp/github-action@v2
         with:
           format: cobertura
@@ -98,6 +100,8 @@ jobs:
           sudo apt-get install -y xvfb
           xvfb-run ./build.sh test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork"
       - name: Report Coveralls
+        # CWAN fork: Coveralls is only set up for upstream
+        if: github.repository_owner == 'KSP-CKAN'
         uses: coverallsapp/github-action@v2
         with:
           format: cobertura
@@ -147,7 +151,8 @@ jobs:
     needs:
       - build-windows
       - build-linux
-    if: ${{ always() }}
+    # CWAN fork: Coveralls is only set up for upstream
+    if: ${{ always() && github.repository_owner == 'KSP-CKAN' }}
     runs-on: ubuntu-latest
     steps:
       - name: Finish Coveralls

@@ -1,0 +1,24 @@
+# Fork-only (Wobbly-CWAN): CI for pushes to master and for pull requests.
+# Upstream runs build.yml from deploy.yml and smoke.yml, which are disabled
+# on the fork because they deploy to upstream's AWS, Docker Hub and NuGet.
+name: CWAN CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cwan-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test
+    uses: ./.github/workflows/build.yml
+    with:
+      configuration: Debug
