@@ -154,7 +154,7 @@
   </data>
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>Erro tentando analisar "{0}"{1}
-Tentando mover {2} de {3} e reiniciar o CKAN.</value>
+Tentando mover {2} de {3} e reiniciar o CWAN.</value>
   </data>
   <data name="GUIModNSlashA" xml:space="preserve">
     <value>N/D</value>
@@ -186,10 +186,10 @@ Tentando mover {2} de {3} e reiniciar o CKAN.</value>
 {0}</value>
   </data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve">
-    <value>Atualizando o  CKAN</value>
+    <value>Atualizando o  CWAN</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
-    <value>Atualizando o CKAN para {0}</value>
+    <value>Atualizando o CWAN para {0}</value>
   </data>
   <data name="MainFilterAll" xml:space="preserve">
     <value>Filtrar (Todos)</value>
@@ -239,7 +239,7 @@ Tentando mover {2} de {3} e reiniciar o CKAN.</value>
     <value>Inicializar</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>Lista de mods do CKAN (*.ckan)</value>
+    <value>Lista de mods do CWAN (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>Texto plano (*.txt)</value>
@@ -260,7 +260,7 @@ Tentando mover {2} de {3} e reiniciar o CKAN.</value>
     <value>Não encontrado.</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>O CKAN não pode instalar a expansão{0}!</value>
+    <value>O CWAN não pode instalar a expansão{0}!</value>
   </data>
   <data name="MainDeleteLockfileNo" xml:space="preserve">
     <value>Cancelar</value>
@@ -314,7 +314,7 @@ Abrir as configurações agora?</value>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Se a mensagem acima indicar um erro de download, por favor tente novamente. Caso contrário, por favor abra um problema para que possamos investigar.
 Se você suspeita de um problema com nos metadados: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-Se você suspeita de um problema com no CKAN: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+Se você suspeita de um problema com no CWAN: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>A instalação falhou!</value>
@@ -449,7 +449,7 @@ Se você suspeita de um problema com no CKAN: https://github.com/Wobbly-CWAN/CKA
     <value>Repositórios atualizados com sucesso.</value>
   </data>
   <data name="MainRepoAutoRefreshPrompt" xml:space="preserve">
-    <value>Você deseja que o CKAN atualize a lista de mods todas as vezes que ele for aberto? (Você pode sempre atualizar manualmente usando o botão atualizar.)</value>
+    <value>Você deseja que o CWAN atualize a lista de mods todas as vezes que ele for aberto? (Você pode sempre atualizar manualmente usando o botão atualizar.)</value>
   </data>
   <data name="MainRepoBalloonTipDetails" xml:space="preserve">
     <value>{0} atualizações disponíveis</value>
@@ -482,7 +482,7 @@ Se você suspeita de um problema com no CKAN: https://github.com/Wobbly-CWAN/CKA
     <value>DO diretório "{0}" não existe.</value>
   </data>
   <data name="PluginsDialogFilter" xml:space="preserve">
-    <value>Plugins do CKAN (*.dll)|*.dll</value>
+    <value>Plugins do CWAN (*.dll)|*.dll</value>
   </data>
   <data name="SettingsDialogSummmary" xml:space="preserve">
     <value>{0} arquivos, {1}</value>
@@ -491,7 +491,7 @@ Se você suspeita de um problema com no CKAN: https://github.com/Wobbly-CWAN/CKA
     <value>Caminho inválido: {0}</value>
   </data>
   <data name="SettingsDialogCacheDescrip" xml:space="preserve">
-    <value>Escolha um diretório para armazenar os downloads de mods do CKAN:</value>
+    <value>Escolha um diretório para armazenar os downloads de mods do CWAN:</value>
   </data>
   <data name="SettingsDialogDeleteConfirm" xml:space="preserve">
     <value>Você realmente deseja apagar os {0} arquivos em cache, liberando {1}?</value>
@@ -531,11 +531,11 @@ Se você suspeita de um problema com no CKAN: https://github.com/Wobbly-CWAN/CKA
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Erro durante a atualização.
-Não é possível atualizar automaticamente, pois o ckan.exe é somente leitura ou não temos permissão para sobrescreve-lo. Por favor atualize manualmente através do link https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Não é possível atualizar automaticamente, pois o cwan.exe é somente leitura ou não temos permissão para sobrescreve-lo. Por favor atualize manualmente através do link https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
-    <value>O CKAN requer permissão para adicionar um manipulador para ckan:// URLs.
-Você deseja permitir que o CKAN faça isso? Se você clicar em Não, você não verá esta mensagem novamente.</value>
+    <value>O CWAN requer permissão para adicionar um manipulador para ckan:// URLs.
+Você deseja permitir que o CWAN faça isso? Se você clicar em Não, você não verá esta mensagem novamente.</value>
   </data>
   <data name="UtilCopyLink" xml:space="preserve">
     <value>&amp;Copiar endereço do link</value>

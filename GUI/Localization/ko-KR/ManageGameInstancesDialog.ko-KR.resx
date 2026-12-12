@@ -131,7 +131,7 @@
     <value>새로운 인스턴스 추가</value>
   </data>
   <data name="AddToCKANMenuItem.Text" xml:space="preserve">
-    <value>CKAN에 인스턴스 추가</value>
+    <value>CWAN에 인스턴스 추가</value>
   </data>
   <data name="CloneGameInstanceMenuItem.Text" xml:space="preserve">
     <value>복제 인스턴스</value>

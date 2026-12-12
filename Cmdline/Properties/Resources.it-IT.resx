@@ -136,24 +136,24 @@
     <value>percorso</value>
   </data>
   <data name="MainVersion" xml:space="preserve">
-    <value>Stai utilizzando la versione {0} di CKAN</value>
+    <value>Stai utilizzando la versione {0} di CWAN</value>
   </data>
   <data name="MainUnknownCommand" xml:space="preserve">
     <value>Comando sconosciuto, prova --help</value>
   </data>
   <data name="MainMissingInstance" xml:space="preserve">
     <value>Non so dove sia installata l'istanza del gioco.
-Usa "ckan instance help" per ottenere aiuto con questa configurazione.</value>
+Usa "cwan instance help" per ottenere aiuto con questa configurazione.</value>
   </data>
   <data name="OptionsRootError" xml:space="preserve">
-    <value>Stai cercando di eseguire CKAN con i privilegi di amministratore.
-È una pessima idea e non c'è assolutamente alcun motivo per farlo. Utilizza CKAN da un account utente (o usa --asroot se vuoi correre il rischio).</value>
+    <value>Stai cercando di eseguire CWAN con i privilegi di amministratore.
+È una pessima idea e non c'è assolutamente alcun motivo per farlo. Utilizza CWAN da un account utente (o usa --asroot se vuoi correre il rischio).</value>
   </data>
   <data name="OptionsPressAnyKey" xml:space="preserve">
     <value>Premi un tasto per uscire...</value>
   </data>
   <data name="OptionsRootWarning" xml:space="preserve">
-    <value>Attenzione: Stai eseguendo CKAN come amministratore!</value>
+    <value>Attenzione: Stai eseguendo CWAN come amministratore!</value>
   </data>
   <data name="OptionsMonoWarning" xml:space="preserve">
     <value>Attenzione. È stato rilevato un runtime Mono {0}, inferiore alla versione consigliata {1}.
@@ -229,7 +229,7 @@ Aggiornamento consigliato!</value>
     <value>Moduli compatibili con {0} {1}</value>
   </data>
   <data name="CacheHelpSummary" xml:space="preserve">
-    <value>Gestione del percorso della cache di download di CKAN</value>
+    <value>Gestione del percorso della cache di download di CWAN</value>
   </data>
   <data name="CacheSet" xml:space="preserve">
     <value>La cache del download è impostata su {0}</value>
@@ -322,7 +322,7 @@ Vedi sotto per un elenco di istanze conosciute:
   </data>
   <data name="InstanceCloneFailed" xml:space="preserve">
     <value>Qualcosa è andato storto. Controlla se la nuova directory è stata creata.
-Prova ad aggiungere manualmente la nuova istanza con "ckan instance add".
+Prova ad aggiungere manualmente la nuova istanza con "cwan instance add".
 </value>
   </data>
   <data name="InstanceNotFound" xml:space="preserve">
@@ -341,7 +341,7 @@ Prova ad aggiungere manualmente la nuova istanza con "ckan instance add".
     <value>"{0}" è stata impostata come istanza di gioco predefinita</value>
   </data>
   <data name="InstanceFakeFailed" xml:space="preserve">
-    <value>Qualcosa è andato storto. Prova ad aggiungere l'istanza da solo con "ckan instance add". Verifica anche che la nuova directory sia stata creata.</value>
+    <value>Qualcosa è andato storto. Prova ad aggiungere l'istanza da solo con "cwan instance add". Verifica anche che la nuova directory sia stata creata.</value>
   </data>
   <data name="InstanceFakeBadArguments" xml:space="preserve">
     <value>--Errore: argomenti errati -</value>
@@ -363,7 +363,7 @@ Prova ad aggiungere manualmente la nuova istanza con "ckan instance add".
 Assicurati di inserire almeno i valori di versione maggiore e minore nella forma Maj.Min - ad esempio 1.5</value>
   </data>
   <data name="InstanceFakeCancelled" xml:space="preserve">
-    <value>Selezione annullata! Si prega di chiamare nuovamente 'ckan instance fake'</value>
+    <value>Selezione annullata! Si prega di chiamare nuovamente 'cwan instance fake'</value>
   </data>
   <data name="InstanceFakeCreating" xml:space="preserve">
     <value>Crea una falsa istanza del gioco {0} in {1} versione {2}</value>
@@ -384,8 +384,8 @@ Assicurati di inserire almeno i valori di versione maggiore e minore nella forma
     <value>File non trovato, uscita: {0}</value>
   </data>
   <data name="InstallTryAgain" xml:space="preserve">
-    <value>Se sei fortunato, puoi fare un `ckan update` e riprovare.
-Oppure `ckan install --allow-incompatible` per ignorare la compatibilità dei moduli.</value>
+    <value>Se sei fortunato, puoi fare un `cwan update` e riprovare.
+Oppure `cwan install --allow-incompatible` per ignorare la compatibilità dei moduli.</value>
   </data>
   <data name="InstallCancelled" xml:space="preserve">
     <value>Installazione annullata. I tuoi file sono stati riportati allo stato iniziale.</value>
@@ -440,17 +440,17 @@ Oppure `ckan install --allow-incompatible` per ignorare la compatibilità dei mo
     <value>selezionato dall'utente</value>
   </data>
   <data name="PromptWelcome" xml:space="preserve">
-    <value>Benvenuto su CKAN!
+    <value>Benvenuto su CWAN!
 
 Per ottenere aiuto, digita help e premi invio. Per uscire, digita {0} e premi invio.
 Premi tab per il completamento automatico dei comandi e dei moduli.
 </value>
   </data>
   <data name="PromptWithInstance" xml:space="preserve">
-    <value>CKAN {0}: {1} {2} ({3})&gt; </value>
+    <value>CWAN {0}: {1} {2} ({3})&gt; </value>
   </data>
   <data name="PromptWithoutInstance" xml:space="preserve">
-    <value>CKAN {0}&gt; </value>
+    <value>CWAN {0}&gt; </value>
   </data>
   <data name="RemoveCancelled" xml:space="preserve">
     <value>Rimozione interrotta: {0}</value>
@@ -483,16 +483,16 @@ Premi tab per il completamento automatico dei comandi e dei moduli.
     <value>Nessuna sostituzione trovata</value>
   </data>
   <data name="RepoHelpSummary" xml:space="preserve">
-    <value>Gestione repository CKAN</value>
+    <value>Gestione repository CWAN</value>
   </data>
   <data name="RepoUnknownCommand" xml:space="preserve">
     <value>Comando sconosciuto: repo {0}</value>
   </data>
   <data name="RepoAvailableHeader" xml:space="preserve">
-    <value>Elenca tutti i repository CKAN (canonici) disponibili:</value>
+    <value>Elenca tutti i repository CWAN (canonici) disponibili:</value>
   </data>
   <data name="RepoAvailableFailed" xml:space="preserve">
-    <value>Impossibile recuperare l'elenco master di repository CKAN da {0}</value>
+    <value>Impossibile recuperare l'elenco master di repository CWAN da {0}</value>
   </data>
   <data name="RepoListPriorityHeader" xml:space="preserve">
     <value>Priorità</value>
@@ -687,16 +687,16 @@ Premi tab per il completamento automatico dei comandi e dei moduli.
     <value>Passaggio a versioni stabili</value>
   </data>
   <data name="UpgradeQueryingCKAN" xml:space="preserve">
-    <value>Verifica la versione più recente di CKAN</value>
+    <value>Verifica la versione più recente di CWAN</value>
   </data>
   <data name="UpgradeNewCKANAvailable" xml:space="preserve">
-    <value>Nuova versione di CKAN disponibile - {0}</value>
+    <value>Nuova versione di CWAN disponibile - {0}</value>
   </data>
   <data name="UpgradeProceed" xml:space="preserve">
     <value>Procedi con l'installazione?</value>
   </data>
   <data name="UpgradePleaseWait" xml:space="preserve">
-    <value>Aggiornamento di CKAN, attendere...</value>
+    <value>Aggiornamento di CWAN, attendere...</value>
   </data>
   <data name="UpgradeAlreadyHaveLatest" xml:space="preserve">
     <value>Hai già la versione più aggiornata</value>

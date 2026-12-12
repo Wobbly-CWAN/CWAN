@@ -219,18 +219,18 @@
     <value>已安装</value>
   </data>
   <data name="RegistryManagerDefaultModpackAbstract" xml:space="preserve">
-    <value>已安装在 KSP 实例 {0} 的模组列表</value>
+    <value>已安装在 游戏实例 {0} 的模组列表</value>
   </data>
   <data name="RegistryManagerRegistryVersionNotSupported" xml:space="preserve">
-    <value>此版本的 CKAN 太旧无法加载:
+    <value>此版本的 CWAN 太旧无法加载:
 {0}
-更新 CKAN以加载游戏实例。</value>
+更新 CWAN以加载游戏实例。</value>
   </data>
   <data name="CkanModuleDeserialisationError" xml:space="preserve">
     <value>JSON 反序列化错误: {0}</value>
   </data>
   <data name="CkanModuleUnsupportedSpec" xml:space="preserve">
-    <value>{0} 需要 CKAN {1}，我们无法读取它.</value>
+    <value>{0} 需要 CWAN {1}，我们无法读取它.</value>
   </data>
   <data name="CkanModuleMissingRequired" xml:space="preserve">
     <value>{0} 缺少必填字段 {1}</value>
@@ -305,7 +305,7 @@
     <value>未在该版本中发现该 Build 版本号. 请选择一个 Build 版本:</value>
   </data>
   <data name="GameVersionNotKnown" xml:space="preserve">
-    <value>CKAN 无法识别该版本</value>
+    <value>CWAN 无法识别该版本</value>
   </data>
   <data name="GameVersionCriteriaToString" xml:space="preserve">
     <value>[版本: {0}]</value>
@@ -338,7 +338,7 @@
     <value>{0} 不是绝对根路径</value>
   </data>
   <data name="GameInstanceSettingUp" xml:space="preserve">
-    <value>首次配置 CKAN 中...</value>
+    <value>首次配置 CWAN 中...</value>
   </data>
   <data name="GameInstanceCreatingDir" xml:space="preserve">
     <value>正在创建 {0}</value>
@@ -450,7 +450,7 @@
     <value>尝试安装 {0}，但它没有被下载或下载被中断了</value>
   </data>
   <data name="ModuleInstallerBadDLLLocation" xml:space="preserve">
-    <value>在 {1} 发现了模组 {0} 的 DLL 文件 ，但 CKAN 无法在该位置安装它。正在中止安装以避免安装多个重复的模组。请手动卸载该模组并重试以安装它。</value>
+    <value>在 {1} 发现了模组 {0} 的 DLL 文件 ，但 CWAN 无法在该位置安装它。正在中止安装以避免安装多个重复的模组。请手动卸载该模组并重试以安装它。</value>
   </data>
   <data name="ModuleInstallerFileSame" xml:space="preserve">
     <value>相同</value>
@@ -505,7 +505,7 @@
     <value>用户取消升级列表</value>
   </data>
   <data name="ModuleInstallerReplaceAutodetected" xml:space="preserve">
-    <value>无法替换 {0} 因为它并不是由 CKAN 安装的。请在尝试安装前手动删除它。</value>
+    <value>无法替换 {0} 因为它并不是由 CWAN 安装的。请在尝试安装前手动删除它。</value>
   </data>
   <data name="ModuleInstallerReplaceNotInstalled" xml:space="preserve">
     <value>无法替换 {0} 因为它还未安装。请尝试安装 {1}。</value>
@@ -573,9 +573,9 @@ Owning Mod(已有Mod): {2}</value>
     <value>
 看起来您正在尝试安装一个已经安装的Mod，或者正在尝试安装已经与其它已安装Mod冲突的Mod.
 
-作为一个安全特性，CKAN*永远不会*覆写或修改并非由自己安装的文件.
+作为一个安全特性，CWAN*永远不会*覆写或修改并非由自己安装的文件.
 
-如果您想要用CKAN安装 {1},
+如果您想要用CWAN安装 {1},
 请手动卸载以下Mod:
 
 {0}
@@ -586,7 +586,7 @@ Owning Mod(已有Mod): {2}</value>
     <value>
 看起来您正在尝试安装一个已经安装的Mod，或者正在尝试安装已经与其它已安装Mod冲突的Mod.
 
-作为一个安全特性，CKAN*永远不会*覆写或修改并非由自己安装的文件.
+作为一个安全特性，CWAN*永远不会*覆写或修改并非由自己安装的文件.
 
 请手动卸载以下Mod:
 
@@ -626,13 +626,13 @@ Owning Mod(已有Mod): {2}</value>
 请考虑添加一个验证 token 来提高限制速率。</value>
   </data>
   <data name="KrakenAlreadyRunning" xml:space="preserve">
-    <value>CKAN 已经运行在该实例下了！
+    <value>CWAN 已经运行在该实例下了！
 
 如果您确定这里不是，请删除:
 "{0}"</value>
   </data>
   <data name="KrakenIsDLC" xml:space="preserve">
-    <value>CKAN无法安装扩展‘ {0}’。</value>
+    <value>CWAN无法安装扩展‘ {0}’。</value>
   </data>
   <data name="KrakenIsDLCStorePage" xml:space="preserve">
     <value>如需安装、升级或卸载此扩展包，请前往其商店页面购买，并按照指引进行操作：

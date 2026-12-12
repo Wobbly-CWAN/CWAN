@@ -158,10 +158,10 @@ Mod controlador: {2}</value>
 Parece que você está tentando instalar um mod que já está instalado,
 ou que conflita com outro mod que já esteja instalado.
 
-Como medida de segurança, o CKAN *jamais* irá sobrescrever ou alterar um arquivo
+Como medida de segurança, o CWAN *jamais* irá sobrescrever ou alterar um arquivo
 que ele mesmo não tenha instalado.
 
-Se você quiser instalar o mod {1} pelo CKAN,
+Se você quiser instalar o mod {1} pelo CWAN,
 então por favor desinstale manualmente o mod que possuí:
 
 {0}
@@ -174,7 +174,7 @@ e tente novamente.</value>
 Parece que você está tentando instalar um mod que já está instalado,
 ou que conflita com outro mod que já esteja instalado.
 
-Como medida de segurança, o CKAN *jamais* irá sobrescrever ou alterar um arquivo
+Como medida de segurança, o CWAN *jamais* irá sobrescrever ou alterar um arquivo
 que ele mesmo não tenha instalado.
 
 Por favor desinstale manualmente o mod que possuí:
@@ -187,7 +187,7 @@ e tente novamente.</value>
     <value>Metadados corrompidos detectados para o módulo {0}: {1}</value>
   </data>
   <data name="KrakenIsDLC" xml:space="preserve">
-    <value>O CKAN não pode instalar a expansão '{0}' para você.</value>
+    <value>O CWAN não pode instalar a expansão '{0}' para você.</value>
   </data>
   <data name="KrakenInstanceNameTaken" xml:space="preserve">
     <value>Este nome de instância já foi usado: {0}</value>

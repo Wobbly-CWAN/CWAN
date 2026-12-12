@@ -136,21 +136,21 @@
     <value>путь</value>
   </data>
   <data name="MainVersion" xml:space="preserve">
-    <value>Вы используете CKAN версии {0}</value>
+    <value>Вы используете CWAN версии {0}</value>
   </data>
   <data name="MainUnknownCommand" xml:space="preserve">
     <value>Неизвестная команда, используйте --help для справки</value>
   </data>
   <data name="MainMissingInstance" xml:space="preserve">
-    <value>CKAN не знает, где установлена игра.
-Используйте 'ckan instance help' для справки по указанию пути к игре.</value>
+    <value>CWAN не знает, где установлена игра.
+Используйте 'cwan instance help' для справки по указанию пути к игре.</value>
   </data>
   <data name="OptionsRootError" xml:space="preserve">
-    <value>Вы пытаетесь запустить CKAN с правами администратора.
-Пожалуйста, запускайте CKAN с правами обычного пользователя (либо, если это действительно необходимо, используйте --asroot).</value>
+    <value>Вы пытаетесь запустить CWAN с правами администратора.
+Пожалуйста, запускайте CWAN с правами обычного пользователя (либо, если это действительно необходимо, используйте --asroot).</value>
   </data>
   <data name="OptionsRootWarning" xml:space="preserve">
-    <value>Внимание: CKAN запущен с правами администратора!</value>
+    <value>Внимание: CWAN запущен с правами администратора!</value>
   </data>
   <data name="OptionsMonoWarning" xml:space="preserve">
     <value>Винмание. Обнаруженная версия mono {0} ниже, чем рекомендуемая версия {1}.
@@ -223,7 +223,7 @@
     <value>Модули, совместимые с {0} {1}</value>
   </data>
   <data name="CacheHelpSummary" xml:space="preserve">
-    <value>Управление папкой кэша загрузок CKAN</value>
+    <value>Управление папкой кэша загрузок CWAN</value>
   </data>
   <data name="CacheSet" xml:space="preserve">
     <value>Кэш загрузок находится в {0}</value>
@@ -310,7 +310,7 @@
   </data>
   <data name="InstanceCloneFailed" xml:space="preserve">
     <value>Что-то пошло не так. Проверьте, произошло ли создание новой папки.
-Попробуйте вручную добавить сборку с помощью "ckan instance add".
+Попробуйте вручную добавить сборку с помощью "cwan instance add".
 </value>
   </data>
   <data name="InstanceNotFound" xml:space="preserve">
@@ -329,7 +329,7 @@
     <value>"{0}" установлена как сборка по умолчанию</value>
   </data>
   <data name="InstanceFakeFailed" xml:space="preserve">
-    <value>Что-то пошло не так. Попробуйте вручную добавить сборку с помощью "ckan instance add". Проверьте, была ли создана новая папка.</value>
+    <value>Что-то пошло не так. Попробуйте вручную добавить сборку с помощью "cwan instance add". Проверьте, была ли создана новая папка.</value>
   </data>
   <data name="InstanceFakeBadArguments" xml:space="preserve">
     <value>--Ошибка: неверный(-е) параметр(-ы)--</value>
@@ -348,7 +348,7 @@
 Проверьте формат введённой версии - правильный формат: Maj.Min - пример: 1.5</value>
   </data>
   <data name="InstanceFakeCancelled" xml:space="preserve">
-    <value>Выбор отменён! Снова вызовите 'ckan instance fake'</value>
+    <value>Выбор отменён! Снова вызовите 'cwan instance fake'</value>
   </data>
   <data name="InstanceFakeCreating" xml:space="preserve">
     <value>Создание новой псевдосборки "{0}" по пути {1} с версией {2}</value>
@@ -369,8 +369,8 @@
     <value>Файл не найден, выход: {0}</value>
   </data>
   <data name="InstallTryAgain" xml:space="preserve">
-    <value>Попробуйте совершить `ckan update` и попытайтесь заново.
-Либо используйте `ckan install --allow-incompatible`, чтобы игнорировать проблемы совместимости.</value>
+    <value>Попробуйте совершить `cwan update` и попытайтесь заново.
+Либо используйте `cwan install --allow-incompatible`, чтобы игнорировать проблемы совместимости.</value>
   </data>
   <data name="InstallCancelled" xml:space="preserve">
     <value>Установка отменена. Ваши файлы возвращены в изначальное состояние.</value>
@@ -425,16 +425,16 @@
     <value>выбранное пользователем</value>
   </data>
   <data name="PromptWelcome" xml:space="preserve">
-    <value>Добро пожаловать в CKAN!
+    <value>Добро пожаловать в CWAN!
 
 Для справки введите `help` и нажмите Enter. Чтобы выйти, введите {0} и нажмите Enter.
 </value>
   </data>
   <data name="PromptWithInstance" xml:space="preserve">
-    <value>CKAN {0}: {1} {2} ({3})&gt; </value>
+    <value>CWAN {0}: {1} {2} ({3})&gt; </value>
   </data>
   <data name="PromptWithoutInstance" xml:space="preserve">
-    <value>CKAN {0}&gt; </value>
+    <value>CWAN {0}&gt; </value>
   </data>
   <data name="RemoveCancelled" xml:space="preserve">
     <value>Удаление отменено: {0}</value>
@@ -467,16 +467,16 @@
     <value>Замен не найдено</value>
   </data>
   <data name="RepoHelpSummary" xml:space="preserve">
-    <value>Управление репозиториями CKAN</value>
+    <value>Управление репозиториями CWAN</value>
   </data>
   <data name="RepoUnknownCommand" xml:space="preserve">
     <value>Неизвестная команда: repo {0}</value>
   </data>
   <data name="RepoAvailableHeader" xml:space="preserve">
-    <value>Все доступные (основные) репозитории CKAN:</value>
+    <value>Все доступные (основные) репозитории CWAN:</value>
   </data>
   <data name="RepoAvailableFailed" xml:space="preserve">
-    <value>Не удалось загрузить список репозиториев CKAN из {0}</value>
+    <value>Не удалось загрузить список репозиториев CWAN из {0}</value>
   </data>
   <data name="RepoListNameHeader" xml:space="preserve">
     <value>Название</value>
@@ -641,16 +641,16 @@
     <value>Обновлены сведения о {0} совместимых модулях</value>
   </data>
   <data name="UpgradeQueryingCKAN" xml:space="preserve">
-    <value>Запрос последней версии CKAN</value>
+    <value>Запрос последней версии CWAN</value>
   </data>
   <data name="UpgradeNewCKANAvailable" xml:space="preserve">
-    <value>Доступна новая версия CKAN - {0}</value>
+    <value>Доступна новая версия CWAN - {0}</value>
   </data>
   <data name="UpgradeProceed" xml:space="preserve">
     <value>Продолжить установку?</value>
   </data>
   <data name="UpgradePleaseWait" xml:space="preserve">
-    <value>Обновление CKAN, пожалуйста, подождите...</value>
+    <value>Обновление CWAN, пожалуйста, подождите...</value>
   </data>
   <data name="UpgradeAlreadyHaveLatest" xml:space="preserve">
     <value>Ваша версия уже является последней</value>

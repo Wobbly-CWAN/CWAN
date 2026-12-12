@@ -216,9 +216,9 @@ Besitzende Mod: {2}</value>
 Es sieht so aus, als ob du versuchst, eine Mod zu installieren, die bereits installiert ist,
 oder die mit einer anderen Mod, die bereits installiert ist, in Konflikt steht.
 
-Aus Sicherheitsgründen wird CKAN *nie* eine Datei überschreiben oder ändern, die es nicht selbst installiert hat.
+Aus Sicherheitsgründen wird CWAN *nie* eine Datei überschreiben oder ändern, die es nicht selbst installiert hat.
 
-Wenn du {1} über das CKAN installieren möchtest,
+Wenn du {1} über das CWAN installieren möchtest,
 dann deinstalliere bitte manuell die Mod, die folgende Dateien besitzt:
 
 {0}
@@ -231,7 +231,7 @@ und versuche es erneut.</value>
 Es sieht so aus, als ob du versuchst, eine Mod zu installieren, die bereits installiert ist,
 oder die mit einer anderen Mod, die bereits installiert ist, in Konflikt steht.
 
-Aus Sicherheitsgründen wird CKAN *nie* eine Datei überschreiben oder ändern, die es nicht selbst installiert hat.
+Aus Sicherheitsgründen wird CWAN *nie* eine Datei überschreiben oder ändern, die es nicht selbst installiert hat.
 
 Deinstalliere bitte manuell die Mod, die folgende Dateien besitzt:
 
@@ -243,7 +243,7 @@ und versuche es erneut.</value>
     <value>Fehlerhafte Metadaten für das Modul {0} erkannt: {1}</value>
   </data>
   <data name="KrakenIsDLC" xml:space="preserve">
-    <value>CKAN kann die Erweiterung '{0}' nicht für dich installieren.</value>
+    <value>CWAN kann die Erweiterung '{0}' nicht für dich installieren.</value>
   </data>
   <data name="KrakenInstanceNameTaken" xml:space="preserve">
     <value>Dieser Instanzname ist bereits vergeben: {0}</value>

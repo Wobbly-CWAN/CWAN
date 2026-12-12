@@ -121,5 +121,5 @@
   <data name="SelectButton.Text" xml:space="preserve"><value>Select</value></data>
   <data name="DefaultButton.Text" xml:space="preserve"><value>Default</value></data>
   <data name="CancelSelectionButton.Text" xml:space="preserve"><value>Cancel</value></data>
-  <data name="$this.Text" xml:space="preserve"><value>CKAN Selection Dialog</value></data>
+  <data name="$this.Text" xml:space="preserve"><value>CWAN Selection Dialog</value></data>
 </root>

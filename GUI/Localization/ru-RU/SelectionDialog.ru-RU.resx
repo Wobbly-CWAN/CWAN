@@ -130,6 +130,6 @@
     <value>Отмена</value>
   </data>
   <data name="$this.Text" xml:space="preserve">
-    <value>Диалоговое окно выбора CKAN</value>
+    <value>Диалоговое окно выбора CWAN</value>
   </data>
 </root>

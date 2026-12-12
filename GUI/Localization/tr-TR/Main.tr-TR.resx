@@ -121,7 +121,7 @@
     <value>32</value>
   </metadata>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>Yenile</value>
@@ -130,13 +130,13 @@
     <value>Duraklat</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN'ı aç</value>
+    <value>CWAN'ı aç</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>Oyunu Başlat</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>CKAN Ayarları</value>
+    <value>CWAN Ayarları</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>Çık</value>

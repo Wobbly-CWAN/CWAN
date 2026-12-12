@@ -166,7 +166,7 @@
     <value>&amp;File Non Gestiti...</value>
   </data>
   <data name="ViewUnmanagedFilesToolStripMenuItem.ToolTipText" xml:space="preserve">
-    <value>Elenca i file in questa istanza di gioco che non sono stati installati da CKAN</value>
+    <value>Elenca i file in questa istanza di gioco che non sono stati installati da CWAN</value>
   </data>
   <data name="ExitToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Uscita</value>
@@ -175,7 +175,7 @@
     <value>&amp;Impostazioni</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Impostazioni CKAN</value>
+    <value>&amp;Impostazioni CWAN</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Linea di comando del gioco</value>
@@ -193,7 +193,7 @@
     <value>&amp;Filtri Di Installazione</value>
   </data>
   <data name="pluginsToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Plugin CKAN</value>
+    <value>&amp;Plugin CWAN</value>
   </data>
   <data name="helpToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Guida</value>
@@ -205,7 +205,7 @@
     <value>&amp;Discord</value>
   </data>
   <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve">
-    <value>Segnala un problema con il &amp;client CKAN</value>
+    <value>Segnala un problema con il &amp;client CWAN</value>
   </data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve">
     <value>Segnala un problema con i &amp;metadati delle mod</value>
@@ -214,7 +214,7 @@
     <value>&amp;Informazioni</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>Ricarica</value>
@@ -223,7 +223,7 @@
     <value>Pausa</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>Apri CKAN</value>
+    <value>Apri CWAN</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>Avvia Gioco</value>
@@ -232,7 +232,7 @@
     <value>Apri Cartella Di Gioco</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>Impostazioni CKAN</value>
+    <value>Impostazioni CWAN</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>Esci</value>

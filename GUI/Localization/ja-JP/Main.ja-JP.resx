@@ -151,7 +151,7 @@
     <value>設定</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN設定</value>
+    <value>CWAN設定</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>ゲーム内コマンドライン</value>
@@ -160,22 +160,22 @@
     <value>対応ゲームバージョン</value>
   </data>
   <data name="pluginsToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKANプラグイン</value>
+    <value>CWANプラグイン</value>
   </data>
   <data name="helpToolStripMenuItem.Text" xml:space="preserve">
     <value>ヘルプ</value>
   </data>
   <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKANクライアントに関する問題を報告</value>
+    <value>CWANクライアントに関する問題を報告</value>
   </data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve">
     <value>メタデータに関する問題を報告</value>
   </data>
   <data name="aboutToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKANについて</value>
+    <value>CWANについて</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>更新</value>
@@ -184,7 +184,7 @@
     <value>ポーズ</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKANを開く</value>
+    <value>CWANを開く</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>ゲームを起動</value>
@@ -193,7 +193,7 @@
     <value>ゲームフォルダを開く</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>CKAN設定</value>
+    <value>CWAN設定</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>止める</value>

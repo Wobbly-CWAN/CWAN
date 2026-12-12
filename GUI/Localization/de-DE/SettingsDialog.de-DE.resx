@@ -184,7 +184,7 @@
     <value>Öffnen</value>
   </data>
   <data name="AutoUpdateGroupBox.Text" xml:space="preserve">
-    <value>CKAN-Aktualisierungen</value>
+    <value>CWAN-Aktualisierungen</value>
   </data>
   <data name="LocalVersionPreLabel.Text" xml:space="preserve">
     <value>Lokale Version:</value>
@@ -235,7 +235,7 @@
     <value>Sprache (Neustart benötigt!):</value>
   </data>
   <data name="RefreshOnStartupCheckbox.Text" xml:space="preserve">
-    <value>Modliste beim Start von CKAN aktualisieren</value>
+    <value>Modliste beim Start von CWAN aktualisieren</value>
   </data>
   <data name="HideEpochsCheckbox.Text" xml:space="preserve">
     <value>Epoch-Zahlen bei Modversionsnummern in der Modliste verstecken (Neustart benötigt!)</value>

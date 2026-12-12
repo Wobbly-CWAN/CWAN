@@ -445,7 +445,7 @@ Edytować tokeny uwierzytelniania?</value>
     <value>Usuń foldery</value>
   </data>
   <data name="DeleteDirectoriesHelpLabel" xml:space="preserve">
-    <value>Poniższe foldery są pozostałościami po usuniętych modach. Zawierają pliki które nie były pobierane przez CKAN (prawdopodobnie wygenerowane przez moda bądź zainstalowane ręcznie). CKAN nie usuwa plików których nie instalował ale możesz sam je usunąć jeśli uważasz że to bezpieczne (zalecane)
+    <value>Poniższe foldery są pozostałościami po usuniętych modach. Zawierają pliki które nie były pobierane przez CWAN (prawdopodobnie wygenerowane przez moda bądź zainstalowane ręcznie). CWAN nie usuwa plików których nie instalował ale możesz sam je usunąć jeśli uważasz że to bezpieczne (zalecane)
 Uważaj bo jeśli nie usuniesz folderu, ModuleManager może myśleć że mod jest nadal zainstalowany.</value>
   </data>
   <data name="DeleteDirectoriesFoldersHeader" xml:space="preserve">
@@ -496,7 +496,7 @@ Uważaj bo jeśli nie usuniesz folderu, ModuleManager może myśleć że mod jes
   <data name="ModInfoUnavailableWarning" xml:space="preserve">
     <value>
 UWAGA: Ten mod jest zainstalowany, ale nie jest już dostępny.
-Jeśli go odinstalujesz, CKAN nie będzie mógł go ponownie zainstalować.</value>
+Jeśli go odinstalujesz, CWAN nie będzie mógł go ponownie zainstalować.</value>
   </data>
   <data name="ModInfoDownloadToCache" xml:space="preserve">
     <value>Pobierz do plików cache (nie instaluj)</value>
@@ -751,7 +751,7 @@ Jeśli go odinstalujesz, CKAN nie będzie mógł go ponownie zainstalować.</val
     <value>Importuj pliki do pobrania...</value>
   </data>
   <data name="ModListImportMenuTip" xml:space="preserve">
-    <value>Wybierz ręcznie pobrane mody do importu do CKAN</value>
+    <value>Wybierz ręcznie pobrane mody do importu do CWAN</value>
   </data>
   <data name="ModListExportMenu" xml:space="preserve">
     <value>Eksportowane mody zainstalowane...</value>
@@ -928,7 +928,7 @@ Jeśli go odinstalujesz, CKAN nie będzie mógł go ponownie zainstalować.</val
     <value>Dodaj Filtr</value>
   </data>
   <data name="ExitTitle" xml:space="preserve">
-    <value>{0}, Comprehensive Kerbal Archive Network</value>
+    <value>{0}, Comprehensive Wobbly Archive Network</value>
   </data>
   <data name="ExitBody" xml:space="preserve">
     <value>UŻYWASZ {1}.

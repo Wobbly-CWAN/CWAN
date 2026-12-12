@@ -131,7 +131,7 @@
     <value>Добавить</value>
   </data>
   <data name="AddToCKANMenuItem.Text" xml:space="preserve">
-    <value>Добавить папку сборки в CKAN</value>
+    <value>Добавить папку сборки в CWAN</value>
   </data>
   <data name="CloneGameInstanceMenuItem.Text" xml:space="preserve">
     <value>Клонировать экземпляр</value>

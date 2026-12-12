@@ -213,7 +213,7 @@
     <value>Ошибка десериализации JSON: {0}</value>
   </data>
   <data name="CkanModuleUnsupportedSpec" xml:space="preserve">
-    <value>{0} требует CKAN {1}, не удаётся прочитать.</value>
+    <value>{0} требует CWAN {1}, не удаётся прочитать.</value>
   </data>
   <data name="CkanModuleMissingRequired" xml:space="preserve">
     <value>В {0} не заполнено требуемое поле {1}</value>
@@ -285,7 +285,7 @@
     <value>Номер сборки не соответствует данной версии, выберите подходящий:</value>
   </data>
   <data name="GameVersionNotKnown" xml:space="preserve">
-    <value>Версия не известна CKAN.</value>
+    <value>Версия не известна CWAN.</value>
   </data>
   <data name="GameVersionCriteriaToString" xml:space="preserve">
     <value>[Версии: {0}]</value>
@@ -318,7 +318,7 @@
     <value>{0} не является абсолютным корнем</value>
   </data>
   <data name="GameInstanceSettingUp" xml:space="preserve">
-    <value>Первичная настройка CKAN...</value>
+    <value>Первичная настройка CWAN...</value>
   </data>
   <data name="GameInstanceCreatingDir" xml:space="preserve">
     <value>Создание {0}</value>
@@ -392,7 +392,7 @@
     <value>Попытка установить {0}, но она не была загружена или оказалась повреждена</value>
   </data>
   <data name="ModuleInstallerBadDLLLocation" xml:space="preserve">
-    <value>DLL для модуля «{0}» найдена в {1}, но не там, где её бы установил CKAN. Во избежание установки нескольких копий модификации операция отменена. Вручную удалите модуль и попробуйте снова.</value>
+    <value>DLL для модуля «{0}» найдена в {1}, но не там, где её бы установил CWAN. Во избежание установки нескольких копий модификации операция отменена. Вручную удалите модуль и попробуйте снова.</value>
   </data>
   <data name="ModuleInstallerFileSame" xml:space="preserve">
     <value>тот же</value>
@@ -441,7 +441,7 @@
     <value>Пользователь отменил список обновления</value>
   </data>
   <data name="ModuleInstallerReplaceAutodetected" xml:space="preserve">
-    <value>Невозможно заменить {0}, так как он не был установлен CKAN.
+    <value>Невозможно заменить {0}, так как он не был установлен CWAN.
 Удалите его вручную и попробуйте снова.</value>
   </data>
   <data name="ModuleInstallerReplaceNotInstalled" xml:space="preserve">
@@ -499,10 +499,10 @@ https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
 Похоже, что модификация, которую вы пытаетесь установить, уже
 установлена или конфликтует с уже установленной модификацией.
 
-В качестве меры безопасности CKAN *никогда* не перезаписывает
+В качестве меры безопасности CWAN *никогда* не перезаписывает
 или изменяет файлы, которые не установил сам.
 
-Если вы хотите установить {1} с помощью CKAN,
+Если вы хотите установить {1} с помощью CWAN,
 пожалуйста, вручную удалите модификацию, владеющую
 
 {0}
@@ -515,7 +515,7 @@ https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
 Похоже, что модификация, которую вы пытаетесь установить, уже
 установлена или конфликтует с уже установленной модификацией.
 
-В качестве меры безопасности CKAN *никогда* не перезаписывает
+В качестве меры безопасности CWAN *никогда* не перезаписывает
 или изменяет файлы, которые не установил сам.
 
 Пожалуйста, вручную удалите модификацию, владеющую
@@ -555,7 +555,7 @@ https://github.com/KSP-CKAN/CKAN/wiki/SSL-certificate-errors</value>
   <data name="KrakenAlreadyRunning" xml:space="preserve">
     <value>Блокирующий файл с ID процесса найден в {0}
 
-Это может означать, что другой процесс CKAN работает с этой сборкой.
+Это может означать, что другой процесс CWAN работает с этой сборкой.
 Вы можете удалить этот файл, но в таком случае вероятно повреждение данных.
 
 Хотите ли вы удалить блокирующий файл для получения доступа?</value>

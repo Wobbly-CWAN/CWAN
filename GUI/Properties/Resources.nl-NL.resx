@@ -157,7 +157,7 @@
   </data>
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>Fout bij het proberen te parsen "{0}"{1}
-Probeer {2} uit {3} te verplaatsen en CKAN opnieuw te starten.</value>
+Probeer {2} uit {3} te verplaatsen en CWAN opnieuw te starten.</value>
   </data>
   <data name="GUIModNSlashA" xml:space="preserve">
     <value>N/A</value>
@@ -189,10 +189,10 @@ Probeer {2} uit {3} te verplaatsen en CKAN opnieuw te starten.</value>
 {0}</value>
   </data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve">
-    <value>CKAN bijwerken</value>
+    <value>CWAN bijwerken</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
-    <value>CKAN updaten naar {0}</value>
+    <value>CWAN updaten naar {0}</value>
   </data>
   <data name="MainFilterAll" xml:space="preserve">
     <value>Filter (alles)</value>
@@ -245,7 +245,7 @@ Probeer {2} uit {3} te verplaatsen en CKAN opnieuw te starten.</value>
     <value>Start</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>CKAN modpack (*.ckan)</value>
+    <value>CWAN modpack (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>Platte tekst (*.txt)</value>
@@ -266,7 +266,7 @@ Probeer {2} uit {3} te verplaatsen en CKAN opnieuw te starten.</value>
     <value>Niet gevonden.</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>CKAN kan uitbreiding van {0} niet installeren!</value>
+    <value>CWAN kan uitbreiding van {0} niet installeren!</value>
   </data>
   <data name="MainLoadingGameInstance" xml:space="preserve">
     <value>Spelinstantie laden</value>
@@ -274,7 +274,7 @@ Probeer {2} uit {3} te verplaatsen en CKAN opnieuw te starten.</value>
   <data name="MainCorruptedRegistry" xml:space="preserve">
     <value>Beschadigde register gearchiveerd naar {0}: {1}
 
-Dit betekent dat CKAN al uw geïnstalleerde mods niet meer kan zien. Ze zitten nog steeds in je GameData. Je kunt ze opnieuw installeren door {2} te importeren.</value>
+Dit betekent dat CWAN al uw geïnstalleerde mods niet meer kan zien. Ze zitten nog steeds in je GameData. Je kunt ze opnieuw installeren door {2} te importeren.</value>
   </data>
   <data name="MainDeleteLockfileYes" xml:space="preserve">
     <value>Forceer</value>

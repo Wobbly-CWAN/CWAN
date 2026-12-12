@@ -155,7 +155,7 @@
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>Fehler beim Parsen von "{0}"{1}
 
-Versuche {2} aus {3} zu verschieben und CKAN neu zu starten.</value>
+Versuche {2} aus {3} zu verschieben und CWAN neu zu starten.</value>
   </data>
   <data name="GUIModUnknown" xml:space="preserve">
     <value>Unbekannt</value>
@@ -184,10 +184,10 @@ Versuche {2} aus {3} zu verschieben und CKAN neu zu starten.</value>
 {0}</value>
   </data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve">
-    <value>Aktualisiere CKAN</value>
+    <value>Aktualisiere CWAN</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
-    <value>Aktualisiere CKAN auf {0}</value>
+    <value>Aktualisiere CWAN auf {0}</value>
   </data>
   <data name="MainFilterAll" xml:space="preserve">
     <value>Filter (Alle)</value>
@@ -240,7 +240,7 @@ Versuche {2} aus {3} zu verschieben und CKAN neu zu starten.</value>
     <value>Starten</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>CKAN Modpack (*.ckan)</value>
+    <value>CWAN Modpack (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>Klartext (*.txt)</value>
@@ -249,12 +249,12 @@ Versuche {2} aus {3} zu verschieben und CKAN neu zu starten.</value>
     <value>Nicht gefunden.</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>CKAN kann die Erweiterung {0} nicht installieren!</value>
+    <value>CWAN kann die Erweiterung {0} nicht installieren!</value>
   </data>
   <data name="MainCorruptedRegistry" xml:space="preserve">
     <value>Beschädigte Registry wurde nach {0} archiviert: {1}
 
-Das bedeuted, dass CKAN alle installierten Mods vergessen hat, sie befinden sich aber immer noch in GameData. Du kannst sie durch Importieren folgender Datei erneut installieren: {2}</value>
+Das bedeuted, dass CWAN alle installierten Mods vergessen hat, sie befinden sich aber immer noch in GameData. Du kannst sie durch Importieren folgender Datei erneut installieren: {2}</value>
   </data>
   <data name="MainDeleteLockfileNo" xml:space="preserve">
     <value>Abbrechen</value>
@@ -308,7 +308,7 @@ Einstellungen jetzt öffnen?</value>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Falls die Fehlermeldung ein Download-Problem andeutet, versuche es bitte erneut. Andernfalls melde bitte den Fehler bei uns.
 Wenn du ein Fehler mit den Mod-Metadaten vermutest: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-Wenn du ein Fehler mit dem CKAN Client vermutest: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+Wenn du ein Fehler mit dem CWAN Client vermutest: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>Installation fehlgeschlagen!</value>
@@ -425,7 +425,7 @@ Wenn du ein Fehler mit dem CKAN Client vermutest: https://github.com/Wobbly-CWAN
     <value>Repository erfolgreich aktualisiert.</value>
   </data>
   <data name="MainRepoAutoRefreshPrompt" xml:space="preserve">
-    <value>Möchtest du, dass CKAN die Modliste jedes Mal mit dem Repository abgleicht und aktualisiert, wenn sie geladen wird? (Du kannst sie jederzeit auch mit der Schaltfläche in der Menüleiste aktualisieren.)</value>
+    <value>Möchtest du, dass CWAN die Modliste jedes Mal mit dem Repository abgleicht und aktualisiert, wenn sie geladen wird? (Du kannst sie jederzeit auch mit der Schaltfläche in der Menüleiste aktualisieren.)</value>
   </data>
   <data name="MainRepoBalloonTipDetails" xml:space="preserve">
     <value>{0} Aktualisierung(en) verfügbar</value>
@@ -473,7 +473,7 @@ Wenn du ein Fehler mit dem CKAN Client vermutest: https://github.com/Wobbly-CWAN
     <value>Ungültiger Pfad: "{0}"</value>
   </data>
   <data name="SettingsDialogCacheDescrip" xml:space="preserve">
-    <value>Wähle einen Ordner um CKANs Mod-Downloads zu speichern:</value>
+    <value>Wähle einen Ordner um CWANs Mod-Downloads zu speichern:</value>
   </data>
   <data name="SettingsDialogDeleteConfirm" xml:space="preserve">
     <value>Möchten Sie wirklich {0} Dateien aus dem Cache löschen und damit {1} freigeben?</value>
@@ -510,11 +510,11 @@ Wenn du ein Fehler mit dem CKAN Client vermutest: https://github.com/Wobbly-CWAN
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Fehler bei der Aktualisierung.
-CKAN kann nicht automatisch aktualisiert werden, da ckan.exe schreibgeschützt ist oder wir es nicht überschreiben dürfen. Bitte aktualisiere manuell via https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+CWAN kann nicht automatisch aktualisiert werden, da cwan.exe schreibgeschützt ist oder wir es nicht überschreiben dürfen. Bitte aktualisiere manuell via https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
-    <value>CKAN benötigt eine Erlaubnis, um einen Handler für ckan:// URLs hinzuzufügen.
-Möchtest du CKAN dies erlauben?
+    <value>CWAN benötigt eine Erlaubnis, um einen Handler für ckan:// URLs hinzuzufügen.
+Möchtest du CWAN dies erlauben?
 Wenn du auf Nein klickst, siehst du diese Nachricht nicht mehr.</value>
   </data>
   <data name="UtilCopyLink" xml:space="preserve">

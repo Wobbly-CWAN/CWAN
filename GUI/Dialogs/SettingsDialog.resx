@@ -146,7 +146,7 @@
   <data name="LocalVersionLabel.Text" xml:space="preserve"><value>v0.0.0</value></data>
   <data name="LatestVersionPreLabel.Text" xml:space="preserve"><value>Latest version:</value></data>
   <data name="LatestVersionLabel.Text" xml:space="preserve"><value>???</value></data>
-  <data name="CheckUpdateOnLaunchCheckbox.Text" xml:space="preserve"><value>Check for CKAN updates on launch</value></data>
+  <data name="CheckUpdateOnLaunchCheckbox.Text" xml:space="preserve"><value>Check for CWAN updates on launch</value></data>
   <data name="DevBuildsCheckbox.Text" xml:space="preserve"><value>Use dev builds</value></data>
   <data name="CheckForUpdatesButton.Text" xml:space="preserve"><value>Check for updates</value></data>
   <data name="InstallUpdateButton.Text" xml:space="preserve"><value>Install update</value></data>

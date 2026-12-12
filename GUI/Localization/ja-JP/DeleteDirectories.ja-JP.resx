@@ -118,7 +118,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ExplanationLabel.Text" xml:space="preserve">
-    <value>Modによっては削除した後もいくつかの配下のフォルダが残ります。CKANによってインストールされていないファイルを含んでいます。(恐らくModが自動で生成したか、手動でインストールしたかのどちらかでしょう) CKANはCKANがインストールしたファイル以外を自動的には消去することはありませんが、消去しても安全と判断した場合に消去することを選ぶことが出来ます。(推奨)
+    <value>Modによっては削除した後もいくつかの配下のフォルダが残ります。CWANによってインストールされていないファイルを含んでいます。(恐らくModが自動で生成したか、手動でインストールしたかのどちらかでしょう) CWANはCWANがインストールしたファイル以外を自動的には消去することはありませんが、消去しても安全と判断した場合に消去することを選ぶことが出来ます。(推奨)
 フォルダを消去しないことを選んだ場合にはモジュールマネージャがModがまだインストールされていると誤認識する可能性があることに注意してください。</value>
   </data>
   <data name="DirectoryColumn.Text" xml:space="preserve">

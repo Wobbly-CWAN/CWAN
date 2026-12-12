@@ -130,7 +130,7 @@
     <value>跳过？</value>
   </data>
   <data name="CloseTheGameLabel.Text" xml:space="preserve">
-    <value>注意：要应用这些更改，CKAN必须覆盖或删除文件。如果游戏正在运行，请在继续之前关闭！</value>
+    <value>注意：要应用这些更改，CWAN必须覆盖或删除文件。如果游戏正在运行，请在继续之前关闭！</value>
   </data>
   <data name="BackButton.Text" xml:space="preserve">
     <value>返回</value>

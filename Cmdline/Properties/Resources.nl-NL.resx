@@ -136,14 +136,14 @@
     <value>locatie</value>
   </data>
   <data name="MainVersion" xml:space="preserve">
-    <value>Je gebruikt CKAN versie {0}</value>
+    <value>Je gebruikt CWAN versie {0}</value>
   </data>
   <data name="MainUnknownCommand" xml:space="preserve">
     <value>Onbekende opdracht, probeer --help</value>
   </data>
   <data name="MainMissingInstance" xml:space="preserve">
     <value>Ik weet niet waar een spel-instantie is geïnstalleerd.
-Gebruik 'ckan instance help' om dit in te stellen.</value>
+Gebruik 'cwan instance help' om dit in te stellen.</value>
   </data>
   <data name="OptionsInstanceAndGameDir" xml:space="preserve">
     <value>--instance en --gamedir kan niet op hetzelfde moment worden opgegeven</value>
@@ -215,7 +215,7 @@ Gebruik 'ckan instance help' om dit in te stellen.</value>
     <value>Modules compatibel met {0} {1}</value>
   </data>
   <data name="CacheHelpSummary" xml:space="preserve">
-    <value>Beheer het downloadcachepad van CKAN</value>
+    <value>Beheer het downloadcachepad van CWAN</value>
   </data>
   <data name="CacheSet" xml:space="preserve">
     <value>Download cache ingesteld op {0}</value>
@@ -287,17 +287,17 @@ Gebruik 'ckan instance help' om dit in te stellen.</value>
     <value>geselecteerd</value>
   </data>
   <data name="PromptWelcome" xml:space="preserve">
-    <value>Welkom bij CKAN!
+    <value>Welkom bij CWAN!
 
 Om hulp te krijgen, type help en druk op enter. Om te sluiten, typ je {0} en druk op enter.
 Druk op tab om opdrachten en modules automatisch aan te vullen.
 </value>
   </data>
   <data name="PromptWithInstance" xml:space="preserve">
-    <value>CKAN {0}: {1} {2} ({3})&gt; </value>
+    <value>CWAN {0}: {1} {2} ({3})&gt; </value>
   </data>
   <data name="PromptWithoutInstance" xml:space="preserve">
-    <value>CKAN {0}&gt; </value>
+    <value>CWAN {0}&gt; </value>
   </data>
   <data name="RemoveCancelled" xml:space="preserve">
     <value>Verwijderen afgebroken: {0}</value>

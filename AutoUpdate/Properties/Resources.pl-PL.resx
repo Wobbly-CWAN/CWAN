@@ -121,10 +121,10 @@
     <value>Użycie</value>
   </data>
   <data name="DownloadNotFound" xml:space="preserve">
-    <value>Nie znaleziono pobranego ckan.exe w: {0}</value>
+    <value>Nie znaleziono pobranego cwan.exe w: {0}</value>
   </data>
   <data name="FailedToWait" xml:space="preserve">
-    <value>Nie udało się zaczekać na zamknięcie CKAN: {0}</value>
+    <value>Nie udało się zaczekać na zamknięcie CWAN: {0}</value>
   </data>
   <data name="FailedToDelete" xml:space="preserve">
     <value>Nie udało się usunąć {0}: {1}</value>

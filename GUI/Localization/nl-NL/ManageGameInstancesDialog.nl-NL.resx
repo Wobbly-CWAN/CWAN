@@ -131,7 +131,7 @@
     <value>Nieuw spel-instance</value>
   </data>
   <data name="AddToCKANMenuItem.Text" xml:space="preserve">
-    <value>Voeg instantie toe aan CKAN</value>
+    <value>Voeg instantie toe aan CWAN</value>
   </data>
   <data name="CloneGameInstanceMenuItem.Text" xml:space="preserve">
     <value>Dupliceer instantie</value>

@@ -127,7 +127,7 @@
   </data>
   <data name="KrakenFileExistsWithOwner" xml:space="preserve">
     <value>他のModが所有しているファイルに上書きしようとしました！
-CKANをアップデート後にもう一度お試しください。
+CWANをアップデート後にもう一度お試しください。
 
 もしこの問題が再び発生するのであれば、パッケージ中のバグの可能性があります。
 こちらで報告をお願いします:
@@ -146,9 +146,9 @@ https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
 既にいんすとーるされたのModをインストールしようとしているか、
 いんすとーるされたの他のModと衝突している可能性があります。
 
-安全の為の機能として、CKAN自身がインストールしていないファイルを書き換えたり、別のファイルに置き換えたりすることは決してありません。
+安全の為の機能として、CWAN自身がインストールしていないファイルを書き換えたり、別のファイルに置き換えたりすることは決してありません。
 
-もし {1} をCKANを通してインストールしたいのであれば,
+もし {1} をCWANを通してインストールしたいのであれば,
 手動でこれらの既に所有済みのModをアンインストールしてから:
 
 {0}
@@ -161,7 +161,7 @@ https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
 既にいんすとーるされたのModをインストールしようとしているか、
 いんすとーるされたの他のModと衝突している可能性があります。
 
-安全の為の機能として、CKAN自身がインストールしていないファイルを書き換えたり、別のファイルに置き換えたりすることは決してありません。
+安全の為の機能として、CWAN自身がインストールしていないファイルを書き換えたり、別のファイルに置き換えたりすることは決してありません。
 
 手動でこれらの既に所有済みのModをアンインストールしてから:
 
@@ -173,7 +173,7 @@ https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
     <value>不正なメタデータが検出されました。Mod {0}: {1}</value>
   </data>
   <data name="KrakenIsDLC" xml:space="preserve">
-    <value>CKAN は拡張 '{0}' をインストールできません。</value>
+    <value>CWAN は拡張 '{0}' をインストールできません。</value>
   </data>
   <data name="NetModuleCacheMetapackage" xml:space="preserve">
     <value>{0} {1} (メタパッケージ)</value>

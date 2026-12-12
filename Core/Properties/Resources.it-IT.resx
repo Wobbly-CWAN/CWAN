@@ -216,17 +216,17 @@ Installa il pacchetto `mono-complete` o un pacchetto equivalente per il tuo sist
     <value>installata</value>
   </data>
   <data name="RegistryManagerDefaultModpackAbstract" xml:space="preserve">
-    <value>Un elenco di moduli installati sull'istanza KSP {0}</value>
+    <value>Un elenco di moduli installati sull'istanza di gioco {0}</value>
   </data>
   <data name="RegistryManagerRegistryVersionNotSupported" xml:space="preserve">
-    <value>Questa versione di CKAN è troppo vecchia per caricare: {0}
-Aggiorna CKAN per caricare questa istanza di gioco.</value>
+    <value>Questa versione di CWAN è troppo vecchia per caricare: {0}
+Aggiorna CWAN per caricare questa istanza di gioco.</value>
   </data>
   <data name="CkanModuleDeserialisationError" xml:space="preserve">
     <value>Errore di deserializzazione di JSON: {0}</value>
   </data>
   <data name="CkanModuleUnsupportedSpec" xml:space="preserve">
-    <value>{0} richiede CKAN {1}, lettura impossibile.</value>
+    <value>{0} richiede CWAN {1}, lettura impossibile.</value>
   </data>
   <data name="CkanModuleMissingRequired" xml:space="preserve">
     <value>{0} non contiene il campo obbligatorio {1}</value>
@@ -298,7 +298,7 @@ Aggiorna CKAN per caricare questa istanza di gioco.</value>
     <value>Il numero di build non è noto per questa patch. Selezionane uno:</value>
   </data>
   <data name="GameVersionNotKnown" xml:space="preserve">
-    <value>Questa versione è sconosciuta a CKAN.</value>
+    <value>Questa versione è sconosciuta a CWAN.</value>
   </data>
   <data name="GameVersionCriteriaToString" xml:space="preserve">
     <value>[Versione: {0}]</value>
@@ -331,7 +331,7 @@ Aggiorna CKAN per caricare questa istanza di gioco.</value>
     <value>{0} non è una root assoluta</value>
   </data>
   <data name="GameInstanceSettingUp" xml:space="preserve">
-    <value>Configurazione di CKAN per la prima volta...</value>
+    <value>Configurazione di CWAN per la prima volta...</value>
   </data>
   <data name="GameInstanceCreatingDir" xml:space="preserve">
     <value>Creazione di {0}</value>
@@ -420,7 +420,7 @@ Aggiorna CKAN per caricare questa istanza di gioco.</value>
     <value>Sto cercando di installare {0}, ma non è stato scaricato o il download è danneggiato</value>
   </data>
   <data name="ModuleInstallerBadDLLLocation" xml:space="preserve">
-    <value>DLL per il modulo {0} trovata in {1}, ma non è dove CKAN la installerebbe. Si interrompe per evitare che vengano installate più copie dello stesso modulo. Per installare questo modulo, disinstallalo manualmente e riprova.</value>
+    <value>DLL per il modulo {0} trovata in {1}, ma non è dove CWAN la installerebbe. Si interrompe per evitare che vengano installate più copie dello stesso modulo. Per installare questo modulo, disinstallalo manualmente e riprova.</value>
   </data>
   <data name="ModuleInstallerFileSame" xml:space="preserve">
     <value>stesso</value>
@@ -475,7 +475,7 @@ Sovrascrivere?</value>
     <value>L'utente ha rifiutato l'elenco degli aggiornamenti</value>
   </data>
   <data name="ModuleInstallerReplaceAutodetected" xml:space="preserve">
-    <value>Non è possibile sostituire {0} poiché non è stato installato da CKAN.
+    <value>Non è possibile sostituire {0} poiché non è stato installato da CWAN.
 Rimuovilo manualmente prima di provare a installarlo.</value>
   </data>
   <data name="ModuleInstallerReplaceNotInstalled" xml:space="preserve">
@@ -544,10 +544,10 @@ Mod proprietario: {2}</value>
 Sembra che tu stia cercando di installare una mod che è già installata,
 o che è in conflitto con un'altra mod già installata.
 
-Come caratteristica di sicurezza, CKAN non sovrascriverà o modificherà mai un file
+Come caratteristica di sicurezza, CWAN non sovrascriverà o modificherà mai un file
 che non è stato installato da lui stesso.
 
-Se vuoi installare {1} tramite CKAN,
+Se vuoi installare {1} tramite CWAN,
 disinstalla manualmente la mod che possiedi:
 
 {0}
@@ -560,7 +560,7 @@ e riprova.</value>
 Sembra che tu stia cercando di installare una mod che è già installata,
 o che è in conflitto con un'altra mod già installata.
 
-Come caratteristica di sicurezza, CKAN non sovrascriverà o modificherà mai un file
+Come caratteristica di sicurezza, CWAN non sovrascriverà o modificherà mai un file
 che non è stato installato da lui stesso.
 
 Disinstalla manualmente la mod che possiedi:
@@ -603,12 +603,12 @@ Prendi in considerazione l'aggiunta di un token di autenticazione per aumentare 
   <data name="KrakenAlreadyRunning" xml:space="preserve">
     <value>File di blocco con ID di processo attivo trovato a {0}
 
-Ciò significa che probabilmente un'altra istanza di CKAN sta accedendo a questa istanza. Puoi eliminare il file per continuare, ma è molto probabile che i dati vengano danneggiati.
+Ciò significa che probabilmente un'altra istanza di CWAN sta accedendo a questa istanza. Puoi eliminare il file per continuare, ma è molto probabile che i dati vengano danneggiati.
 
 Vuoi eliminare questo file di blocco per forzare l'accesso?</value>
   </data>
   <data name="KrakenIsDLC" xml:space="preserve">
-    <value>CKAN non può installare l'espansione '{0}' per te.</value>
+    <value>CWAN non può installare l'espansione '{0}' per te.</value>
   </data>
   <data name="KrakenIsDLCStorePage" xml:space="preserve">
     <value>Per installare questa espansione, acquistala da una delle pagine del negozio:

@@ -148,7 +148,7 @@
     <value>Importar mods &amp;descargados...</value>
   </data>
   <data name="ImportDownloadsToolStripMenuItem.ToolTipText" xml:space="preserve">
-    <value>Seleccionar archivos ZIP descargados fuera de CKAN y ponerlos en la caché para la instalación</value>
+    <value>Seleccionar archivos ZIP descargados fuera de CWAN y ponerlos en la caché para la instalación</value>
   </data>
   <data name="DeduplicateToolStripMenuItem.Text" xml:space="preserve">
     <value>Deduplicar archivos instalados...</value>
@@ -181,7 +181,7 @@
     <value>&amp;Archivos no administrados...</value>
   </data>
   <data name="ViewUnmanagedFilesToolStripMenuItem.ToolTipText" xml:space="preserve">
-    <value>Listar archivos en esta instancia de juego que no fueron instalados por CKAN</value>
+    <value>Listar archivos en esta instancia de juego que no fueron instalados por CWAN</value>
   </data>
   <data name="ExitToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Salir</value>
@@ -190,7 +190,7 @@
     <value>&amp;Ajustes</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Ajustes de CKAN</value>
+    <value>&amp;Ajustes de CWAN</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Líneas de comandos del juego</value>
@@ -202,13 +202,13 @@
     <value>&amp;Versiones de juego compatibles</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>Actualizar</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>Ajustes de CKAN</value>
+    <value>Ajustes de CWAN</value>
   </data>
   <data name="DownloadStatisticsOKButton.Text" xml:space="preserve">
     <value>Ok</value>

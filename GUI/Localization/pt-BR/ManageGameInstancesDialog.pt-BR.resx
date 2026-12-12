@@ -131,7 +131,7 @@
     <value>Nova instância do jogo</value>
   </data>
   <data name="AddToCKANMenuItem.Text" xml:space="preserve">
-    <value>Adicionar instância no CKAN</value>
+    <value>Adicionar instância no CWAN</value>
   </data>
   <data name="CloneGameInstanceMenuItem.Text" xml:space="preserve">
     <value>Clonar instância</value>

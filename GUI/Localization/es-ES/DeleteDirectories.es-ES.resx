@@ -118,7 +118,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ExplanationLabel.Text" xml:space="preserve">
-    <value>Advertencia, algunas carpetas se han quedado atrás porque CKAN no sabe si es seguro o no borrar los archivos restantes. ¡Algunas de esas carpetas pueden romper otros mods! Si no necesita esos archivos, se recomienda borrar las carpetas.</value>
+    <value>Advertencia, algunas carpetas se han quedado atrás porque CWAN no sabe si es seguro o no borrar los archivos restantes. ¡Algunas de esas carpetas pueden romper otros mods! Si no necesita esos archivos, se recomienda borrar las carpetas.</value>
   </data>
   <data name="DirectoryColumn.Text" xml:space="preserve">
     <value>Directorios</value>

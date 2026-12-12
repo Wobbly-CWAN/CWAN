@@ -118,7 +118,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ExplanationLabel.Text" xml:space="preserve">
-    <value>Os diretórios abaixo foram deixados para trás durante a remoção de alguns mods. Eles contém arquivos que não foram instalados pelo CKAN (provavelmente foram gerados pelo mod ou foram instalados manualmente). O CKAN não remove automaticamente arquivos que ele não instalou, mas você pode escolher removê-los se isso lhe parecer seguro (recomendado).
+    <value>Os diretórios abaixo foram deixados para trás durante a remoção de alguns mods. Eles contém arquivos que não foram instalados pelo CWAN (provavelmente foram gerados pelo mod ou foram instalados manualmente). O CWAN não remove automaticamente arquivos que ele não instalou, mas você pode escolher removê-los se isso lhe parecer seguro (recomendado).
 Note que se decidir não remover um diretório, o ModuleManager pode incorretamente interpretar que aquele mod ainda está instalado.</value>
   </data>
   <data name="DirectoryColumn.Text" xml:space="preserve">

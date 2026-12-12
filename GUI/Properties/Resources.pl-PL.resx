@@ -172,7 +172,7 @@ Jeśli chcesz zachować ostrożność, kliknij "Wyczyść zaznaczenie", aby odzn
   </data>
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>Błąd podczas przetwarzania "{0}"{1}
-Spróbuj przenieść {2} z {3} i uruchomić ponownie CKAN.</value>
+Spróbuj przenieść {2} z {3} i uruchomić ponownie CWAN.</value>
   </data>
   <data name="GUIModNSlashA" xml:space="preserve">
     <value>N/A</value>
@@ -187,11 +187,11 @@ Spróbuj przenieść {2} z {3} i uruchomić ponownie CKAN.</value>
     <value>{0} (używanie modyfikacji w wersji {1})</value>
   </data>
   <data name="MainReleasesOrDevBuildsPrompt" xml:space="preserve">
-    <value>CKAN jest skonfigurowany do sprawdzania aktualizacji przy uruchomieniu. Oprócz regularnych stabilnych wydań, dostępne są również wersje deweloperskie. Korzystanie z wersji deweloperskich zapewni Ci wczesny dostęp do nowych funkcji i poprawek błędów, ale z większą szansą na błędy. Rozważ użycie wersji deweloperskich, aby pomóc nam złapać i naprawić błędy, zanim wprowadzimy je do wydania.
+    <value>CWAN jest skonfigurowany do sprawdzania aktualizacji przy uruchomieniu. Oprócz regularnych stabilnych wydań, dostępne są również wersje deweloperskie. Korzystanie z wersji deweloperskich zapewni Ci wczesny dostęp do nowych funkcji i poprawek błędów, ale z większą szansą na błędy. Rozważ użycie wersji deweloperskich, aby pomóc nam złapać i naprawić błędy, zanim wprowadzimy je do wydania.
 
 Którą kompilację (wersję) chcesz użyć?
 
-(To ustawienie można później zmienić w ustawieniach CKAN.)</value>
+(To ustawienie można później zmienić w ustawieniach CWAN.)</value>
   </data>
   <data name="MainReleasesOrDevBuildsYes" xml:space="preserve">
     <value>Użyj tylko wydań stabilnych</value>
@@ -217,10 +217,10 @@ Którą kompilację (wersję) chcesz użyć?
 {0}</value>
   </data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve">
-    <value>Aktualizowanie CKAN</value>
+    <value>Aktualizowanie CWAN</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
-    <value>Aktualizowanie CKAN do {0}</value>
+    <value>Aktualizowanie CWAN do {0}</value>
   </data>
   <data name="MainFilterAll" xml:space="preserve">
     <value>Filtr (wszystkie)</value>
@@ -273,7 +273,7 @@ Którą kompilację (wersję) chcesz użyć?
     <value>Uruchom</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>CKAN modpack (*.ckan)</value>
+    <value>CWAN modpack (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>Zwykły tekst (*.txt)</value>
@@ -294,7 +294,7 @@ Którą kompilację (wersję) chcesz użyć?
     <value>Nie znaleziono.</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>CKAN nie może zainstalować dodatku {0}!</value>
+    <value>CWAN nie może zainstalować dodatku {0}!</value>
   </data>
   <data name="MainLoadingGameInstance" xml:space="preserve">
     <value>Ładowanie instancji gry</value>
@@ -302,7 +302,7 @@ Którą kompilację (wersję) chcesz użyć?
   <data name="MainCorruptedRegistry" xml:space="preserve">
     <value>Uszkodzony rejestr zarchiwizowany do {0}: {1}
 
-Oznacza to, że CKAN zapomniał o wszystkich zainstalowanych modyfikacjach, ale wciąż znajdują się w GameData. Możesz je ponownie zainstalować importując plik {2}.</value>
+Oznacza to, że CWAN zapomniał o wszystkich zainstalowanych modyfikacjach, ale wciąż znajdują się w GameData. Możesz je ponownie zainstalować importując plik {2}.</value>
   </data>
   <data name="MainDeleteLockfileYes" xml:space="preserve">
     <value>Wymuś</value>
@@ -571,10 +571,10 @@ Jeśli podejrzewasz błąd w programie: https://github.com/Wobbly-CWAN/CKAN/issu
     <value>Repozytoria pomyślnie zaktualizowane.</value>
   </data>
   <data name="MainRepoOutdatedClient" xml:space="preserve">
-    <value>Repozytoria zostały zaktualizowane, ale znaleziono moduły, które wymagają nowej wersji CKAN. Sprawdzam dostępne aktualizacje...</value>
+    <value>Repozytoria zostały zaktualizowane, ale znaleziono moduły, które wymagają nowej wersji CWAN. Sprawdzam dostępne aktualizacje...</value>
   </data>
   <data name="MainRepoAutoRefreshPrompt" xml:space="preserve">
-    <value>Czy chcesz, aby CKAN odświeżał listę modów za każdym razem, gdy jest uruchamiany? (Zawsze możesz odświeżyć ręcznie za pomocą przycisku odśwież.)</value>
+    <value>Czy chcesz, aby CWAN odświeżał listę modów za każdym razem, gdy jest uruchamiany? (Zawsze możesz odświeżyć ręcznie za pomocą przycisku odśwież.)</value>
   </data>
   <data name="MainRepoBalloonTipDetails" xml:space="preserve">
     <value>{0} aktualizacji dostępnych</value>
@@ -622,7 +622,7 @@ Znajdź folder, w którym twoja gra jest zainstalowana i wybierz jeden z tych pl
 {1}</value>
   </data>
   <data name="PluginsDialogFilter" xml:space="preserve">
-    <value>Pluginy CKAN (*.dll)|*.dll</value>
+    <value>Pluginy CWAN (*.dll)|*.dll</value>
   </data>
   <data name="SettingsToolTipRefreshTextBox" xml:space="preserve">
     <value>Ustawienie na 0 nie odświeży listy modów</value>
@@ -652,7 +652,7 @@ Znajdź folder, w którym twoja gra jest zainstalowana i wybierz jeden z tych pl
     <value>Nieprawidłowa ścieżka: {0}</value>
   </data>
   <data name="SettingsDialogCacheDescrip" xml:space="preserve">
-    <value>Wybierz folder do przechowywania plików z modyfikacjami CKAN:</value>
+    <value>Wybierz folder do przechowywania plików z modyfikacjami CWAN:</value>
   </data>
   <data name="SettingsDialogDeleteConfirm" xml:space="preserve">
     <value>Czy na pewno chcesz usunąć {0} plików w folderze cache, zwalniając {1}?</value>
@@ -698,11 +698,11 @@ Znajdź folder, w którym twoja gra jest zainstalowana i wybierz jeden z tych pl
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Błąd podczas aktualizacji.
-Nie można zaktualizować automatycznie, ponieważ ckan.exe jest tylko do odczytu lub nie możemy go nadpisać. Proszę zaktualizować ręcznie przez https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Nie można zaktualizować automatycznie, ponieważ cwan.exe jest tylko do odczytu lub nie możemy go nadpisać. Proszę zaktualizować ręcznie przez https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
-    <value>CKAN wymaga uprawnień do obsługi linków ckan://.
-Czy chcesz zezwolić na to CKAN-owi? Jeśli klikniesz nie, nie zobaczysz tej wiadomości ponownie.</value>
+    <value>CWAN wymaga uprawnień do obsługi linków ckan://.
+Czy chcesz zezwolić na to CWAN-owi? Jeśli klikniesz nie, nie zobaczysz tej wiadomości ponownie.</value>
   </data>
   <data name="UtilCopyLink" xml:space="preserve">
     <value>&amp;Kopiuj adres linku</value>
@@ -1020,7 +1020,7 @@ Lub wybierz "Aktualizuj repozytoria po uruchomieniu" w ustawieniach.</value>
 Kliknij razem z Ctrl lub Shift, aby połączyć z bieżącym wyszukiwaniem</value>
   </data>
   <data name="FolderContainsManagedFiles">
-    <value>Nie można usunąć folderu {0}, ponieważ zawiera pliki zainstalowane przez CKAN.
+    <value>Nie można usunąć folderu {0}, ponieważ zawiera pliki zainstalowane przez CWAN.
 Jeśli chcesz usunąć ten folder, odinstaluj te modyfikacje normalnie.</value>
   </data>
   <data name="DeleteUnmanagedFileConfirmation">

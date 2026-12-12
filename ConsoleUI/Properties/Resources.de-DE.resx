@@ -208,7 +208,7 @@
     <value>Ordner entfernen</value>
   </data>
   <data name="DeleteDirectoriesHelpLabel" xml:space="preserve">
-    <value>Die folgenden Verzeichnisse sind nach dem Entfernen einiger Mods übrig geblieben. Sie enthalten Dateien, die nicht von CKAN installiert wurden (wahrscheinlich entweder durch eine Mod generiert oder manuell installiert). CKAN löscht Dateien, die es nicht installiert hat, nicht automatisch. Du kannst sie dennoch entfernen lassen, wenn es dir sicher erscheint (empfohlen).
+    <value>Die folgenden Verzeichnisse sind nach dem Entfernen einiger Mods übrig geblieben. Sie enthalten Dateien, die nicht von CWAN installiert wurden (wahrscheinlich entweder durch eine Mod generiert oder manuell installiert). CWAN löscht Dateien, die es nicht installiert hat, nicht automatisch. Du kannst sie dennoch entfernen lassen, wenn es dir sicher erscheint (empfohlen).
 Beachte, dass ModuleManager fälschlicherweise denken könnte, dass die Mod noch installiert ist, wenn ein Verzeichnis nicht gelöscht wird.</value>
   </data>
   <data name="DeleteDirectoriesFoldersHeader" xml:space="preserve">

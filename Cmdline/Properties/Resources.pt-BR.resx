@@ -136,17 +136,17 @@
     <value>caminho</value>
   </data>
   <data name="MainVersion" xml:space="preserve">
-    <value>Você está usando a versão {0} do CKAN</value>
+    <value>Você está usando a versão {0} do CWAN</value>
   </data>
   <data name="MainUnknownCommand" xml:space="preserve">
     <value>Comando desconhecido, tente --help</value>
   </data>
   <data name="MainMissingInstance" xml:space="preserve">
-    <value>Eu não sei onde uma instância do KSP esta instalada.
-Use 'ckan instance help' para ter uma assistência em configurar isso.</value>
+    <value>Eu não sei onde uma instância do jogo está instalada.
+Use 'cwan instance help' para ter uma assistência em configurar isso.</value>
   </data>
   <data name="OptionsRootWarning" xml:space="preserve">
-    <value>Atenção: CKAN esta rodando no modo administrador!</value>
+    <value>Atenção: CWAN esta rodando no modo administrador!</value>
   </data>
   <data name="OptionsMonoWarning" xml:space="preserve">
     <value>Atenção: Mono {0} Detectado, versão recomendada é {1} ou mais recente!</value>
@@ -200,7 +200,7 @@ Use 'ckan instance help' para ter uma assistência em configurar isso.</value>
     <value>Módulos compatíveis com {0} {1}</value>
   </data>
   <data name="CacheHelpSummary" xml:space="preserve">
-    <value>Gerenciar o caminho de cache de download do CKAN</value>
+    <value>Gerenciar o caminho de cache de download do CWAN</value>
   </data>
   <data name="CacheSet" xml:space="preserve">
     <value>Download de cache definido para {0}</value>
@@ -278,7 +278,7 @@ Veja abaixo uma lista de instâncias conhecidas:
   </data>
   <data name="InstanceCloneFailed" xml:space="preserve">
     <value>Algo deu errado. Por favor, verifique se o novo diretório foi criado.
-Tente adicionar a nova instância manualmente com "ckan instance add".
+Tente adicionar a nova instância manualmente com "cwan instance add".
 </value>
   </data>
   <data name="InstanceNotFound" xml:space="preserve">
@@ -297,7 +297,7 @@ Tente adicionar a nova instância manualmente com "ckan instance add".
     <value>"{0}" definido com sucesso como a instância padrão do jogo</value>
   </data>
   <data name="InstanceFakeFailed" xml:space="preserve">
-    <value>Algo deu errado. Tente adicionar a instância com "ckan instance add". Também verifique se a nova pasta foi criada.</value>
+    <value>Algo deu errado. Tente adicionar a instância com "cwan instance add". Também verifique se a nova pasta foi criada.</value>
   </data>
   <data name="InstanceFakeBadArguments" xml:space="preserve">
     <value>--Erro: argumento(s) ruim(s)--</value>

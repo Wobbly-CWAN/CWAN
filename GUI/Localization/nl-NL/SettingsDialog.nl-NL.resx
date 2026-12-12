@@ -199,7 +199,7 @@
     <value>???</value>
   </data>
   <data name="CheckUpdateOnLaunchCheckbox.Text" xml:space="preserve">
-    <value>Controleer op CKAN updates bij opstarten</value>
+    <value>Controleer op CWAN updates bij opstarten</value>
   </data>
   <data name="CheckForUpdatesButton.Text" xml:space="preserve">
     <value>Controleren op updates</value>

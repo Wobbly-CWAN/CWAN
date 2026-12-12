@@ -136,30 +136,30 @@
     <value>ruta</value>
   </data>
   <data name="MainVersion" xml:space="preserve">
-    <value>Está usando la versión de CKAN {0}</value>
+    <value>Está usando la versión de CWAN {0}</value>
   </data>
   <data name="MainUnknownCommand" xml:space="preserve">
     <value>Comando desconocido, intente --help</value>
   </data>
   <data name="MainMissingInstance" xml:space="preserve">
     <value>No sé donde está instalada la instancia del juego.
-Use 'ckan instance help' para ayuda en esta configuración.</value>
+Use 'cwan instance help' para ayuda en esta configuración.</value>
   </data>
   <data name="OptionsRootError" xml:space="preserve">
     <value>
-Está intentando ejecutar CKAN como administrador.
+Está intentando ejecutar CWAN como administrador.
 Esto proporciona a los programas capacidad ilimitada para hacer cambios no autorizados a cualquier parte de su sistema.
 Lo hacemos lo mejor que podemos para evitar errores y código malicioso, ¡pero no deberías confiar tanto en nosotros!
 
 Ejecutar como administrador también puede causar problemas con los permisos del sistema de archivos, ya que los archivos instalados como administrador no pueden ser eliminados sin ser administrador.
 
-Ejecute CKAN sin permisos de administrador para proteger su sistema de estos riesgos. Si necesita ejecutarlo como administrador, el parámetro `--asroot` desactiva este aviso.</value>
+Ejecute CWAN sin permisos de administrador para proteger su sistema de estos riesgos. Si necesita ejecutarlo como administrador, el parámetro `--asroot` desactiva este aviso.</value>
   </data>
   <data name="OptionsPressAnyKey" xml:space="preserve">
     <value>Pulse cualquier tecla para salir...</value>
   </data>
   <data name="OptionsRootWarning" xml:space="preserve">
-    <value>Advertencia: ¡CKAN se está ejecutando con permisos de administrador!</value>
+    <value>Advertencia: ¡CWAN se está ejecutando con permisos de administrador!</value>
   </data>
   <data name="OptionsMonoWarning" xml:space="preserve">
     <value>Advertencia: ¡Mono {0} detectado, la versión recomendada es {1} o más reciente!</value>
@@ -234,7 +234,7 @@ Ejecute CKAN sin permisos de administrador para proteger su sistema de estos rie
     <value>Módulos compatibles con {0} {1}</value>
   </data>
   <data name="CacheHelpSummary" xml:space="preserve">
-    <value>Gestionar la ruta de caché de descargas de CKAN</value>
+    <value>Gestionar la ruta de caché de descargas de CWAN</value>
   </data>
   <data name="CacheSet" xml:space="preserve">
     <value>Caché de descargas establecida en {0}</value>
@@ -327,7 +327,7 @@ Ver abajo para una lista de instancias conocidas:
   </data>
   <data name="InstanceCloneFailed" xml:space="preserve">
     <value>Algo salió mal. Por favor, mire si el nuevo directorio ha sido creado.
-Intenta agregar la nueva instancia manualmente con "ckan instance add".
+Intenta agregar la nueva instancia manualmente con "cwan instance add".
 </value>
   </data>
   <data name="InstanceNotFound" xml:space="preserve">
@@ -346,7 +346,7 @@ Intenta agregar la nueva instancia manualmente con "ckan instance add".
     <value>"{0}" se ha establecido con éxito como instancia de juego predeterminada</value>
   </data>
   <data name="InstanceFakeFailed" xml:space="preserve">
-    <value>Algo salió mal. Intenta añadir la instancia manualmente con "ckan instance add". Verifique también si el nuevo directorio ha sido creado.</value>
+    <value>Algo salió mal. Intenta añadir la instancia manualmente con "cwan instance add". Verifique también si el nuevo directorio ha sido creado.</value>
   </data>
   <data name="InstanceFakeBadArguments" xml:space="preserve">
     <value>--Error: argumentos(s) incorrecto(s)--</value>
@@ -367,7 +367,7 @@ Intenta agregar la nueva instancia manualmente con "ckan instance add".
     <value>No se pudo encontrar una versión válida del juego para su inserción. Asegúrese de introducir los valores de versión mayores y menores con el formato Mayor.Menor - Por ejemplo: 1.5</value>
   </data>
   <data name="InstanceFakeCancelled" xml:space="preserve">
-    <value>¡Selección cancelada! Por favor, utilice 'ckan instance fake' de nuevo</value>
+    <value>¡Selección cancelada! Por favor, utilice 'cwan instance fake' de nuevo</value>
   </data>
   <data name="InstanceFakeCreating" xml:space="preserve">
     <value>Creando nueva instancia de juego falsa {0} en {1} con la versión {2}</value>
@@ -389,9 +389,9 @@ Intenta agregar la nueva instancia manualmente con "ckan instance add".
   </data>
   <data name="InstallTryAgain" xml:space="preserve">
     <value>
-Puede utilizar el comando `ckan compat` para cambiar qué versiones del juego se consideran compatibles.
-Si una nueva versión compatible acaba de lanzarse, puede utilizar `ckan update` e intentarlo de nuevo.
-O puede utilizar `ckan install --allow-incompatible` para ignorar la compatibilidad de los módulos en la línea de comandos (pero no las dependencias).</value>
+Puede utilizar el comando `cwan compat` para cambiar qué versiones del juego se consideran compatibles.
+Si una nueva versión compatible acaba de lanzarse, puede utilizar `cwan update` e intentarlo de nuevo.
+O puede utilizar `cwan install --allow-incompatible` para ignorar la compatibilidad de los módulos en la línea de comandos (pero no las dependencias).</value>
   </data>
   <data name="InstallCancelled" xml:space="preserve">
     <value>Instalación cancelada. Sus archivos han sido devueltos a su estado inicial.</value>
@@ -446,16 +446,16 @@ O puede utilizar `ckan install --allow-incompatible` para ignorar la compatibili
     <value>seleccionado por el usuario</value>
   </data>
   <data name="PromptWelcome" xml:space="preserve">
-    <value>¡Bienvenido a CKAN!
+    <value>¡Bienvenido a CWAN!
 
 Para obtener ayuda, escriba help y presione enter. Para salir, escriba {0} y presione enter. Presione tabulador para auto-completar comandos y módulos.
 </value>
   </data>
   <data name="PromptWithInstance" xml:space="preserve">
-    <value>CKAN {0}: {1} {2} ({3})&gt; </value>
+    <value>CWAN {0}: {1} {2} ({3})&gt; </value>
   </data>
   <data name="PromptWithoutInstance" xml:space="preserve">
-    <value>CKAN {0}&gt; </value>
+    <value>CWAN {0}&gt; </value>
   </data>
   <data name="RemoveCancelled" xml:space="preserve">
     <value>Eliminación abortada: {0}</value>
@@ -491,7 +491,7 @@ Para obtener ayuda, escriba help y presione enter. Para salir, escriba {0} y pre
     <value>No se han encontrado reemplazos</value>
   </data>
   <data name="RepoHelpSummary" xml:space="preserve">
-    <value>Gestionar repositorios de CKAN</value>
+    <value>Gestionar repositorios de CWAN</value>
   </data>
   <data name="RepoUnknownCommand" xml:space="preserve">
     <value>Comando desconocido: repo {0}</value>
@@ -500,7 +500,7 @@ Para obtener ayuda, escriba help y presione enter. Para salir, escriba {0} y pre
     <value>Listando todos repositorios (canónicos) disponibles:</value>
   </data>
   <data name="RepoAvailableFailed" xml:space="preserve">
-    <value>No se pudo obtener la lista maestra de repositorios de CKAN desde {0}</value>
+    <value>No se pudo obtener la lista maestra de repositorios de CWAN desde {0}</value>
   </data>
   <data name="RepoListPriorityHeader" xml:space="preserve">
     <value>Prioridad</value>
@@ -704,16 +704,16 @@ Para obtener ayuda, escriba help y presione enter. Para salir, escriba {0} y pre
     <value>Cambiando a versiones estables</value>
   </data>
   <data name="UpgradeQueryingCKAN" xml:space="preserve">
-    <value>Consultando la última versión de CKAN</value>
+    <value>Consultando la última versión de CWAN</value>
   </data>
   <data name="UpgradeNewCKANAvailable" xml:space="preserve">
-    <value>Nueva versión de CKAN disponible - {0}</value>
+    <value>Nueva versión de CWAN disponible - {0}</value>
   </data>
   <data name="UpgradeProceed" xml:space="preserve">
     <value>¿Proceder con la instalación?</value>
   </data>
   <data name="UpgradePleaseWait" xml:space="preserve">
-    <value>Actualizando CKAN, por favor espere...</value>
+    <value>Actualizando CWAN, por favor espere...</value>
   </data>
   <data name="UpgradeAlreadyHaveLatest" xml:space="preserve">
     <value>Ya tiene la última versión</value>

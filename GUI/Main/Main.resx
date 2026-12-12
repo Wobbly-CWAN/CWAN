@@ -129,7 +129,7 @@
   <data name="InstallFromckanToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Install from .ckan...</value></data>
   <data name="InstallFromckanToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Choose a .ckan file containing metadata for a module and install it</value></data>
   <data name="ImportDownloadsToolStripMenuItem.Text" xml:space="preserve"><value>Import &amp;downloaded mods...</value></data>
-  <data name="ImportDownloadsToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Choose ZIP files downloaded outside of CKAN and put them in the cache for installation</value></data>
+  <data name="ImportDownloadsToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Choose ZIP files downloaded outside of CWAN and put them in the cache for installation</value></data>
   <data name="DeduplicateToolStripMenuItem.Text" xml:space="preserve"><value>Deduplicate installed files...</value></data>
   <data name="DeduplicateToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Scan installed files from all game instances and share the ones that can be shared</value></data>
   <data name="ExportModListToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Save installed mod list (cannot be re-imported)...</value></data>
@@ -140,10 +140,10 @@
   <data name="ViewPlayTimeToolStripMenuItem.Text" xml:space="preserve"><value>Play &amp;time...</value></data>
   <data name="ViewPlayTimeToolStripMenuItem.ToolTipText" xml:space="preserve"><value>See and edit how long you've played each game instance</value></data>
   <data name="ViewUnmanagedFilesToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Unmanaged files...</value></data>
-  <data name="ViewUnmanagedFilesToolStripMenuItem.ToolTipText" xml:space="preserve"><value>List files in this game instance that weren't installed by CKAN</value></data>
+  <data name="ViewUnmanagedFilesToolStripMenuItem.ToolTipText" xml:space="preserve"><value>List files in this game instance that weren't installed by CWAN</value></data>
   <data name="ExitToolStripMenuItem.Text" xml:space="preserve"><value>E&amp;xit</value></data>
   <data name="settingsToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Settings</value></data>
-  <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve"><value>CKAN &amp;settings</value></data>
+  <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve"><value>CWAN &amp;settings</value></data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Game command lines</value></data>
   <data name="GameCommandlineToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Configure how to run this game instance</value></data>
   <data name="compatibleGameVersionsToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Compatible game versions</value></data>
@@ -158,20 +158,20 @@
   <data name="gameDiscordToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Chat about game related topics
 (dump your B9PartSwitch error screenshots here!)</value></data>
   <data name="modSupportToolStripMenuItem.Text" xml:space="preserve"><value>Get help for an in-game problem with mods</value></data>
-  <data name="userGuideToolStripMenuItem.Text" xml:space="preserve"><value>CKAN &amp;user guide</value></data>
-  <data name="discordToolStripMenuItem.Text" xml:space="preserve"><value>CKAN &amp;Discord</value></data>
-  <data name="discordToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Discuss CKAN and get help with CKAN-related problems
+  <data name="userGuideToolStripMenuItem.Text" xml:space="preserve"><value>CWAN &amp;user guide</value></data>
+  <data name="discordToolStripMenuItem.Text" xml:space="preserve"><value>CWAN &amp;Discord</value></data>
+  <data name="discordToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Discuss CWAN and get help with CWAN-related problems
 (see the other Discord option for in-game help with mods)</value></data>
-  <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve"><value>Report an issue with the CKAN &amp;client</value></data>
+  <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve"><value>Report an issue with the CWAN &amp;client</value></data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve"><value>Report an issue with mod &amp;metadata</value></data>
   <data name="aboutToolStripMenuItem.Text" xml:space="preserve"><value>&amp;About</value></data>
-  <data name="minimizeNotifyIcon.Text" xml:space="preserve"><value>CKAN</value></data>
+  <data name="minimizeNotifyIcon.Text" xml:space="preserve"><value>CWAN</value></data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve"><value>Refresh</value></data>
   <data name="pauseToolStripMenuItem.Text" xml:space="preserve"><value>Pause</value></data>
-  <data name="openCKANToolStripMenuItem.Text" xml:space="preserve"><value>Open CKAN</value></data>
+  <data name="openCKANToolStripMenuItem.Text" xml:space="preserve"><value>Open CWAN</value></data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve"><value>Launch Game</value></data>
   <data name="OpenGameDirectoryToolStripMenuItem1.Text" xml:space="preserve"><value>Open Game Directory</value></data>
-  <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve"><value>CKAN Settings</value></data>
+  <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve"><value>CWAN Settings</value></data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve"><value>Quit</value></data>
   <data name="ManageModsTabPage.Text" xml:space="preserve"><value>Manage Mods</value></data>
   <data name="ChangesetTabPage.Text" xml:space="preserve"><value>Changeset</value></data>

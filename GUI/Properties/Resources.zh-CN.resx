@@ -172,7 +172,7 @@
   </data>
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>尝试解析 "{0}"{1} 时出错。
-请尝试将 {2} 移出 {3} 并重启 CKAN。</value>
+请尝试将 {2} 移出 {3} 并重启 CWAN。</value>
   </data>
   <data name="GUIModNSlashA" xml:space="preserve">
     <value>N/A</value>
@@ -187,11 +187,11 @@
     <value>{0} (正在使用的Mod版本: {1})</value>
   </data>
   <data name="MainReleasesOrDevBuildsPrompt" xml:space="preserve">
-    <value>CKAN被设置为在启动时检查更新。除了正常稳定的版本外，也可以使用开发版本。 使用开发版本将使您能够尽早访问新的功能和错误修正，但是出现未被发现或者未经修复错误的可能性更大。您可以考虑使用开发版本来帮助我们找到并修复错误，同时也可以切换至稳定版本。
+    <value>CWAN被设置为在启动时检查更新。除了正常稳定的版本外，也可以使用开发版本。 使用开发版本将使您能够尽早访问新的功能和错误修正，但是出现未被发现或者未经修复错误的可能性更大。您可以考虑使用开发版本来帮助我们找到并修复错误，同时也可以切换至稳定版本。
 
 您想要使用哪个渠道的版本？
 
-(此设置可以在 CKAN 设置中更改。)</value>
+(此设置可以在 CWAN 设置中更改。)</value>
   </data>
   <data name="MainReleasesOrDevBuildsYes" xml:space="preserve">
     <value>仅使用稳定版本</value>
@@ -217,10 +217,10 @@
 {0}</value>
   </data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve">
-    <value>正在更新CKAN</value>
+    <value>正在更新CWAN</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
-    <value>更新CKAN到 {0}</value>
+    <value>更新CWAN到 {0}</value>
   </data>
   <data name="MainFilterAll" xml:space="preserve">
     <value>筛选 (全部模组)</value>
@@ -273,7 +273,7 @@
     <value>启动</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>CKAN 模块包 (*.ckan)</value>
+    <value>CWAN 模块包 (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>纯文本 (*.txt)</value>
@@ -294,7 +294,7 @@
     <value>未找到.</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>CKAN无法安装DLC {0}！</value>
+    <value>CWAN无法安装DLC {0}！</value>
   </data>
   <data name="MainLoadingGameInstance" xml:space="preserve">
     <value>加载游戏实例</value>
@@ -302,7 +302,7 @@
   <data name="MainCorruptedRegistry" xml:space="preserve">
     <value>损坏的注册表存档到 {0}: {1}
 
-这意味着CKAN丢失了您已安装的模组列表， 但它们仍在GameData文件夹中。 您可以通过导入 {2} 文件重新安装它们。</value>
+这意味着CWAN丢失了您已安装的模组列表， 但它们仍在GameData文件夹中。 您可以通过导入 {2} 文件重新安装它们。</value>
   </data>
   <data name="MainDeleteLockfileYes" xml:space="preserve">
     <value>强制</value>
@@ -570,10 +570,10 @@
     <value>模组数据库成功更新.</value>
   </data>
   <data name="MainRepoOutdatedClient" xml:space="preserve">
-    <value>仓库已更新，但找到了需要新版本的CKAN的模组。正在检查更新...</value>
+    <value>仓库已更新，但找到了需要新版本的CWAN的模组。正在检查更新...</value>
   </data>
   <data name="MainRepoAutoRefreshPrompt" xml:space="preserve">
-    <value>您想要在CKAN在每次加载时刷新模组列表吗？ (您也可以通过上方的“刷新”按钮手动刷新.)</value>
+    <value>您想要在CWAN在每次加载时刷新模组列表吗？ (您也可以通过上方的“刷新”按钮手动刷新.)</value>
   </data>
   <data name="MainRepoBalloonTipDetails" xml:space="preserve">
     <value>{0} 个更新可用</value>
@@ -621,7 +621,7 @@
 {1}</value>
   </data>
   <data name="PluginsDialogFilter" xml:space="preserve">
-    <value>CKAN Plugins (*.dll)|*.dll</value>
+    <value>CWAN Plugins (*.dll)|*.dll</value>
   </data>
   <data name="SettingsToolTipRefreshTextBox" xml:space="preserve">
     <value>设置为 0 将不会刷新mod列表</value>
@@ -651,7 +651,7 @@
     <value>无效路径: {0}</value>
   </data>
   <data name="SettingsDialogCacheDescrip" xml:space="preserve">
-    <value>选择一个文件夹来存储CKAN下载的Mod:</value>
+    <value>选择一个文件夹来存储CWAN下载的Mod:</value>
   </data>
   <data name="SettingsDialogDeleteConfirm" xml:space="preserve">
     <value>您想要删除 {0} 个缓存文件来释放 {1} 空间?</value>
@@ -697,11 +697,11 @@
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>更新时发生错误.
-无法自动更新，因为CKAN.exe为只读或者我们不允许覆盖它. 请在 https://github.com/Wobbly-CWAN/CKAN/releases/latest 中下载并手动更新.</value>
+无法自动更新，因为cwan.exe为只读或者我们不允许覆盖它. 请在 https://github.com/Wobbly-CWAN/CKAN/releases/latest 中下载并手动更新.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
-    <value>CKAN需要获得计算机的管理员权限.
-您是否允许CKAN这么做? 如果您不允许，将不会再看到此消息.</value>
+    <value>CWAN需要获得计算机的管理员权限.
+您是否允许CWAN这么做? 如果您不允许，将不会再看到此消息.</value>
   </data>
   <data name="UtilCopyLink" xml:space="preserve">
     <value>&amp;复制链接地址</value>
@@ -1031,7 +1031,7 @@
 Ctrl-单击或Shift-单击以合并当前搜索</value>
   </data>
   <data name="FolderContainsManagedFiles">
-    <value>无法删除 {0} ，因为它包含了CKAN安装的文件。
+    <value>无法删除 {0} ，因为它包含了CWAN安装的文件。
 如果您想要删除此文件夹，请正常卸载这些模组。</value>
   </data>
   <data name="DeleteUnmanagedFileConfirmation">

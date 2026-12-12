@@ -154,7 +154,7 @@
     <value>&amp;Настройки</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Настройки CKAN</value>
+    <value>&amp;Настройки CWAN</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>Параметры запуска &amp;игры</value>
@@ -166,7 +166,7 @@
     <value>&amp;Фильтры установки</value>
   </data>
   <data name="pluginsToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Плагины CKAN</value>
+    <value>&amp;Плагины CWAN</value>
   </data>
   <data name="helpToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Помощь</value>
@@ -178,7 +178,7 @@
     <value>&amp;Discord</value>
   </data>
   <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve">
-    <value>Сообщить об ошибке в &amp;клиенте CKAN</value>
+    <value>Сообщить об ошибке в &amp;клиенте CWAN</value>
   </data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve">
     <value>Сообщить об ошибке с &amp;метаданными мода</value>
@@ -187,7 +187,7 @@
     <value>&amp;О программе</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>Обновить</value>
@@ -196,7 +196,7 @@
     <value>Приостановить</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>Открыть CKAN</value>
+    <value>Открыть CWAN</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>Запустить игру</value>
@@ -205,7 +205,7 @@
     <value>Открыть папку с игрой</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>Настройки CKAN</value>
+    <value>Настройки CWAN</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>Выход</value>

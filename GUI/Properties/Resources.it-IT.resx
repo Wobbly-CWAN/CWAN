@@ -160,7 +160,7 @@
   </data>
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>Errore nel tentativo di interpretare "{0}"{1}
-Prova a spostare {2} da {3} e a riavviare CKAN.</value>
+Prova a spostare {2} da {3} e a riavviare CWAN.</value>
   </data>
   <data name="GUIModNSlashA" xml:space="preserve">
     <value>N/D</value>
@@ -175,11 +175,11 @@ Prova a spostare {2} da {3} e a riavviare CKAN.</value>
     <value>{0} (usando la versione mod {1})</value>
   </data>
   <data name="MainReleasesOrDevBuildsPrompt" xml:space="preserve">
-    <value>CKAN è configurato per verificare la presenza di aggiornamenti all'avvio. Oltre alle regolari versioni stabili, sono disponibili anche le versioni dev. L'uso delle versioni dev consente l'accesso anticipato a nuove funzionalità e correzioni di bug, ma con una maggiore probabilità di riscontrare problemi. Si consiglia di utilizzare le versioni dev per aiutarci a individuare e correggere i bug prima che vengano rilasciati.
+    <value>CWAN è configurato per verificare la presenza di aggiornamenti all'avvio. Oltre alle regolari versioni stabili, sono disponibili anche le versioni dev. L'uso delle versioni dev consente l'accesso anticipato a nuove funzionalità e correzioni di bug, ma con una maggiore probabilità di riscontrare problemi. Si consiglia di utilizzare le versioni dev per aiutarci a individuare e correggere i bug prima che vengano rilasciati.
 
 Quale versione si desideri utilizzare?
 
-(Questa impostazione può essere modificata in seguito nelle impostazioni di CKAN).</value>
+(Questa impostazione può essere modificata in seguito nelle impostazioni di CWAN).</value>
   </data>
   <data name="MainReleasesOrDevBuildsYes" xml:space="preserve">
     <value>Usa solo le versioni stabili</value>
@@ -208,7 +208,7 @@ Quale versione si desideri utilizzare?
     <value>Aggiornamento Di Ckan</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
-    <value>Aggiornamento di CKAN a {0}</value>
+    <value>Aggiornamento di CWAN a {0}</value>
   </data>
   <data name="MainFilterAll" xml:space="preserve">
     <value>Filtro (Tutto)</value>
@@ -261,7 +261,7 @@ Quale versione si desideri utilizzare?
     <value>Avvia</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>Modpack CKAN (*.ckan)</value>
+    <value>Modpack CWAN (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>Testo semplice (*.txt)</value>
@@ -282,7 +282,7 @@ Quale versione si desideri utilizzare?
     <value>Non trovato.</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>CKAN non può installare l'espansione {0}!</value>
+    <value>CWAN non può installare l'espansione {0}!</value>
   </data>
   <data name="MainLoadingGameInstance" xml:space="preserve">
     <value>Caricamento istanza partita</value>
@@ -290,7 +290,7 @@ Quale versione si desideri utilizzare?
   <data name="MainCorruptedRegistry" xml:space="preserve">
     <value>Registro corrotto archiviato in {0}: {1}
 
-Questo significa che CKAN si è dimenticato di tutte le tue mod installate, ma sono ancora presenti in GameData. Puoi reinstallarle importando il file {2}.</value>
+Questo significa che CWAN si è dimenticato di tutte le tue mod installate, ma sono ancora presenti in GameData. Puoi reinstallarle importando il file {2}.</value>
   </data>
   <data name="MainDeleteLockfileYes" xml:space="preserve">
     <value>Forza</value>
@@ -539,10 +539,10 @@ Se sospetti un bug nel client: https://github.com/Wobbly-CWAN/CKAN/issues/new</v
     <value>Repository aggiornati con successo.</value>
   </data>
   <data name="MainRepoOutdatedClient" xml:space="preserve">
-    <value>Repository aggiornate, ma sono stati trovati moduli che richiedono una nuova versione di CKAN. Controllo degli aggiornamenti...</value>
+    <value>Repository aggiornate, ma sono stati trovati moduli che richiedono una nuova versione di CWAN. Controllo degli aggiornamenti...</value>
   </data>
   <data name="MainRepoAutoRefreshPrompt" xml:space="preserve">
-    <value>Vuoi che CKAN aggiorni la modlist ogni volta che viene caricata? (Puoi sempre aggiornarla manualmente utilizzando il pulsante in alto)</value>
+    <value>Vuoi che CWAN aggiorni la modlist ogni volta che viene caricata? (Puoi sempre aggiornarla manualmente utilizzando il pulsante in alto)</value>
   </data>
   <data name="MainRepoBalloonTipDetails" xml:space="preserve">
     <value>{0} aggiornamento(i) disponibile(i)</value>
@@ -581,7 +581,7 @@ Se sospetti un bug nel client: https://github.com/Wobbly-CWAN/CKAN/issues/new</v
     <value>{0} (BLOCCATA)</value>
   </data>
   <data name="PluginsDialogFilter" xml:space="preserve">
-    <value>Plugin CKAN (*.dll)|*.dll</value>
+    <value>Plugin CWAN (*.dll)|*.dll</value>
   </data>
   <data name="SettingsDialogCacheProgress" xml:space="preserve">
     <value>Spostamento... ({0}%)</value>
@@ -596,7 +596,7 @@ Se sospetti un bug nel client: https://github.com/Wobbly-CWAN/CKAN/issues/new</v
     <value>Percorso non valido: {0}</value>
   </data>
   <data name="SettingsDialogCacheDescrip" xml:space="preserve">
-    <value>Scegli una cartella per memorizzare i download delle mod di CKAN:</value>
+    <value>Scegli una cartella per memorizzare i download delle mod di CWAN:</value>
   </data>
   <data name="SettingsDialogDeleteConfirm" xml:space="preserve">
     <value>Vuoi davvero eliminare {0} file memorizzati nella cache, liberando {1}?</value>
@@ -642,11 +642,11 @@ Se sospetti un bug nel client: https://github.com/Wobbly-CWAN/CKAN/issues/new</v
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Errore durante l'aggiornamento.
-Impossibile aggiornare automaticamente, perché ckan.exe è in sola lettura o non siamo autorizzati a sovrascriverlo. Per favore aggiorna manualmente tramite https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Impossibile aggiornare automaticamente, perché cwan.exe è in sola lettura o non siamo autorizzati a sovrascriverlo. Per favore aggiorna manualmente tramite https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
-    <value>CKAN richiede l'autorizzazione per aggiungere un gestore per gli URL ckan:/.
-Vuoi consentire a CKAN di farlo? Se fai clic su no, non vedrai più questo messaggio.</value>
+    <value>CWAN richiede l'autorizzazione per aggiungere un gestore per gli URL ckan:/.
+Vuoi consentire a CWAN di farlo? Se fai clic su no, non vedrai più questo messaggio.</value>
   </data>
   <data name="UtilCopyLink" xml:space="preserve">
     <value>&amp;Copia indirizzo link</value>
@@ -936,7 +936,7 @@ Sei sicuro di voler saltare questo cambiamento?</value>
 Ctrl-clic o Shift-click per combinare con la ricerca corrente</value>
   </data>
   <data name="FolderContainsManagedFiles">
-    <value>Non è possibile eliminare {0} perché contiene file installati da CKAN.
+    <value>Non è possibile eliminare {0} perché contiene file installati da CWAN.
 Se si desidera rimuovere questa cartella, disinstallare normalmente queste mod.</value>
   </data>
   <data name="DeleteUnmanagedFileConfirmation">

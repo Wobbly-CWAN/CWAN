@@ -199,7 +199,7 @@
     <value>???</value>
   </data>
   <data name="CheckUpdateOnLaunchCheckbox.Text" xml:space="preserve">
-    <value>在启动时检查CKAN更新</value>
+    <value>在启动时检查CWAN更新</value>
   </data>
   <data name="DevBuildsCheckbox.Text" xml:space="preserve">
     <value>使用开发版本</value>

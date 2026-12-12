@@ -148,7 +148,7 @@
     <value>&amp;导入已下载Mod...</value>
   </data>
   <data name="ImportDownloadsToolStripMenuItem.ToolTipText" xml:space="preserve">
-    <value>选择从 CKAN 之外下载的 ZIP 文件并将它们放入缓存以进行安装</value>
+    <value>选择从 CWAN 之外下载的 ZIP 文件并将它们放入缓存以进行安装</value>
   </data>
   <data name="DeduplicateToolStripMenuItem.Text" xml:space="preserve">
     <value>正在对已安装的文件去重……</value>
@@ -181,7 +181,7 @@
     <value>&amp;未管理文件...</value>
   </data>
   <data name="ViewUnmanagedFilesToolStripMenuItem.ToolTipText" xml:space="preserve">
-    <value>列出此游戏实例中未被CKAN安装的文件</value>
+    <value>列出此游戏实例中未被CWAN安装的文件</value>
   </data>
   <data name="ExitToolStripMenuItem.Text" xml:space="preserve">
     <value>退出</value>
@@ -190,7 +190,7 @@
     <value>设置</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN设置</value>
+    <value>CWAN设置</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;游戏启动选项</value>
@@ -223,16 +223,16 @@
     <value>帮助</value>
   </data>
   <data name="userGuideToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN &amp;用户指南</value>
+    <value>CWAN &amp;用户指南</value>
   </data>
   <data name="discordToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN &amp;Discord</value>
+    <value>CWAN &amp;Discord</value>
   </data>
   <data name="modSupportToolStripMenuItem.Text" xml:space="preserve">
     <value>获取有关游戏内mod问题的帮助</value>
   </data>
   <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve">
-    <value>报告CKAN客户端的问题</value>
+    <value>报告CWAN客户端的问题</value>
   </data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve">
     <value>报告Mod元数据的问题</value>
@@ -241,7 +241,7 @@
     <value>关于</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>刷新</value>
@@ -250,7 +250,7 @@
     <value>暂停</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>打开CKAN</value>
+    <value>打开CWAN</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>启动游戏</value>
@@ -259,7 +259,7 @@
     <value>打开游戏目录</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>CKAN设置</value>
+    <value>CWAN设置</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>退出</value>

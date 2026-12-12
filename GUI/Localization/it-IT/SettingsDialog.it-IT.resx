@@ -199,7 +199,7 @@
     <value>???</value>
   </data>
   <data name="CheckUpdateOnLaunchCheckbox.Text" xml:space="preserve">
-    <value>Verifica gli aggiornamenti CKAN all'avvio</value>
+    <value>Verifica gli aggiornamenti CWAN all'avvio</value>
   </data>
   <data name="DevBuildsCheckbox.Text" xml:space="preserve">
     <value>Usa le build di sviluppo</value>

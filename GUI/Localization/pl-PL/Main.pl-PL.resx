@@ -160,7 +160,7 @@
     <value>&amp;Ustawienia</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>Ustawienia &amp;CKAN</value>
+    <value>Ustawienia &amp;CWAN</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Wiersz poleceń gry</value>
@@ -175,7 +175,7 @@
     <value>Filtry instalacji</value>
   </data>
   <data name="pluginsToolStripMenuItem.Text" xml:space="preserve">
-    <value>Pluginy CKAN</value>
+    <value>Pluginy CWAN</value>
   </data>
   <data name="helpToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Pomoc</value>
@@ -190,7 +190,7 @@
     <value>Zgłoś problem z modyfikacjami podczas gry</value>
   </data>
   <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve">
-    <value>Zgłoś problem z &amp;klientem CKAN</value>
+    <value>Zgłoś problem z &amp;klientem CWAN</value>
   </data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve">
     <value>Zgłoś problem z &amp;metadanymi modyfikacji</value>
@@ -199,7 +199,7 @@
     <value>&amp;O programie</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>Odśwież</value>
@@ -208,7 +208,7 @@
     <value>Wstrzymaj</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>Otwórz CKAN</value>
+    <value>Otwórz CWAN</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>Uruchom grę</value>
@@ -217,7 +217,7 @@
     <value>Otwórz folder gry</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>Ustawienia CKAN</value>
+    <value>Ustawienia CWAN</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>Zakończ</value>

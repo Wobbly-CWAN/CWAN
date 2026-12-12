@@ -136,7 +136,7 @@
     <value>路径</value>
   </data>
   <data name="MainVersion" xml:space="preserve">
-    <value>您正在使用CKAN版本 {0}</value>
+    <value>您正在使用CWAN版本 {0}</value>
   </data>
   <data name="AuthTokenHostHeader" xml:space="preserve">
     <value>服务器</value>

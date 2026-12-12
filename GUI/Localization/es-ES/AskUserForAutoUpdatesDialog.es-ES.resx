@@ -118,9 +118,9 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="autoCheckLabel.Text" xml:space="preserve">
-    <value>¿Quiere que CKAN compruebe si existen versiones actualizadas de CKAN automáticamente al iniciarse?
+    <value>¿Quiere que CWAN compruebe si existen versiones actualizadas de CWAN automáticamente al iniciarse?
 
-Puede seleccionar nuevas versiones de CKAN manualmente, o cambiar este ajuste más tarde en la ventana de opciones.</value>
+Puede seleccionar nuevas versiones de CWAN manualmente, o cambiar este ajuste más tarde en la ventana de opciones.</value>
   </data>
   <data name="YesButton.Text" xml:space="preserve">
     <value>Sí, comprobar si hay actualizaciones</value>

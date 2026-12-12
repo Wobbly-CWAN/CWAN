@@ -131,7 +131,7 @@
     <value>Nueva instancia de juego</value>
   </data>
   <data name="AddToCKANMenuItem.Text" xml:space="preserve">
-    <value>Agregar instancia a CKAN</value>
+    <value>Agregar instancia a CWAN</value>
   </data>
   <data name="ImportFromSteamMenuItem.Text" xml:space="preserve">
     <value>Importar de Steam</value>

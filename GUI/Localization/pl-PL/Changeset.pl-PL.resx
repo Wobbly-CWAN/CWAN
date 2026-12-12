@@ -130,7 +130,7 @@
     <value>Pomiń?</value>
   </data>
   <data name="CloseTheGameLabel.Text" xml:space="preserve">
-    <value>Uwaga: Aby zastosować te zmiany, CKAN musi nadpisać lub usunąć pliki. Jeśli gra jest uruchomiona, zamknij ją przed kontynuowaniem!</value>
+    <value>Uwaga: Aby zastosować te zmiany, CWAN musi nadpisać lub usunąć pliki. Jeśli gra jest uruchomiona, zamknij ją przed kontynuowaniem!</value>
   </data>
   <data name="BackButton.Text" xml:space="preserve">
     <value>Powrót</value>

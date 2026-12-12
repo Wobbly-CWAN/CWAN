@@ -448,7 +448,7 @@
     <value>Eliminar directorios</value>
   </data>
   <data name="DeleteDirectoriesHelpLabel" xml:space="preserve">
-    <value>Advertencia, algunas carpetas se han quedado atrás porque CKAN no sabe si es seguro o no borrar los archivos restantes. ¡Algunas de esas carpetas pueden romper otros mods! Si no necesita esos archivos, se recomienda borrar las carpetas.</value>
+    <value>Advertencia, algunas carpetas se han quedado atrás porque CWAN no sabe si es seguro o no borrar los archivos restantes. ¡Algunas de esas carpetas pueden romper otros mods! Si no necesita esos archivos, se recomienda borrar las carpetas.</value>
   </data>
   <data name="DeleteDirectoriesFoldersHeader" xml:space="preserve">
     <value>Directorios</value>
@@ -497,7 +497,7 @@
   </data>
   <data name="ModInfoUnavailableWarning" xml:space="preserve">
     <value>
-NOTA: Este mod está instalado pero ya no está disponible. Si lo desinstala, CKAN no podrá reinstalarlo.</value>
+NOTA: Este mod está instalado pero ya no está disponible. Si lo desinstala, CWAN no podrá reinstalarlo.</value>
   </data>
   <data name="ModInfoDownloadToCache" xml:space="preserve">
     <value>Descargar a la caché (no se instalará)</value>
@@ -752,7 +752,7 @@ NOTA: Este mod está instalado pero ya no está disponible. Si lo desinstala, CK
     <value>Importar descargas...</value>
   </data>
   <data name="ModListImportMenuTip" xml:space="preserve">
-    <value>Seleccionar manualmente mods descargados para importar en CKAN</value>
+    <value>Seleccionar manualmente mods descargados para importar en CWAN</value>
   </data>
   <data name="ModListExportMenu" xml:space="preserve">
     <value>Exportar instalados...</value>
@@ -944,7 +944,7 @@ NOTA: Este mod está instalado pero ya no está disponible. Si lo desinstala, CK
     <value>Añadir filtro</value>
   </data>
   <data name="ExitTitle" xml:space="preserve">
-    <value>{0}, the Comprehensive Kerbal Archive Network</value>
+    <value>{0}, the Comprehensive Wobbly Archive Network</value>
   </data>
   <data name="ExitBody" xml:space="preserve">
     <value>ESTÁ USANDO {1}.

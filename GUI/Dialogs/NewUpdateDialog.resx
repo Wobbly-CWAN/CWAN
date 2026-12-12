@@ -120,5 +120,5 @@
   <data name="label1.Text" xml:space="preserve"><value>Version:</value></data>
   <data name="InstallUpdateButton.Text" xml:space="preserve"><value>Install</value></data>
   <data name="CancelUpdateButton.Text" xml:space="preserve"><value>Not now</value></data>
-  <data name="$this.Text" xml:space="preserve"><value>A new version of CKAN is available</value></data>
+  <data name="$this.Text" xml:space="preserve"><value>A new version of CWAN is available</value></data>
 </root>

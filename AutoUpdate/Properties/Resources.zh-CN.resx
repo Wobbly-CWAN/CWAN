@@ -121,10 +121,10 @@
     <value>用法</value>
   </data>
   <data name="DownloadNotFound" xml:space="preserve">
-    <value>未找到下载的 ckan.exe 地址: {0}</value>
+    <value>未找到下载的 cwan.exe 地址: {0}</value>
   </data>
   <data name="FailedToWait" xml:space="preserve">
-    <value>等待CKAN关闭失败: {0}</value>
+    <value>等待CWAN关闭失败: {0}</value>
   </data>
   <data name="FailedToDelete" xml:space="preserve">
     <value>删除 {0} 失败： {1}</value>

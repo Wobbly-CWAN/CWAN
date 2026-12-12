@@ -160,7 +160,7 @@
   </data>
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>Ошибка парсинга "{0}"{1}
-По возможности уберите {2} из {3} и перезапустите CKAN.</value>
+По возможности уберите {2} из {3} и перезапустите CWAN.</value>
   </data>
   <data name="GUIModNSlashA" xml:space="preserve">
     <value>Н/Д</value>
@@ -192,10 +192,10 @@
 {0}</value>
   </data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve">
-    <value>Обновление CKAN</value>
+    <value>Обновление CWAN</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
-    <value>Обновление CKAN до {0}</value>
+    <value>Обновление CWAN до {0}</value>
   </data>
   <data name="MainFilterAll" xml:space="preserve">
     <value>Фильтр (Все)</value>
@@ -248,7 +248,7 @@
     <value>Запустить</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>Пакет модификаций CKAN (*.ckan)</value>
+    <value>Пакет модификаций CWAN (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>Текст (*.txt)</value>
@@ -269,12 +269,12 @@
     <value>Не найдено.</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>CKAN не может установить дополнение {0}!</value>
+    <value>CWAN не может установить дополнение {0}!</value>
   </data>
   <data name="MainCorruptedRegistry" xml:space="preserve">
     <value>Повреждение реестра, архивированного в {0}: {1}
 
-Это означает, что CKAN «забыл» о всех установленных модификациях, но сами они продолжают находиться в GameData. Вы можете переустановить их, импортировав файлы {2}.</value>
+Это означает, что CWAN «забыл» о всех установленных модификациях, но сами они продолжают находиться в GameData. Вы можете переустановить их, импортировав файлы {2}.</value>
   </data>
   <data name="MainDeleteLockfileYes" xml:space="preserve">
     <value>Принуд.</value>
@@ -488,7 +488,7 @@
     <value>Репозитории успешно обновлены.</value>
   </data>
   <data name="MainRepoAutoRefreshPrompt" xml:space="preserve">
-    <value>Хотите ли вы, чтобы CKAN обновлял список модификаций при каждом запуске? Вы всегда сможете вручную обновлять список.</value>
+    <value>Хотите ли вы, чтобы CWAN обновлял список модификаций при каждом запуске? Вы всегда сможете вручную обновлять список.</value>
   </data>
   <data name="MainRepoBalloonTipDetails" xml:space="preserve">
     <value>Доступно {0} обновлений</value>
@@ -527,7 +527,7 @@
     <value>{0} (ЗАБЛОКИРОВАНО)</value>
   </data>
   <data name="PluginsDialogFilter" xml:space="preserve">
-    <value>Плагины CKAN (*.dll)|*.dll</value>
+    <value>Плагины CWAN (*.dll)|*.dll</value>
   </data>
   <data name="SettingsDialogSummmary" xml:space="preserve">
     <value>{0} файлов, {1}</value>
@@ -536,7 +536,7 @@
     <value>Неверный путь: {0}</value>
   </data>
   <data name="SettingsDialogCacheDescrip" xml:space="preserve">
-    <value>Выберите папку для хранения загрузок CKAN:</value>
+    <value>Выберите папку для хранения загрузок CWAN:</value>
   </data>
   <data name="SettingsDialogDeleteConfirm" xml:space="preserve">
     <value>Вы действительно хотите удалить {0} загруженных файлов? Это освободит {1}.</value>
@@ -576,11 +576,11 @@
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Ошибка в процессе обновления.
-Не удаётся автоматически обновить программу, так как файл «ckan.exe» помечен как «только для чтения». Обновите CKAN вручную из https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Не удаётся автоматически обновить программу, так как файл «cwan.exe» помечен как «только для чтения». Обновите CWAN вручную из https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
-    <value>CKAN нуждается в разрешении для добавления обработчика ссылок вида «ckan://».
-Хотите ли вы разрешить CKAN это делать? При выборе «Нет» вы не увидите это сообщение снова.</value>
+    <value>CWAN нуждается в разрешении для добавления обработчика ссылок вида «ckan://».
+Хотите ли вы разрешить CWAN это делать? При выборе «Нет» вы не увидите это сообщение снова.</value>
   </data>
   <data name="UtilCopyLink" xml:space="preserve">
     <value>&amp;Скопировать адрес ссылки</value>

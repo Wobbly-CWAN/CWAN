@@ -448,7 +448,7 @@
     <value>删除目录</value>
   </data>
   <data name="DeleteDirectoriesHelpLabel" xml:space="preserve">
-    <value>在移除一些Mod后有以下目录残留. 它们包含并非由CKAN安装的文件（可能是Mod生成或者手动安装）. CKAN不会自动删除并非由自己安装的文件，但如果您觉得安全的话您可以删除它们（推荐）. 注意，如果您决定不删除这个目录，ModuleManager可能错误地认为这个Mod仍已安装.</value>
+    <value>在移除一些Mod后有以下目录残留. 它们包含并非由CWAN安装的文件（可能是Mod生成或者手动安装）. CWAN不会自动删除并非由自己安装的文件，但如果您觉得安全的话您可以删除它们（推荐）. 注意，如果您决定不删除这个目录，ModuleManager可能错误地认为这个Mod仍已安装.</value>
   </data>
   <data name="DeleteDirectoriesFoldersHeader" xml:space="preserve">
     <value>目录</value>
@@ -498,7 +498,7 @@
   <data name="ModInfoUnavailableWarning" xml:space="preserve">
     <value>
 注意：此模组已安装但不再可用。
-如果您卸载它，CKAN将无法重新安装它。</value>
+如果您卸载它，CWAN将无法重新安装它。</value>
   </data>
   <data name="ModInfoDownloadToCache" xml:space="preserve">
     <value>下载内容</value>
@@ -753,7 +753,7 @@
     <value>导入下载...</value>
   </data>
   <data name="ModListImportMenuTip" xml:space="preserve">
-    <value>选择手动下载的模组以导入到 CKAN</value>
+    <value>选择手动下载的模组以导入到 CWAN</value>
   </data>
   <data name="ModListExportMenu" xml:space="preserve">
     <value>导出已安装...</value>

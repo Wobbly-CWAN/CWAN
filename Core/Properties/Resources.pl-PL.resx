@@ -219,13 +219,13 @@ Zainstaluj pakiet `mono-complete` lub pasujący do twojego systemu operacyjnego.
     <value>zainstalowane</value>
   </data>
   <data name="RegistryManagerDefaultModpackAbstract" xml:space="preserve">
-    <value>Lista modułów zainstalowanych w instalacji KSP {0}</value>
+    <value>Lista modułów zainstalowanych w instalacji gry {0}</value>
   </data>
   <data name="CkanModuleDeserialisationError" xml:space="preserve">
     <value>Błąd deserializacji JSON: {0}</value>
   </data>
   <data name="CkanModuleUnsupportedSpec" xml:space="preserve">
-    <value>{0} wymaga CKAN {1}, nie możemy go odczytać.</value>
+    <value>{0} wymaga CWAN {1}, nie możemy go odczytać.</value>
   </data>
   <data name="CkanModuleMissingRequired" xml:space="preserve">
     <value>{0} brakuje wymaganego pola {1}</value>
@@ -297,7 +297,7 @@ Zainstaluj pakiet `mono-complete` lub pasujący do twojego systemu operacyjnego.
     <value>Numer kompilacji nie jest znany dla tego patcha. Wybierz jeden:</value>
   </data>
   <data name="GameVersionNotKnown" xml:space="preserve">
-    <value>CKAN nie zna tej wersji.</value>
+    <value>CWAN nie zna tej wersji.</value>
   </data>
   <data name="GameVersionCriteriaToString" xml:space="preserve">
     <value>[Wersje: {0}]</value>
@@ -330,7 +330,7 @@ Zainstaluj pakiet `mono-complete` lub pasujący do twojego systemu operacyjnego.
     <value>{0} nie jest rootem bezwzględnym</value>
   </data>
   <data name="GameInstanceSettingUp" xml:space="preserve">
-    <value>Konfigurowanie CKAN po raz pierwszy...</value>
+    <value>Konfigurowanie CWAN po raz pierwszy...</value>
   </data>
   <data name="GameInstanceCreatingDir" xml:space="preserve">
     <value>Tworzenie {0}</value>
@@ -436,7 +436,7 @@ Co chcesz zrobić?</value>
     <value>Próbuje zainstalować {0} ale plik nie jest pobrany bądź jest uszkodzony</value>
   </data>
   <data name="ModuleInstallerBadDLLLocation" xml:space="preserve">
-    <value>Znaleziono DLL dla modułu {0} w {1}, ale nie jest to miejsce, w którym CKAN ma go zainstalować. Przerywanie, aby zapobiec instalacji wielu kopii tego samego moda. Aby zainstalować tą modyfikacje, odinstaluj ją ręcznie i spróbuj ponownie.</value>
+    <value>Znaleziono DLL dla modułu {0} w {1}, ale nie jest to miejsce, w którym CWAN ma go zainstalować. Przerywanie, aby zapobiec instalacji wielu kopii tego samego moda. Aby zainstalować tą modyfikacje, odinstaluj ją ręcznie i spróbuj ponownie.</value>
   </data>
   <data name="ModuleInstallerFileSame" xml:space="preserve">
     <value>takie same</value>
@@ -491,7 +491,7 @@ Nadpisać?</value>
     <value>Użytkownik odrzucił listę aktualizacji</value>
   </data>
   <data name="ModuleInstallerReplaceAutodetected" xml:space="preserve">
-    <value>Nie można zastąpić {0} ponieważ nie został zainstalowany przez CKAN.
+    <value>Nie można zastąpić {0} ponieważ nie został zainstalowany przez CWAN.
 Proszę usunąć go ręcznie, zanim spróbujesz go zainstalować.</value>
   </data>
   <data name="ModuleInstallerReplaceNotInstalled" xml:space="preserve">
@@ -559,9 +559,9 @@ Konfliktujący mod     : {2}</value>
 Wygląda na to, że próbujesz zainstalować moda, który jest już zainstalowany
 lub konfliktuje z innym już zainstalowanym modem.
 
-Jako funkcja bezpieczeństwa, CKAN *nigdy* nie nadpisze bądź przestawi plików których sam nie zainstalował
+Jako funkcja bezpieczeństwa, CWAN *nigdy* nie nadpisze bądź przestawi plików których sam nie zainstalował
 
-Jeśli chcesz zainstalować {1} przez CKAN'a,
+Jeśli chcesz zainstalować {1} przez CWAN'a,
 proszę ręcznie odinstalować moda do którego należy:
 
 {0}
@@ -574,7 +574,7 @@ i spróbuj ponownie.</value>
 Wygląda na to, że próbujesz zainstalować moda, który jest już zainstalowany
 lub konfliktuje z innym już zainstalowanym modem.
 
-Jako funkcja bezpieczeństwa, CKAN *nigdy* nie nadpisze bądź przestawi plików których sam nie zainstalował
+Jako funkcja bezpieczeństwa, CWAN *nigdy* nie nadpisze bądź przestawi plików których sam nie zainstalował
 
 Proszę ręcznie odinstalować moda do którego należy:
 
@@ -616,12 +616,12 @@ Rozważ dodanie tokenu uwierzytelniającego, aby zwiększyć limit ograniczania.
   <data name="KrakenAlreadyRunning" xml:space="preserve">
     <value>Plik blokady znaleziony w {0}
 
-Oznacza to, że inna instancja CKAN prawdopodobnie ma dostęp do tej instalacji gry. Możesz usunąć plik, aby kontynuować, ale uszkodzenie danych jest bardzo prawdopodobne.
+Oznacza to, że inna instancja CWAN prawdopodobnie ma dostęp do tej instalacji gry. Możesz usunąć plik, aby kontynuować, ale uszkodzenie danych jest bardzo prawdopodobne.
 
 Czy chcesz usunąć ten plik blokady, aby wymusić dostęp?</value>
   </data>
   <data name="KrakenIsDLC" xml:space="preserve">
-    <value>CKAN nie może zainstalować dodatku '{0}' dla ciebie.</value>
+    <value>CWAN nie może zainstalować dodatku '{0}' dla ciebie.</value>
   </data>
   <data name="KrakenIsDLCStorePage" xml:space="preserve">
     <value>Aby zainstalować ten dodatek, kup go z jednej z tych stron:

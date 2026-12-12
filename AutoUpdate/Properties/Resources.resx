@@ -118,8 +118,8 @@
     <value>System.Resources.ResXResourceWriter, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Usage" xml:space="preserve"><value>Usage</value></data>
-  <data name="DownloadNotFound" xml:space="preserve"><value>Downloaded ckan.exe not found at: {0}</value></data>
-  <data name="FailedToWait" xml:space="preserve"><value>Failed to wait for CKAN to close: {0}</value></data>
+  <data name="DownloadNotFound" xml:space="preserve"><value>Downloaded cwan.exe not found at: {0}</value></data>
+  <data name="FailedToWait" xml:space="preserve"><value>Failed to wait for CWAN to close: {0}</value></data>
   <data name="FailedToDelete" xml:space="preserve"><value>Failed to delete {0}: {1}</value></data>
   <data name="UnhandledException" xml:space="preserve"><value>Unhandled exception:
 {0}</value></data>

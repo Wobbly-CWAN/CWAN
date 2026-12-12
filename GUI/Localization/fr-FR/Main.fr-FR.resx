@@ -148,7 +148,7 @@
     <value>Importer des mods &amp;téléchargés...</value>
   </data>
   <data name="ImportDownloadsToolStripMenuItem.ToolTipText" xml:space="preserve">
-    <value>Choisissez des fichiers ZIP téléchargés en dehors de CKAN et mettez-les dans le cache pour l'installation</value>
+    <value>Choisissez des fichiers ZIP téléchargés en dehors de CWAN et mettez-les dans le cache pour l'installation</value>
   </data>
   <data name="DeduplicateToolStripMenuItem.Text" xml:space="preserve">
     <value>Dédupliquer les fichiers installés...</value>
@@ -181,7 +181,7 @@
     <value>Fichiers &amp;non gérés...</value>
   </data>
   <data name="ViewUnmanagedFilesToolStripMenuItem.ToolTipText" xml:space="preserve">
-    <value>Lister les fichiers de cette instance de jeu qui n'ont pas été installés par CKAN</value>
+    <value>Lister les fichiers de cette instance de jeu qui n'ont pas été installés par CWAN</value>
   </data>
   <data name="ExitToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Quitter</value>
@@ -190,7 +190,7 @@
     <value>&amp;Options</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Paramètres CKAN</value>
+    <value>&amp;Paramètres CWAN</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>&amp;Lignes de commande du jeu</value>
@@ -223,16 +223,16 @@
     <value>&amp;Aide</value>
   </data>
   <data name="userGuideToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Guide de l'utilisateur CKAN</value>
+    <value>&amp;Guide de l'utilisateur CWAN</value>
   </data>
   <data name="discordToolStripMenuItem.Text" xml:space="preserve">
-    <value>&amp;Discord CKAN</value>
+    <value>&amp;Discord CWAN</value>
   </data>
   <data name="modSupportToolStripMenuItem.Text" xml:space="preserve">
     <value>Obtenir de l'aide pour un problème dans le jeu avec des mods</value>
   </data>
   <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve">
-    <value>Signaler un problème avec le &amp;client CKAN</value>
+    <value>Signaler un problème avec le &amp;client CWAN</value>
   </data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve">
     <value>Signaler un problème avec les &amp;métadonnées d'un mod</value>
@@ -241,7 +241,7 @@
     <value>&amp;À Propos</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>Rafraîchir</value>
@@ -250,7 +250,7 @@
     <value>Pause</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>Ouvrir CKAN</value>
+    <value>Ouvrir CWAN</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>Lancer le Jeu</value>
@@ -259,7 +259,7 @@
     <value>Ouvrir le Dossier du Jeu</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>Options CKAN</value>
+    <value>Options CWAN</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>Quitter</value>

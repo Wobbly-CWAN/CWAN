@@ -219,18 +219,18 @@ Instala el paquete `mono-complete` o equivalente para tu sistema operativo.</val
     <value>instalado</value>
   </data>
   <data name="RegistryManagerDefaultModpackAbstract" xml:space="preserve">
-    <value>Una lista de módulos instalados en la instancia de KSP {0}</value>
+    <value>Una lista de módulos instalados en la instancia de juego {0}</value>
   </data>
   <data name="RegistryManagerRegistryVersionNotSupported" xml:space="preserve">
-    <value>Esta versión de CKAN es demasiado antigua para cargar:
+    <value>Esta versión de CWAN es demasiado antigua para cargar:
 {0}
-Actualice CKAN para cargar esta instancia de juego.</value>
+Actualice CWAN para cargar esta instancia de juego.</value>
   </data>
   <data name="CkanModuleDeserialisationError" xml:space="preserve">
     <value>Error de deserialización JSON: {0}</value>
   </data>
   <data name="CkanModuleUnsupportedSpec" xml:space="preserve">
-    <value>{0} requiere CKAN {1}, no es posible leerlo.</value>
+    <value>{0} requiere CWAN {1}, no es posible leerlo.</value>
   </data>
   <data name="CkanModuleMissingRequired" xml:space="preserve">
     <value>{0} falta el campo requerido {1}</value>

@@ -121,10 +121,10 @@
     <value>Использование</value>
   </data>
   <data name="DownloadNotFound" xml:space="preserve">
-    <value>Загруженный файл ckan.exe не найден по пути: {0}</value>
+    <value>Загруженный файл cwan.exe не найден по пути: {0}</value>
   </data>
   <data name="FailedToWait" xml:space="preserve">
-    <value>Не удалось дождаться закрытия CKAN: {0}</value>
+    <value>Не удалось дождаться закрытия CWAN: {0}</value>
   </data>
   <data name="FailedToDelete" xml:space="preserve">
     <value>Не удалось удалить {0}: {1}</value>

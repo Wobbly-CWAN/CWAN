@@ -442,7 +442,7 @@
     <value>Удаление папок</value>
   </data>
   <data name="DeleteDirectoriesHelpLabel" xml:space="preserve">
-    <value>Следующие папки остались после удаления модификаций. Они содержат файлы, не установленные CKAN (сгенерированные модификациями или установленные вручную). CKAN не удаляет сторонние файлы автоматически, однако вы можете удалить их вручную, если это безопасно.
+    <value>Следующие папки остались после удаления модификаций. Они содержат файлы, не установленные CWAN (сгенерированные модификациями или установленные вручную). CWAN не удаляет сторонние файлы автоматически, однако вы можете удалить их вручную, если это безопасно.
 Обратите внимание, что если папки не будут удалены, ModuleManager может неверно посчитать, что модификации установлены.</value>
   </data>
   <data name="DeleteDirectoriesFoldersHeader" xml:space="preserve">
@@ -478,7 +478,7 @@
   <data name="ModInfoUnavailableWarning" xml:space="preserve">
     <value>
 ВНИМАНИЕ: Эта модификация установлена, но более не доступна.
-Если вы удалите её, CKAN не сможет её переустановить.</value>
+Если вы удалите её, CWAN не сможет её переустановить.</value>
   </data>
   <data name="ModInfoDownloadToCache" xml:space="preserve">
     <value>Загрузить в кэш (без установки)</value>
@@ -721,7 +721,7 @@
     <value>Импортировать загруженные модификации...</value>
   </data>
   <data name="ModListImportMenuTip" xml:space="preserve">
-    <value>Импорт загруженных вручную модификаций в CKAN</value>
+    <value>Импорт загруженных вручную модификаций в CWAN</value>
   </data>
   <data name="ModListExportMenu" xml:space="preserve">
     <value>Экспортировать модификации...</value>
@@ -760,7 +760,7 @@
     <value>Помощь</value>
   </data>
   <data name="ModListHelpMenuTip" xml:space="preserve">
-    <value>Подсказки по использованию CKAN</value>
+    <value>Подсказки по использованию CWAN</value>
   </data>
   <data name="ModListQuitMenu" xml:space="preserve">
     <value>Выйти</value>

@@ -136,29 +136,29 @@
     <value>chemin</value>
   </data>
   <data name="MainVersion" xml:space="preserve">
-    <value>Vous utilisez CKAN version {0}</value>
+    <value>Vous utilisez CWAN version {0}</value>
   </data>
   <data name="MainUnknownCommand" xml:space="preserve">
     <value>Commande inconnue, essayez --help</value>
   </data>
   <data name="MainMissingInstance" xml:space="preserve">
     <value>Je ne sais pas où l'instance de jeu est installée.
-Utilisez 'ckan instance help' pour être aidé dans cette configuration.</value>
+Utilisez 'cwan instance help' pour être aidé dans cette configuration.</value>
   </data>
   <data name="OptionsRootError" xml:space="preserve">
     <value>
-Vous essayez d'utiliser CKAN en tant qu'administrateur. Cela donne aux programmes des droits illimités sur n'importe quelle partie de votre système. Nous faisons de notre mieux pour éviter les bugs et les lignes de code malintentionnées, mais vous ne devriez pas nous faire confiance à ce point !
+Vous essayez d'utiliser CWAN en tant qu'administrateur. Cela donne aux programmes des droits illimités sur n'importe quelle partie de votre système. Nous faisons de notre mieux pour éviter les bugs et les lignes de code malintentionnées, mais vous ne devriez pas nous faire confiance à ce point !
 
 Exécuter en tant qu'administrateur peut aussi créer des problèmes de permission, puisque un fichier installé par un administrateur ne pourra pas être retiré par un non administrateur.
 
-Utilisez CKAN en tant qu'utilisateur normal pour éviter ces problèmes.
-Si vous n'avez vraiment pas le choix, le paramètre "--asroot" permet d'utiliser CKAN en tant qu'administrateur.</value>
+Utilisez CWAN en tant qu'utilisateur normal pour éviter ces problèmes.
+Si vous n'avez vraiment pas le choix, le paramètre "--asroot" permet d'utiliser CWAN en tant qu'administrateur.</value>
   </data>
   <data name="OptionsPressAnyKey" xml:space="preserve">
     <value>Appuyez sur n'importe quelle touche pour quitter...</value>
   </data>
   <data name="OptionsRootWarning" xml:space="preserve">
-    <value>Attention : CKAN est exécuté en tant qu'administrateur !</value>
+    <value>Attention : CWAN est exécuté en tant qu'administrateur !</value>
   </data>
   <data name="OptionsMonoWarning" xml:space="preserve">
     <value>Attention : Mono {0} détecté, la version recommandée est {1} ou plus récente !</value>
@@ -233,7 +233,7 @@ Si vous n'avez vraiment pas le choix, le paramètre "--asroot" permet d'utiliser
     <value>Modules compatibles avec {0} {1}</value>
   </data>
   <data name="CacheHelpSummary" xml:space="preserve">
-    <value>Gérer le chemin du cache des téléchargements de CKAN</value>
+    <value>Gérer le chemin du cache des téléchargements de CWAN</value>
   </data>
   <data name="CacheSet" xml:space="preserve">
     <value>Cache des téléchargements réglé à {0}</value>
@@ -326,7 +326,7 @@ Voir ci-dessous une liste des instances connues :
   </data>
   <data name="InstanceCloneFailed" xml:space="preserve">
     <value>Quelque chose s'est mal passé. Veuillez vérifier que le nouveau dossier a bien été créé.
-Essayez d'ajouter l'instance manuellement avec "ckan instance add".
+Essayez d'ajouter l'instance manuellement avec "cwan instance add".
 </value>
   </data>
   <data name="InstanceNotFound" xml:space="preserve">
@@ -345,7 +345,7 @@ Essayez d'ajouter l'instance manuellement avec "ckan instance add".
     <value>"{0}" a été définie comme instance de jeu par défaut</value>
   </data>
   <data name="InstanceFakeFailed" xml:space="preserve">
-    <value>Quelque chose s'est mal passé. Essayez d'ajouter l'instance manuellement avec "ckan instance add". Vérifiez aussi si le nouveau dossier a bien été créé.</value>
+    <value>Quelque chose s'est mal passé. Essayez d'ajouter l'instance manuellement avec "cwan instance add". Vérifiez aussi si le nouveau dossier a bien été créé.</value>
   </data>
   <data name="InstanceFakeBadArguments" xml:space="preserve">
     <value>--Erreur : mauvais argument·s--</value>
@@ -367,7 +367,7 @@ Essayez d'ajouter l'instance manuellement avec "ckan instance add".
 Soyez sûr d'avoir saisi au moins les valeurs de version majeure et mineure au format Màj.Min - ex: 1.5</value>
   </data>
   <data name="InstanceFakeCancelled" xml:space="preserve">
-    <value>Sélection annulée ! Veuillez saisir 'ckan instance fake' à nouveau</value>
+    <value>Sélection annulée ! Veuillez saisir 'cwan instance fake' à nouveau</value>
   </data>
   <data name="InstanceFakeCreating" xml:space="preserve">
     <value>Création d'une fausse instance de jeu {0} à {1} de version {2}</value>
@@ -389,9 +389,9 @@ Soyez sûr d'avoir saisi au moins les valeurs de version majeure et mineure au f
   </data>
   <data name="InstallTryAgain" xml:space="preserve">
     <value>
-Vous pouvez utiliser la commande `ckan compat` pour changer les versions de jeu considérées compatibles.
-Si une version compatible a été récemment publiée, vous pouvez taper `ckan update` et réessayer.
-Ou `ckan install --allow-incompatible` pour ignorer la compatibilité des modules (mais pas de leurs dépendances).</value>
+Vous pouvez utiliser la commande `cwan compat` pour changer les versions de jeu considérées compatibles.
+Si une version compatible a été récemment publiée, vous pouvez taper `cwan update` et réessayer.
+Ou `cwan install --allow-incompatible` pour ignorer la compatibilité des modules (mais pas de leurs dépendances).</value>
   </data>
   <data name="InstallCancelled" xml:space="preserve">
     <value>Installation annulée. Vos fichiers ont été remis dans leur état initial.</value>
@@ -446,17 +446,17 @@ Ou `ckan install --allow-incompatible` pour ignorer la compatibilité des module
     <value>sélectionné par l'utilisateur</value>
   </data>
   <data name="PromptWelcome" xml:space="preserve">
-    <value>Bienvenue sur CKAN !
+    <value>Bienvenue sur CWAN !
 
 Pour obtenir de l'aide, tapez help et appuyez sur entrée. Pour quitter, tapez {0} et appuyez sur entrée.
 Appuyez sur tabulation pour compléter les commandes et les modules.
 </value>
   </data>
   <data name="PromptWithInstance" xml:space="preserve">
-    <value>CKAN {0} : {1} {2} ({3})&gt; </value>
+    <value>CWAN {0} : {1} {2} ({3})&gt; </value>
   </data>
   <data name="PromptWithoutInstance" xml:space="preserve">
-    <value>CKAN {0}&gt; </value>
+    <value>CWAN {0}&gt; </value>
   </data>
   <data name="RemoveCancelled" xml:space="preserve">
     <value>Retrait annulé : {0}</value>
@@ -492,16 +492,16 @@ Appuyez sur tabulation pour compléter les commandes et les modules.
     <value>Aucun remplacement trouvé</value>
   </data>
   <data name="RepoHelpSummary" xml:space="preserve">
-    <value>Gérer les répertoires CKAN</value>
+    <value>Gérer les répertoires CWAN</value>
   </data>
   <data name="RepoUnknownCommand" xml:space="preserve">
     <value>Commande inconnue : repo {0}</value>
   </data>
   <data name="RepoAvailableHeader" xml:space="preserve">
-    <value>Liste de tous les répertoires connus de CKAN :</value>
+    <value>Liste de tous les répertoires connus de CWAN :</value>
   </data>
   <data name="RepoAvailableFailed" xml:space="preserve">
-    <value>Impossible d'obtenir la liste maîtresse des répertoires CKAN depuis {0}</value>
+    <value>Impossible d'obtenir la liste maîtresse des répertoires CWAN depuis {0}</value>
   </data>
   <data name="RepoListPriorityHeader" xml:space="preserve">
     <value>Priorité</value>
@@ -705,16 +705,16 @@ Appuyez sur tabulation pour compléter les commandes et les modules.
     <value>Basculer aux versions stables</value>
   </data>
   <data name="UpgradeQueryingCKAN" xml:space="preserve">
-    <value>Requête de la dernière version de CKAN</value>
+    <value>Requête de la dernière version de CWAN</value>
   </data>
   <data name="UpgradeNewCKANAvailable" xml:space="preserve">
-    <value>Nouvelle version de CKAN disponible - {0}</value>
+    <value>Nouvelle version de CWAN disponible - {0}</value>
   </data>
   <data name="UpgradeProceed" xml:space="preserve">
     <value>Poursuivre l'installation ?</value>
   </data>
   <data name="UpgradePleaseWait" xml:space="preserve">
-    <value>Mise à niveau de CKAN, veuillez patienter...</value>
+    <value>Mise à niveau de CWAN, veuillez patienter...</value>
   </data>
   <data name="UpgradeAlreadyHaveLatest" xml:space="preserve">
     <value>Vous avez déjà la dernière version</value>

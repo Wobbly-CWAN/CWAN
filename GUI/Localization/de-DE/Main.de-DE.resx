@@ -160,7 +160,7 @@
     <value>Einstellungen</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN Einstellungen</value>
+    <value>CWAN Einstellungen</value>
   </data>
   <data name="GameCommandlineToolStripMenuItem.Text" xml:space="preserve">
     <value>Spielstart-Befehlszeile</value>
@@ -175,7 +175,7 @@
     <value>Installationsfilter</value>
   </data>
   <data name="pluginsToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN Plugins</value>
+    <value>CWAN Plugins</value>
   </data>
   <data name="helpToolStripMenuItem.Text" xml:space="preserve">
     <value>Hilfe</value>
@@ -184,13 +184,13 @@
     <value>Benutzerhandbuch</value>
   </data>
   <data name="discordToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN &amp;Discord</value>
+    <value>CWAN &amp;Discord</value>
   </data>
   <data name="modSupportToolStripMenuItem.Text" xml:space="preserve">
     <value>Erhalte Hilfe für ein Ingame-Problem mit Mods</value>
   </data>
   <data name="reportClientIssueToolStripMenuItem.Text" xml:space="preserve">
-    <value>Fehler mit dem CKAN Client melden</value>
+    <value>Fehler mit dem CWAN Client melden</value>
   </data>
   <data name="reportMetadataIssueToolStripMenuItem.Text" xml:space="preserve">
     <value>Fehler mit Mod-Metadaten melden</value>
@@ -199,7 +199,7 @@
     <value>Über</value>
   </data>
   <data name="minimizeNotifyIcon.Text" xml:space="preserve">
-    <value>CKAN</value>
+    <value>CWAN</value>
   </data>
   <data name="refreshToolStripMenuItem.Text" xml:space="preserve">
     <value>Aktualisieren</value>
@@ -208,7 +208,7 @@
     <value>Anhalten</value>
   </data>
   <data name="openCKANToolStripMenuItem.Text" xml:space="preserve">
-    <value>CKAN öffnen</value>
+    <value>CWAN öffnen</value>
   </data>
   <data name="openGameToolStripMenuItem.Text" xml:space="preserve">
     <value>Spiel starten</value>
@@ -217,7 +217,7 @@
     <value>Spielverzeichnis öffnen</value>
   </data>
   <data name="cKANSettingsToolStripMenuItem1.Text" xml:space="preserve">
-    <value>CKAN Einstellungen</value>
+    <value>CWAN Einstellungen</value>
   </data>
   <data name="quitToolStripMenuItem.Text" xml:space="preserve">
     <value>Beenden</value>

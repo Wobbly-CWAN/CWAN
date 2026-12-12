@@ -121,10 +121,10 @@
     <value>Gebruik</value>
   </data>
   <data name="DownloadNotFound" xml:space="preserve">
-    <value>Gedownloade ckan.exe niet gevonden in: {0}</value>
+    <value>Gedownloade cwan.exe niet gevonden in: {0}</value>
   </data>
   <data name="FailedToWait" xml:space="preserve">
-    <value>Kon niet wachten tot CKAN werd afgesloten: {0}</value>
+    <value>Kon niet wachten tot CWAN werd afgesloten: {0}</value>
   </data>
   <data name="FailedToDelete" xml:space="preserve">
     <value>Fout bij verwijderen {0}: {1}</value>

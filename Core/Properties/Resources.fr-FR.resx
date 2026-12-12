@@ -219,18 +219,18 @@ Installez le paquet `mono-complete` ou un équivalent pour votre système d'expl
     <value>installé</value>
   </data>
   <data name="RegistryManagerDefaultModpackAbstract" xml:space="preserve">
-    <value>Une liste des modules installés sur l'instance KSP {0}</value>
+    <value>Une liste des modules installés sur l'instance de jeu {0}</value>
   </data>
   <data name="RegistryManagerRegistryVersionNotSupported" xml:space="preserve">
-    <value>Cette version de CKAN est trop ancienne pour charger :
+    <value>Cette version de CWAN est trop ancienne pour charger :
 {0}
-Mettez à jour CKAN pour charger cette instance de jeu.</value>
+Mettez à jour CWAN pour charger cette instance de jeu.</value>
   </data>
   <data name="CkanModuleDeserialisationError" xml:space="preserve">
     <value>Erreur de désérialisation JSON : {0}</value>
   </data>
   <data name="CkanModuleUnsupportedSpec" xml:space="preserve">
-    <value>{0} nécessite CKAN {1}, impossible de le lire.</value>
+    <value>{0} nécessite CWAN {1}, impossible de le lire.</value>
   </data>
   <data name="CkanModuleMissingRequired" xml:space="preserve">
     <value>{0} ne possède pas le champ obligatoire {1}</value>
@@ -305,7 +305,7 @@ Mettez à jour CKAN pour charger cette instance de jeu.</value>
     <value>Le numéro de build est inconnu pour ce patch. Veuillez en sélectionner un :</value>
   </data>
   <data name="GameVersionNotKnown" xml:space="preserve">
-    <value>Cette version est inconnue de CKAN.</value>
+    <value>Cette version est inconnue de CWAN.</value>
   </data>
   <data name="GameVersionCriteriaToString" xml:space="preserve">
     <value>[Versions : {0}]</value>
@@ -338,7 +338,7 @@ Mettez à jour CKAN pour charger cette instance de jeu.</value>
     <value>{0} n'est pas une racine absolue</value>
   </data>
   <data name="GameInstanceSettingUp" xml:space="preserve">
-    <value>Mise en place de CKAN pour la première fois...</value>
+    <value>Mise en place de CWAN pour la première fois...</value>
   </data>
   <data name="GameInstanceCreatingDir" xml:space="preserve">
     <value>Création de {0}</value>
@@ -450,7 +450,7 @@ Que voulez-vous faire ?</value>
     <value>Tentative d'installation de {0}, mais il n'est pas téléchargé ou le téléchargement est corrompu</value>
   </data>
   <data name="ModuleInstallerBadDLLLocation" xml:space="preserve">
-    <value>Le DLL du module {0} a été trouvé à {1}, mais ce n'est pas là où CKAN l'installerait. Annulation pour éviter que plusieurs copies du même mod soient installées. Pour installer ce module, désinstallez-le manuellement puis réessayez.</value>
+    <value>Le DLL du module {0} a été trouvé à {1}, mais ce n'est pas là où CWAN l'installerait. Annulation pour éviter que plusieurs copies du même mod soient installées. Pour installer ce module, désinstallez-le manuellement puis réessayez.</value>
   </data>
   <data name="ModuleInstallerFileSame" xml:space="preserve">
     <value>pareil</value>
@@ -505,7 +505,7 @@ Remplacer ?</value>
     <value>L'utilisateur a refusé la liste de mise à jour</value>
   </data>
   <data name="ModuleInstallerReplaceAutodetected" xml:space="preserve">
-    <value>Impossible de remplacer {0} car il n'a pas été installé par CKAN.
+    <value>Impossible de remplacer {0} car il n'a pas été installé par CWAN.
 Veuillez le retirer manuellement avant d'essayer de l'installer.</value>
   </data>
   <data name="ModuleInstallerReplaceNotInstalled" xml:space="preserve">
@@ -572,9 +572,9 @@ Mod propriétaire : {2}</value>
   <data name="KrakenFileExistsWithoutOwner" xml:space="preserve">
     <value>Oh non ! Nous avons essayé de remplacer un fichier !
 
-Par précaution, CKAN ne va *jamais* remplacer ou modifier un fichier qu'il n'a pas installé lui-même.
+Par précaution, CWAN ne va *jamais* remplacer ou modifier un fichier qu'il n'a pas installé lui-même.
 
-Si vous souhaitez installer {1} via CKAN, alors veuillez désinstaller manuellement le mod qui possède :
+Si vous souhaitez installer {1} via CWAN, alors veuillez désinstaller manuellement le mod qui possède :
 
 {0}
 
@@ -583,7 +583,7 @@ et essayez de nouveau.</value>
   <data name="KrakenFileExistsWithoutInstalling" xml:space="preserve">
     <value>Oh non ! Nous avons essayé de remplacer un fichier !
 
-Par précaution, CKAN ne va *jamais* remplacer ou modifier un fichier qu'il n'a pas installé lui-même.
+Par précaution, CWAN ne va *jamais* remplacer ou modifier un fichier qu'il n'a pas installé lui-même.
 
 Veuillez désinstaller manuellement le mod qui possède :
 
@@ -624,12 +624,12 @@ Consultez cette page pour obtenir de l'aide :
   <data name="KrakenAlreadyRunning" xml:space="preserve">
     <value>Fichier verrou avec un ID de processus actif à {0}
 
-Un autre processus CKAN est probablement déjà en train d'accéder à ce dossier de jeu. Si vous êtes sûr que ce fichier verrou est périmé, vous pouvez supprimer ce fichier pour continuer. Mais si ce n'est pas le cas, les deux CKAN risque de rentrer en conflit et corrompre votre registre de mods et votre dossier de jeu.
+Un autre processus CWAN est probablement déjà en train d'accéder à ce dossier de jeu. Si vous êtes sûr que ce fichier verrou est périmé, vous pouvez supprimer ce fichier pour continuer. Mais si ce n'est pas le cas, les deux CWAN risque de rentrer en conflit et corrompre votre registre de mods et votre dossier de jeu.
 
 Voulez-vous supprimez ce fichier verrou pour forcer l'accès ?</value>
   </data>
   <data name="KrakenIsDLC" xml:space="preserve">
-    <value>CKAN ne peut pas installer, mettre à jour ou retirer l'extension '{0}' pour vous.</value>
+    <value>CWAN ne peut pas installer, mettre à jour ou retirer l'extension '{0}' pour vous.</value>
   </data>
   <data name="KrakenIsDLCStorePage" xml:space="preserve">
     <value>Pour installer, mettre à jour ou supprimer cette extension, achetez-la depuis une boutique et suivez les instructions :

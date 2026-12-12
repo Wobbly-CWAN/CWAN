@@ -128,7 +128,7 @@
     <value>新規インスタンス</value>
   </data>
   <data name="AddToCKANMenuItem.Text" xml:space="preserve">
-    <value>CKANにインスタンスを追加</value>
+    <value>CWANにインスタンスを追加</value>
   </data>
   <data name="CloneGameInstanceMenuItem.Text" xml:space="preserve">
     <value>クローンインスタンス</value>

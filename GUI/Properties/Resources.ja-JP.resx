@@ -160,7 +160,7 @@
   </data>
   <data name="ConfigurationParseError" xml:space="preserve">
     <value>Error trying to parse "{0}"{1}
-Try to move {2} out of {3} and restart CKAN.</value>
+Try to move {2} out of {3} and restart CWAN.</value>
   </data>
   <data name="GUIModNSlashA" xml:space="preserve">
     <value>N/A</value>
@@ -192,7 +192,7 @@ Try to move {2} out of {3} and restart CKAN.</value>
 {0}</value>
   </data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve">
-    <value>CKANアップデート</value>
+    <value>CWANアップデート</value>
   </data>
   <data name="MainUpgradingTo" xml:space="preserve">
     <value>{0}へアップデート中</value>
@@ -245,7 +245,7 @@ Try to move {2} out of {3} and restart CKAN.</value>
     <value>起動</value>
   </data>
   <data name="MainModPack" xml:space="preserve">
-    <value>CKAN Modパック (*.ckan)</value>
+    <value>CWAN Modパック (*.ckan)</value>
   </data>
   <data name="MainPlainText" xml:space="preserve">
     <value>平文 (*.txt)</value>
@@ -266,7 +266,7 @@ Try to move {2} out of {3} and restart CKAN.</value>
     <value>見つかりませんでした。</value>
   </data>
   <data name="MainCantInstallDLC" xml:space="preserve">
-    <value>CKANは拡張パック{0}をインストールできません。</value>
+    <value>CWANは拡張パック{0}をインストールできません。</value>
   </data>
   <data name="MainLoadingGameInstance" xml:space="preserve">
     <value>ゲームインスタンスのロード中</value>
@@ -274,7 +274,7 @@ Try to move {2} out of {3} and restart CKAN.</value>
   <data name="MainCorruptedRegistry" xml:space="preserve">
     <value>破損したレジストリは次にアーカイブされます {0}: {1}
 
-これはCKANが全てのインストールされたModを忘れる事を意味します、しかしそれらのModは未だゲームデータ内に存在します。ファイル {2} をインポートすることで再インストール出来ます。</value>
+これはCWANが全てのインストールされたModを忘れる事を意味します、しかしそれらのModは未だゲームデータ内に存在します。ファイル {2} をインポートすることで再インストール出来ます。</value>
   </data>
   <data name="MainDeleteLockfileNo" xml:space="preserve">
     <value>取り消し</value>
@@ -466,7 +466,7 @@ Try to move {2} out of {3} and restart CKAN.</value>
     <value>リポジトリを更新しました。</value>
   </data>
   <data name="MainRepoAutoRefreshPrompt" xml:space="preserve">
-    <value>読み込みのたびにCKANにModリストを更新させますか？(上部のボタンを使って常に手動で更新することが出来ます。)</value>
+    <value>読み込みのたびにCWANにModリストを更新させますか？(上部のボタンを使って常に手動で更新することが出来ます。)</value>
   </data>
   <data name="MainRepoBalloonTipDetails" xml:space="preserve">
     <value>{0} 個の更新が利用可能</value>
@@ -505,7 +505,7 @@ Try to move {2} out of {3} and restart CKAN.</value>
     <value>{0} (ロック)</value>
   </data>
   <data name="PluginsDialogFilter" xml:space="preserve">
-    <value>CKANプラグイン (*.dll)|*.dll</value>
+    <value>CWANプラグイン (*.dll)|*.dll</value>
   </data>
   <data name="SettingsDialogSummmary" xml:space="preserve">
     <value>{0} 個のファイル、 {1}</value>
@@ -514,7 +514,7 @@ Try to move {2} out of {3} and restart CKAN.</value>
     <value>不正な場所: {0}</value>
   </data>
   <data name="SettingsDialogCacheDescrip" xml:space="preserve">
-    <value>CKANのModのファイルを保存する場所を選んでください:</value>
+    <value>CWANのModのファイルを保存する場所を選んでください:</value>
   </data>
   <data name="SettingsDialogDeleteConfirm" xml:space="preserve">
     <value>本当に {0} 個のキャッシュ済みModを削除しますか？{1}のキャッシュが解放されます</value>
@@ -554,11 +554,11 @@ Try to move {2} out of {3} and restart CKAN.</value>
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>更新中にエラーが発生しました。
-自動更新できません、何故ならckan.exeが読み取り専用になっているか、書き込みの権限がありません。https://github.com/Wobbly-CWAN/CKAN/releases/latest から手動で更新してください。</value>
+自動更新できません、何故ならcwan.exeが読み取り専用になっているか、書き込みの権限がありません。https://github.com/Wobbly-CWAN/CKAN/releases/latest から手動で更新してください。</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
-    <value>CKANはckan:// URLsハンドラを追加する権限が必要です。
-CKANにこの動作をする許可を与えますか？ いいえをクリックした場合はこのメッセージは再び表示されません。</value>
+    <value>CWANはckan:// URLsハンドラを追加する権限が必要です。
+CWANにこの動作をする許可を与えますか？ いいえをクリックした場合はこのメッセージは再び表示されません。</value>
   </data>
   <data name="UtilCopyLink" xml:space="preserve">
     <value>&amp;Copy link address</value>

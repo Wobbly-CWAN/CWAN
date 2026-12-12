@@ -130,7 +130,7 @@
     <value>Überspringen?</value>
   </data>
   <data name="CloseTheGameLabel.Text" xml:space="preserve">
-    <value>Hinweis: Um diese Änderungen zu übernehmen, muss CKAN Dateien überschreiben oder löschen. Bitte schließe vorher das Spiel!</value>
+    <value>Hinweis: Um diese Änderungen zu übernehmen, muss CWAN Dateien überschreiben oder löschen. Bitte schließe vorher das Spiel!</value>
   </data>
   <data name="BackButton.Text" xml:space="preserve">
     <value>Zurück</value>

@@ -448,7 +448,7 @@
     <value>Supprimer les Dossiers</value>
   </data>
   <data name="DeleteDirectoriesHelpLabel" xml:space="preserve">
-    <value>Attention, il reste certains dossiers, parce que CKAN ne sait pas s'il peut supprimer les fichiers restants. Garder ces dossiers peut casser d'autres mods ! Si vous n'avez pas besoin de ces fichiers, il est recommandé de les supprimer.</value>
+    <value>Attention, il reste certains dossiers, parce que CWAN ne sait pas s'il peut supprimer les fichiers restants. Garder ces dossiers peut casser d'autres mods ! Si vous n'avez pas besoin de ces fichiers, il est recommandé de les supprimer.</value>
   </data>
   <data name="DeleteDirectoriesFoldersHeader" xml:space="preserve">
     <value>Dossiers</value>
@@ -498,7 +498,7 @@
   <data name="ModInfoUnavailableWarning" xml:space="preserve">
     <value>
 NOTE : Ce mod est installé, mais n'est plus disponible.
-Si vous le retirez, CKAN ne pourra pas le réinstaller.</value>
+Si vous le retirez, CWAN ne pourra pas le réinstaller.</value>
   </data>
   <data name="ModInfoDownloadToCache" xml:space="preserve">
     <value>Télécharger dans le cache (sans installer)</value>
@@ -753,7 +753,7 @@ Si vous le retirez, CKAN ne pourra pas le réinstaller.</value>
     <value>Importer des téléchargements...</value>
   </data>
   <data name="ModListImportMenuTip" xml:space="preserve">
-    <value>Sélectionnez des mods téléchargés manuellement à importer dans CKAN</value>
+    <value>Sélectionnez des mods téléchargés manuellement à importer dans CWAN</value>
   </data>
   <data name="ModListExportMenu" xml:space="preserve">
     <value>Exporter les mods installés...</value>
@@ -945,7 +945,7 @@ Si vous le retirez, CKAN ne pourra pas le réinstaller.</value>
     <value>Ajouter un Filtre</value>
   </data>
   <data name="ExitTitle" xml:space="preserve">
-    <value>{0}, le Réseau Compréhensif des Archives Kerbals</value>
+    <value>{0}, le Réseau Compréhensif des Archives Wobbly</value>
   </data>
   <data name="ExitBody" xml:space="preserve">
     <value>Vous utilisez {1}.

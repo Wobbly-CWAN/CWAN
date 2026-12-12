@@ -145,6 +145,6 @@
     <value>取り消し</value>
   </data>
   <data name="$this.Text" xml:space="preserve">
-    <value>KSPインスタンスを複製または作成</value>
+    <value>ゲームインスタンスを複製または作成</value>
   </data>
 </root>

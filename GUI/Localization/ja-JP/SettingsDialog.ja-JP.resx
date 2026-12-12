@@ -196,7 +196,7 @@
     <value>???</value>
   </data>
   <data name="CheckUpdateOnLaunchCheckbox.Text" xml:space="preserve">
-    <value>起動時にCKANの更新を確認する</value>
+    <value>起動時にCWANの更新を確認する</value>
   </data>
   <data name="CheckForUpdatesButton.Text" xml:space="preserve">
     <value>更新の確認</value>

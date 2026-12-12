@@ -130,7 +130,7 @@
     <value>¿Saltar?</value>
   </data>
   <data name="CloseTheGameLabel.Text" xml:space="preserve">
-    <value>Nota: Para aplicar estos cambios, CKAN debe sobrescribir o eliminar archivos. Si el juego está en ejecución, ¡ciérrelo antes de continuar!</value>
+    <value>Nota: Para aplicar estos cambios, CWAN debe sobrescribir o eliminar archivos. Si el juego está en ejecución, ¡ciérrelo antes de continuar!</value>
   </data>
   <data name="BackButton.Text" xml:space="preserve">
     <value>Atrás</value>
