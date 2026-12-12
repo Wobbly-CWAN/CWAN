@@ -11,8 +11,10 @@ called CKAN; CWAN is the name of the mod network. License: MIT, same as upstream
 The game definition is one self-contained commit that could go upstream as a PR:
 `Core/Games/WobblyLife.cs`, `Core/builds-wobbly.json`, the four-part `ksp_version`
 patterns and the BepInEx install targets in `CKAN.schema`, and tests.
-Two other small upstreamable commits sit next to it: dots in NetKAN kref
-owner/repo names, and the `0BSD` license.
+Other upstreamable commits sit next to it: dots in NetKAN kref owner/repo names,
+the `0BSD` license, keeping the fourth version number in the instance list and
+modpacks for games that use it, the Wobbly Life launch and version fallback fixes,
+and the `spec_version` v1.37 gates. See [Upstream PR notes](#upstream-pr-notes).
 
 Fork-only commits, each prefixed `CWAN:`:
 
@@ -129,14 +131,26 @@ so it comes from the release workflow.
 - Detected by `Wobbly Life.exe` plus `Wobbly Life_Data/`.
 - Version comes from `version.txt` (`STANDALONEWINDOWS64_1.2.0.0-e212af2372d` means
   `1.2.0.0`). All four parts count: patches often change only the last one.
-  Use four parts in `ksp_version` when a mod only works with one patch.
+  If `version.txt` is missing or unreadable, the instance is treated as the highest
+  known version, with a warning in the log.
+- The hash after the version is ignored. A hotfix that ships with the same version
+  number and only a new hash looks like the same game version, so there's no
+  compatibility prompt, and metadata can't target it.
 - Install targets: `GameRoot` (BepInEx itself), `BepInEx/plugins` (with an optional
   subfolder) and `BepInEx/patchers`. `BepInEx/config` isn't a target because BepInEx
   and the user write config files there.
 - Known builds: `Core/builds-wobbly.json`, refreshed at run time from
   `builds.json` in [CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta).
   Keep the two in sync when a game update ships.
-- Default compatibility is the installed major.minor, e.g. `1.2` for `1.2.0.0`.
+- Default compatibility is the installed major.minor, e.g. `1.2` for `1.2.0.0`
+  (owner-approved). With that default, four-part pins are advisory: a mod with
+  `ksp_version: 1.2.0.0` or `ksp_version_max: 1.0.0.4` still counts as compatible
+  on 1.2.0.1 or 1.0.0.5, because the `1.2` or `1.0` entry matches. A pin only takes
+  effect for users who untick the major.minor entry under compatible game versions.
+  Use four parts to record what a mod was tested with, not to keep it off other
+  patches of the same minor version.
+- Metadata that uses four-part versions, `BepInEx/patchers` or a subfolder of
+  `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it.
 
 ## Releases
 
@@ -167,10 +181,34 @@ repository has Actions on, and the first push to master would start `deploy.yml`
 
 - The version comes from the first `## v` line in `CHANGELOG.md` plus a `.yyddd` build
   stamp. Master's `1.36.5` is an odd, dev-build number, and dev builds accept metadata
-  up to `spec_version` v1.37.999. The `0BSD` license needs `spec_version` v1.37, which
-  netkan sets automatically. If the fork's CHANGELOG version ever becomes an even
-  release such as `1.36.6`, the client stops accepting v1.37 metadata.
-- Some GUI text drops the fourth part of a game version: the version ranges in a
-  mod's Versions tab and in a few GUI warnings (upstream's
-  `GameVersionRange.ToSummaryString`), so `1.2.0.0` shows as `1.2.0`.
+  up to `spec_version` v1.37.999. The `0BSD` license, four-part game versions and the
+  Wobbly Life install targets need `spec_version` v1.37, which netkan sets
+  automatically. If the fork's CHANGELOG version ever becomes an even release such as
+  `1.36.6`, the client stops accepting v1.37 metadata.
+- The instance list, the modpack editor and exported modpacks keep all four parts.
+  Some GUI text still drops the fourth: the version ranges in a mod's Versions tab
+  and in a few warnings (upstream's `GameVersionRange.ToSummaryString`), and the
+  "don't show again" text of the launch warning, so `1.2.0.0` shows as `1.2.0`.
   That is display only. The compatibility check uses all four parts.
+
+## Upstream PR notes
+
+Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
+
+- **`KnownGames.GameByShortName` ignores case** (game-definition commit).
+  `ckan filter --game` upper-cased its argument, so `WobblyLife` couldn't be found.
+  It also makes `--game wobblylife` and a hand-edited `config.json` game name
+  match in any case. Upstream may want it as its own commit.
+- **`instance fake` writes all four numbers to the anchor file for games other than
+  KSP** (game-definition commit, `GameInstanceManager.FakeInstance`). KSP still writes
+  three and puts the build ID in `buildID.txt`. Before, a fake Wobbly Life 1.0.0.5 was
+  detected as 1.0.0.
+- **`SpecVersionAnalyzer.HasLicense` array fix** (`0BSD` commit). `JArray.Contains`
+  compared token references, so a license inside an array never raised the minimum
+  spec version. With the fix, existing metadata with `license: [ ..., "MPL-2.0" ]`
+  gets v1.30 instead of a lower version the next time netkan inflates it.
+- **The v1.37 gates assume upstream's next spec version is v1.37.** If upstream
+  releases v1.37 first, renumber `0BSD`, the four-part versions and the Wobbly Life
+  install targets to the next one.
+- **`GameVersionBound.AsInclusiveLower(keepBuild)`** is a new optional parameter. KSP
+  callers don't pass it, so their output is unchanged.
