@@ -63,19 +63,19 @@ jobs:
           path: _build/out/
           include-hidden-files: true
           retention-days: 1
-      - name: Upload ckan.exe artifact
+      - name: Upload cwan.exe artifact
         if: inputs.configuration == 'Release'
         uses: actions/upload-artifact@v7
         with:
-          name: ckan.exe
-          path: _build/repack/${{ inputs.configuration }}/ckan.exe
+          name: cwan.exe
+          path: _build/repack/${{ inputs.configuration }}/cwan.exe
           retention-days: 7
-      - name: Upload ckan-windows.exe artifact
+      - name: Upload cwan-windows.exe artifact
         if: inputs.configuration == 'Release'
         uses: actions/upload-artifact@v7
         with:
-          name: ckan-windows.exe
-          path: _build/repack/${{ inputs.configuration }}/ckan-windows.exe
+          name: cwan-windows.exe
+          path: _build/repack/${{ inputs.configuration }}/cwan-windows.exe
           retention-days: 7
 
   build-linux:

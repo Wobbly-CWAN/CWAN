@@ -13,7 +13,7 @@ using System.Runtime.Versioning;
  * CKAN AUTO-UPDATE TOOL
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *
- * This simple program is used to replace the local ckan.exe with the latest one i.e. auto-update.
+ * This simple program is used to replace the local cwan.exe with the latest one i.e. auto-update.
  * It is a command-line tool only, meant to be invoked by the main CKAN process and not manually.
  * Argument launch must be one of: launch, nolaunch
  *
@@ -89,7 +89,7 @@ namespace CKAN.AutoUpdateHelper
             {
                 try
                 {
-                    // Delete the old ckan.exe
+                    // Delete the old cwan.exe
                     File.Delete(local_path);
                 }
                 catch (Exception exc)
@@ -112,7 +112,7 @@ namespace CKAN.AutoUpdateHelper
                 }
             }
 
-            // Replace ckan.exe
+            // Replace cwan.exe
             File.Move(updated_path, local_path);
 
             MakeExecutable(local_path);

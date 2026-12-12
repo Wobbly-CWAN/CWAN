@@ -4,8 +4,8 @@
 # since they point at commits without Wobbly Life support.
 #
 # Assets:
-#   ckan.exe          net481 client (Windows with .NET Framework, Linux with Mono)
-#   ckan-windows.exe  self-contained .NET 10 client for Windows
+#   cwan.exe          net481 client (Windows with .NET Framework, Linux with Mono)
+#   cwan-windows.exe  self-contained .NET 10 client for Windows
 #   netkan-linux-x64  self-contained single-file netkan for Linux, used by the
 #                     CWAN-meta and CWAN-NetKAN workflows via
 #                     releases/latest/download/netkan-linux-x64 (run chmod +x first)
@@ -50,7 +50,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Build Release
-        # Builds ckan.exe and netkan.exe (net481, ILRepacked) and ckan-windows.exe.
+        # Builds cwan.exe and netkan.exe (net481, ILRepacked) and cwan-windows.exe.
         # The Release configuration also publishes the self-contained
         # single-file linux-x64 NetKAN and CmdLine.
         env:
@@ -62,8 +62,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir dist
-          cp _build/repack/Release/ckan.exe         dist/ckan.exe
-          cp _build/repack/Release/ckan-windows.exe dist/ckan-windows.exe
+          cp _build/repack/Release/cwan.exe         dist/cwan.exe
+          cp _build/repack/Release/cwan-windows.exe dist/cwan-windows.exe
           cp _build/out/CKAN-NetKAN/Release/bin/net10.0/linux-x64/publish/CKAN-NetKAN dist/netkan-linux-x64
           ls -l dist
       - name: Upload release assets artifact
@@ -98,7 +98,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          sha256sum ckan.exe ckan-windows.exe netkan-linux-x64 > SHA256SUMS
+          sha256sum cwan.exe cwan-windows.exe netkan-linux-x64 > SHA256SUMS
           cat SHA256SUMS
           gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
@@ -106,4 +106,4 @@ jobs:
               --latest \
               --title "$TAG" \
               --generate-notes \
-              ckan.exe ckan-windows.exe netkan-linux-x64 SHA256SUMS
+              cwan.exe cwan-windows.exe netkan-linux-x64 SHA256SUMS

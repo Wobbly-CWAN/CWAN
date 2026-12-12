@@ -35,7 +35,7 @@ RUN chmod +x /root/cleanup.sh
 RUN echo 'trap /root/cleanup.sh EXIT\n\
   ckan()\n\
   {\n\
-    mono /build/ckan.exe "$@" --kspdir /kspdir --headless\n\
+    mono /build/cwan.exe "$@" --kspdir /kspdir --headless\n\
   }\n\
   ckan update\n\
 ' >> /root/.bashrc
@@ -58,5 +58,5 @@ ARG config
 ENV config ${config:-Release}
 RUN ./build.sh --configuration=${config}
 RUN mkdir /build
-RUN cp _build/repack/${config}/ckan.exe /build/ckan.exe
+RUN cp _build/repack/${config}/cwan.exe /build/cwan.exe
 ENTRYPOINT ["/root/entrypoint.sh"]

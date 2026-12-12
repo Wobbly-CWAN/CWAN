@@ -24,7 +24,7 @@ namespace CKAN
             && !p.EndsWith("dotnet",       StringComparison.OrdinalIgnoreCase)
                 ? new FileInfo(p).Name :
             #endif
-            "ckan.exe";
+            "cwan.exe";
 
         public abstract IReadOnlyCollection<NetAsyncDownloader.DownloadTarget> Targets { get; }
     }

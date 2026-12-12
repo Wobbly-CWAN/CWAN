@@ -59,14 +59,14 @@ namespace CKAN
 
         /// <summary>
         /// Report whether it's possible to run the auto-updater.
-        /// Checks whether we can overwrite the running ckan.exe.
+        /// Checks whether we can overwrite the running cwan.exe.
         /// Windows doesn't let us check this because it locks the EXE
         /// for a running process, so assume we can always overwrite on Windows.
         /// </summary>
         public static readonly bool CanUpdate = Enabled && (Platform.IsWindows || CanWrite(PathToRunningExe()));
 
         /// <summary>
-        /// Downloads the new ckan.exe version, as well as the updater helper,
+        /// Downloads the new cwan.exe version, as well as the updater helper,
         /// and then launches the helper allowing us to upgrade.
         /// </summary>
         /// <param name="launchCKANAfterUpdate">If set to <c>true</c> launch CKAN after update.</param>
@@ -79,7 +79,7 @@ namespace CKAN
 
             var update = GetUpdate(devBuild);
 
-            // download updater app and new ckan.exe
+            // download updater app and new cwan.exe
             NetAsyncDownloader.DownloadWithProgress(update.Targets, userAgent, user);
 
             // run updater
