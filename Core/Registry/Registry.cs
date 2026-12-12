@@ -227,7 +227,7 @@ namespace CKAN
                 {
                     if (context.Context is not GameInstance inst)
                     {
-                        throw new Kraken("Internal bug: No KSP instance provided on registry deserialisation");
+                        throw new Kraken("Internal bug: No game instance provided on registry deserialisation");
                     }
 
                     log.WarnFormat("Older registry detected. Reindexing {0} as {1}. This may take a moment.", old_ident, new_ident);

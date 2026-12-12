@@ -172,8 +172,8 @@ namespace CKAN.GUI
                 .AppendLine("Terminal=false")
                 .AppendLine("Categories=Utility")
                 .AppendLine("MimeType=x-scheme-handler/ckan")
-                .AppendLine("Name=CKAN Launcher")
-                .AppendLine("Comment=Launch CKAN")
+                .AppendLine("Name=CWAN Launcher")
+                .AppendLine("Comment=Launch CWAN")
                 .ToString();
 
             var existingContent = File.Exists(handlerPath)

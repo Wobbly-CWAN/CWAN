@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 
 [assembly: AssemblyTitle("CKAN-CmdLine")]
-[assembly: AssemblyDescription("CKAN CLI Client")]
+[assembly: AssemblyDescription("CWAN CLI Client")]
 [assembly: NeutralResourcesLanguage("en-GB")]
 
 [assembly: InternalsVisibleTo("Tests")]

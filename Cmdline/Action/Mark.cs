@@ -183,8 +183,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan mark - {Properties.Resources.MarkHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan mark <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan mark - {Properties.Resources.MarkHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan mark <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -192,11 +192,11 @@ namespace CKAN.CmdLine
                 switch (verb)
                 {
                     case "auto":
-                        yield return $"{Properties.Resources.Usage}: ckan mark {verb} [{Properties.Resources.Options}] Mod [Mod2 ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan mark {verb} [{Properties.Resources.Options}] Mod [Mod2 ...]";
                         break;
 
                     case "user":
-                        yield return $"{Properties.Resources.Usage}: ckan mark {verb} [{Properties.Resources.Options}] Mod [Mod2 ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan mark {verb} [{Properties.Resources.Options}] Mod [Mod2 ...]";
                         break;
                 }
             }

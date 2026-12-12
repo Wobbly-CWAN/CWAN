@@ -10,7 +10,7 @@ using CKAN.IO;
 namespace CKAN.CmdLine
 {
     /// <summary>
-    /// Handler for "ckan import" command.
+    /// Handler for "cwan import" command.
     /// Imports manually downloaded ZIP files into the cache.
     /// </summary>
     public class Import : ICommand

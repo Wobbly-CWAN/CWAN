@@ -159,8 +159,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan authtoken - {Properties.Resources.AuthTokenHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan authtoken <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan authtoken - {Properties.Resources.AuthTokenHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan authtoken <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -168,13 +168,13 @@ namespace CKAN.CmdLine
                 switch (verb)
                 {
                     case "add":
-                        yield return $"{Properties.Resources.Usage}: ckan authtoken {verb} [{Properties.Resources.Options}] host token";
+                        yield return $"{Properties.Resources.Usage}: cwan authtoken {verb} [{Properties.Resources.Options}] host token";
                         break;
                     case "remove":
-                        yield return $"{Properties.Resources.Usage}: ckan authtoken {verb} [{Properties.Resources.Options}] host";
+                        yield return $"{Properties.Resources.Usage}: cwan authtoken {verb} [{Properties.Resources.Options}] host";
                         break;
                     case "list":
-                        yield return $"{Properties.Resources.Usage}: ckan authtoken {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan authtoken {verb} [{Properties.Resources.Options}]";
                         break;
                 }
             }

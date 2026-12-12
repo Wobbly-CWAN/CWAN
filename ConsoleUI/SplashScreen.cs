@@ -67,16 +67,16 @@ namespace CKAN.ConsoleUI {
 
             string block = $"{Symbols.lowerHalfBlock}";
 
-            drawCentered(1, "  ########  ####  #####     ######     #####    ####".Replace("#", block));
-            drawCentered(2, " #########  #### ######   ##########   ######   ####".Replace("#", block));
-            drawCentered(3, "####   ###   #######      ###    ###    ######  ### ".Replace("#", block));
-            drawCentered(4, "####         ######       ##########    ####### ### ".Replace("#", block));
-            drawCentered(5, "####         ######       ##########    ### ####### ".Replace("#", block));
-            drawCentered(6, "####   ###   #######      ###    ###    ###  ###### ".Replace("#", block));
-            drawCentered(7, " #########  #### ######  ####    ####  ####   ######".Replace("#", block));
-            drawCentered(8, "  ########  ####  #####  ####    ####  ####    #####".Replace("#", block));
+            drawCentered(1, "  ########  ###     ###     ######     #####    ####".Replace("#", block));
+            drawCentered(2, " #########  ###     ###   ##########   ######   ####".Replace("#", block));
+            drawCentered(3, "####   ###  ###  #  ###   ###    ###    ######  ### ".Replace("#", block));
+            drawCentered(4, "####        ###  #  ###   ##########    ####### ### ".Replace("#", block));
+            drawCentered(5, "####        ### ### ###   ##########    ### ####### ".Replace("#", block));
+            drawCentered(6, "####   ###  ### ### ###   ###    ###    ###  ###### ".Replace("#", block));
+            drawCentered(7, " #########  #### # ####  ####    ####  ####   ######".Replace("#", block));
+            drawCentered(8, "  ########   #########   ####    ####  ####    #####".Replace("#", block));
 
-            drawCentered(10, "Comprehensive Kerbal Archive Network");
+            drawCentered(10, "Comprehensive Wobbly Archive Network");
 
             Console.ForegroundColor = theme.SplashNormalFg;
 
@@ -88,7 +88,7 @@ namespace CKAN.ConsoleUI {
             drawCentered(14, $"Version {Meta.GetVersion()}");
             drawCentered(16, $"{Symbols.lowerLeftCornerDouble}##################################################{Symbols.lowerRightCornerDouble}".Replace("#", horiz));
 
-            drawCentered(18, $"(C) Copyright the CKAN Authors 2014-{DateTime.Now.Year}");
+            drawCentered(18, $"Based on CKAN, (C) Copyright the CKAN Authors 2014-{DateTime.Now.Year}");
             drawCentered(19, "https://github.com/KSP-CKAN/CKAN/graphs/contributors");
 
             if (pressAny) {

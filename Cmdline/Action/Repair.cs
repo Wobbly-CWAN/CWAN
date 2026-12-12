@@ -9,7 +9,7 @@ namespace CKAN.CmdLine
     [ExcludeFromCodeCoverage]
     internal class RepairSubOptions : VerbCommandOptions
     {
-        [VerbOption("registry", HelpText = "Try to repair the CKAN registry")]
+        [VerbOption("registry", HelpText = "Try to repair the CWAN registry")]
         public InstanceSpecificOptions? Registry { get; set; }
 
         [HelpVerbOption]
@@ -30,8 +30,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan repair - {Properties.Resources.RepairHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan repair <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan repair - {Properties.Resources.RepairHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan repair <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -41,7 +41,7 @@ namespace CKAN.CmdLine
                     // Commands with only --flag type options
                     case "registry":
                     default:
-                        yield return $"{Properties.Resources.Usage}: ckan repair {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan repair {verb} [{Properties.Resources.Options}]";
                         break;
                 }
             }

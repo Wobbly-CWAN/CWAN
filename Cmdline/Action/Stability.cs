@@ -168,8 +168,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan stability - {Properties.Resources.StabilityHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan stability <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan stability - {Properties.Resources.StabilityHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan stability <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -178,13 +178,13 @@ namespace CKAN.CmdLine
                 {
                     // Commands with one argument
                     case "set":
-                        yield return $"{Properties.Resources.Usage}: ckan stability {verb} [{Properties.Resources.Options}] release_status";
+                        yield return $"{Properties.Resources.Usage}: cwan stability {verb} [{Properties.Resources.Options}] release_status";
                         break;
 
                     // Commands with only --flag type options
                     case "list":
                     default:
-                        yield return $"{Properties.Resources.Usage}: ckan stability {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan stability {verb} [{Properties.Resources.Options}]";
                         break;
                 }
             }

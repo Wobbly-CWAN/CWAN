@@ -1,7 +1,7 @@
 using System.Reflection;
 
-[assembly: AssemblyProduct("CKAN")]
-[assembly: AssemblyCompany("CKAN Contributors")]
+[assembly: AssemblyProduct("CWAN")]
+[assembly: AssemblyCompany("CWAN contributors, based on CKAN by the KSP-CKAN contributors")]
 [assembly: AssemblyCopyright("Copyright © 2014–2026")]
 
 #if DEBUG

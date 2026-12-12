@@ -284,8 +284,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan filter - {Properties.Resources.FilterHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan filter <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan filter - {Properties.Resources.FilterHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan filter <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -293,15 +293,15 @@ namespace CKAN.CmdLine
                 switch (verb)
                 {
                     case "list":
-                        yield return $"{Properties.Resources.Usage}: ckan filter {verb}";
+                        yield return $"{Properties.Resources.Usage}: cwan filter {verb}";
                         break;
 
                     case "add":
-                        yield return $"{Properties.Resources.Usage}: ckan filter {verb} [{Properties.Resources.Options}] filter1 [filter2 ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan filter {verb} [{Properties.Resources.Options}] filter1 [filter2 ...]";
                         break;
 
                     case "remove":
-                        yield return $"{Properties.Resources.Usage}: ckan filter {verb} [{Properties.Resources.Options}] filter1 [filter2 ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan filter {verb} [{Properties.Resources.Options}] filter1 [filter2 ...]";
                         break;
                 }
             }

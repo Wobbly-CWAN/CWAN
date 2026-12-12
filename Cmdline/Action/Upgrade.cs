@@ -58,7 +58,7 @@ namespace CKAN.CmdLine
                 //&& options.modules is ["ckan"]
                 && options.modules != null
                 && options.modules.Count > 0
-                && options.modules[0] is "ckan"
+                && options.modules[0] is "ckan" or "cwan"
                 && AutoUpdate.CanUpdate)
             {
                 return UpgradeCkan(options);
@@ -68,7 +68,7 @@ namespace CKAN.CmdLine
             if (!AutoUpdate.Enabled
                 && !options.upgrade_all
                 && options.modules is { Count: 1 }
-                && options.modules[0] is "ckan")
+                && options.modules[0] is "ckan" or "cwan")
             {
                 user.RaiseError("Self-update is disabled in this build. Download new versions from {0}",
                                 AutoUpdate.ReleasesURL);

@@ -46,8 +46,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan compat - {Properties.Resources.CompatHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan compat <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan compat - {Properties.Resources.CompatHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan compat <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -58,14 +58,14 @@ namespace CKAN.CmdLine
                     case "add":
                     case "set":
                     case "forget":
-                        yield return $"{Properties.Resources.Usage}: ckan compat {verb} [{Properties.Resources.Options}] version [version2 ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan compat {verb} [{Properties.Resources.Options}] version [version2 ...]";
                         break;
 
                     // Now the commands with only --flag type options
                     case "list":
                     case "clear":
                     default:
-                        yield return $"{Properties.Resources.Usage}: ckan compat {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan compat {verb} [{Properties.Resources.Options}]";
                         break;
                 }
             }

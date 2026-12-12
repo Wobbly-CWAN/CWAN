@@ -48,8 +48,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan cache - {Properties.Resources.CacheHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan cache <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan cache - {Properties.Resources.CacheHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan cache <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -58,10 +58,10 @@ namespace CKAN.CmdLine
                 {
                     // First the commands with one string argument
                     case "set":
-                        yield return $"{Properties.Resources.Usage}: ckan cache {verb} [{Properties.Resources.Options}] path";
+                        yield return $"{Properties.Resources.Usage}: cwan cache {verb} [{Properties.Resources.Options}] path";
                         break;
                     case "setlimit":
-                        yield return $"{Properties.Resources.Usage}: ckan cache {verb} [{Properties.Resources.Options}] mebibytes";
+                        yield return $"{Properties.Resources.Usage}: cwan cache {verb} [{Properties.Resources.Options}] mebibytes";
                         break;
 
                     // Now the commands with only --flag type options
@@ -70,7 +70,7 @@ namespace CKAN.CmdLine
                     case "reset":
                     case "showlimit":
                     default:
-                        yield return $"{Properties.Resources.Usage}: ckan cache {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan cache {verb} [{Properties.Resources.Options}]";
                         break;
                 }
             }

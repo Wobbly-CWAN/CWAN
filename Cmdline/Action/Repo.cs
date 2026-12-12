@@ -49,8 +49,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan repo - {Properties.Resources.RepoHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan repo <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan repo - {Properties.Resources.RepoHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan repo <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -59,25 +59,25 @@ namespace CKAN.CmdLine
                 {
                     // First the commands with two arguments
                     case "add":
-                        yield return $"{Properties.Resources.Usage}: ckan repo {verb} [{Properties.Resources.Options}] name url";
+                        yield return $"{Properties.Resources.Usage}: cwan repo {verb} [{Properties.Resources.Options}] name url";
                         break;
 
                     case "priority":
-                        yield return $"{Properties.Resources.Usage}: ckan repo {verb} [{Properties.Resources.Options}] name priority";
+                        yield return $"{Properties.Resources.Usage}: cwan repo {verb} [{Properties.Resources.Options}] name priority";
                         break;
 
                     // Then the commands with one argument
                     case "remove":
                     case "forget":
                     case "default":
-                        yield return $"{Properties.Resources.Usage}: ckan repo {verb} [{Properties.Resources.Options}] name";
+                        yield return $"{Properties.Resources.Usage}: cwan repo {verb} [{Properties.Resources.Options}] name";
                         break;
 
                     // Now the commands with only --flag type options
                     case "available":
                     case "list":
                     default:
-                        yield return $"{Properties.Resources.Usage}: ckan repo {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan repo {verb} [{Properties.Resources.Options}]";
                         break;
                 }
             }

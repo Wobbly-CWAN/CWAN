@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 
 [assembly: AssemblyTitle("CKAN-AutoUpdater")]
-[assembly: AssemblyDescription("CKAN Auto-update Executable")]
+[assembly: AssemblyDescription("CWAN Auto-update Executable")]
 [assembly: NeutralResourcesLanguage("en-GB")]
 
 [assembly: InternalsVisibleTo("Tests")]

@@ -55,8 +55,8 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"ckan instance - {Properties.Resources.InstanceHelpSummary}";
-                yield return $"{Properties.Resources.Usage}: ckan instance <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"cwan instance - {Properties.Resources.InstanceHelpSummary}";
+                yield return $"{Properties.Resources.Usage}: cwan instance <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
@@ -65,19 +65,19 @@ namespace CKAN.CmdLine
                 {
                     // First the commands with three string arguments
                     case "fake":
-                        yield return $"{Properties.Resources.Usage}: ckan instance {verb} [{Properties.Resources.Options}] name path version [--game KSP|KSP2|WobblyLife] [--MakingHistory <version>] [--BreakingGround <version>]";
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}] name path version [--game KSP|KSP2|WobblyLife] [--MakingHistory <version>] [--BreakingGround <version>]";
                         break;
 
                     case "clone":
-                        yield return $"{Properties.Resources.Usage}: ckan instance {verb} [{Properties.Resources.Options}] instanceNameOrPath newname newpath";
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}] instanceNameOrPath newname newpath";
                         break;
 
                     // Second the commands with two string arguments
                     case "add":
-                        yield return $"{Properties.Resources.Usage}: ckan instance {verb} [{Properties.Resources.Options}] name url";
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}] name url";
                         break;
                     case "rename":
-                        yield return $"{Properties.Resources.Usage}: ckan instance {verb} [{Properties.Resources.Options}] oldname newname";
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}] oldname newname";
                         break;
 
                     // Now the commands with one string argument
@@ -85,13 +85,13 @@ namespace CKAN.CmdLine
                     case "forget":
                     case "use":
                     case "default":
-                        yield return $"{Properties.Resources.Usage}: ckan instance {verb} [{Properties.Resources.Options}] name";
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}] name";
                         break;
 
                     // Now the commands with only --flag type options
                     case "list":
                     default:
-                        yield return $"{Properties.Resources.Usage}: ckan instance {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [{Properties.Resources.Options}]";
                         break;
 
                 }

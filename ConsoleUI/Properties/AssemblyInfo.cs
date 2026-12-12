@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 
 [assembly: AssemblyTitle("CKAN-ConsoleUI")]
-[assembly: AssemblyDescription("CKAN ConsoleUI Client")]
+[assembly: AssemblyDescription("CWAN ConsoleUI Client")]
 [assembly: NeutralResourcesLanguage("en-GB")]
 
 [assembly: InternalsVisibleTo("Tests")]

@@ -208,7 +208,7 @@ namespace CKAN.GUI
 
             URLHandlers.RegisterURLHandler(configuration, CurrentInstance, currentUser);
 
-            Util.Invoke(this, () => Text = $"CKAN {Meta.GetVersion()}");
+            Util.Invoke(this, () => Text = $"{Meta.ProductName} {Meta.GetVersion()}");
 
             splitContainer1.SplitterDistance = configuration.PanelPosition;
 

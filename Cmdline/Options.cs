@@ -48,14 +48,14 @@ namespace CKAN.CmdLine
     internal class Actions : VerbCommandOptions
     {
         #if NETFRAMEWORK || WINDOWS
-        [VerbOption("gui", HelpText = "Start the CKAN GUI")]
+        [VerbOption("gui", HelpText = "Start the CWAN GUI")]
         public GuiOptions? GuiOptions { get; set; }
         #endif
 
-        [VerbOption("consoleui", HelpText = "Start the CKAN console UI")]
+        [VerbOption("consoleui", HelpText = "Start the CWAN console UI")]
         public ConsoleUIOptions? ConsoleUIOptions { get; set; }
 
-        [VerbOption("prompt", HelpText = "Run CKAN prompt for executing multiple commands in a row")]
+        [VerbOption("prompt", HelpText = "Run CWAN prompt for executing multiple commands in a row")]
         public PromptOptions? PromptOptions { get; set; }
 
         [VerbOption("search", HelpText = "Search for mods")]
@@ -100,7 +100,7 @@ namespace CKAN.CmdLine
         [VerbOption("replace", HelpText = "Replace list of replaceable mods")]
         public ReplaceOptions? Replace { get; set; }
 
-        [VerbOption("repo", HelpText = "Manage CKAN repositories")]
+        [VerbOption("repo", HelpText = "Manage CWAN repositories")]
         public RepoSubOptions? Repo { get; set; }
 
         [VerbOption("mark", HelpText = "Edit flags on modules")]
@@ -121,7 +121,7 @@ namespace CKAN.CmdLine
         [VerbOption("compare", HelpText = "Compare version strings")]
         public CompareOptions? Compare { get; set; }
 
-        [VerbOption("version", HelpText = "Show the version of the CKAN client being used")]
+        [VerbOption("version", HelpText = "Show the version of the CWAN client being used")]
         public VersionOptions? Version { get; set; }
 
         [VerbOption("filter", HelpText = "View or edit installation filters")]
@@ -148,14 +148,14 @@ namespace CKAN.CmdLine
             yield return " ";
             if (string.IsNullOrEmpty(verb))
             {
-                yield return $"{Properties.Resources.Usage}: ckan <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
+                yield return $"{Properties.Resources.Usage}: cwan <{Properties.Resources.Command}> [{Properties.Resources.Options}]";
             }
             else
             {
                 var descr = GetDescription(typeof(Action), verb);
                 if (!string.IsNullOrEmpty(descr))
                 {
-                    yield return $"ckan {verb} - {descr}";
+                    yield return $"cwan {verb} - {descr}";
                 }
                 switch (verb)
                 {
@@ -170,21 +170,21 @@ namespace CKAN.CmdLine
                     case "uninstall":
                     case "upgrade":
                     case "show":
-                        yield return $"{Properties.Resources.Usage}: ckan {verb} [{Properties.Resources.Options}] module [module2 ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan {verb} [{Properties.Resources.Options}] module [module2 ...]";
                         break;
 
                     // Commands with other string arguments
                     case "search":
-                        yield return $"{Properties.Resources.Usage}: ckan {verb} [{Properties.Resources.Options}] substring";
+                        yield return $"{Properties.Resources.Usage}: cwan {verb} [{Properties.Resources.Options}] substring";
                         break;
                     case "compare":
-                        yield return $"{Properties.Resources.Usage}: ckan {verb} [{Properties.Resources.Options}] version1 version2";
+                        yield return $"{Properties.Resources.Usage}: cwan {verb} [{Properties.Resources.Options}] version1 version2";
                         break;
                     case "import":
-                        yield return $"{Properties.Resources.Usage}: ckan {verb} [{Properties.Resources.Options}] path [path2 ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan {verb} [{Properties.Resources.Options}] path [path2 ...]";
                         break;
                     case "available":
-                        yield return $"{Properties.Resources.Usage}: ckan {verb} [{Properties.Resources.Options}] [glob ...]";
+                        yield return $"{Properties.Resources.Usage}: cwan {verb} [{Properties.Resources.Options}] [glob ...]";
                         break;
 
                     // Commands with only --flag type options
@@ -196,7 +196,7 @@ namespace CKAN.CmdLine
                     case "dedup":
                     case "version":
                     default:
-                        yield return $"{Properties.Resources.Usage}: ckan {verb} [{Properties.Resources.Options}]";
+                        yield return $"{Properties.Resources.Usage}: cwan {verb} [{Properties.Resources.Options}]";
                         break;
                 }
             }
@@ -238,7 +238,7 @@ namespace CKAN.CmdLine
         [Option("headless", DefaultValue = false, HelpText = "Set to disable all prompts")]
         public bool Headless { get; set; }
 
-        [Option("asroot", DefaultValue = false, HelpText = "Allow CKAN to run as administrator")]
+        [Option("asroot", DefaultValue = false, HelpText = "Allow CWAN to run as administrator")]
         public bool AsRoot { get; set; }
 
         [HelpVerbOption]

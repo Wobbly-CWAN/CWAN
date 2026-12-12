@@ -43,7 +43,7 @@ namespace CKAN.CmdLine
                 }
                 else
                 {
-                    user.RaiseMessage("{0}: ckan compare version1 version2", Properties.Resources.Usage);
+                    user.RaiseMessage("{0}: cwan compare version1 version2", Properties.Resources.Usage);
                 }
             }
             else
