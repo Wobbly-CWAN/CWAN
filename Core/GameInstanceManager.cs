@@ -15,6 +15,7 @@ using CKAN.Configuration;
 using CKAN.Games;
 using CKAN.Games.KerbalSpaceProgram;
 using CKAN.Games.KerbalSpaceProgram.GameVersionProviders;
+using CKAN.Games.WobblyLife;
 using CKAN.DLC;
 
 namespace CKAN
@@ -152,9 +153,22 @@ namespace CKAN
             return found.FirstOrDefault();
         }
 
+        /// <summary>
+        /// CWAN fork: the games whose installs are found and registered automatically.
+        /// Only Wobbly Life. A KSP or KSP2 instance keeps its registry, settings and
+        /// lock file in its own CKAN folder, which an upstream CKAN on the same machine
+        /// also uses, so this client opens one only if the user adds it by hand.
+        /// </summary>
+        public static readonly IGame[] AutoDetectedGames =
+            KnownGames.knownGames.Where(g => g is WobblyLife).ToArray();
+
+        /// <summary>
+        /// Find installs of the games in <see cref="AutoDetectedGames"/>
+        /// in the Steam libraries and the default macOS location
+        /// </summary>
         public GameInstance[] FindDefaultInstances()
         {
-            var found = KnownGames.knownGames.SelectMany(g =>
+            var found = AutoDetectedGames.SelectMany(g =>
                             SteamLibrary.Games
                                         .Select(sg => sg.Name is string name && sg.GameDir is DirectoryInfo dir
                                                           ? new Tuple<string, DirectoryInfo>(name, dir)

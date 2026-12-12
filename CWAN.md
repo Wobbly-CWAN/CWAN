@@ -22,6 +22,13 @@ Fork-only commits, each prefixed `CWAN:`:
   The override variable is `CWAN_CONFIG_FILE`. The fork also doesn't purge upstream's
   old `HKCU\Software\CKAN` registry keys and doesn't register itself as the `ckan://`
   URL handler. Each game instance still has its own `<game>/CKAN/` folder.
+- **Only Wobbly Life is auto-detected.** With no instances registered, and in the
+  GUI's "Import from Steam", the client registers Wobbly Life installs only
+  (`GameInstanceManager.AutoDetectedGames`). KSP and KSP2 are still known games,
+  but a KSP instance's `<game>/CKAN/` folder (registry, `registry.locked`,
+  `GUIConfig.json`, compatible versions, history) is the same one an upstream CKAN
+  uses for that install. If you add a KSP or KSP2 instance by hand, both clients
+  read and write that folder, so don't do it on an install upstream CKAN manages.
 - **Self-updater off.** `AutoUpdate.Enabled` is false, so there is no GitHub or S3
   update check, no first-run update prompt and no update button in Settings.
   `ckan upgrade ckan` prints the releases URL. Users update by downloading a new release.
@@ -97,8 +104,8 @@ so it comes from the release workflow.
 
 - **Until an instance is registered, run only `instance ...` (and `version`).**
   Anything that needs an instance (the GUI, ConsoleUI, `list`, `install`, ...)
-  auto-registers every Steam game it finds when there are no instances, Wobbly Life
-  included, and creates a `CKAN/` folder inside each of them. Register a game
+  auto-registers every Wobbly Life install it finds in the Steam libraries when there
+  are no instances, and creates a `CKAN/` folder inside each of them. Register a game
   *copy* first:
 
   ```sh

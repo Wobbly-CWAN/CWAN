@@ -12,6 +12,7 @@ using CKAN.IO;
 using CKAN.Versioning;
 using CKAN.Games.KerbalSpaceProgram;
 using CKAN.Games.KerbalSpaceProgram.DLC;
+using CKAN.Games.WobblyLife;
 
 using Tests.Core.Configuration;
 using Tests.Data;
@@ -403,11 +404,12 @@ namespace Tests.Core
 
 
         [Test]
-        public void FindAndRegisterDefaultInstances_WithMockedSteam_FindsInstances()
+        public void FindAndRegisterDefaultInstances_WithMockedSteam_FindsOnlyWobblyLife()
         {
             // Arrange
-            using (var config = new FakeConfiguration(new List<Tuple<string, string, string>>(), null, null))
-            using (var nonSteamGameDir = TemporaryDirectory.CopiedFromDir(TestData.good_ksp_dir()))
+            using (var config         = new FakeConfiguration(new List<Tuple<string, string, string>>(), null, null))
+            using (var nonSteamKSP    = TemporaryDirectory.CopiedFromDir(TestData.good_ksp_dir()))
+            using (var nonSteamWobbly = new TemporaryDirectory())
             using (var dir = new TemporarySteamDirectory(
                                  new (string acfFileName, int appId, string appName)[]
                                  {
@@ -417,39 +419,72 @@ namespace Tests.Core
                                      (acfFileName: "appmanifest_954850.acf",
                                       appId:       954850,
                                       appName:     "Kerbal Space Program 2"),
+                                     (acfFileName: "appmanifest_1211020.acf",
+                                      appId:       1211020,
+                                      appName:     "Wobbly Life"),
                                  },
                                  new (string name, string absPath)[]
                                  {
-                                     (name:    "Test Instance",
-                                      absPath: nonSteamGameDir),
+                                     (name:    "KSP Copy",
+                                      absPath: nonSteamKSP),
+                                     (name:    "Wobbly Copy",
+                                      absPath: nonSteamWobbly),
                                  }))
             {
+                MakeWobblyLifeDir(nonSteamWobbly);
                 var steamLib = new SteamLibrary(dir);
                 using (var mgr = new GameInstanceManager(new NullUser(), config, steamLib))
                 {
-                    foreach (var g in steamLib.Games.OfType<SteamGame>())
+                    var steamDirs = steamLib.Games.OfType<SteamGame>()
+                                                  .ToDictionary(g => g.Name!,
+                                                                g => g.GameDir!.FullName);
+                    var kspDirs = new string[]
+                                  {
+                                      steamDirs["Kerbal Space Program"],
+                                      steamDirs["Kerbal Space Program 2"],
+                                  };
+                    foreach (var kspDir in kspDirs)
                     {
                         Utilities.CopyDirectory(TestData.good_ksp_dir(),
-                                                g.GameDir!.FullName,
+                                                kspDir,
                                                 Array.Empty<string>(),
                                                 Array.Empty<string>(),
                                                 Array.Empty<string>(),
                                                 Array.Empty<string>());
                     }
+                    MakeWobblyLifeDir(steamDirs["Wobbly Life"]);
 
                     // Act
-                    mgr.FindAndRegisterDefaultInstances();
+                    var found = mgr.FindAndRegisterDefaultInstances();
 
                     // Assert
                     CollectionAssert.AreEquivalent(new string[]
                                                    {
-                                                       "Kerbal Space Program",
-                                                       "Kerbal Space Program 2",
-                                                       "Test Instance",
+                                                       "Wobbly Life",
+                                                       "Wobbly Copy",
                                                    },
                                                    mgr.Instances.Keys);
+                    Assert.IsTrue(found?.Game is WobblyLife);
+                    Assert.IsTrue(mgr.Instances.Values.All(inst => inst.Game is WobblyLife));
+                    // The KSP folders were never opened as instances,
+                    // which would have created CKAN/history in them
+                    foreach (var kspDir in kspDirs.Append(nonSteamKSP.Directory.FullName))
+                    {
+                        DirectoryAssert.DoesNotExist(Path.Combine(kspDir, "CKAN", "history"));
+                    }
+                    // Import from Steam finds the same
+                    CollectionAssert.IsEmpty(mgr.FindDefaultInstances()
+                                                .Where(inst => inst.Game is not WobblyLife));
                 }
             }
+        }
+
+        private static void MakeWobblyLifeDir(string dir)
+        {
+            Directory.CreateDirectory(Path.Combine(dir, "Wobbly Life_Data"));
+            File.WriteAllBytes(Path.Combine(dir, "Wobbly Life.exe"), new byte[1024]);
+            File.WriteAllText(Path.Combine(dir, "version.txt"),
+                              "STANDALONEWINDOWS64_1.2.0.0-e212af2372d\r\n");
         }
 
         [Test]
