@@ -14,7 +14,10 @@ namespace CKAN
 
         public static ModuleVersion MinimumSpecVersion(JObject json)
             // Add new stuff at the top, versions in this function should be in descending order
-            => HasLicense(json, "0BSD") ? v1p37
+            => HasLicense(json, "0BSD")
+               || HasFourPartGameVersion(json)
+               || (json["install"] as JArray)?.OfType<JObject>().Any(stanza =>
+                      IsWobblyLifeOnlyInstallTo((string?)stanza["install_to"])) == true ? v1p37
 
              : json.TryGetValue("release_status", out JToken? relStat)
                && (string?)relStat is string and not "stable" ? v1p36
@@ -90,6 +93,28 @@ namespace CKAN
                                            .Any(stanza => ((string?)stanza["install_to"] ?? "").StartsWith("GameData/")) ?? false ? v1p2
 
              : v1p0;
+
+        /// <summary>
+        /// Check whether a module's game versions use four numbers, e.g. "1.2.0.0".
+        /// Games such as Wobbly Life release patches that change only the fourth one.
+        /// </summary>
+        /// <param name="json">The module's metadata</param>
+        /// <returns>true if ksp_version, ksp_version_min or ksp_version_max has four numbers</returns>
+        public static bool HasFourPartGameVersion(JObject json)
+            => new string[] { "ksp_version", "ksp_version_min", "ksp_version_max" }
+                   .Any(prop => json[prop] is JValue { Type: JTokenType.String } val
+                                && GameVersion.TryParse((string?)val, out GameVersion? ver)
+                                && ver.IsBuildDefined);
+
+        /// <summary>
+        /// Check whether an install_to value is one of the Wobbly Life targets
+        /// that spec v1.37 added: BepInEx/patchers, or a subfolder of BepInEx/plugins
+        /// </summary>
+        /// <param name="install_to">The install_to value of an install stanza</param>
+        /// <returns>true if it's one of those targets</returns>
+        public static bool IsWobblyLifeOnlyInstallTo(string? install_to)
+            => install_to is "BepInEx/patchers"
+               || (install_to?.StartsWith("BepInEx/plugins/") ?? false);
 
         private static bool HasLicense(JObject json,
                                        string  name)

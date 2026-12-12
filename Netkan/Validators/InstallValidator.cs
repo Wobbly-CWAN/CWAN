@@ -62,6 +62,12 @@ namespace CKAN.NetKAN.Validators
                         throw new Kraken("spec_version v1.16+ required to install to Ships/@thumbs with path");
                     }
                     if (metadata.SpecVersion != null
+                        && metadata.SpecVersion < v1p37
+                        && SpecVersionAnalyzer.IsWobblyLifeOnlyInstallTo(install_to))
+                    {
+                        throw new Kraken("spec_version v1.37+ required to install to BepInEx/patchers or a subfolder of BepInEx/plugins");
+                    }
+                    if (metadata.SpecVersion != null
                         && metadata.SpecVersion < v1p4 && stanza.ContainsKey("find"))
                     {
                         throw new Kraken("spec_version v1.4+ required for install with 'find'");
@@ -127,6 +133,7 @@ namespace CKAN.NetKAN.Validators
         private static readonly ModuleVersion v1p24 = new ModuleVersion("v1.24");
         private static readonly ModuleVersion v1p25 = new ModuleVersion("v1.25");
         private static readonly ModuleVersion v1p29 = new ModuleVersion("v1.29");
+        private static readonly ModuleVersion v1p37 = new ModuleVersion("v1.37");
         private static readonly string[] pathProperties = {"find", "file", "install_to"};
     }
 }

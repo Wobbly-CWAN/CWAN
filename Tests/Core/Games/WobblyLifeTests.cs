@@ -364,11 +364,12 @@ namespace Tests.Core.Games
             }
         }
 
-        [TestCase(new string[] { },       "1.0.0.5", "1.0.0.5"),
-         TestCase(new string[] { "1.0" }, "1",       "1.0")]
+        [TestCase(new string[] { },       "1.0.0.5", "1.0.0.5", "v1.37"),
+         TestCase(new string[] { "1.0" }, "1",       "1.0",     "v1.6")]
         public void GenerateModpack_FourPartVersion_KeepsFourthNumber(string[] compatibleVersions,
                                                                       string   expectedMin,
-                                                                      string   expectedMax)
+                                                                      string   expectedMax,
+                                                                      string   expectedSpecVersion)
         {
             // Arrange
             var user = new NullUser();
@@ -391,6 +392,7 @@ namespace Tests.Core.Games
                         // Assert
                         Assert.AreEqual(GameVersion.Parse(expectedMin), modpack.ksp_version_min);
                         Assert.AreEqual(GameVersion.Parse(expectedMax), modpack.ksp_version_max);
+                        Assert.AreEqual(expectedSpecVersion, modpack.spec_version?.ToString());
                     }
                 }
                 finally

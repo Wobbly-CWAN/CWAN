@@ -25,6 +25,34 @@ namespace Tests.NetKAN.Validators
             Assert.Throws<CKAN.Kraken>(() => TryVersionStrict(spec_version, strict));
         }
 
+        [TestCase("ksp_version",     "1.2.0.0"),
+         TestCase("ksp_version_min", "1.0.0.4"),
+         TestCase("ksp_version_max", "1.0.0.5")]
+        public void Validate_FourPartGameVersion_OnlyThrowsBeforeV1p37(string property, string version)
+        {
+            Assert.Throws<CKAN.Kraken>(() => TryGameVersion("v1.36", property, version));
+            Assert.DoesNotThrow(() => TryGameVersion("v1.37", property, version));
+        }
+
+        [TestCase("ksp_version",     "1.2.0"),
+         TestCase("ksp_version",     "any"),
+         TestCase("ksp_version_min", "1.0")]
+        public void Validate_ThreePartGameVersion_DoesNotThrow(string property, string version)
+        {
+            Assert.DoesNotThrow(() => TryGameVersion("v1.2", property, version));
+        }
+
+        private static void TryGameVersion(string spec_version, string property, string version)
+        {
+            var json = new JObject()
+            {
+                { "spec_version", spec_version },
+                { "identifier",   "AwesomeMod" },
+                { property,       version      },
+            };
+            new VersionStrictValidator().Validate(new Metadata(json));
+        }
+
         private static void TryVersionStrict(string spec_version, bool strict)
         {
             // Arrange

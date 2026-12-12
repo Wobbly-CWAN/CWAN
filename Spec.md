@@ -303,7 +303,7 @@ In addition a destination directive *must* be provided:
   - Valid values for this entry for KSP1 mods are `GameData`, `Missions`(**v1.25**), `Ships`, `Ships/SPH`(**v1.12**), `Ships/VAB`(**v1.12**), `Ships/@thumbs/VAB`(**v1.16**), `Ships/@thumbs/SPH`(**v1.16**), `Ships/Script`(**v1.29**), `Tutorial`, `Scenarios` (**v1.14**),
   and `GameRoot` (which should be used sparingly, if at all).
   - Valid values for this entry for KSP2 mods are `GameRoot`, `BepInEx/plugins` (**v1.32**), and `GameData/Mods` (**v1.33**)
-  - Valid values for this entry for Wobbly Life mods are `GameRoot`, `BepInEx/plugins` (optionally with a subfolder, for example `BepInEx/plugins/MyMod`), and `BepInEx/patchers`
+  - Valid values for this entry for Wobbly Life mods are `GameRoot`, `BepInEx/plugins`, a subfolder of it such as `BepInEx/plugins/MyMod` (**v1.37**), and `BepInEx/patchers` (**v1.37**)
   - A path to a given subfolder location can be specified *only* under `GameData` (**v1.2**);
   for example: `GameData/MyMod/Plugins`. The client *must* check this path and abort the install
   if any attempts to traverse up directories are found (eg: `GameData/../Example`).
@@ -369,8 +369,9 @@ The version of KSP this mod is targeting. This may be the string "any",
 a number (eg: `0.23.5`) or may only contain the first two parts of
 the version string (eg: `0.25`). In the latter case, any release
 starting with the `ksp_version` is considered acceptable.
-Games whose patch releases change the fourth number (such as Wobbly Life)
-may also use all four parts (eg: `1.2.0.0`).
+(**v1.37**) Games whose patch releases change the fourth number (such as
+Wobbly Life) may also use all four parts (eg: `1.2.0.0`). This applies to
+`ksp_version_min` and `ksp_version_max` too.
 
 If no KSP target version is included, a default of "any" is assumed.
 
