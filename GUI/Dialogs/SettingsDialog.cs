@@ -702,6 +702,15 @@ namespace CKAN.GUI
         private void UpdateAutoUpdate(bool bypassCache = false)
         {
             LocalVersionLabel.Text = Meta.GetVersion();
+            if (!AutoUpdate.CanUpdate)
+            {
+                // CWAN fork: self-update is off, so don't query the update sources
+                CheckForUpdatesButton.Enabled       = false;
+                InstallUpdateButton.Enabled         = false;
+                CheckUpdateOnLaunchCheckbox.Enabled = false;
+                DevBuildsCheckbox.Enabled           = false;
+                return;
+            }
             try
             {
                 if (updater.GetUpdate(coreConfig.DevBuilds ?? false, bypassCache)

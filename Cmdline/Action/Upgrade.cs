@@ -64,6 +64,17 @@ namespace CKAN.CmdLine
                 return UpgradeCkan(options);
             }
 
+            // CWAN fork: self-update is off, say so instead of looking for a mod called "ckan"
+            if (!AutoUpdate.Enabled
+                && !options.upgrade_all
+                && options.modules is { Count: 1 }
+                && options.modules[0] is "ckan")
+            {
+                user.RaiseError("Self-update is disabled in this build. Download new versions from {0}",
+                                AutoUpdate.ReleasesURL);
+                return Exit.ERROR;
+            }
+
             try
             {
                 var regMgr = RegistryManager.Instance(instance, repoData);

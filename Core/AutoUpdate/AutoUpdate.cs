@@ -43,12 +43,27 @@ namespace CKAN
             #endif
 
         /// <summary>
+        /// CWAN fork: self-update is off. The update sources are upstream's
+        /// (GitHub releases of KSP-CKAN/CKAN, the ksp-ckan S3 bucket for dev builds),
+        /// and their version comparison doesn't fit this fork's release tags.
+        /// Users update by downloading a new release from <see cref="ReleasesURL"/>.
+        /// Every update check and prompt is behind CanUpdate.
+        /// Declared before CanUpdate, which reads it during static initialization.
+        /// </summary>
+        public static readonly bool Enabled = false;
+
+        /// <summary>
+        /// CWAN fork: where users get new versions of this client
+        /// </summary>
+        public const string ReleasesURL = "https://github.com/Wobbly-CWAN/CKAN/releases/latest";
+
+        /// <summary>
         /// Report whether it's possible to run the auto-updater.
         /// Checks whether we can overwrite the running ckan.exe.
         /// Windows doesn't let us check this because it locks the EXE
         /// for a running process, so assume we can always overwrite on Windows.
         /// </summary>
-        public static readonly bool CanUpdate = Platform.IsWindows || CanWrite(PathToRunningExe());
+        public static readonly bool CanUpdate = Enabled && (Platform.IsWindows || CanWrite(PathToRunningExe()));
 
         /// <summary>
         /// Downloads the new ckan.exe version, as well as the updater helper,

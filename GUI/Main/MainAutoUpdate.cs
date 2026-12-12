@@ -27,7 +27,7 @@ namespace CKAN.GUI
                 guiConfig.CheckForUpdatesOnLaunchNoNag = true;
             }
 
-            if (!coreConfig.DevBuilds.HasValue && guiConfig.CheckForUpdatesOnLaunch)
+            if (!coreConfig.DevBuilds.HasValue && guiConfig.CheckForUpdatesOnLaunch && AutoUpdate.CanUpdate)
             {
                 coreConfig.DevBuilds = !YesNoDialog(Properties.Resources.MainReleasesOrDevBuildsPrompt,
                                                     Properties.Resources.MainReleasesOrDevBuildsYes,
