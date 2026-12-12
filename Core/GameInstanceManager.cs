@@ -312,28 +312,38 @@ namespace CKAN
         }
 
         /// <summary>
-        /// Where a new copy goes unless the user picks a folder:
-        /// the client's own data folder, not inside Steam's
-        /// (uninstalling Steam or steam --reset would delete it)
+        /// Where a new copy goes unless the user picks a folder (D36)
         /// </summary>
-        public static string DefaultCopyPath(string name)
-            => Path.Combine(CKANPathUtils.AppDataPath, "instances",
+        /// <param name="folder">The folder holding copies, see <see cref="CopyLocation.DefaultFolder(GameSource?, long)"/></param>
+        /// <param name="name">The copy's name</param>
+        public static string DefaultCopyPath(string folder, string name)
+            => Path.Combine(folder,
                             string.Join("", name.Split(Path.GetInvalidFileNameChars())).Trim());
+
+        /// <summary>
+        /// The folder copies of this source go in by default (D36)
+        /// </summary>
+        public static string DefaultCopyFolder(GameSource source)
+            => CopyLocation.DefaultFolder(source, CopySize(source));
 
         /// <summary>
         /// A name for a new copy of a source that isn't taken yet
         /// </summary>
-        public string SuggestCopyName(GameSource source)
-            => SuggestCopyName(source.Version?.ToString() ?? "");
+        /// <param name="source">The source to copy</param>
+        /// <param name="folder">The folder the copy goes in</param>
+        public string SuggestCopyName(GameSource source, string folder)
+            => SuggestCopyName(source.Version?.ToString() ?? "", folder);
 
         /// <summary>
         /// A free name for a modded copy of this game version
         /// </summary>
-        public string SuggestCopyName(string version)
+        /// <param name="version">The game version</param>
+        /// <param name="folder">The folder the copy goes in</param>
+        public string SuggestCopyName(string version, string folder)
         {
             var baseName = string.Format(Properties.Resources.GameSourceCopyName, version);
             var name = baseName;
-            for (int i = 2; HasInstance(name) || Directory.Exists(DefaultCopyPath(name)); ++i)
+            for (int i = 2; HasInstance(name) || Directory.Exists(DefaultCopyPath(folder, name)); ++i)
             {
                 name = $"{baseName} ({i})";
             }
@@ -617,6 +627,8 @@ namespace CKAN
                 }
                 meta.Id         = Guid.NewGuid();
                 meta.CreatedUtc = DateTime.UtcNow;
+                // The original's shortcuts start the original
+                meta.Shortcuts  = null;
                 meta.Save(newPath);
                 if (UserDataDir(game) is string userData)
                 {
@@ -664,6 +676,7 @@ namespace CKAN
             }
             var oldId = meta.Id;
             meta.Id = Guid.NewGuid();
+            meta.Shortcuts = null;
             meta.Save(inst.GameDir);
             if (UserDataDir(game) is string userData)
             {

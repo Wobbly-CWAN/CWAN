@@ -401,8 +401,11 @@ namespace CKAN
             => Game is not ICopyBasedGame copyGame
                || copyGame.BeforeLaunch(this, user);
 
+        /// <returns>
+        /// CWAN fork: true if the game (or its launcher) was started; onExit runs when it quits
+        /// </returns>
         [ExcludeFromCodeCoverage]
-        public void PlayGame(string command, IUser user, Action? onExit = null)
+        public bool PlayGame(string command, IUser user, Action? onExit = null)
         {
             if (Game.AdjustCommandLine(command.Split(' '), Version())
                 //is [string binary, ..] and string[] split
@@ -430,13 +433,13 @@ namespace CKAN
                         };
                         proc.Start();
                         playTime?.Start();
-                        return;
+                        return true;
                     }
                     if (ExplorerLauncher.PrefersSystem32Dlls()
                         && PlayGameThroughExplorer(binary, string.Join(" ", split.Skip(1)),
                                                    SteamLibrary.IsSteamCmdLine(command), onExit))
                     {
-                        return;
+                        return true;
                     }
                     Process p = new Process()
                     {
@@ -464,12 +467,14 @@ namespace CKAN
                     {
                         playTime?.Start();
                     }
+                    return true;
                 }
                 catch (Exception exception)
                 {
                     user.RaiseError(Properties.Resources.GameInstancePlayGameFailed, exception.Message);
                 }
             }
+            return false;
         }
 
         /// <summary>

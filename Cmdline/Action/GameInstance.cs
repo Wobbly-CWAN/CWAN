@@ -56,6 +56,9 @@ namespace CKAN.CmdLine
         [VerbOption("rollback", HelpText = "Roll a modded copy back to its previous game version")]
         public RollbackOptions? RollbackOptions { get; set; }
 
+        [VerbOption("shortcuts", HelpText = "Add desktop and menu shortcuts that start a modded copy")]
+        public ShortcutsOptions? ShortcutsOptions { get; set; }
+
         [HelpVerbOption]
         public string GetUsage(string verb)
         {
@@ -92,7 +95,10 @@ namespace CKAN.CmdLine
                         break;
 
                     case "copy":
-                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--from <source path> | --version <game version>] [--no-toolkit] name [path]";
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--from <source path> | --version <game version>] [--no-toolkit] [--no-shortcuts] name [path]";
+                        break;
+                    case "shortcuts":
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} name";
                         break;
                     case "upgrade":
                         yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--finish|--undo] name";
@@ -144,6 +150,12 @@ namespace CKAN.CmdLine
         [ValueOption(0)] public string? name { get; set; }
     }
 
+    internal class ShortcutsOptions : CommonOptions
+    {
+        [GameInstances]
+        [ValueOption(0)] public string? name { get; set; }
+    }
+
     internal class RollbackOptions : CommonOptions
     {
         [Option("saves", DefaultValue = "pre-upgrade", HelpText = "Saves to use: pre-upgrade (the default) or current")]
@@ -163,6 +175,9 @@ namespace CKAN.CmdLine
 
         [Option("version", HelpText = "Download this older game version from Steam instead (QR code login)")]
         public string? version { get; set; }
+
+        [Option("no-shortcuts", DefaultValue = false, HelpText = "Don't add desktop and menu shortcuts that start the copy")]
+        public bool noShortcuts { get; set; }
 
         [ValueOption(0)] public string? name { get; set; }
         [ValueOption(1)] public string? path { get; set; }
@@ -278,6 +293,7 @@ namespace CKAN.CmdLine
                             CopyOptions    opts  => CopyFromSource(opts),
                             CopyUpgradeOptions opts => UpgradeCopy(opts),
                             RollbackOptions opts => RollbackCopy(opts),
+                            ShortcutsOptions opts => AddShortcuts(opts),
                             // The parser makes this case impossible,
                             // but the compiler doesn't know that
                             _                    => UnknownCommand(option),
@@ -358,7 +374,8 @@ namespace CKAN.CmdLine
                     return Exit.BADOPT;
                 }
             }
-            var path = options.path ?? GameInstanceManager.DefaultCopyPath(options.name);
+            var path = options.path ?? GameInstanceManager.DefaultCopyPath(GameInstanceManager.DefaultCopyFolder(source),
+                                                                           options.name);
             if (options.version != null)
             {
                 return CopyFromSteamDepot(options, source, path);
@@ -396,6 +413,10 @@ namespace CKAN.CmdLine
             }
             user.RaiseMessage(Properties.Resources.InstanceCopyDone, inst.Name,
                               Platform.FormatPath(inst.GameDir));
+            if (!options.noShortcuts)
+            {
+                AddShortcuts(inst);
+            }
             if (!options.noToolkit)
             {
                 return InstallToolkit(inst, options.NetUserAgent);
@@ -471,7 +492,40 @@ namespace CKAN.CmdLine
             }
             user.RaiseMessage(Properties.Resources.InstanceCopyDone, inst.Name,
                               Platform.FormatPath(inst.GameDir));
+            if (!options.noShortcuts)
+            {
+                AddShortcuts(inst);
+            }
             return options.noToolkit ? Exit.OK : InstallToolkit(inst, options.NetUserAgent);
+        }
+
+        /// <summary>CWAN fork (D35): shortcuts for a copy made earlier, or without them</summary>
+        private int AddShortcuts(ShortcutsOptions options)
+        {
+            if (options.name == null || !Manager.Instances.TryGetValue(options.name, out CKAN.GameInstance? inst))
+            {
+                user.RaiseError(Properties.Resources.InstanceNotFound, options.name ?? "");
+                return Exit.BADOPT;
+            }
+            if (CopyMetadata.Load(inst.GameDir) == null)
+            {
+                user.RaiseError(Properties.Resources.PlayNotACopy, inst.Name);
+                return Exit.BADOPT;
+            }
+            return AddShortcuts(inst) ? Exit.OK : Exit.ERROR;
+        }
+
+        private bool AddShortcuts(CKAN.GameInstance inst)
+        {
+            var written = CopyShortcuts.Create(inst);
+            if (written.Count == 0)
+            {
+                user.RaiseMessage(Properties.Resources.InstanceNoShortcuts);
+                return false;
+            }
+            user.RaiseMessage(Properties.Resources.InstanceShortcutsAdded,
+                              string.Join(", ", written.Select(Platform.FormatPath)));
+            return true;
         }
 
         private int UpgradeCopy(CopyUpgradeOptions options)
@@ -800,6 +854,11 @@ namespace CKAN.CmdLine
                 return Exit.BADOPT;
             }
 
+            // CWAN fork (D35): a forgotten copy's shortcuts would start a copy CWAN no longer shows
+            if (Manager.Instances.TryGetValue(options.name, out CKAN.GameInstance? forgotten))
+            {
+                CopyShortcuts.Remove(forgotten.GameDir);
+            }
             Manager.RemoveInstance(options.name);
 
             user.RaiseMessage(Properties.Resources.InstanceForgot, options.name);

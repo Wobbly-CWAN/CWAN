@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -29,6 +30,7 @@ namespace CKAN.GUI
             this.manager = manager;
             this.source  = source;
             size         = GameInstanceManager.CopySize(source);
+            copyFolder   = CopyLocation.DefaultFolder(source, size);
 
             Text            = Properties.Resources.MakeCopyDialogTitle;
             Icon            = EmbeddedImages.AppIcon;
@@ -85,8 +87,8 @@ namespace CKAN.GUI
                 {
                     settingName = true;
                     nameBox!.Text = ChosenBuild is SteamDepotBuild b && b.Version != null
-                                        ? manager.SuggestCopyName(b.Version)
-                                        : manager.SuggestCopyName(source);
+                                        ? manager.SuggestCopyName(b.Version, copyFolder)
+                                        : manager.SuggestCopyName(source, copyFolder);
                     settingName = false;
                 }
                 UpdateNotice();
@@ -102,7 +104,7 @@ namespace CKAN.GUI
             }, 0, 2);
             nameBox = new TextBox()
             {
-                Text   = manager.SuggestCopyName(source),
+                Text   = manager.SuggestCopyName(source, copyFolder),
                 Dock   = DockStyle.Fill,
             };
             nameBox.TextChanged += (s, e) =>
@@ -114,7 +116,7 @@ namespace CKAN.GUI
                 if (!pathEdited)
                 {
                     settingPath = true;
-                    pathBox!.Text = GameInstanceManager.DefaultCopyPath(nameBox.Text);
+                    pathBox!.Text = GameInstanceManager.DefaultCopyPath(copyFolder, nameBox.Text);
                     settingPath = false;
                 }
                 UpdateNotice();
@@ -130,7 +132,7 @@ namespace CKAN.GUI
             }, 0, 3);
             pathBox = new TextBox()
             {
-                Text = GameInstanceManager.DefaultCopyPath(nameBox.Text),
+                Text = GameInstanceManager.DefaultCopyPath(copyFolder, nameBox.Text),
                 Dock = DockStyle.Fill,
             };
             pathBox.TextChanged += (s, e) =>
@@ -140,6 +142,7 @@ namespace CKAN.GUI
                     pathEdited = true;
                 }
                 UpdateNotice();
+                UpdateFreeSpace();
             };
             layout.Controls.Add(pathBox, 1, 3);
             browseButton = new Button()
@@ -151,6 +154,30 @@ namespace CKAN.GUI
             browseButton.Click += BrowseButton_Click;
             layout.Controls.Add(browseButton, 2, 3);
 
+            // CWAN fork (D36): the player picks the drive, so say how much room it has
+            freeSpaceLabel = new Label()
+            {
+                AutoSize = true,
+                Anchor   = AnchorStyles.Left,
+                Margin   = new Padding(3, 0, 3, 6),
+            };
+            layout.Controls.Add(freeSpaceLabel, 1, 4);
+            layout.SetColumnSpan(freeSpaceLabel, 2);
+
+            // CWAN fork (D35): Steam's Play button starts the unmodded game,
+            // so give the copy its own way in
+            shortcutsBox = new CheckBox()
+            {
+                Text     = Platform.IsWindows ? Properties.Resources.MakeCopyDialogShortcutsWindows
+                                              : Properties.Resources.MakeCopyDialogShortcutsLinux,
+                AutoSize = true,
+                Checked  = true,
+                Visible  = ShortcutFiles.DesktopFolder() != null || ShortcutFiles.MenuFolder() != null,
+                Margin   = new Padding(3, 6, 3, 0),
+            };
+            layout.Controls.Add(shortcutsBox, 1, 5);
+            layout.SetColumnSpan(shortcutsBox, 2);
+
             progressBar = new LabeledProgressBar()
             {
                 Dock    = DockStyle.Fill,
@@ -159,7 +186,7 @@ namespace CKAN.GUI
                 Visible = false,
                 Margin  = new Padding(0, 12, 0, 0),
             };
-            layout.Controls.Add(progressBar, 0, 4);
+            layout.Controls.Add(progressBar, 0, 6);
             layout.SetColumnSpan(progressBar, 3);
 
             var buttons = new FlowLayoutPanel()
@@ -185,7 +212,7 @@ namespace CKAN.GUI
             okButton.Click += OkButton_Click;
             buttons.Controls.Add(cancelButton);
             buttons.Controls.Add(okButton);
-            layout.Controls.Add(buttons, 0, 5);
+            layout.Controls.Add(buttons, 0, 7);
             layout.SetColumnSpan(buttons, 3);
 
             Controls.Add(layout);
@@ -193,6 +220,7 @@ namespace CKAN.GUI
             CancelButton = cancelButton;
             this.ScaleFonts();
             UpdateNotice();
+            UpdateFreeSpace();
             if (source.Kind == GameSourceKind.Steam)
             {
                 Shown += (s, e) => LoadOlderVersions();
@@ -219,6 +247,7 @@ namespace CKAN.GUI
         }
 
         private SteamDepotBuild? ChosenBuild => (versionBox.SelectedItem as VersionChoice)?.Build;
+
 
         private async void LoadOlderVersions()
         {
@@ -282,6 +311,27 @@ namespace CKAN.GUI
 
         private const int NoticeWidth = 560;
 
+        private void UpdateFreeSpace()
+        {
+            var path = pathBox.Text.Trim();
+            if (path.Length > 0
+                && Utilities.DefaultIfThrows(() => Path.GetFullPath(path)) is string full
+                && CopyLocation.NearestExisting(full) is string existing
+                && CopyLocation.FreeBytes(existing) is long free)
+            {
+                var enough = free >= size;
+                freeSpaceLabel.Text = string.Format(enough ? Properties.Resources.MakeCopyDialogFreeSpace
+                                                           : Properties.Resources.MakeCopyDialogNotEnoughSpace,
+                                                    CkanModule.FmtSize(free), CkanModule.FmtSize(size));
+                freeSpaceLabel.ForeColor = enough ? SystemColors.GrayText : Color.Red;
+                freeSpaceLabel.Visible   = true;
+            }
+            else
+            {
+                freeSpaceLabel.Visible = false;
+            }
+        }
+
         private void BrowseButton_Click(object? sender, EventArgs? e)
         {
             using (var chooser = new FolderBrowserDialog()
@@ -295,7 +345,7 @@ namespace CKAN.GUI
                 {
                     // A new folder for the copy inside the chosen one
                     pathBox.Text = Path.Combine(chooser.SelectedPath,
-                                                Path.GetFileName(GameInstanceManager.DefaultCopyPath(nameBox.Text)));
+                                                Path.GetFileName(GameInstanceManager.DefaultCopyPath(copyFolder, nameBox.Text)));
                 }
             }
         }
@@ -321,20 +371,28 @@ namespace CKAN.GUI
             }
             copying = true;
             nameBox.Enabled = pathBox.Enabled = browseButton.Enabled = okButton.Enabled
-                            = versionBox.Enabled = false;
+                            = versionBox.Enabled = shortcutsBox.Enabled = false;
             progressBar.Value   = 0;
             progressBar.Visible = true;
             cancel = new CancellationTokenSource();
             var progress = new Progress<CopyProgress>(p => progressBar.Value = p.Percent);
             var build    = ChosenBuild;
             var token    = cancel.Token;
+            var addShortcuts = shortcutsBox.Visible && shortcutsBox.Checked;
             try
             {
-                Copy = await Task.Run(() => build == null
-                                                ? manager.CopyFromSource(source, name, path,
-                                                                         progress, token)
-                                                : manager.CopyFromSteamDepot(source, build, name, path,
-                                                                             dir => Download(build, dir, token)));
+                Copy = await Task.Run(() =>
+                {
+                    var copy = build == null
+                                   ? manager.CopyFromSource(source, name, path, progress, token)
+                                   : manager.CopyFromSteamDepot(source, build, name, path,
+                                                                dir => Download(build, dir, token));
+                    if (addShortcuts)
+                    {
+                        CopyShortcuts.TryCreate(copy);
+                    }
+                    return copy;
+                });
                 copying = false;
                 DialogResult = DialogResult.OK;
                 Close();
@@ -350,7 +408,7 @@ namespace CKAN.GUI
                 copying = false;
                 progressBar.Visible = false;
                 nameBox.Enabled = pathBox.Enabled = browseButton.Enabled = okButton.Enabled
-                                = versionBox.Enabled = true;
+                                = versionBox.Enabled = shortcutsBox.Enabled = true;
                 ShowError(exc.Message);
             }
             finally
@@ -424,6 +482,9 @@ namespace CKAN.GUI
         private SteamQrLoginDialog?          qrDialog;
         private readonly TextBox             nameBox;
         private readonly TextBox             pathBox;
+        private readonly Label    freeSpaceLabel;
+        private readonly CheckBox shortcutsBox;
+        private readonly string   copyFolder;
         private readonly Button              browseButton;
         private readonly LabeledProgressBar  progressBar;
         private readonly Button              okButton;

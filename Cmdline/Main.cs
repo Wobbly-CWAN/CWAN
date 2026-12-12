@@ -81,6 +81,11 @@ namespace CKAN.CmdLine
 
             try
             {
+                if (args.Length > 0 && args[0] == Play.Verb)
+                {
+                    // CWAN fork (D35): from a shortcut, with no console to prompt in
+                    return Play.Run(args);
+                }
                 var user = new ConsoleUser(args.Contains("--headless"));
                 return Execute(new GameInstanceManager(user, ServiceLocator.Container.Resolve<IConfiguration>()),
                                null, args, user);

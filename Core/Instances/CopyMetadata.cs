@@ -54,6 +54,13 @@ namespace CKAN.Instances
         [JsonProperty("pendingToolkitInstall")]
         public bool PendingToolkitInstall { get; set; }
 
+        /// <summary>
+        /// CWAN fork (D35): the desktop and menu shortcuts CWAN made for this copy,
+        /// removed again when the copy is forgotten
+        /// </summary>
+        [JsonProperty("shortcuts", NullValueHandling = NullValueHandling.Ignore)]
+        public List<string>? Shortcuts { get; set; }
+
         public static string PathIn(string gameDir)
             => Path.Combine(gameDir, GameInstance.CkanDirName, FileName);
 

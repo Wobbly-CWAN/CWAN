@@ -428,6 +428,22 @@ namespace CKAN.GUI
             CurrentInstance.StabilityToleranceConfig.Changed += StabilityToleranceConfig_Changed;
             // CWAN fork: finish or undo an interrupted upgrade first (D14)
             InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
+            // CWAN fork (D35): copies' shortcuts start this CWAN, so follow it if it has moved
+            var copies = Manager.Instances.Values.ToArray();
+            Task.Run(() =>
+            {
+                foreach (var inst in copies)
+                {
+                    try
+                    {
+                        CopyShortcuts.Refresh(inst);
+                    }
+                    catch (Exception exc)
+                    {
+                        log.Warn($"Could not check the shortcuts of {inst.Name}", exc);
+                    }
+                }
+            });
             // This will throw RegistryInUseKraken if locked by another process
             var regMgr = RegistryManager.Instance(CurrentInstance, repoData);
             log.Debug("Current instance updated, scanning");

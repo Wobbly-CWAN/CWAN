@@ -55,6 +55,22 @@ namespace CKAN.Games
         ModuleVersion RequiredModMinVersion { get; }
 
         /// <summary>
+        /// Whether a copy's mod loader and required mod are in place, judged from its files so
+        /// it works while another CWAN holds the registry, e.g. for a desktop shortcut
+        /// </summary>
+        /// <param name="gameDir">The copy's folder</param>
+        /// <returns>What's missing, for the player, or null if the copy is ready</returns>
+        string? PlayProblem(string gameDir);
+
+        /// <summary>
+        /// Icon for a copy's desktop and menu shortcuts: on Windows a file holding it
+        /// (e.g. the game's exe), elsewhere an icon theme name or an image file
+        /// </summary>
+        /// <param name="gameDir">The copy's folder</param>
+        /// <returns>null for the desktop's default icon</returns>
+        string? ShortcutIcon(string gameDir);
+
+        /// <summary>
         /// Checks to run before starting a copy, off the UI thread.
         /// </summary>
         /// <returns>false to cancel the launch; the reason has been shown to the user</returns>

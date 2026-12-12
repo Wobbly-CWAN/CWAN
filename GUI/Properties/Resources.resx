@@ -524,7 +524,7 @@ Are you sure?</value></data>
 {2}
 into a new folder, {3} ({4}).
 
-Your mods go into the copy. The original game stays as it is, so Steam can keep updating it and you can still play it without mods.
+Your mods go into the copy. The original game stays as it is: Steam keeps updating it, and Steam's Play button keeps starting it without mods. To play with mods, start the copy from CWAN's Play button or its shortcut.
 
 Your current saves are copied too. From then on the copy's saves are kept separate, on this computer only: Steam Cloud doesn't sync them.
 
@@ -555,12 +555,16 @@ Install {1} now?</value></data>
   <data name="MainPlayNeedsToolkitNoRelease" xml:space="preserve"><value>{0} is a modded copy without ModdingToolkit, which keeps its saves apart from the Steam game's. Refresh the mod list and install ModdingToolkit before playing.</value></data>
   <data name="ManageGameInstancesUpdateLinkText" xml:space="preserve"><value>Update available: {0}.</value></data>
   <data name="ManageGameInstancesRollbackLinkText" xml:space="preserve"><value>Previous version kept: {0}.</value></data>
+  <data name="MakeCopyDialogShortcutsWindows" xml:space="preserve"><value>Add a shortcut that starts the copy to the desktop and the Start menu</value></data>
+  <data name="MakeCopyDialogShortcutsLinux" xml:space="preserve"><value>Add a shortcut that starts the copy to the desktop and the applications menu</value></data>
+  <data name="MakeCopyDialogFreeSpace" xml:space="preserve"><value>{0} free there; the copy needs {1}.</value></data>
+  <data name="MakeCopyDialogNotEnoughSpace" xml:space="preserve"><value>Only {0} free there, and the copy needs {1}. Pick another folder.</value></data>
   <data name="MakeCopyDialogVersion" xml:space="preserve"><value>Version:</value></data>
   <data name="MakeCopyDialogInstalledVersion" xml:space="preserve"><value>{0}, copied from your Steam install</value></data>
   <data name="MakeCopyDialogDownloadVersion" xml:space="preserve"><value>{0}, downloaded from Steam</value></data>
   <data name="MakeCopyDialogDownloadNotice" xml:space="preserve"><value>CWAN will download {0} version {1} from Steam with your Steam account into a new folder, {2} (about {3}). You log in by scanning a QR code with the Steam app on your phone; CWAN never sees your password.
 
-Your mods go into the copy. Your Steam install stays as it is, so Steam can keep updating it and you can still play it without mods.
+Your mods go into the copy. Your Steam install stays as it is: Steam keeps updating it, and Steam's Play button keeps starting it without mods. To play with mods, start the copy from CWAN's Play button or its shortcut.
 
 Your current saves are copied too. From then on the copy's saves are kept separate, on this computer only: Steam Cloud doesn't sync them.
 

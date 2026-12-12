@@ -400,6 +400,11 @@ Free up space on that device or change your settings to use another location.
   <data name="ProtonNoSteam" xml:space="preserve"><value>Steam isn't installed, so the game can't be started under Proton.</value></data>
   <data name="ProtonNoPrefix" xml:space="preserve"><value>Wobbly Life hasn't run under Proton on this computer yet. Start it once from Steam, then try again.</value></data>
   <data name="ProtonNotFound" xml:space="preserve"><value>Steam has no Proton installed. Start the game once from Steam, so Steam installs Proton, then try again.</value></data>
+  <data name="WobblyLifePlayNoModLoader" xml:space="preserve"><value>This modded copy is missing its mod loader ({0} isn't there), so it would start without mods and use the Steam game's saves. Open CWAN and install ModdingToolkit into the copy.</value></data>
+  <data name="WobblyLifePlayNoToolkit" xml:space="preserve"><value>This modded copy doesn't have {0} {1} or later, which keeps its saves apart from the Steam game's. Open CWAN and install it into the copy.</value></data>
+  <data name="CopyShortcutName" xml:space="preserve"><value>{0} (modded)</value></data>
+  <data name="CopyShortcutNamedName" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="CopyShortcutComment" xml:space="preserve"><value>{0} with mods: the modded copy "{1}", started by CWAN</value></data>
   <data name="WobblyLifeAlreadyRunning" xml:space="preserve"><value>Wobbly Life is already running, from Steam or from a copy. Quit it first.</value></data>
   <data name="WobblyLifeStartingSteam" xml:space="preserve"><value>Starting Steam, which the game needs...</value></data>
   <data name="WobblyLifeSteamNotRunning" xml:space="preserve"><value>Steam didn't start. Start Steam and log in, then press Play again.</value></data>

@@ -361,7 +361,13 @@ Use the `instance default` command to choose an instance.</value></data>
   <data name="InstanceSourcesCopyLine" xml:space="preserve"><value>    copy "{0}": {1} at {2}</value></data>
   <data name="InstanceCopyNoSourceAt" xml:space="preserve"><value>No game at {0}</value></data>
   <data name="InstanceCopyPickSource" xml:space="preserve"><value>There's more than one game source. Pick one with --from &lt;folder&gt; (see cwan instance sources).</value></data>
-  <data name="InstanceCopyNotice" xml:space="preserve"><value>Making a copy of the game, version {0}, from {1} to {2} ({3}). Your mods go into the copy; the original stays as it is. The current saves are copied too, and from now on the copy's saves are kept separate and are not synced by Steam Cloud.</value></data>
+  <data name="InstanceCopyNotice" xml:space="preserve"><value>Making a copy of the game, version {0}, from {1} to {2} ({3}). Your mods go into the copy; the original stays as it is, and Steam's Play button keeps starting it without mods. Start the copy with cwan play or its shortcut. The current saves are copied too, and from now on the copy's saves are kept separate and are not synced by Steam Cloud.</value></data>
+  <data name="InstanceShortcutsAdded" xml:space="preserve"><value>Added shortcuts that start the copy: {0}</value></data>
+  <data name="InstanceNoShortcuts" xml:space="preserve"><value>Could not add shortcuts for the copy: no desktop or menu folder found, or they could not be written.</value></data>
+  <data name="PlayNoInstance" xml:space="preserve"><value>CWAN has no game instance "{0}" to start.</value></data>
+  <data name="PlayNotACopy" xml:space="preserve"><value>{0} isn't a CWAN modded copy.</value></data>
+  <data name="PlayNoCommandLine" xml:space="preserve"><value>{0} has nothing to start: its Play list is empty. Open CWAN and check its command lines.</value></data>
+  <data name="PlayFailed" xml:space="preserve"><value>Could not start the game: {0}</value></data>
   <data name="InstanceCopyProgress" xml:space="preserve"><value>Copying game files</value></data>
   <data name="InstanceCopyDone" xml:space="preserve"><value>Made modded copy "{0}" at {1}</value></data>
   <data name="InstanceCopyNoToolkit" xml:space="preserve"><value>Could not install ModdingToolkit into the copy yet. Run cwan update, then cwan install ModdingToolkit, before playing it.</value></data>

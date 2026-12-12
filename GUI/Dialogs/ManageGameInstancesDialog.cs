@@ -651,6 +651,8 @@ namespace CKAN.GUI
                     break;
 
                 case InstanceRow { Instance: GameInstance inst }:
+                    // CWAN fork (D35): shortcuts would start a copy CWAN no longer shows
+                    CopyShortcuts.Remove(inst.GameDir);
                     manager.RemoveInstance(inst.Name);
                     break;
             }

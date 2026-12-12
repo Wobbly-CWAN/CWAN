@@ -333,6 +333,67 @@ namespace CKAN.Games.WobblyLife
 
         public ModuleVersion RequiredModMinVersion => new ModuleVersion("0.2.0");
 
+        public string? ShortcutIcon(string gameDir)
+        {
+            if (Platform.IsWindows)
+            {
+                return Path.Combine(Platform.FormatPath(gameDir), InstanceAnchorFiles.First());
+            }
+            // Steam installs a themed icon when it makes a shortcut for the game
+            var steamIcon = $"steam_icon_{SteamAppId}";
+            var home = Environment.GetEnvironmentVariable("HOME");
+            if (!string.IsNullOrEmpty(home) && HasIcon(Path.Combine(home, ".local", "share", "icons"),
+                                                       steamIcon + ".png"))
+            {
+                return steamIcon;
+            }
+            // Otherwise the game's own picture, shipped with every build
+            return Editions.Select(ed => Path.Combine(gameDir,
+                                                      Path.GetFileNameWithoutExtension(ed.Exe) + "_Data",
+                                                      "StreamingAssets", "SaveIcon.png"))
+                           .FirstOrDefault(File.Exists);
+        }
+
+        private static bool HasIcon(string iconsDir, string fileName)
+        {
+            try
+            {
+                return Directory.Exists(iconsDir)
+                       && Directory.EnumerateFiles(iconsDir, fileName, SearchOption.AllDirectories).Any();
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public string? PlayProblem(string gameDir)
+        {
+            // Doorstop's proxy DLL and config start BepInEx, which loads ModdingToolkit
+            var loaderFiles = new string[]
+            {
+                "winhttp.dll",
+                "doorstop_config.ini",
+                Path.Combine("BepInEx", "core", "BepInEx.Preloader.dll"),
+            };
+            if (loaderFiles.FirstOrDefault(f => !File.Exists(Path.Combine(gameDir, f)))
+                is string missing)
+            {
+                return string.Format(Properties.Resources.WobblyLifePlayNoModLoader,
+                                     missing.Replace('\\', '/'));
+            }
+            var dll = Path.Combine(gameDir, "BepInEx", "plugins",
+                                   RequiredModIdentifier, RequiredModIdentifier + ".dll");
+            var version = File.Exists(dll)
+                              ? Utilities.DefaultIfThrows(() => AssemblyName.GetAssemblyName(dll).Version)
+                              : null;
+            return version == null
+                   || new ModuleVersion(version.ToString(3)).CompareTo(RequiredModMinVersion) < 0
+                       ? string.Format(Properties.Resources.WobblyLifePlayNoToolkit,
+                                       RequiredModIdentifier, RequiredModMinVersion)
+                       : null;
+        }
+
         /// <summary>
         /// Copies need the Steam client: the game logs into Steam at start, and the
         /// Crossplay edition logs into Epic Online Services with a Steam token.
