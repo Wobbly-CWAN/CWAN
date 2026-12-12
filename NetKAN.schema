@@ -46,15 +46,15 @@
                     "description": "Indicates that data should be fetched from SpaceDock"
                 },
                 {
-                    "pattern": "^#/ckan/github/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+(/asset_match/.+|/version_from_asset/.+)?$",
+                    "pattern": "^#/ckan/github/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/asset_match/.+|/version_from_asset/.+)?$",
                     "description": "Indicates that data should be fetched from the GitHub user and repo provided"
                 },
                 {
-                    "pattern": "^#/ckan/gitlab/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$",
+                    "pattern": "^#/ckan/gitlab/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
                     "description": "Indicates that data should be fetched from the GitLab  user and repo provided"
                 },
                 {
-                    "pattern": "^#/ckan/gitea/[A-Za-z0-9_.-]+/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$",
+                    "pattern": "^#/ckan/gitea/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
                     "description": "Indicates that data should be fetched from the Gitea host, user, and repo provided"
                 },
                 {
