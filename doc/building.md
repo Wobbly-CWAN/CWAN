@@ -10,7 +10,7 @@ how the CKAN build system currently works and how changes to it should be made.
 > git clone https://github.com/KSP-CKAN/CKAN
 > cd CKAN
 > ./build.sh
-> _build/cwan.exe version
+> _build/cwan-mono.exe version
 v1.23.45-dev+abcdef
 > _build/netkan.exe --version
 v1.23.45-dev+abcdef
@@ -119,7 +119,7 @@ The purpose of each defined task is as follows:
 - `Build`: Builds the solution file using `dotnet build` and `msbuild` (Mono systems only).
 - `Generate-GlobalAssemblyVersionInfo`: Generates a `GlobalVersionAssemblyInfo.cs` file in `_build/meta` which is
   linked to by all projects containing dynamically generated version information.
-- `Repack-Ckan`: Use ILRepack to generate a self-contained `cwan.exe`.
+- `Repack-Ckan`: Use ILRepack to generate a self-contained `cwan-mono.exe`.
 - `Repack-Netkan`: Use ILRepack to generate a self-contained `netkan.exe`.
 - `Test`: Execute all tests (and build the solution).
 - `Test+Only`: Execute all tests (without building the solution).
@@ -171,7 +171,7 @@ The basic operation of the actual build process is as follows:
   - The NUnit unit tests in `CKAN.Tests.dll` are executed.
 - Smoke tests are executed
   - These are simple tests designed to make sure there isn't anything grossly wrong with the build. All they do is
-    execute the repacked `cwan.exe` and `netkan.exe` and make sure their version output matches the expected output.
+    execute the repacked `cwan-mono.exe` and `netkan.exe` and make sure their version output matches the expected output.
 
 ## GitHub Workflows
 
@@ -187,7 +187,7 @@ push. GitHub's operation is pretty simple:
 - The solution is tested using `./build.sh test+only --configuration=$BUILD_CONFIGURATION --where="Category!=FlakyNetwork"`
   - The `--where="Category!=FlakyNetwork"` argument is used to not execute tests that rely upon a network connection and could
       thus behave nondeterministically (frustrating behavior for a CI system).
-- The built executables (`cwan.exe` and `netkan.exe`) are uploaded to Amazon S3 if the following conditions are met:
+- The built executables (`cwan-mono.exe` and `netkan.exe`) are uploaded to Amazon S3 if the following conditions are met:
   - All previous steps were successful
   - It's on the `master` branch
   - The build configuraton is `Release`

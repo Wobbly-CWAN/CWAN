@@ -86,7 +86,7 @@ cwan() {
     localhost/cwan-build:22.04 bash -c 'mkdir -p "$HOME" && "$@"' cwan "$@"
 }
 
-# Release build: cwan.exe, netkan.exe, and the linux-x64 single-file publishes
+# Release build: cwan-mono.exe, netkan.exe, and the linux-x64 single-file publishes
 cwan ./build.sh --configuration=Release
 
 # Full test run, as upstream CI does it
@@ -101,11 +101,11 @@ Outputs:
 
 | File | What |
 |---|---|
-| `_build/repack/Release/cwan.exe` | Client, net481, ILRepacked. Runs with Mono on Linux |
+| `_build/repack/Release/cwan-mono.exe` | Client, net481, ILRepacked. Runs with Mono on Linux |
 | `_build/repack/Release/netkan.exe` | Indexer, net481 |
 | `_build/out/CKAN-NetKAN/Release/bin/net10.0/linux-x64/publish/CKAN-NetKAN` | Indexer, self-contained linux-x64 (the release's `netkan-linux-x64`) |
 | `_build/out/CKAN-CmdLine/Release/bin/net10.0/linux-x64/publish/CKAN-CmdLine` | Command-line client, self-contained linux-x64 |
-| `_build/cwan.exe`, `_build/netkan.exe` | Copies of the **last** build. A Debug test run overwrites them, so use the `repack/Release` paths |
+| `_build/cwan-mono.exe`, `_build/netkan.exe` | Copies of the **last** build. A Debug test run overwrites them, so use the `repack/Release` paths |
 
 `cwan-windows.exe` (self-contained .NET 10 for Windows) is only built on Windows,
 so it comes from the release workflow.
@@ -119,8 +119,8 @@ so it comes from the release workflow.
   *copy* first:
 
   ```sh
-  mono _build/repack/Release/cwan.exe instance add cwan-test /path/to/copy/of/Wobbly\ Life
-  mono _build/repack/Release/cwan.exe instance default cwan-test
+  mono _build/repack/Release/cwan-mono.exe instance add cwan-test /path/to/copy/of/Wobbly\ Life
+  mono _build/repack/Release/cwan-mono.exe instance default cwan-test
   ```
 
   `instance` subcommands are dispatched before any instance lookup
@@ -182,7 +182,7 @@ of them) never start a release. Still, don't push upstream tags to the fork
 A `windows-latest` job runs `build.ps1 --configuration=Release`,
 then a normal release (not a prerelease, marked latest) gets:
 
-- `cwan.exe`, `cwan-windows.exe`
+- `cwan-mono.exe`, `cwan-windows.exe`
 - `netkan-linux-x64`. Download it from
   `https://github.com/Wobbly-CWAN/CWAN/releases/latest/download/netkan-linux-x64`
   and `chmod +x` it, since release assets lose the executable bit.

@@ -47,18 +47,18 @@ public static class Program
 }
 
 [TaskName("Default")]
-[TaskDescription("Build cwan.exe and netkan.exe")]
+[TaskDescription("Build cwan-mono.exe and netkan.exe")]
 [IsDependentOn(typeof(CkanTask))]
 [IsDependentOn(typeof(NetkanTask))]
 public sealed class DefaultTask : FrostingTask<BuildContext>;
 
 [TaskName("Debug")]
-[TaskDescription("Build cwan.exe and netkan.exe in Debug configuration")]
+[TaskDescription("Build cwan-mono.exe and netkan.exe in Debug configuration")]
 [IsDependentOn(typeof(DefaultTask))]
 public sealed class DebugTask : FrostingTask<BuildContext>;
 
 [TaskName("Release")]
-[TaskDescription("Build cwan.exe and netkan.exe in Release configuration")]
+[TaskDescription("Build cwan-mono.exe and netkan.exe in Release configuration")]
 [IsDependentOn(typeof(DefaultTask))]
 public sealed class ReleaseTask : FrostingTask<BuildContext>;
 
@@ -68,7 +68,7 @@ public sealed class ReleaseTask : FrostingTask<BuildContext>;
 public sealed class NetkanTask : FrostingTask<BuildContext>;
 
 [TaskName("Ckan")]
-[TaskDescription("Build only cwan.exe")]
+[TaskDescription("Build only cwan-mono.exe")]
 [IsDependentOn(typeof(RepackCkanTask))]
 public sealed class CkanTask : FrostingTask<BuildContext>;
 
@@ -295,7 +295,7 @@ public sealed class TestOnlyTask : FrostingTask<BuildContext>;
 public sealed class TestExecutablesOnlyTask : FrostingTask<BuildContext>;
 
 [TaskName("Test-CkanExecutable+Only")]
-[TaskDescription("Intermediate - Test cwan.exe without compiling.")]
+[TaskDescription("Intermediate - Test cwan-mono.exe without compiling.")]
 public sealed class TestCkanExecutableOnlyTask : FrostingTask<BuildContext>
 {
     public override void Run(BuildContext context)
@@ -303,7 +303,7 @@ public sealed class TestCkanExecutableOnlyTask : FrostingTask<BuildContext>
         var output = context.RunExecutable(context.Paths.CkanFile, "version").FirstOrDefault();
         if (output != $"v{context.GetVersion()}")
         {
-            throw new Exception($"cwan.exe smoke test failed: {output}");
+            throw new Exception($"cwan-mono.exe smoke test failed: {output}");
         }
     }
 }

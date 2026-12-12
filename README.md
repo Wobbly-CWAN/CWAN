@@ -17,9 +17,11 @@ Get the latest release from [Releases](https://github.com/Wobbly-CWAN/CWAN/relea
 | File | For |
 |---|---|
 | `cwan-windows.exe` | Windows. Self-contained, nothing else to install. Windows SmartScreen will warn you the first time, because the file isn't code-signed. |
-| `cwan.exe` | Linux (and Windows with .NET Framework 4.8.1). On Linux, run it with Mono: `mono cwan.exe`. You need `mono` and its WinForms package. |
-| `netkan-linux-x64` | The catalog indexer. Only needed by catalog maintainers. |
+| `cwan-mono.exe` | Linux and macOS. Run it with Mono: `mono cwan-mono.exe`. You need `mono` and its WinForms package. |
+| `netkan-linux-x64` | The catalog indexer, for mod authors and the catalog bot. Players don't need it. |
 | `SHA256SUMS` | Checksums for the files above. |
+
+Both clients are the whole app: run without arguments for the window, or with a command such as `help` for the command line.
 
 The built-in updater is turned off in this fork. To update, download the new release.
 

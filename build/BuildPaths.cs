@@ -48,7 +48,7 @@ public class BuildPaths
         RepackDirectory = BuildDirectory.Combine("repack");
         CkanFile = RepackDirectory
             .Combine(configuration)
-            .CombineWithFilePath("cwan.exe");
+            .CombineWithFilePath("cwan-mono.exe");
         UpdaterFile = RepackDirectory
             .Combine(configuration)
             .CombineWithFilePath("AutoUpdater.exe");

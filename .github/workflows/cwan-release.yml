@@ -4,7 +4,7 @@
 # since they point at commits without Wobbly Life support.
 #
 # Assets:
-#   cwan.exe          net481 client (Windows with .NET Framework, Linux with Mono)
+#   cwan-mono.exe     net481 client for Linux and macOS (runs with Mono)
 #   cwan-windows.exe  self-contained .NET 10 client for Windows
 #   netkan-linux-x64  self-contained single-file netkan for Linux, used by the
 #                     CWAN-meta and CWAN-NetKAN workflows via
@@ -50,7 +50,7 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Build Release
-        # Builds cwan.exe and netkan.exe (net481, ILRepacked) and cwan-windows.exe.
+        # Builds cwan-mono.exe and netkan.exe (net481, ILRepacked) and cwan-windows.exe.
         # The Release configuration also publishes the self-contained
         # single-file linux-x64 NetKAN and CmdLine.
         env:
@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir dist
-          cp _build/repack/Release/cwan.exe         dist/cwan.exe
+          cp _build/repack/Release/cwan-mono.exe         dist/cwan-mono.exe
           cp _build/repack/Release/cwan-windows.exe dist/cwan-windows.exe
           cp _build/out/CKAN-NetKAN/Release/bin/net10.0/linux-x64/publish/CKAN-NetKAN dist/netkan-linux-x64
           ls -l dist
@@ -98,12 +98,26 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          sha256sum cwan.exe cwan-windows.exe netkan-linux-x64 > SHA256SUMS
+          sha256sum cwan-mono.exe cwan-windows.exe netkan-linux-x64 > SHA256SUMS
           cat SHA256SUMS
+          # Goes above the generated changelog on every release.
+          cat > ../release-notes.md <<'NOTES'
+          ## Which file do I need?
+
+          | File | For |
+          |---|---|
+          | `cwan-windows.exe` | Windows. Download and run it, nothing else to install. SmartScreen warns the first time because the file isn't code-signed: More info, then Run anyway. |
+          | `cwan-mono.exe` | Linux and macOS. Run it with Mono: `mono cwan-mono.exe`. You need `mono` and its WinForms package. |
+          | `netkan-linux-x64` | The catalog indexer, for mod authors and the catalog bot. Players don't need it. |
+          | `SHA256SUMS` | Checksums for the files above. |
+
+          Both clients are the whole app: run without arguments for the window, or with a command such as `help` for the command line.
+          NOTES
           gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --verify-tag \
               --latest \
               --title "$TAG" \
               --generate-notes \
-              cwan.exe cwan-windows.exe netkan-linux-x64 SHA256SUMS
+              --notes-file ../release-notes.md \
+              cwan-mono.exe cwan-windows.exe netkan-linux-x64 SHA256SUMS

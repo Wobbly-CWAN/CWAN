@@ -63,12 +63,12 @@ jobs:
           path: _build/out/
           include-hidden-files: true
           retention-days: 1
-      - name: Upload cwan.exe artifact
+      - name: Upload cwan-mono.exe artifact
         if: inputs.configuration == 'Release'
         uses: actions/upload-artifact@v7
         with:
-          name: cwan.exe
-          path: _build/repack/${{ inputs.configuration }}/cwan.exe
+          name: cwan-mono.exe
+          path: _build/repack/${{ inputs.configuration }}/cwan-mono.exe
           retention-days: 7
       - name: Upload cwan-windows.exe artifact
         if: inputs.configuration == 'Release'
