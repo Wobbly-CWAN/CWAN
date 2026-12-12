@@ -143,11 +143,14 @@ namespace CKAN.Instances
         /// </summary>
         public static bool CanWrite(string dir)
         {
+            // A folder with a file in it, as a copy makes. On a Windows drive root users
+            // may create folders but not files, and a copy only needs the former.
             var probe = Path.Combine(dir, ".cwan-write-test-" + Guid.NewGuid().ToString("N"));
             try
             {
                 Directory.CreateDirectory(probe);
-                Directory.Delete(probe);
+                File.WriteAllText(Path.Combine(probe, "probe.txt"), "");
+                Directory.Delete(probe, true);
                 return true;
             }
             catch (Exception exc)
