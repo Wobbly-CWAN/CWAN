@@ -423,6 +423,10 @@ No: undo it, so the copy is back at {1} as before.</value></data>
   <data name="DepotDownloaderBadHash" xml:space="preserve"><value>The DepotDownloader download {0} isn't the expected file (SHA-256 {2} instead of {1}), so CWAN won't run it.</value></data>
   <data name="DepotDownloaderNoExe" xml:space="preserve"><value>{0} is missing from the DepotDownloader download.</value></data>
   <data name="DepotDownloaderAskedForInput" xml:space="preserve"><value>Steam asked for a password or a code instead of the QR code login. CWAN never handles passwords, so the download stopped. Try again and scan the QR code with the Steam app.</value></data>
+  <data name="DepotDownloaderLoginFailed" xml:space="preserve"><value>Logging in to Steam didn't finish, so nothing was downloaded. This can happen when Steam moves the connection to another server while it waits for the scan. Try again and scan the new QR code.
+
+DepotDownloader said:
+{0}</value></data>
   <data name="DepotDownloaderFailed" xml:space="preserve"><value>Downloading from Steam failed (DepotDownloader exit code {0}):
 {1}</value></data>
   <data name="GameCopierBuildNotOffered" xml:space="preserve"><value>Version {0} can't be copied: its saves can't be kept apart from the Steam game's.</value></data>

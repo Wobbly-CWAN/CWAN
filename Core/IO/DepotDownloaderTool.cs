@@ -191,16 +191,33 @@ namespace CKAN.IO
             /// </summary>
             public bool AskedForInput { get; private set; }
 
-            /// <summary>The last lines, for an error message</summary>
-            public IEnumerable<string> LastLines => lastLines;
+            /// <summary>
+            /// The login didn't finish, e.g. because Steam moved the connection to another
+            /// server while DepotDownloader waited for the scan
+            /// </summary>
+            public bool LoginFailed { get; private set; }
+
+            /// <summary>The last lines from both output streams, without QR code or blank lines, for an error message</summary>
+            public IEnumerable<string> LastLines
+            {
+                get
+                {
+                    lock (lastLines)
+                    {
+                        return lastLines.ToArray();
+                    }
+                }
+            }
+
+            /// <summary>A line DepotDownloader wrote to standard error; kept for the error message only</summary>
+            public void ErrorLine(string line)
+            {
+                Remember(line);
+            }
 
             public void Line(string line)
             {
-                lastLines.Enqueue(line);
-                while (lastLines.Count > 8)
-                {
-                    lastLines.Dequeue();
-                }
+                Remember(line);
                 if (qrRows != null)
                 {
                     if (IsQrRow(line) && (qrRows.Count == 0 || line.Length == qrRows[0].Length))
@@ -220,9 +237,14 @@ namespace CKAN.IO
                 {
                     qrRows = new List<string>();
                 }
-                else if (line.StartsWith(LoginSuccess, StringComparison.Ordinal))
+                else if (line.StartsWith(LoginSuccess, StringComparison.Ordinal)
+                         || LicensesPattern.IsMatch(line))
                 {
-                    LoggedIn?.Invoke();
+                    if (!loggedIn)
+                    {
+                        loggedIn = true;
+                        LoggedIn?.Invoke();
+                    }
                 }
                 else if (ProgressPattern.Match(line) is { Success: true } m
                          && double.TryParse(m.Groups["pct"].Value.Replace(',', '.'),
@@ -235,6 +257,26 @@ namespace CKAN.IO
                 else if (InputPrompts.Any(p => line.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0))
                 {
                     AskedForInput = true;
+                }
+            }
+
+            private void Remember(string line)
+            {
+                if (string.IsNullOrWhiteSpace(line) || IsQrRow(line))
+                {
+                    return;
+                }
+                lock (lastLines)
+                {
+                    lastLines.Enqueue(line);
+                    while (lastLines.Count > 8)
+                    {
+                        lastLines.Dequeue();
+                    }
+                }
+                if (!loggedIn && LoginFailures.Any(p => line.StartsWith(p, StringComparison.Ordinal)))
+                {
+                    LoginFailed = true;
                 }
             }
 
@@ -257,11 +299,22 @@ namespace CKAN.IO
             }
 
             private List<string>? qrRows;
+            private volatile bool loggedIn;
             private readonly Queue<string> lastLines = new Queue<string>();
 
             private const char   Dark         = '█';
             private const string QrHeader     = "Use the Steam Mobile App to sign in with this QR code";
             private const string LoginSuccess = "Success! Next time you can login";
+
+            // Printed once the account is logged in, whether or not Steam sent new guard data
+            private static readonly Regex LicensesPattern =
+                new Regex(@"^Got \d+ licenses for account!", RegexOptions.Compiled);
+
+            private static readonly string[] LoginFailures =
+            {
+                "Unable to get steam3 credentials",
+                "Failed to authenticate with Steam",
+            };
 
             private static readonly Regex ProgressPattern =
                 new Regex(@"^\s*(?<pct>\d{1,3}[.,]\d\d)% ", RegexOptions.Compiled);
@@ -318,6 +371,7 @@ namespace CKAN.IO
                         if (e.Data != null)
                         {
                             log.Debug(e.Data);
+                            parser.ErrorLine(e.Data);
                         }
                     };
                     proc.BeginErrorReadLine();
@@ -359,6 +413,11 @@ namespace CKAN.IO
                 if (parser.AskedForInput)
                 {
                     throw new Kraken(Properties.Resources.DepotDownloaderAskedForInput);
+                }
+                if (proc.ExitCode != 0 && parser.LoginFailed)
+                {
+                    throw new Kraken(string.Format(Properties.Resources.DepotDownloaderLoginFailed,
+                                                   string.Join(Environment.NewLine, parser.LastLines)));
                 }
                 if (proc.ExitCode != 0)
                 {

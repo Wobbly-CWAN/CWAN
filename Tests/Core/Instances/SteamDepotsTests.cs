@@ -164,6 +164,67 @@ namespace Tests.Core.Instances
             Assert.IsTrue(codes[1][1, 0]);
         }
 
+        [Test]
+        public void OutputParser_LoginWithoutNewGuardData_LoggedInOnceFromTheLicenseLine()
+        {
+            var parser = new DepotDownloaderTool.OutputParser();
+            var logins = 0;
+            parser.LoggedIn += () => ++logins;
+
+            parser.Line("Success! Next time you can login with -username someone -remember-password instead of -qr.");
+            parser.Line("Got 412 licenses for account!");
+            var second = new DepotDownloaderTool.OutputParser();
+            second.LoggedIn += () => ++logins;
+            second.Line("Got 412 licenses for account!");
+
+            Assert.AreEqual(2, logins);
+        }
+
+        [Test]
+        public void OutputParser_SteamDroppedTheConnectionDuringTheScan_LoginFailedWithTheReasonAndNoQrRows()
+        {
+            // Output of a real run (spike S3): Steam said TryAnotherCM while waiting for the scan,
+            // and DepotDownloader's reconnect gave up. The reason went to standard error.
+            var parser = new DepotDownloaderTool.OutputParser();
+
+            parser.Line("Use the Steam Mobile App to sign in with this QR code:");
+            parser.Line("    ");
+            parser.Line("██  ");
+            parser.Line("  ██");
+            parser.Line("    ");
+            parser.Line("    ");
+            parser.Line("Retrying Steam3 connection (TryAnotherCM)...Lost connection to Steam. Reconnecting");
+            parser.Line(" Done!");
+            parser.ErrorLine("Failed to authenticate with Steam: some reason");
+            parser.Line("Disconnected from Steam");
+            parser.Line("Unable to get steam3 credentials.");
+            parser.Line("Error: InitializeSteam failed");
+
+            Assert.IsTrue(parser.LoginFailed);
+            CollectionAssert.AreEqual(new string[]
+                                      {
+                                          "Use the Steam Mobile App to sign in with this QR code:",
+                                          "Retrying Steam3 connection (TryAnotherCM)...Lost connection to Steam. Reconnecting",
+                                          " Done!",
+                                          "Failed to authenticate with Steam: some reason",
+                                          "Disconnected from Steam",
+                                          "Unable to get steam3 credentials.",
+                                          "Error: InitializeSteam failed",
+                                      },
+                                      parser.LastLines);
+        }
+
+        [Test]
+        public void OutputParser_FailureAfterLogin_NotALoginFailure()
+        {
+            var parser = new DepotDownloaderTool.OutputParser();
+
+            parser.Line("Got 412 licenses for account!");
+            parser.ErrorLine("Failed to authenticate with Steam: later");
+
+            Assert.IsFalse(parser.LoginFailed);
+        }
+
         [TestCase("Enter account password for \"someone\": ")]
         [TestCase("Please enter your 2 factor auth code from your authenticator app: ")]
         [TestCase("Please enter the authentication code sent to your email address: ")]
