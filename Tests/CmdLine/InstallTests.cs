@@ -152,7 +152,7 @@ namespace Tests.CmdLine
                                           {
                                               "argument missing, perhaps you forgot it?",
                                               " ",
-                                              "Usage: ckan install [options] module [module2 ...]"
+                                              "Usage: cwan install [options] module [module2 ...]"
                                           },
                                           user.RaisedErrors);
             }

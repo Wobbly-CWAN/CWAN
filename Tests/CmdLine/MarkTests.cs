@@ -145,7 +145,7 @@ namespace Tests.CmdLine
                                               "argument missing, perhaps you forgot it?",
                                               " ",
                                               "mark user - Mark modules as user selected (opposite of auto installed)",
-                                              "Usage: ckan mark user [options] Mod [Mod2 ...]",
+                                              "Usage: cwan mark user [options] Mod [Mod2 ...]",
                                           },
                                           user.RaisedErrors);
             }

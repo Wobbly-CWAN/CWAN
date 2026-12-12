@@ -562,31 +562,31 @@ namespace Tests.CmdLine
                   new string[]
                   {
                       "instance add - Add a game instance",
-                      "Usage: ckan instance add [options] name url",
+                      "Usage: cwan instance add [options] name url",
                   }),
          TestCase("clone",
                   new string[]
                   {
                       "instance clone - Clone an existing game instance",
-                      "Usage: ckan instance clone [options] instanceNameOrPath newname newpath",
+                      "Usage: cwan instance clone [options] instanceNameOrPath newname newpath",
                   }),
          TestCase("rename",
                   new string[]
                   {
                       "instance rename - Rename a game instance",
-                      "Usage: ckan instance rename [options] oldname newname",
+                      "Usage: cwan instance rename [options] oldname newname",
                   }),
          TestCase("forget",
                   new string[]
                   {
                       "instance forget - Forget a game instance",
-                      "Usage: ckan instance forget [options] name",
+                      "Usage: cwan instance forget [options] name",
                   }),
          TestCase("fake",
                   new string[]
                   {
                       "instance fake - Fake a game instance",
-                      "Usage: ckan instance fake [options] name path version [--game KSP|KSP2|WobblyLife] [--MakingHistory <version>] [--BreakingGround <version>]",
+                      "Usage: cwan instance fake [options] name path version [--game KSP|KSP2|WobblyLife] [--MakingHistory <version>] [--BreakingGround <version>]",
                   }),
         ]
         public void RunSubCommand_NoArguments_PrintsHelp(string verb, string[] help)

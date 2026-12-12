@@ -179,19 +179,19 @@ namespace Tests.CmdLine
                   new string[]
                   {
                       "compat add - Add versions to compatible game versions list",
-                      "Usage: ckan compat add [options] version [version2 ...]"
+                      "Usage: cwan compat add [options] version [version2 ...]"
                   }),
          TestCase("forget",
                   new string[]
                   {
                       "compat forget - Forget compatible game versions",
-                      "Usage: ckan compat forget [options] version [version2 ...]",
+                      "Usage: cwan compat forget [options] version [version2 ...]",
                   }),
          TestCase("set",
                   new string[]
                   {
                       "compat set - Set the compatible game versions list",
-                      "Usage: ckan compat set [options] version [version2 ...]",
+                      "Usage: cwan compat set [options] version [version2 ...]",
                   }),
         ]
         public void RunSubCommand_MissingArguments_PrintsHelp(string verb, string[] help)

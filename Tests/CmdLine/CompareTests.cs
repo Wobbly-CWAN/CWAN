@@ -49,7 +49,7 @@ namespace Tests.CmdLine
                                       {
                                           "argument missing, perhaps you forgot it?",
                                           " ",
-                                          "Usage: ckan compare [options] version1 version2"
+                                          "Usage: cwan compare [options] version1 version2"
                                       },
                                       user.RaisedErrors);
         }

@@ -24,7 +24,8 @@ namespace CKAN
             && !p.EndsWith("dotnet",       StringComparison.OrdinalIgnoreCase)
                 ? new FileInfo(p).Name :
             #endif
-            "cwan.exe";
+            // Upstream's release asset name, which is where the (disabled) updater looks
+            "ckan.exe";
 
         public abstract IReadOnlyCollection<NetAsyncDownloader.DownloadTarget> Targets { get; }
     }

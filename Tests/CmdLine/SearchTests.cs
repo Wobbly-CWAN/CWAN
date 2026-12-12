@@ -145,7 +145,7 @@ namespace Tests.CmdLine
                                       {
                                           "argument missing, perhaps you forgot it?",
                                           " ",
-                                          "Usage: ckan search [options] substring"
+                                          "Usage: cwan search [options] substring"
                                       },
                                       user.RaisedErrors);
         }

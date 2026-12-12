@@ -255,7 +255,7 @@ namespace Tests.CmdLine
                                             "    \"spec_version\": \"v1.37\",",
                                             "    \"identifier\": \"installed-disposable\",",
                                             "    \"name\": \"installed-disposable\",",
-                                            "    \"abstract\": \"A list of modules installed on the disposable KSP instance\",",
+                                            "    \"abstract\": \"A list of modules installed on the disposable game instance\",",
                                             "    \"game_version_min\": \"0.25\",",
                                             "    \"game_version_max\": \"0.25\",",
                                             "    \"license\": \"unknown\",",

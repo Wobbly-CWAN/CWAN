@@ -190,7 +190,7 @@ namespace Tests.CmdLine
                                               "argument missing, perhaps you forgot it?",
                                               " ",
                                               "cache set - Set the download cache path",
-                                              "Usage: ckan cache set [options] path",
+                                              "Usage: cwan cache set [options] path",
                                           },
                                           user.RaisedErrors);
             }

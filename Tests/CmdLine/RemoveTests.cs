@@ -90,7 +90,7 @@ namespace Tests.CmdLine
                                           {
                                               "argument missing, perhaps you forgot it?",
                                               " ",
-                                              "Usage: ckan remove [options] module [module2 ...]"
+                                              "Usage: cwan remove [options] module [module2 ...]"
                                           },
                                           user.RaisedErrors);
             }

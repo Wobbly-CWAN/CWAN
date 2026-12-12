@@ -177,7 +177,7 @@ namespace Tests.CmdLine
                                           {
                                               "argument missing, perhaps you forgot it?",
                                               " ",
-                                              "Usage: ckan replace [options]"
+                                              "Usage: cwan replace [options]"
                                           },
                                           user.RaisedErrors);
             }

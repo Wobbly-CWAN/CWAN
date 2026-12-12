@@ -113,7 +113,7 @@ namespace Tests.CmdLine
                                           {
                                                "argument missing, perhaps you forgot it?",
                                                " ",
-                                               "Usage: ckan import [options] path [path2 ...]"
+                                               "Usage: cwan import [options] path [path2 ...]"
                                           },
                                           user.RaisedErrors);
             }

@@ -103,7 +103,7 @@ namespace Tests.CmdLine
                                           {
                                               "argument missing, perhaps you forgot it?",
                                               " ",
-                                              "Usage: ckan show [options] module [module2 ...]",
+                                              "Usage: cwan show [options] module [module2 ...]",
                                           },
                                           user.RaisedErrors);
                 CollectionAssert.AreEqual(

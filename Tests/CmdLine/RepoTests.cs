@@ -44,7 +44,7 @@ namespace Tests.CmdLine
                 CollectionAssert.AreEqual(
                     new string[]
                     {
-                        "Listing all (canonical) available CKAN repositories:",
+                        "Listing all (canonical) available CWAN repositories:",
                         "  first : https://host1.com/metadata.tar.gz",
                         "  second: https://host2.com/metadata.tar.gz",
                         "  third : https://host3.com/metadata.tar.gz",
@@ -227,25 +227,25 @@ namespace Tests.CmdLine
                   new string[]
                   {
                       "repo add - Add a repository",
-                      "Usage: ckan repo add [options] name url",
+                      "Usage: cwan repo add [options] name url",
                   }),
          TestCase("priority",
                   new string[]
                   {
                       "repo priority - Set repository priority",
-                      "Usage: ckan repo priority [options] name priority",
+                      "Usage: cwan repo priority [options] name priority",
                   }),
          TestCase("forget",
                   new string[]
                   {
                       "repo forget - Forget a repository",
-                      "Usage: ckan repo forget [options] name",
+                      "Usage: cwan repo forget [options] name",
                   }),
          TestCase("remove",
                   new string[]
                   {
                       "repo forget - Forget a repository",
-                      "Usage: ckan repo forget [options] name",
+                      "Usage: cwan repo forget [options] name",
                   }),
         ]
         public void RunSubCommand_WithoutArguments_PrintsUsage(string verb, string[] help)

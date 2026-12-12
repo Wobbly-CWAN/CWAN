@@ -123,13 +123,13 @@ namespace Tests.CmdLine
                   new string[]
                   {
                       "filter add - Add install filters",
-                      "Usage: ckan filter add [options] filter1 [filter2 ...]",
+                      "Usage: cwan filter add [options] filter1 [filter2 ...]",
                   }),
          TestCase("remove",
                   new string[]
                   {
                       "filter remove - Remove install filters",
-                      "Usage: ckan filter remove [options] filter1 [filter2 ...]",
+                      "Usage: cwan filter remove [options] filter1 [filter2 ...]",
                   }),
         ]
         public void RunSubCommand_MissingArguments_PrintsUsage(string verb, string[] help)
