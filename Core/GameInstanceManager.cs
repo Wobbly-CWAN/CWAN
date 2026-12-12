@@ -380,12 +380,13 @@ namespace CKAN
                                          },
                                          plan.TotalBytes,
                                          Properties.Resources.GameInstanceManagerCloneNotEnoughFreeSpace);
+            RefuseRegisteredFolder(newPath);
             log.InfoFormat("Copying {0} ({1} files) to {2}", source.GameDir, plan.Files.Count, newPath);
-            var created = !Directory.Exists(newPath);
-            GameCopier.Copy(source.GameDir, newPath, plan, progress, cancel);
+            var created = GameCopier.StartTarget(newPath);
             Guid? seededId = null;
             try
             {
+                GameCopier.Copy(source.GameDir, newPath, plan, progress, cancel);
                 CheckSteamIdle(source, before);
                 var meta = new CopyMetadata()
                 {
@@ -407,6 +408,7 @@ namespace CKAN
                 {
                     log.Warn("Could not find the game's saves to copy; the copy starts with none");
                 }
+                GameCopier.FinishTarget(newPath);
                 // Writes the compatible versions file with the exact version (D27)
                 return AddInstance(new GameInstance(source.Game, newPath, newName));
             }
@@ -414,6 +416,20 @@ namespace CKAN
             {
                 RemoveUnfinishedCopy(source.Game, newPath, created, seededId);
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// A registered instance's folder is never a copy target, even if it
+        /// still has the unfinished-copy marker
+        /// </summary>
+        private void RefuseRegisteredFolder(string newPath)
+        {
+            static string Norm(string p) => Path.GetFullPath(p).TrimEnd('/', '\\');
+            if (instances.Values.Any(i => Norm(i.GameDir).Equals(Norm(newPath), Platform.PathComparison)))
+            {
+                throw new PathErrorKraken(newPath, string.Format(Properties.Resources.GameCopierTargetNotEmpty,
+                                                                 Platform.FormatPath(newPath)));
             }
         }
 
@@ -486,10 +502,7 @@ namespace CKAN
             {
                 throw new PathErrorKraken(newPath, Properties.Resources.GameCopierInsideSource);
             }
-            if (Directory.Exists(newPath) && Directory.EnumerateFileSystemEntries(newPath).Any())
-            {
-                throw new PathErrorKraken(newPath, Properties.Resources.GameCopierTargetNotEmpty);
-            }
+            RefuseRegisteredFolder(newPath);
             // The installed build's size is the best estimate there is
             CKANPathUtils.CheckFreeSpace(new DirectoryInfo(newPath) switch
                                          {
@@ -498,8 +511,7 @@ namespace CKAN
                                          },
                                          steamSource.Valid ? CopySize(steamSource) : 0,
                                          Properties.Resources.GameInstanceManagerCloneNotEnoughFreeSpace);
-            var created = !Directory.Exists(newPath);
-            Directory.CreateDirectory(newPath);
+            var created = GameCopier.StartTarget(newPath);
             Guid? seededId = null;
             try
             {
@@ -530,12 +542,16 @@ namespace CKAN
                     PendingToolkitInstall = true,
                 };
                 meta.Save(newPath);
-                GameCopier.Plan(newPath, game.NotCopiedFromSource).Save(newPath);
+                GameCopier.Plan(newPath, game.NotCopiedFromSource
+                                             .Append(GameCopier.UnfinishedMarker)
+                                             .ToList())
+                          .Save(newPath);
                 if (UserDataDir(steamSource.Game) is string userData)
                 {
                     seededId = meta.Id;
                     CopySaves.SeedFromGame(userData, meta.Id);
                 }
+                GameCopier.FinishTarget(newPath);
                 return AddInstance(new GameInstance(steamSource.Game, newPath, newName));
             }
             catch

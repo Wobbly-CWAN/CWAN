@@ -34,6 +34,42 @@ namespace CKAN.Instances
     public static class GameCopier
     {
         /// <summary>
+        /// File at the root of a copy while it's being made. If the client is killed
+        /// mid-copy, the next copy into that folder may clear it.
+        /// </summary>
+        public const string UnfinishedMarker = ".cwan-unfinished-copy";
+
+        /// <summary>
+        /// Get a folder ready for a new copy and mark it unfinished. The folder must be
+        /// missing, empty, or a copy that was cut off (it has the marker); that one is cleared.
+        /// </summary>
+        /// <returns>True if this created the folder</returns>
+        public static bool StartTarget(string toDir)
+        {
+            var created = !Directory.Exists(toDir);
+            if (!created && Directory.EnumerateFileSystemEntries(toDir).Any())
+            {
+                if (!File.Exists(Path.Combine(toDir, UnfinishedMarker)))
+                {
+                    throw new PathErrorKraken(toDir, string.Format(Properties.Resources.GameCopierTargetNotEmpty,
+                                                                   Platform.FormatPath(toDir)));
+                }
+                log.InfoFormat("Clearing the unfinished copy in {0}", toDir);
+                RemovePartial(toDir, false);
+            }
+            Directory.CreateDirectory(toDir);
+            File.WriteAllText(Path.Combine(toDir, UnfinishedMarker),
+                              "CWAN is making a copy of the game here. If this file is still here, "
+                              + "the copy didn't finish, and CWAN may delete this folder's contents "
+                              + "to make it again.\n");
+            return created;
+        }
+
+        /// <summary>The copy in toDir is complete</summary>
+        public static void FinishTarget(string toDir)
+            => File.Delete(Path.Combine(toDir, UnfinishedMarker));
+
+        /// <summary>
         /// List what a copy of <paramref name="fromDir"/> would hold
         /// </summary>
         /// <param name="fromDir">Folder to copy</param>
@@ -57,7 +93,8 @@ namespace CKAN.Instances
                                 CancellationToken       cancel)
         {
             var created = !Directory.Exists(toDir);
-            if (!created && Directory.EnumerateFileSystemEntries(toDir).Any())
+            if (!created && Directory.EnumerateFileSystemEntries(toDir)
+                                     .Any(e => Path.GetFileName(e) != UnfinishedMarker))
             {
                 throw new PathErrorKraken(toDir, string.Format(Properties.Resources.GameCopierTargetNotEmpty,
                                                                Platform.FormatPath(toDir)));

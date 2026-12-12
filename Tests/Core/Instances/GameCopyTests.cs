@@ -228,6 +228,45 @@ namespace Tests.Core.Instances
         }
 
         [Test]
+        public void CopyFromSource_FolderOfACopyThatWasCutOff_ClearsItAndCopies()
+        {
+            using (var steam = new SteamFixture())
+            using (var target = new TemporaryDirectory())
+            {
+                // What a killed client leaves: the marker and some of the files
+                File.WriteAllText(Path.Combine(target, GameCopier.UnfinishedMarker), "");
+                File.WriteAllText(Path.Combine(target, "half-copied.dat"), "partial");
+
+                var copy = steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                                        target, null, CancellationToken.None);
+
+                FileAssert.DoesNotExist(Path.Combine(target, "half-copied.dat"));
+                FileAssert.DoesNotExist(Path.Combine(target, GameCopier.UnfinishedMarker));
+                FileAssert.Exists(Path.Combine(copy.GameDir, "Wobbly Life.exe"));
+                Assert.IsTrue(steam.Manager.HasInstance("Modded"));
+            }
+        }
+
+        [Test]
+        public void CopyFromSource_RegisteredCopyWithLeftoverMarker_Refuses()
+        {
+            using (var steam = new SteamFixture())
+            using (var target = new TemporaryDirectory())
+            {
+                var first = steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                                         Path.Combine(target, "copy"), null,
+                                                         CancellationToken.None);
+                File.WriteAllText(Path.Combine(first.GameDir, GameCopier.UnfinishedMarker), "");
+
+                Assert.Throws<PathErrorKraken>(() =>
+                    steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Again",
+                                                 first.GameDir, null, CancellationToken.None));
+
+                FileAssert.Exists(Path.Combine(first.GameDir, "CWAN", CopyMetadata.FileName));
+            }
+        }
+
+        [Test]
         public void CopyFromSource_InsideSource_Refuses()
         {
             using (var steam = new SteamFixture())
