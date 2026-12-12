@@ -161,14 +161,34 @@ namespace Tests.Core.Games
         }
 
         // GameInstance.PlayGame splits the command line on spaces before calling AdjustCommandLine
-        [TestCase("Wobbly Life.exe",                      ExpectedResult = "Wobbly Life.exe"),
-         TestCase("./Wobbly Life.exe -screen-fullscreen 0", ExpectedResult = "./Wobbly Life.exe|-screen-fullscreen|0"),
-         TestCase("wine ./Wobbly Life.exe",               ExpectedResult = "wine|./Wobbly Life.exe"),
-         TestCase("steam://rungameid/1211020",            ExpectedResult = "steam://rungameid/1211020"),
-         TestCase("NotWobbly Life.exe",                   ExpectedResult = "NotWobbly|Life.exe"),
+        [TestCase("Wobbly Life.exe",                            ExpectedResult = "Wobbly Life.exe"),
+         TestCase("./Wobbly Life.exe -screen-fullscreen 0",     ExpectedResult = "./Wobbly Life.exe|-screen-fullscreen|0"),
+         TestCase("Wobbly Life_EOS.exe",                        ExpectedResult = "Wobbly Life_EOS.exe"),
+         TestCase("./Wobbly Life_EOS.exe -screen-fullscreen 0", ExpectedResult = "./Wobbly Life_EOS.exe|-screen-fullscreen|0"),
+         TestCase("wine ./Wobbly Life.exe",                     ExpectedResult = "wine|\"./Wobbly Life.exe\""),
+         TestCase("gamemoderun ./Wobbly Life_EOS.exe -x",       ExpectedResult = "gamemoderun|\"./Wobbly Life_EOS.exe\"|-x"),
+         TestCase("steam://rungameid/1211020",                  ExpectedResult = "steam://rungameid/1211020"),
+         TestCase("NotWobbly Life.exe",                         ExpectedResult = "NotWobbly|Life.exe"),
+         TestCase("Wobbly Life_Other.exe",                      ExpectedResult = "Wobbly|Life_Other.exe"),
         ]
         public string AdjustCommandLine_SplitExeName_Rejoined(string command)
             => string.Join("|", new WobblyLife().AdjustCommandLine(command.Split(' '), null));
+
+        [TestCase("wine ./Wobbly Life.exe -screen-fullscreen 0",
+                  "wine", @"""./Wobbly Life.exe"" -screen-fullscreen 0"),
+         TestCase("./Wobbly Life_EOS.exe -screen-fullscreen 0",
+                  "./Wobbly Life_EOS.exe", "-screen-fullscreen 0")]
+        public void AdjustCommandLine_AsPlayGameUsesIt_ExeStaysOneArgument(string command,
+                                                                            string expectedFileName,
+                                                                            string expectedArguments)
+        {
+            // Act, the way GameInstance.PlayGame builds its ProcessStartInfo
+            var split = new WobblyLife().AdjustCommandLine(command.Split(' '), null);
+
+            // Assert
+            Assert.AreEqual(expectedFileName,  split[0]);
+            Assert.AreEqual(expectedArguments, string.Join(" ", split.Skip(1)));
+        }
 
         [Test]
         public void AllowInstallationIn_Patchers_AllowedButConfigIsNot()

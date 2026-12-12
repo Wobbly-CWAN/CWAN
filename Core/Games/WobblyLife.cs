@@ -115,24 +115,32 @@ namespace CKAN.Games.WobblyLife
 
         /// <summary>
         /// GameInstance.PlayGame splits the command line on spaces,
-        /// which cuts "Wobbly Life.exe" in two. Put the pieces back together.
+        /// which cuts "Wobbly Life.exe" and "Wobbly Life_EOS.exe" in two.
+        /// Put the pieces back together. PlayGame passes everything after the first
+        /// piece as one argument string, so an exe name further along, as in
+        /// "wine ./Wobbly Life.exe", is quoted to stay a single argument.
         /// </summary>
         public string[] AdjustCommandLine(string[] args, GameVersion? installedVersion)
         {
+            static bool IsExeNameAt(string[] args, int i, string[] pieces)
+                => i + pieces.Length <= args.Length
+                   && (args[i] == pieces[0]
+                       || args[i].EndsWith($"/{pieces[0]}")
+                       || args[i].EndsWith($"\\{pieces[0]}"))
+                   && pieces.Skip(1)
+                            .SequenceEqual(args.Skip(i + 1)
+                                               .Take(pieces.Length - 1));
+
             var result = new List<string>(args.Length);
             for (int i = 0; i < args.Length; ++i)
             {
-                if (i + ExeNamePieces.Length <= args.Length
-                    && (args[i] == ExeNamePieces[0]
-                        || args[i].EndsWith($"/{ExeNamePieces[0]}")
-                        || args[i].EndsWith($"\\{ExeNamePieces[0]}"))
-                    && ExeNamePieces.Skip(1)
-                                    .SequenceEqual(args.Skip(i + 1)
-                                                       .Take(ExeNamePieces.Length - 1)))
+                if (ExeNamePieces.FirstOrDefault(pieces => IsExeNameAt(args, i, pieces))
+                    is string[] exePieces)
                 {
-                    result.Add(string.Join(" ", args.Skip(i)
-                                                    .Take(ExeNamePieces.Length)));
-                    i += ExeNamePieces.Length - 1;
+                    var exe = string.Join(" ", args.Skip(i)
+                                                   .Take(exePieces.Length));
+                    result.Add(i == 0 ? exe : $"\"{exe}\"");
+                    i += exePieces.Length - 1;
                 }
                 else
                 {
@@ -260,7 +268,11 @@ namespace CKAN.Games.WobblyLife
         private const string DataDir    = "Wobbly Life_Data";
         private const string EosDataDir = "Wobbly Life_EOS_Data";
 
-        private static readonly string[] ExeNamePieces = "Wobbly Life.exe".Split(' ');
+        // The game's executables, split on spaces as PlayGame splits command lines
+        private static readonly string[][] ExeNamePieces =
+            new string[] { "Wobbly Life.exe", "Wobbly Life_EOS.exe" }
+                .Select(exe => exe.Split(' '))
+                .ToArray();
 
         // E.g. STANDALONEWINDOWS64_1.2.0.0-e212af2372d
         private static readonly Regex VersionTxtPattern = new Regex(
