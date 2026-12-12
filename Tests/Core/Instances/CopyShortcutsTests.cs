@@ -67,6 +67,22 @@ namespace Tests.Core.Instances
         }
 
         [Test]
+        public void Create_SecondCopyNamedAfterTheGame_UsesItsOwnName()
+        {
+            using (var steam = new SteamFixture())
+            using (var target = new TemporaryDirectory())
+            using (var desktop = new TemporaryDirectory())
+            {
+                var folders = new string[] { desktop.Directory.FullName };
+                CopyShortcuts.Create(MakeCopy(steam, target, "Wobbly Life 1.2.0.0 (modded)"), folders);
+
+                var second = CopyShortcuts.Create(MakeCopy(steam, target, "Wobbly Life 1.1.0.0 (modded)"), folders);
+
+                StringAssert.StartsWith("Wobbly Life 1.1.0.0 (modded).", Path.GetFileName(second.Single()));
+            }
+        }
+
+        [Test]
         public void Create_Again_ReusesItsOwnName()
         {
             using (var steam = new SteamFixture())

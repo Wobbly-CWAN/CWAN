@@ -23,8 +23,9 @@ namespace CKAN.Instances
         public const string FromShortcutOption = "--from-shortcut";
 
         /// <summary>
-        /// The name a new shortcut for this copy gets: "Wobbly Life (modded)", or
-        /// "Wobbly Life (copy name)" if another copy already has that one
+        /// The name a new shortcut for this copy gets: "Wobbly Life (modded)", or if another
+        /// copy already has that one, the copy's own name when it names the game
+        /// ("Wobbly Life 1.1.0.0 (modded)"), else "Wobbly Life (copy name)"
         /// </summary>
         /// <param name="inst">The copy</param>
         /// <param name="folders">Desktop and menu folders the shortcut goes in</param>
@@ -36,9 +37,15 @@ namespace CKAN.Instances
                                               is string path
                                               && File.Exists(path)
                                               && !StartsCopy(path, inst.GameDir));
-            return taken ? string.Format(Properties.Resources.CopyShortcutNamedName,
-                                         game.DisplayName, inst.Name)
-                         : plain;
+            if (!taken)
+            {
+                return plain;
+            }
+            return inst.Name.IndexOf(game.DisplayName, StringComparison.OrdinalIgnoreCase) >= 0
+                   && !string.Equals(inst.Name, plain, StringComparison.OrdinalIgnoreCase)
+                       ? inst.Name
+                       : string.Format(Properties.Resources.CopyShortcutNamedName,
+                                       game.DisplayName, inst.Name);
         }
 
         /// <summary>What a shortcut for this copy holds</summary>
