@@ -8,7 +8,11 @@ namespace Tests.Core.Types
     [TestFixture]
     public class SpecVersionAnalyzerTests
     {
-        [TestCase(@"{ ""release_status"": ""testing"" }",
+        [TestCase(@"{ ""license"": ""0BSD"" }",
+                  ExpectedResult = "v1.37"),
+         TestCase(@"{ ""license"": [ ""MIT"", ""0BSD"" ] }",
+                  ExpectedResult = "v1.37"),
+         TestCase(@"{ ""release_status"": ""testing"" }",
                   ExpectedResult = "v1.36"),
          TestCase(@"{ ""download_hash"": { ""sha1"": ""DEADBEEF"" } }",
                   ExpectedResult = "v1.35"),
@@ -19,6 +23,8 @@ namespace Tests.Core.Types
          TestCase(@"{ ""depends"": [ { ""any_of"": [], ""choice_help_text"": """" } ] }",
                   ExpectedResult = "v1.31"),
          TestCase(@"{ ""license"": ""MPL-2.0"" }",
+                  ExpectedResult = "v1.30"),
+         TestCase(@"{ ""license"": [ ""MIT"", ""MPL-2.0"" ] }",
                   ExpectedResult = "v1.30"),
          TestCase(@"{ ""install"": [ { ""install_to"": ""Ships/Script"" } ] }",
                   ExpectedResult = "v1.29"),

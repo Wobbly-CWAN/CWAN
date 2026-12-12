@@ -43,6 +43,11 @@ namespace CKAN.NetKAN.Validators
                     {
                         throw new Kraken("spec_version v1.30+ required for license 'MPL-2.0'");
                     }
+                    if (metadata.SpecVersion != null
+                        && metadata.SpecVersion < v1p37 && (string?)lic == "0BSD")
+                    {
+                        throw new Kraken("spec_version v1.37+ required for license '0BSD'");
+                    }
                 }
             }
             var kref = (string?)json["$kref"] ?? "";
@@ -78,5 +83,6 @@ namespace CKAN.NetKAN.Validators
         private static readonly ModuleVersion v1p8  = new ModuleVersion("v1.8");
         private static readonly ModuleVersion v1p18 = new ModuleVersion("v1.18");
         private static readonly ModuleVersion v1p30 = new ModuleVersion("v1.30");
+        private static readonly ModuleVersion v1p37 = new ModuleVersion("v1.37");
     }
 }

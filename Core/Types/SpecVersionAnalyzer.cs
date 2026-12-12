@@ -14,7 +14,9 @@ namespace CKAN
 
         public static ModuleVersion MinimumSpecVersion(JObject json)
             // Add new stuff at the top, versions in this function should be in descending order
-            => json.TryGetValue("release_status", out JToken? relStat)
+            => HasLicense(json, "0BSD") ? v1p37
+
+             : json.TryGetValue("release_status", out JToken? relStat)
                && (string?)relStat is string and not "stable" ? v1p36
 
              : json["download_hash"] is JObject hashes
@@ -91,7 +93,8 @@ namespace CKAN
 
         private static bool HasLicense(JObject json,
                                        string  name)
-            => json["license"] is JArray array ?  array.Contains(name)
+            // JArray.Contains compares references, so compare the string values
+            => json["license"] is JArray array ?  array.Values<string>().Contains(name)
              : json["license"] is JToken token && ((string?)token) == name;
 
         private static IEnumerable<JObject> AllRelationships(JObject json)
@@ -127,5 +130,6 @@ namespace CKAN
         private static readonly ModuleVersion v1p34 = new ModuleVersion("v1.34");
         private static readonly ModuleVersion v1p35 = new ModuleVersion("v1.35");
         private static readonly ModuleVersion v1p36 = new ModuleVersion("v1.36");
+        private static readonly ModuleVersion v1p37 = new ModuleVersion("v1.37");
     }
 }

@@ -16,6 +16,14 @@ namespace Tests.Core.Types
         }
 
         [Test]
+        public void License_0BSD_ValidAndRedistributable()
+        {
+            var license = new License("0BSD");
+            Assert.AreEqual("0BSD", license.ToString());
+            Assert.IsTrue(license.Redistributable);
+        }
+
+        [Test]
         public void LicenseBad()
         {
             Assert.Throws<BadMetadataKraken>(delegate
