@@ -31,7 +31,7 @@ namespace CKAN
         // See IGame.ModSupportURL for in-game support links
         // CWAN fork: support for this client is the Wobbly-CWAN organization, not upstream CKAN's
         public const string CKANDiscord = "https://github.com/Wobbly-CWAN";
-        public const string CKANIssues = "https://github.com/Wobbly-CWAN/CKAN/issues/new";
+        public const string CKANIssues = "https://github.com/Wobbly-CWAN/CWAN/issues/new";
 
         #endregion
     }

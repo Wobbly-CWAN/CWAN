@@ -335,7 +335,7 @@ Open instellingen nu?</value>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Als het bovenstaande bericht een downloadfout aangeeft, probeer het dan opnieuw. Anders, maak een ticket aan zodat wij het kunnen onderzoeken.
 Als je een metadata probleem vermoedt: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-Als je een bug ziet in de client: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+Als je een bug ziet in de client: https://github.com/Wobbly-CWAN/CWAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>Installatie mislukt!</value>

@@ -184,7 +184,7 @@ then a normal release (not a prerelease, marked latest) gets:
 
 - `cwan.exe`, `cwan-windows.exe`
 - `netkan-linux-x64`. Download it from
-  `https://github.com/Wobbly-CWAN/CKAN/releases/latest/download/netkan-linux-x64`
+  `https://github.com/Wobbly-CWAN/CWAN/releases/latest/download/netkan-linux-x64`
   and `chmod +x` it, since release assets lose the executable bit.
 - `SHA256SUMS`
 

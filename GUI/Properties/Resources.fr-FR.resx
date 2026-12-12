@@ -398,7 +398,7 @@ Ouvrir les paramètres maintenant ?</value>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Si le message ci-dessus indique une erreur de téléchargement, veuillez réessayer. Sinon, veuillez signaler le problème pour que nous puissions enquêter.
 Si vous suspectez un problème de métadonnées : https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-Si vous suspectez un problème client : https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+Si vous suspectez un problème client : https://github.com/Wobbly-CWAN/CWAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>Échec de l'installation !</value>
@@ -703,7 +703,7 @@ Trouvez le dossier où votre jeu est installé et sélectionnez l'un de ces fich
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Erreur lors de la mise à jour.
-Mise à jour automatique impossible : cwan.exe est en lecture-seule ou nous ne sommes pas autorisés à le remplacer. Veuillez mettre à jour manuellement via https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Mise à jour automatique impossible : cwan.exe est en lecture-seule ou nous ne sommes pas autorisés à le remplacer. Veuillez mettre à jour manuellement via https://github.com/Wobbly-CWAN/CWAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
     <value>CWAN demande la permission d'ajouter un handler pour les adresses ckan://.

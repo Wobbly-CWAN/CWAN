@@ -397,7 +397,7 @@ Otworzyć ustawienia?</value>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Jeśli powyższa wiadomość wskazuje na błąd pobierania, spróbuj ponownie. W przeciwnym razie skontaktuj się z nami.
 Jeśli podejrzewasz problem z metadanymi moda: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-Jeśli podejrzewasz błąd w programie: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+Jeśli podejrzewasz błąd w programie: https://github.com/Wobbly-CWAN/CWAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>Instalacja zakończyła się niepowodzeniem!</value>
@@ -698,7 +698,7 @@ Znajdź folder, w którym twoja gra jest zainstalowana i wybierz jeden z tych pl
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Błąd podczas aktualizacji.
-Nie można zaktualizować automatycznie, ponieważ cwan.exe jest tylko do odczytu lub nie możemy go nadpisać. Proszę zaktualizować ręcznie przez https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Nie można zaktualizować automatycznie, ponieważ cwan.exe jest tylko do odczytu lub nie możemy go nadpisać. Proszę zaktualizować ręcznie przez https://github.com/Wobbly-CWAN/CWAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
     <value>CWAN wymaga uprawnień do obsługi linków ckan://.

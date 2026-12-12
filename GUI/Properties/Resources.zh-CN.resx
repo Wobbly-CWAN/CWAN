@@ -396,7 +396,7 @@
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>如果上面的消息指明是一个下载错误，请重试. 否则请向我们提交一个issue便于我们调查.
 如果怀疑是元数据问题: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-如果怀疑是客户端问题: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+如果怀疑是客户端问题: https://github.com/Wobbly-CWAN/CWAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>安装失败！</value>
@@ -697,7 +697,7 @@
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>更新时发生错误.
-无法自动更新，因为cwan.exe为只读或者我们不允许覆盖它. 请在 https://github.com/Wobbly-CWAN/CKAN/releases/latest 中下载并手动更新.</value>
+无法自动更新，因为cwan.exe为只读或者我们不允许覆盖它. 请在 https://github.com/Wobbly-CWAN/CWAN/releases/latest 中下载并手动更新.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
     <value>CWAN需要获得计算机的管理员权限.

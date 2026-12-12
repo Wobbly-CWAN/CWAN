@@ -314,7 +314,7 @@ Abrir as configurações agora?</value>
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Se a mensagem acima indicar um erro de download, por favor tente novamente. Caso contrário, por favor abra um problema para que possamos investigar.
 Se você suspeita de um problema com nos metadados: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-Se você suspeita de um problema com no CWAN: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+Se você suspeita de um problema com no CWAN: https://github.com/Wobbly-CWAN/CWAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>A instalação falhou!</value>
@@ -531,7 +531,7 @@ Se você suspeita de um problema com no CWAN: https://github.com/Wobbly-CWAN/CKA
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Erro durante a atualização.
-Não é possível atualizar automaticamente, pois o cwan.exe é somente leitura ou não temos permissão para sobrescreve-lo. Por favor atualize manualmente através do link https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Não é possível atualizar automaticamente, pois o cwan.exe é somente leitura ou não temos permissão para sobrescreve-lo. Por favor atualize manualmente através do link https://github.com/Wobbly-CWAN/CWAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
     <value>O CWAN requer permissão para adicionar um manipulador para ckan:// URLs.

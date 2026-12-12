@@ -55,7 +55,7 @@ namespace CKAN
         /// <summary>
         /// CWAN fork: where users get new versions of this client
         /// </summary>
-        public const string ReleasesURL = "https://github.com/Wobbly-CWAN/CKAN/releases/latest";
+        public const string ReleasesURL = "https://github.com/Wobbly-CWAN/CWAN/releases/latest";
 
         /// <summary>
         /// Report whether it's possible to run the auto-updater.

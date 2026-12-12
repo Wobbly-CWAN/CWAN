@@ -89,7 +89,7 @@ namespace CKAN.GUI
             this.licenseLinkLabel.AutoSize = true;
             this.licenseLinkLabel.Location = new System.Drawing.Point(110, 75);
             this.licenseLinkLabel.Name = "licenseLinkLabel";
-            this.licenseLinkLabel.Text = "https://github.com/Wobbly-CWAN/CKAN/blob/master/LICENSE.md";
+            this.licenseLinkLabel.Text = "https://github.com/Wobbly-CWAN/CWAN/blob/master/LICENSE.md";
             this.licenseLinkLabel.Size = new System.Drawing.Size(430, 16);
             this.licenseLinkLabel.TabIndex = 3;
             this.licenseLinkLabel.TabStop = true;
@@ -132,7 +132,7 @@ namespace CKAN.GUI
             this.sourceLinkLabel.AutoSize = true;
             this.sourceLinkLabel.Location = new System.Drawing.Point(110, 115);
             this.sourceLinkLabel.Name = "sourceLinkLabel";
-            this.sourceLinkLabel.Text = "https://github.com/Wobbly-CWAN/CKAN/";
+            this.sourceLinkLabel.Text = "https://github.com/Wobbly-CWAN/CWAN/";
             this.sourceLinkLabel.Size = new System.Drawing.Size(430, 16);
             this.sourceLinkLabel.TabIndex = 7;
             this.sourceLinkLabel.TabStop = true;

@@ -341,7 +341,7 @@
   <data name="MainInstallKnownError" xml:space="preserve">
     <value>Если сообщение выше сообщает об ошибке загрузки, попробуйте ещё раз. В противном случае отправьте отчёт об ошибке.
 Если вы подозреваете ошибку в метаданных: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
-Если вы подозреваете ошибку в клиенте: https://github.com/Wobbly-CWAN/CKAN/issues/new</value>
+Если вы подозреваете ошибку в клиенте: https://github.com/Wobbly-CWAN/CWAN/issues/new</value>
   </data>
   <data name="MainInstallFailed" xml:space="preserve">
     <value>Установка не удалась!</value>
@@ -576,7 +576,7 @@
   </data>
   <data name="SettingsDialogUpdateFailed" xml:space="preserve">
     <value>Ошибка в процессе обновления.
-Не удаётся автоматически обновить программу, так как файл «cwan.exe» помечен как «только для чтения». Обновите CWAN вручную из https://github.com/Wobbly-CWAN/CKAN/releases/latest.</value>
+Не удаётся автоматически обновить программу, так как файл «cwan.exe» помечен как «только для чтения». Обновите CWAN вручную из https://github.com/Wobbly-CWAN/CWAN/releases/latest.</value>
   </data>
   <data name="URLHandlersPrompt" xml:space="preserve">
     <value>CWAN нуждается в разрешении для добавления обработчика ссылок вида «ckan://».

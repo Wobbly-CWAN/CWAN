@@ -1,18 +1,18 @@
 # CWAN for Wobbly Life
 
-[<img src="https://img.shields.io/github/downloads/Wobbly-CWAN/CKAN/total.svg?label=%E2%A4%93Download&style=plastic" height="48px" style="height:48px;" />](https://github.com/Wobbly-CWAN/CKAN/releases/latest)
+[<img src="https://img.shields.io/github/downloads/Wobbly-CWAN/CWAN/total.svg?label=%E2%A4%93Download&style=plastic" height="48px" style="height:48px;" />](https://github.com/Wobbly-CWAN/CWAN/releases/latest)
 
 A mod manager for [Wobbly Life](https://store.steampowered.com/app/1211020/Wobbly_Life/). It finds, installs, updates and removes mods for you, and keeps track of dependencies, conflicts and which game version each mod works with. It installs the mod loader (BepInEx) too.
 
 CWAN, the Comprehensive Wobbly Archive Network, is the [Wobbly-CWAN](https://github.com/Wobbly-CWAN) fork of [CKAN](https://github.com/KSP-CKAN/CKAN), the mod manager built for Kerbal Space Program. It is based on CKAN by the KSP-CKAN contributors. The mod catalog it reads is called CWAN too: a plain git repository ([CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta)) that anyone can clone or mirror.
 
-[Report a problem with the client](https://github.com/Wobbly-CWAN/CKAN/issues/new) ·
+[Report a problem with the client](https://github.com/Wobbly-CWAN/CWAN/issues/new) ·
 [Report a problem with a mod's listing](https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new) ·
 [Metadata spec](Spec.md)
 
 ## Download
 
-Get the latest release from [Releases](https://github.com/Wobbly-CWAN/CKAN/releases/latest):
+Get the latest release from [Releases](https://github.com/Wobbly-CWAN/CWAN/releases/latest):
 
 | File | For |
 |---|---|
@@ -61,6 +61,6 @@ It's kept as close to upstream as possible, and the Wobbly Life game definition 
 
 ## Credits and license
 
-CKAN is the work of the [KSP-CKAN contributors](https://github.com/KSP-CKAN/CKAN/graphs/contributors). This fork only adds Wobbly Life support on top. Problems with this fork belong [here](https://github.com/Wobbly-CWAN/CKAN/issues), not upstream.
+CKAN is the work of the [KSP-CKAN contributors](https://github.com/KSP-CKAN/CKAN/graphs/contributors). This fork only adds Wobbly Life support on top. Problems with this fork belong [here](https://github.com/Wobbly-CWAN/CWAN/issues), not upstream.
 
 MIT licensed, same as upstream ([LICENSE.md](LICENSE.md)). Not affiliated with RubberBandGames or the KSP-CKAN project.
