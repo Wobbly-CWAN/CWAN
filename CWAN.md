@@ -38,6 +38,14 @@ Fork-only commits, each prefixed `CWAN:`:
   upgrades and rolls them back with a journal (`Core/Instances/InstanceUpgrader.cs`),
   and downloads older builds with DepotDownloader (`Core/IO/DepotDownloaderTool.cs`,
   QR login only). KSP and KSP2 code paths are unchanged.
+- **Mod icons and screenshots (Wobbly Life only).** `IModMediaGame`, implemented only by
+  `WobblyLife`, gives the URL of a media index (`https://wobbly-cwan.github.io/CWAN-media/index.json`,
+  written by CWAN-NetKAN's "Publish mod images" workflow). `Core/Net/ModMedia.cs` caches the
+  index and the images in `<app data>/media/<game>/`. The GUI shows an Icon column before
+  Name, a strip of screenshots in the mod info and a viewer (`ManageModsMedia.cs`,
+  `ModInfoScreenshots.cs`, `ScreenshotViewerDialog.cs`, `MainMedia.cs`); images download
+  on the few threads of `GUI/MediaWorker.cs`, never the thread pool. Games without an
+  index show neither.
 - **Only Wobbly Life is auto-detected.** KSP and KSP2 are still known games, but
   auto-detection and "Import from Steam" look for Wobbly Life only
   (`GameInstanceManager.AutoDetectedGames`), and it is listed as a source, not
@@ -221,6 +229,11 @@ repository has Actions on, and the first push to master would start `deploy.yml`
   and in a few warnings (upstream's `GameVersionRange.ToSummaryString`), and the
   "don't show again" text of the launch warning, so `1.2.0.0` shows as `1.2.0`.
   That is display only. The compatibility check uses all four parts.
+
+- Mono's `DataGridView` ignores `DisplayIndex`: columns show in the order they were added.
+  So the Icon column is inserted before Name, and `ModList.MakeRow` puts its cell at the
+  same position (index 4). Mono also draws a red cross for a null image in an image cell,
+  whatever `NullValue` says, so the icon column always gets a bitmap, blank if need be.
 
 - `build.sh deb` and `build.sh rpm` (the `debian/` and `rpm/` packaging) are upstream's and
   still expect `ckan.exe`. The fork doesn't ship Linux packages, so they're left as is.

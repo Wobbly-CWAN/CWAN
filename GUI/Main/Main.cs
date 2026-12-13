@@ -483,6 +483,8 @@ namespace CKAN.GUI
             CurrentInstance.Game.RebuildSubdirectories(CurrentInstance.GameDir);
 
             ManageMods.InstanceUpdated();
+            // CWAN fork (D47)
+            MediaInstanceUpdated();
 
             AutoUpdatePrompts(ServiceLocator.Container
                                             .Resolve<IConfiguration>(),

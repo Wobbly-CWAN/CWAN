@@ -226,7 +226,10 @@ namespace CKAN.GUI
                                                        : mod.Abstract,
                                  };
 
-            item.Cells.AddRange(selecting, autoInstalled, updating, replacing, name, author, installVersion, latestVersion, compat, downloadSize, installSize, releaseDate, installDate, downloadCount, desc);
+            item.Cells.AddRange(selecting, autoInstalled, updating, replacing,
+                                // CWAN fork (D47): the icon, filled in by ManageMods from the media index
+                                new DataGridViewImageCell(),
+                                name, author, installVersion, latestVersion, compat, downloadSize, installSize, releaseDate, installDate, downloadCount, desc);
 
             selecting.ReadOnly     = selecting     is DataGridViewTextBoxCell;
             autoInstalled.ReadOnly = autoInstalled is DataGridViewTextBoxCell;

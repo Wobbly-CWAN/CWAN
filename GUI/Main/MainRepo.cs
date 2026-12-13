@@ -170,6 +170,8 @@ namespace CKAN.GUI
 
         private void PostUpdateRepo(object? sender, RunWorkerCompletedEventArgs? e)
         {
+            // CWAN fork (D47): images can change without a catalog change
+            RefreshMediaInBackground();
             if (e?.Error != null)
             {
                 switch (e.Error)

@@ -870,7 +870,8 @@ namespace Tests.GUI
                 Assert.AreEqual(modules.Count + 1, listGui.Rows.Count);
 
                 // Sort by game compatibility, this is the fuse-lighting
-                listGui.Sort(listGui.Columns[8], ListSortDirection.Descending);
+                // (CWAN fork: column 9, after the icon column, D47)
+                listGui.Sort(listGui.Columns[9], ListSortDirection.Descending);
 
                 // Mark the mod for install, after completion we will get an exception
                 var otherModule = modules.First(mod => mod.Identifier.Contains("kOS"));
@@ -911,6 +912,8 @@ namespace Tests.GUI
         private static DataGridViewColumn[] StandardColumns
             => Enumerable.Range(1, numCheckboxCols)
                          .Select(i => (DataGridViewColumn)new DataGridViewCheckBoxColumn())
+                         // CWAN fork (D47): the icon column comes before the name
+                         .Append(new DataGridViewImageColumn())
                          .Concat(Enumerable.Range(1, numTextCols)
                                            .Select(i => new DataGridViewTextBoxColumn()))
                          .ToArray();

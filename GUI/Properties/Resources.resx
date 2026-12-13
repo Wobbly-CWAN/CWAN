@@ -571,4 +571,10 @@ Your current saves are copied too. From then on the copy's saves are kept separa
 When it's done, CWAN installs BepInEx and ModdingToolkit into the copy.</value></data>
   <data name="SteamQrLoginDialogTitle" xml:space="preserve"><value>Log in to Steam</value></data>
   <data name="SteamQrLoginDialogText" xml:space="preserve"><value>Open the Steam app on your phone and scan this code to let CWAN download the game with your account. Steam replaces the code every so often; scan the one shown. CWAN never sees your password.</value></data>
+  <data name="ManageModsIconColumnHeader" xml:space="preserve"><value>Icon</value></data>
+  <data name="ModInfoScreenshotName" xml:space="preserve"><value>Screenshot {0} of {1}. Press Enter to enlarge.</value></data>
+  <data name="ScreenshotViewerTitle" xml:space="preserve"><value>{0}: screenshot {1} of {2}</value></data>
+  <data name="ScreenshotViewerPrevious" xml:space="preserve"><value>&lt; Previous</value></data>
+  <data name="ScreenshotViewerNext" xml:space="preserve"><value>Next &gt;</value></data>
+  <data name="ScreenshotViewerClose" xml:space="preserve"><value>Close</value></data>
 </root>

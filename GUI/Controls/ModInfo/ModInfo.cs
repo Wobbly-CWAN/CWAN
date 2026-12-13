@@ -28,6 +28,8 @@ namespace CKAN.GUI
             Relationships.ModuleDoubleClicked += mod => ModuleDoubleClicked?.Invoke(mod);
             tagsLabelsLinkList.ShowHideTag += t => ShowHideTag?.Invoke(t);
             tagsLabelsLinkList.AddRemoveModuleLabel += l => AddRemoveModuleLabel?.Invoke(l);
+            // CWAN fork (D47)
+            InitScreenshotStrip();
         }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -50,6 +52,8 @@ namespace CKAN.GUI
                 {
                     selectedModule = value;
                     LoadTab(value);
+                    // CWAN fork (D47)
+                    UpdateScreenshots(value);
                 }
             }
             get => selectedModule;

@@ -28,6 +28,8 @@ namespace CKAN.GUI
             InitializeComponent();
             Toolbar.ScaleFonts();
             ModGrid.ScaleFonts();
+            // CWAN fork (D47)
+            InitIconColumn();
             ModListContextMenuStrip.ScaleFonts();
             ModListHeaderContextMenuStrip.ScaleFonts();
             if (Util.DarkMode)
@@ -602,6 +604,8 @@ namespace CKAN.GUI
             setInstalledColumnsVisible((MainModList?.HasAnyInstalled ?? false)
                                        && !SearchesExcludeInstalled(searches)
                                        && MainModList.HasVisibleInstalled());
+            // CWAN fork (D47)
+            ShowHideIconColumn();
         }
 
         private DataGridViewColumn[] installedColumns => new DataGridViewColumn[]
@@ -778,6 +782,11 @@ namespace CKAN.GUI
             // Left click -> sort by new column / change sorting direction.
             if (e?.Button == MouseButtons.Left)
             {
+                if (IsIconColumn(e.ColumnIndex))
+                {
+                    // CWAN fork (D47): icons don't sort
+                    return;
+                }
                 if (ModifierKeys.HasFlag(Keys.Shift))
                 {
                     AddSort(ModGrid.Columns[e.ColumnIndex]);
@@ -827,6 +836,8 @@ namespace CKAN.GUI
                            .Where(col => col.Name is not "Installed"
                                                  and not "UpdateCol"
                                                  and not "ReplaceCol")
+                           // CWAN fork (D47): no icons for games without a media index
+                           .Where(col => !IsIconColumn(col.Index) || media != null)
                            .Select(col => new ToolStripMenuItem()
                            {
                                Name    = col.Name,
