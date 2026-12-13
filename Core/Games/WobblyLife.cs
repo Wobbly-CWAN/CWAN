@@ -25,7 +25,7 @@ namespace CKAN.Games.WobblyLife
     /// Wobbly Life by RubberBandGames (Steam app 1211020).
     /// A Windows-only Unity game using the Mono backend, modded with BepInEx 5.
     /// </summary>
-    public class WobblyLife : ICopyBasedGame
+    public class WobblyLife : ICopyBasedGame, IModMediaGame
     {
         public string ShortName => "WobblyLife";
 
@@ -324,6 +324,9 @@ namespace CKAN.Games.WobblyLife
 
         public Uri? SteamDepotsUrl
             => new Uri("https://raw.githubusercontent.com/Wobbly-CWAN/CWAN-meta/main/steam-depots.json");
+
+        public Uri ModMediaIndexUrl
+            => new Uri("https://wobbly-cwan.github.io/CWAN-media/index.json");
 
         public bool IsRunningFrom(string gameDir)
             => Platform.IsWindows ? RunningFrom(gameDir)
