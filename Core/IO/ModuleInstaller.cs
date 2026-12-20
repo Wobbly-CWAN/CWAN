@@ -1555,6 +1555,39 @@ namespace CKAN.IO
         #region Recommendations
 
         /// <summary>
+        /// Turn "remove version A + install version B" of the same installed mod into an upgrade to B,
+        /// so it is resolved together with the other upgrades instead of before them.
+        /// The GUI produces such pairs when an upgrade's target differs from GUIMod.LatestAvailableMod,
+        /// e.g. after ModList.ComputeUserChangeSet retargets it because a dependency is upgraded too.
+        /// Same-version pairs (deliberate reinstalls) are left alone.
+        /// </summary>
+        /// <returns>The modules moved into toUpgrade</returns>
+        public static IReadOnlyCollection<CkanModule> MoveVersionChangesToUpgrades(IRegistryQuerier registry,
+                                                                                   ICollection<CkanModule> toInstall,
+                                                                                   ISet<CkanModule>        toUninstall,
+                                                                                   ISet<CkanModule>        toUpgrade)
+        {
+            var moved = toInstall.Where(m => registry.InstalledModule(m.identifier) is InstalledModule inst
+                                             && toUninstall.Any(u => u.identifier == m.identifier
+                                                                     && u.version.Equals(inst.Module.version))
+                                             && !m.version.Equals(inst.Module.version))
+                                 .ToArray();
+            foreach (var m in moved)
+            {
+                toInstall.Remove(m);
+                foreach (var u in toUninstall.Where(u => u.identifier == m.identifier).ToArray())
+                {
+                    toUninstall.Remove(u);
+                }
+                if (!toUpgrade.Any(u => u.identifier == m.identifier))
+                {
+                    toUpgrade.Add(m);
+                }
+            }
+            return moved;
+        }
+
+        /// <summary>
         /// Looks for optional related modules that could be installed alongside the given modules
         /// </summary>
         /// <param name="instance">Game instance to use</param>

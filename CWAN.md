@@ -262,3 +262,8 @@ Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
   install targets to the next one.
 - **`GameVersionBound.AsInclusiveLower(keepBuild)`** is a new optional parameter. KSP
   callers don't pass it, so their output is unchanged.
+- **Upgrade-all plus install fails the dependency check** (`MoveVersionChangesToUpgrades`).
+  An upstream bug: `GUIMod.GetModChanges` emits Remove + Install for an upgrade whose
+  target was retargeted by `ModList.ComputeUserChangeSet`, and `MainInstall` then runs
+  `InstallList` before `Upgrade`, so the install resolves against the old dependency.
+  The fix is a PR candidate on its own.

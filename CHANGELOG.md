@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 - [Multiple] Don't close 416 responses on dotnet (#4646 by: HebaruSan)
 - [GUI] Avoid null values for auto-sized columns (#4657 by: HebaruSan)
 - [Multiple] Better partial upgrade checking (#4669, #4671, #4686, #4695 by: HebaruSan)
+- [GUI] Upgrading a mod together with a dependency it needs a newer version of no longer fails the dependency check when other mods are installed in the same changeset
 
 ### Internal
 

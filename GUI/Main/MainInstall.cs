@@ -172,6 +172,10 @@ namespace CKAN.GUI
                     }
                 }
 
+                // Version changes of installed mods go through Upgrade with the other upgrades,
+                // so dependencies that are upgraded in the same changeset are seen (CWAN: upgrade-all + install bug)
+                ModuleInstaller.MoveVersionChangesToUpgrades(registry, toInstall, toUninstall, toUpgrade);
+
                 Util.Invoke(this, () => UseWaitCursor = true);
                 try
                 {
