@@ -13,6 +13,7 @@ using NUnit.Framework;
 using CKAN;
 using CKAN.Games.WobblyLife;
 using Tests.Data;
+using Tests.Core.Configuration;
 
 namespace Tests.Core.Repositories
 {
@@ -232,6 +233,34 @@ namespace Tests.Core.Repositories
         {
             Assert.IsNotNull(DelistedMods.ForGame(new WobblyLife()));
             Assert.AreSame(DelistedMods.ForGame(new WobblyLife()), DelistedMods.ForGame(new WobblyLife()));
+        }
+
+        [Test]
+        public void InstalledHarmful_OnlyHarmfulOnes_WhateverTheCatalogOffers()
+        {
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repoData = new TemporaryRepositoryData(user))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager))
+            using (var tmp      = new TemporaryDirectory())
+            {
+                foreach (var ident in new[] { "AlphaMod", "BetaMod", "GammaMod" })
+                {
+                    regMgr.registry.RegisterModule(
+                        CkanModule.FromJson($@"{{""spec_version"": 1, ""identifier"": ""{ident}"",
+                                                 ""version"": ""1.0"",
+                                                 ""download"": ""https://example.com/{ident}.zip""}}"),
+                        Array.Empty<string>(), inst.KSP, false);
+                }
+                var list = new DelistedMods(Url, Path.Combine(tmp, "delisted.json"),
+                                            (u, a) => ListJson($"{Entry("AlphaMod", "harmful")}, {Entry("BetaMod")}, {Entry("OtherMod", "harmful")}"));
+                list.Refresh(null);
+
+                CollectionAssert.AreEqual(new[] { "AlphaMod" },
+                                          list.InstalledHarmful(regMgr.registry)
+                                              .Select(d => d.mod.identifier));
+            }
         }
 
         [Test]

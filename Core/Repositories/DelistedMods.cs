@@ -195,6 +195,24 @@ namespace CKAN
                        .ToList();
 
         /// <summary>
+        /// The installed mods that turned out to be harmful. Doesn't need the catalog,
+        /// so it's quick enough for starting the game from a shortcut.
+        /// </summary>
+        public IReadOnlyList<(InstalledModule mod, DelistedMod why)> InstalledHarmful(Registry registry)
+        {
+            var result = new List<(InstalledModule mod, DelistedMod why)>();
+            foreach (var im in registry.InstalledModules)
+            {
+                if (Entries.TryGetValue(im.identifier, out var why)
+                    && why.Reason == DelistReason.Harmful)
+                {
+                    result.Add((im, why));
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
         /// The direct dependencies of a mod or modpack that can't be had:
         /// delisted and not installed. An any_of isn't looked into.
         /// </summary>
