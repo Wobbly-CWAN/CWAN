@@ -170,6 +170,7 @@ namespace CKAN.IO
                     modInstallCompletedBytes += mod.install_size;
                 }
                 rateCounter.Stop();
+                CheckAllInstalled(modsToInstall, registry_manager.registry);
 
                 User.RaiseProgress(Properties.Resources.ModuleInstallerUpdatingRegistry, 90);
                 registry_manager.Save(!options.without_enforce_consistency);
@@ -180,6 +181,22 @@ namespace CKAN.IO
 
             EnforceCacheSizeLimit(registry_manager.registry, cache, config);
             User.RaiseProgress(Properties.Resources.ModuleInstallerDone, 100);
+        }
+
+        /// <summary>
+        /// CWAN fork: never report success with a mod missing. Call before saving
+        /// the registry, so that throwing puts everything back.
+        /// </summary>
+        private static void CheckAllInstalled(IEnumerable<CkanModule> modules, Registry registry)
+        {
+            var missing = modules.Where(m => registry.InstalledModule(m.identifier) == null)
+                                 .Select(m => m.name)
+                                 .ToArray();
+            if (missing.Length > 0)
+            {
+                throw new Kraken(string.Format(Properties.Resources.ModuleInstallerNotAllInstalled,
+                                               string.Join(", ", missing)));
+            }
         }
 
         private static IEnumerable<CkanModule> ModsInDependencyOrder(RelationshipResolver            resolver,
@@ -1286,6 +1303,7 @@ namespace CKAN.IO
                     modInstallCompletedBytes += mod.install_size;
                 }
 
+                CheckAllInstalled(add, registry_manager.registry);
                 registry_manager.Save(enforceConsistency);
                 tx.Complete();
                 EnforceCacheSizeLimit(registry_manager.registry, cache, config);

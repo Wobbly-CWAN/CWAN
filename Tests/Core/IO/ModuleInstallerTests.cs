@@ -2481,6 +2481,136 @@ namespace Tests.Core.IO
         }
 
         [Test]
+        public void InstallList_ModNeverArrives_ThrowsAndInstallsNothing()
+        {
+            // Arrange
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, new RepositoryDataManager(),
+                                                           Array.Empty<Repository>()))
+            {
+                var user = new CapturingUser(false, q => true, (m, a) => 0);
+                var sut  = new ModuleInstaller(inst.KSP, cache, config, user);
+                var flag   = TestData.DogeCoinFlag_101_module();
+                var plugin = TestData.DogeCoinPlugin_module();
+                var downloader = new LosingDownloader(cache, "DogeCoinPlugin",
+                    new Dictionary<string, string>()
+                    {
+                        { "DogeCoinFlag",   TestData.DogeCoinFlagZip()   },
+                        { "DogeCoinPlugin", TestData.DogeCoinPluginZip() },
+                    });
+                HashSet<string>? possibleConfigOnlyDirs = null;
+
+                // Act
+                var exc = Assert.Throws<Kraken>(() =>
+                    sut.InstallList(new CkanModule[] { flag, plugin },
+                                    new RelationshipResolverOptions(inst.KSP.StabilityToleranceConfig),
+                                    regMgr, ref possibleConfigOnlyDirs,
+                                    downloader: downloader, ConfirmPrompt: false));
+
+                // Assert
+                StringAssert.Contains(plugin.name, exc!.Message);
+                StringAssert.DoesNotContain(flag.name, exc.Message);
+                CollectionAssert.IsEmpty(regMgr.registry.InstalledModules);
+                Assert.IsFalse(Directory.Exists(Path.Combine(inst.KSP.GameDir,
+                                                             "GameData", "DogeCoinFlag")));
+                CollectionAssert.DoesNotContain(user.RaisedProgresses.Select(p => p.Item1),
+                                                "Done!");
+            }
+        }
+
+        [Test]
+        public void Upgrade_NewVersionNeverArrives_ThrowsAndKeepsOldVersion()
+        {
+            // Arrange
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, new RepositoryDataManager(),
+                                                           Array.Empty<Repository>()))
+            {
+                var user = new CapturingUser(false, q => true, (m, a) => 0);
+                var sut  = new ModuleInstaller(inst.KSP, cache, config, user);
+                var oldVersion = TestData.DogeCoinFlag_101_module();
+                cache.Store(oldVersion, TestData.DogeCoinFlagZip(), null);
+                HashSet<string>? possibleConfigOnlyDirs = null;
+                sut.InstallList(new CkanModule[] { oldVersion },
+                                new RelationshipResolverOptions(inst.KSP.StabilityToleranceConfig),
+                                regMgr, ref possibleConfigOnlyDirs, ConfirmPrompt: false);
+                var files = regMgr.registry.InstalledModule("DogeCoinFlag")!.Files.ToArray();
+                user.RaisedProgresses.Clear();
+                var newVersion = CkanModule.FromJson(@"{
+                    ""spec_version"": 1,
+                    ""identifier"":   ""DogeCoinFlag"",
+                    ""version"":      ""2.0"",
+                    ""download"":     ""https://example.com/DogeCoinFlag-2.0.zip"",
+                    ""install"":      [ { ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData"" } ]
+                }");
+
+                // Act
+                Assert.Throws<Kraken>(() =>
+                    sut.Upgrade(new CkanModule[] { newVersion },
+                                new LosingDownloader(cache, "DogeCoinFlag",
+                                                     new Dictionary<string, string>()),
+                                ref possibleConfigOnlyDirs, regMgr, ConfirmPrompt: false));
+
+                // Assert
+                Assert.AreEqual(oldVersion.version,
+                                regMgr.registry.InstalledModule("DogeCoinFlag")?.Module.version);
+                CollectionAssert.IsNotEmpty(files);
+                foreach (var file in files)
+                {
+                    var path = inst.KSP.ToAbsoluteGameDir(file);
+                    Assert.IsTrue(File.Exists(path) || Directory.Exists(path), path);
+                }
+                CollectionAssert.DoesNotContain(user.RaisedProgresses.Select(p => p.Item1),
+                                                "Done!");
+            }
+        }
+
+        /// <summary>A downloader that never delivers one of the mods, and doesn't say so</summary>
+        private sealed class LosingDownloader : IDownloader
+        {
+            public LosingDownloader(NetModuleCache cache, string lose,
+                                    Dictionary<string, string> zips)
+            {
+                this.cache = cache;
+                this.lose  = lose;
+                this.zips  = zips;
+            }
+
+            public void DownloadModules(IEnumerable<CkanModule> modules)
+            { }
+
+            public IEnumerable<CkanModule> ModulesAsTheyFinish(IReadOnlyCollection<CkanModule> cached,
+                                                               IReadOnlyCollection<CkanModule> toDownload)
+            {
+                foreach (var m in cached)
+                {
+                    yield return m;
+                }
+                foreach (var m in toDownload.Where(m => m.identifier != lose))
+                {
+                    cache.Store(m, zips[m.identifier], null);
+                    yield return m;
+                }
+            }
+
+            public event Action<ByteRateCounter>      OverallDownloadProgress { add { } remove { } }
+            public event Action<CkanModule, long, long> DownloadProgress      { add { } remove { } }
+            public event Action<CkanModule, long, long> StoreProgress         { add { } remove { } }
+            public event Action<CkanModule>           OneComplete             { add { } remove { } }
+            public event Action                       AllComplete             { add { } remove { } }
+
+            private readonly NetModuleCache             cache;
+            private readonly string                     lose;
+            private readonly Dictionary<string, string> zips;
+        }
+
+        [Test]
         public void InstallList_CorruptInCache_PurgesAndThrows()
         {
             // Arrange

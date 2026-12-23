@@ -235,6 +235,7 @@ What would you like to do?</value></data>
   <data name="ModuleInstallerDone" xml:space="preserve"><value>Done!</value></data>
   <data name="ModuleInstallerAlreadyInstalled" xml:space="preserve"><value>{0} {1} already installed, skipped</value></data>
   <data name="ModuleInstallerZIPNotInCache" xml:space="preserve"><value>Trying to install {0}, but it's not downloaded or download is corrupted</value></data>
+  <data name="ModuleInstallerNotAllInstalled" xml:space="preserve"><value>CWAN couldn't install: {0}. Please try again.</value></data>
   <data name="ModuleInstallerBadDLLLocation" xml:space="preserve"><value>DLL for module {0} found at {1}, but it's not where CWAN would install it. Aborting to prevent multiple copies of the same mod being installed. To install this module, uninstall it manually and try again.</value></data>
   <data name="ModuleInstallerFileSame" xml:space="preserve"><value>same</value></data>
   <data name="ModuleInstallerFileDifferent" xml:space="preserve"><value>DIFFERENT</value></data>
