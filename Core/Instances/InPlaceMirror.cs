@@ -5,8 +5,10 @@ using System.Linq;
 
 using log4net;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 using CKAN.Extensions;
+using CKAN.Games.WobblyLife;
 using CKAN.IO;
 
 namespace CKAN.Instances
@@ -137,6 +139,143 @@ namespace CKAN.Instances
                 TwoWorldSetsShown = Read(StatePath(meta.Id))?.TwoWorldSetsShown ?? false,
             });
             LoaderSwitch.OnStep("mirror state written");
+        }
+
+        /// <summary>
+        /// Put back what an Xbox repair deleted or damaged of a game modded in place:
+        /// instance.json, the registry and the record. Never switches the mods on. Does
+        /// nothing while another CWAN has the folder, after the mods were removed for good,
+        /// or with a file that merely can't be read right now.
+        /// </summary>
+        /// <param name="gameDir">The game's folder</param>
+        /// <param name="family">Its package family</param>
+        /// <returns>True if a file was written</returns>
+        public bool RestoreMissing(string gameDir, string family)
+        {
+            try
+            {
+                using (new FolderLock(gameDir))
+                {
+                    return Restore(gameDir, family);
+                }
+            }
+            catch (RegistryInUseKraken exc)
+            {
+                log.Info($"Another CWAN has {gameDir}", exc);
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn($"Could not restore the files of {gameDir}", exc);
+            }
+            return false;
+        }
+
+        private bool Restore(string gameDir, string family)
+        {
+            var (folder, meta) = CopyMetadata.Read(gameDir);
+            var instanceJson   = CopyMetadata.PathIn(gameDir);
+            if (folder is FolderState.Unmodded or FolderState.Copy)
+            {
+                return false;
+            }
+            if (folder == FolderState.Damaged)
+            {
+                // Throws if the file can't be read, which may pass
+                File.ReadAllText(instanceJson);
+            }
+            // Which id wins: instance.json, the shared one, this user's mirror
+            var id = meta?.Id ?? ReadSharedId(family) ?? Find(gameDir, family)?.Id;
+            if (id is not Guid guid)
+            {
+                return false;
+            }
+            var state = Read(StatePath(guid));
+            if (state is { Unmodded: true })
+            {
+                return false;
+            }
+            var wrote = false;
+            var kept  = Path.Combine(DirFor(guid), "registry.json");
+            var mirrorsMods = state != null && File.Exists(kept);
+            if (meta == null)
+            {
+                // A missing one says nothing: only the mirror tells that the game was modded
+                if (folder == FolderState.Missing && !mirrorsMods)
+                {
+                    return false;
+                }
+                if (folder == FolderState.Damaged)
+                {
+                    SetAside(instanceJson);
+                }
+                meta = new CopyMetadata()
+                {
+                    Id              = guid,
+                    InPlace         = true,
+                    SourceKind      = GameSourceKind.Xbox,
+                    PackageFamily   = family,
+                    Version         = state?.Version
+                                      ?? WobblyLife.VersionFromXboxConfig(gameDir)?.ToString(),
+                    GameFingerprint = state?.GameFingerprint ?? InPlaceModding.Fingerprint(gameDir),
+                };
+                meta.Save(gameDir);
+                LoaderSwitch.OnStep("instance.json restored");
+                wrote = true;
+            }
+            // While the first install is pending, another user's mirror may be old
+            if (!mirrorsMods || meta.PendingToolkitInstall)
+            {
+                return wrote;
+            }
+            var ckanDir  = Path.Combine(gameDir, GameInstance.CkanDirName);
+            var registry = Path.Combine(ckanDir, "registry.json");
+            var restored = false;
+            if (!File.Exists(registry) || !IsJson(File.ReadAllText(registry)))
+            {
+                if (File.Exists(registry))
+                {
+                    SetAside(registry);
+                }
+                SafeFile.Write(registry, File.ReadAllText(kept));
+                LoaderSwitch.OnStep("registry restored");
+                restored = true;
+            }
+            var record     = ProtectionRecord.PathIn(gameDir);
+            var keptRecord = Path.Combine(DirFor(guid), ProtectionRecord.FileName);
+            if (!File.Exists(record) && File.Exists(keptRecord)
+                && (restored || File.ReadAllText(registry) == File.ReadAllText(kept)))
+            {
+                SafeFile.Write(record, File.ReadAllText(keptRecord));
+                LoaderSwitch.OnStep("record restored");
+                return true;
+            }
+            return wrote || restored;
+        }
+
+        /// <summary>Keep a damaged file under another name, someone may want to look</summary>
+        private static void SetAside(string path)
+        {
+            var name = $"{path}_CORRUPTED_{DateTime.Now:yyyyMMddHHmmss}";
+            var to   = name;
+            for (var i = 2; File.Exists(to); ++i)
+            {
+                to = $"{name}-{i}";
+            }
+            File.Move(path, to);
+            LoaderSwitch.OnStep("damaged file set aside");
+        }
+
+        /// <summary>A truncated registry isn't one</summary>
+        private static bool IsJson(string text)
+        {
+            try
+            {
+                return JToken.Parse(text) is JObject;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
 
         /// <summary>The games of this package family, newest first</summary>
