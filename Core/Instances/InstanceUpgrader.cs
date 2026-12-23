@@ -397,6 +397,7 @@ namespace CKAN.Instances
                 // The new files are all in place and the restored rollback folder may be gone
                 throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderTooLateToUndo, inst.Name));
             }
+            RefuseInPlace(CopyMetadata.LoadActive(inst.GameDir));
             RegistryManager.DisposeInstance(inst);
             if (journal.Phase != UpgradePhase.Stashing)
             {
@@ -506,7 +507,7 @@ namespace CKAN.Instances
         /// <summary>
         /// The Xbox app owns the version of a game modded in place, so its files never move
         /// </summary>
-        private static void RefuseInPlace(CopyMetadata meta)
+        private static void RefuseInPlace(CopyMetadata? meta)
         {
             if (meta is { InPlace: true })
             {

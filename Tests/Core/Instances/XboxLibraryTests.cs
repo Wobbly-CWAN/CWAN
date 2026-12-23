@@ -131,8 +131,11 @@ namespace Tests.Core.Instances
             }
         }
 
-        [Test]
-        public void Find_DriveThatThrows_OthersStillSearched()
+        // .NET Framework throws ArgumentException for characters a path can't have
+        [TestCase(typeof(IOException)),
+         TestCase(typeof(UnauthorizedAccessException)),
+         TestCase(typeof(ArgumentException))]
+        public void Find_GamingRootThatThrows_DefaultFolderAndOtherDrivesStillSearched(Type error)
         {
             using (var broken = new TemporaryDirectory())
             using (var fine   = new TemporaryDirectory())
@@ -141,10 +144,11 @@ namespace Tests.Core.Instances
                 FakeXboxSystem.Install(fine);
                 var sys = new FakeXboxSystem(broken, fine);
                 sys.Broken.Add(broken);
+                sys.Error = (Exception)Activator.CreateInstance(error)!;
+                var unread = new List<string>();
 
-                var install = XboxLibrary.Find(sys).Single();
-
-                StringAssert.StartsWith(CKANPathUtils.NormalizePath(fine), install.ContentDir);
+                Assert.AreEqual(2, XboxLibrary.Find(sys, unread).Count);
+                CollectionAssert.AreEqual(new string[] { broken }, unread);
             }
         }
 
@@ -284,21 +288,119 @@ namespace Tests.Core.Instances
         }
 
         [Test]
-        public void CountsAsInPlace_OnlyFoundOrUnavailableFolders()
+        public void InPlaceFolderAt_FoundMissingAndHandCopy()
         {
+            using (var steam = new SteamFixture())
             using (var drive = new TemporaryDirectory())
             using (var hand  = new TemporaryDirectory())
-            using (var config  = new FakeConfiguration(new List<Tuple<string, string, string>>(), null, null))
-            using (var manager = new GameInstanceManager(new NullUser(), config))
             {
                 var content = FakeXboxSystem.Install(drive);
-                manager.XboxSystem = new FakeXboxSystem(drive);
+                steam.Manager.XboxSystem = new FakeXboxSystem(drive);
                 WobblyLifeDirs.MakeGamePass(hand);
 
-                Assert.IsTrue(manager.CountsAsInPlace(content));
-                Assert.IsFalse(manager.CountsAsInPlace(hand));
-                Assert.IsTrue(manager.CountsAsInPlace(Path.Combine(drive, "unplugged")));
+                Assert.AreEqual(InPlaceFolder.TheGame,  steam.Manager.InPlaceFolderAt(content));
+                Assert.AreEqual(InPlaceFolder.HandCopy, steam.Manager.InPlaceFolderAt(hand));
+                Assert.AreEqual(InPlaceFolder.CantTell,
+                                steam.Manager.InPlaceFolderAt(Path.Combine(drive, "unplugged")));
             }
+        }
+
+        [Test]
+        public void InPlaceFolderAt_DriveThatCantBeRead_CantTell()
+        {
+            using (var steam = new SteamFixture())
+            using (var drive = new TemporaryDirectory())
+            {
+                // Named only by .GamingRoot, so it's missed when that can't be read
+                var content = FakeXboxSystem.Install(drive, "Games");
+                var sys     = new FakeXboxSystem(drive);
+                sys.Broken.Add(drive);
+                steam.Manager.XboxSystem = sys;
+
+                Assert.AreEqual(InPlaceFolder.CantTell, steam.Manager.InPlaceFolderAt(content));
+                // Still never opened as a plain instance
+                Assert.Throws<PathErrorKraken>(() => steam.Manager.AddInstance(content, "x", new NullUser()));
+                DirectoryAssert.DoesNotExist(Path.Combine(content, GameInstance.CkanDirName));
+            }
+        }
+
+        [Test]
+        public void InPlaceFolderAt_ConfigBeingRewritten_CantTell()
+        {
+            using (var steam = new SteamFixture())
+            using (var drive = new TemporaryDirectory())
+            {
+                var content = FakeXboxSystem.Install(drive);
+                File.WriteAllText(Path.Combine(content, "MicrosoftGame.config"), "");
+                steam.Manager.XboxSystem = new FakeXboxSystem(drive);
+
+                Assert.AreEqual(InPlaceFolder.CantTell, steam.Manager.InPlaceFolderAt(content));
+            }
+        }
+
+        [Test]
+        public void InPlaceFolderAt_InstalledAfterTheFirstLook_LooksOnceMore()
+        {
+            using (var steam = new SteamFixture())
+            using (var drive = new TemporaryDirectory())
+            using (var hand  = new TemporaryDirectory())
+            {
+                var sys = new FakeXboxSystem(drive);
+                steam.Manager.XboxSystem = sys;
+                CollectionAssert.IsEmpty(steam.Manager.XboxInstalls);
+                var content = FakeXboxSystem.Install(drive);
+                WobblyLifeDirs.MakeGamePass(hand);
+
+                Assert.AreEqual(InPlaceFolder.TheGame, steam.Manager.InPlaceFolderAt(content));
+                steam.Manager.InPlaceFolderAt(hand);
+                var scans = sys.Scans;
+                steam.Manager.InPlaceFolderAt(hand);
+                Assert.AreEqual(scans, sys.Scans, "one more look per folder, not one per call");
+            }
+        }
+
+        [Test]
+        public void AddInstance_HalfInstalledBesideACompleteOne_Refused()
+        {
+            using (var steam = new SteamFixture())
+            using (var one   = new TemporaryDirectory())
+            using (var two   = new TemporaryDirectory())
+            {
+                var half = FakeXboxSystem.Install(one);
+                File.Delete(Path.Combine(half, "GameAssembly.dll"));
+                FakeXboxSystem.Install(two);
+                steam.Manager.XboxSystem = new FakeXboxSystem(one, two);
+
+                Assert.IsTrue(steam.Manager.IsSource(half));
+                Assert.Throws<PathErrorKraken>(() => steam.Manager.AddInstance(half, "x", new NullUser()));
+                Assert.Throws<PathErrorKraken>(() => steam.Manager.InstanceAt(half));
+                DirectoryAssert.DoesNotExist(Path.Combine(half, GameInstance.CkanDirName));
+            }
+        }
+
+        [Test]
+        public void AddInstance_HandCopyWithoutInstanceJson_Refused()
+        {
+            using (var steam = new SteamFixture())
+            using (var hand  = new TemporaryDirectory())
+            {
+                WobblyLifeDirs.MakeGamePass(hand);
+
+                var exc = Assert.Throws<PathErrorKraken>(
+                              () => steam.Manager.AddInstance(hand, "x", new NullUser()));
+
+                StringAssert.Contains("copy of the Xbox game", exc!.Message);
+                DirectoryAssert.DoesNotExist(Path.Combine(hand, GameInstance.CkanDirName));
+            }
+        }
+
+        [TestCase("10192RubberBandGames.WobblyLife_1.2.0.0_x64__cy31b6rjjkmkj",
+                  "10192RubberBandGames.WobblyLife_cy31b6rjjkmkj"),
+         TestCase("10192RubberBandGames.WobblyLife_1.2.0.0_neutral_split.scale-100_cy31b6rjjkmkj", null),
+         TestCase("10192RubberBandGames.WobblyLife_1.2.0.0_x64__", null)]
+        public void FamilyName_FullName_NameAndPublisher(string fullName, string? expected)
+        {
+            Assert.AreEqual(expected, XboxLibrary.FamilyName("10192RubberBandGames.WobblyLife", fullName));
         }
     }
 }

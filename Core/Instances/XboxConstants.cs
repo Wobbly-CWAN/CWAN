@@ -33,6 +33,9 @@ namespace CKAN.Instances
         /// <summary>More folders than this in <see cref="GamingRootFile"/> means it's bad data</summary>
         public const int GamingRootMaxFolders = 16;
 
+        /// <summary>A bigger <see cref="GamingRootFile"/> than this isn't read</summary>
+        public const long GamingRootMaxBytes = 64 * 1024;
+
         /// <summary>The file in a game's folder that names the package and the game version</summary>
         public const string GameConfigFile = "MicrosoftGame.config";
 

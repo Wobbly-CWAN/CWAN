@@ -279,8 +279,20 @@ namespace CKAN
         /// once, until <see cref="ForgetXboxInstalls"/>.
         /// </summary>
         public IReadOnlyList<XboxInstall> XboxInstalls
-            => xboxInstalls ??= XboxLibrary.Find(XboxSystem ?? new WindowsXboxSystem());
+        {
+            get
+            {
+                if (xboxInstalls == null)
+                {
+                    var unread   = new List<string>();
+                    xboxInstalls = XboxLibrary.Find(XboxSystem ?? new WindowsXboxSystem(), unread);
+                    xboxUnread   = unread;
+                }
+                return xboxInstalls;
+            }
+        }
         private IReadOnlyList<XboxInstall>? xboxInstalls;
+        private IReadOnlyList<string>       xboxUnread = Array.Empty<string>();
 
         /// <summary>For tests: the computer to look for Xbox installs on</summary>
         internal IXboxSystem? XboxSystem
@@ -298,22 +310,40 @@ namespace CKAN
         public void ForgetXboxInstalls()
         {
             xboxInstalls = null;
+            lookedAgainFor.Clear();
         }
 
         /// <summary>
-        /// Whether a folder whose instance.json says "in place" can be the game itself:
-        /// only one the Xbox app installed, or one that isn't there to look at.
-        /// Any other is a hand copy of a modded game.
+        /// What a folder whose instance.json says "in place", or that has the Xbox game's
+        /// files, really is. Only <see cref="InPlaceFolder.TheGame"/> may be changed or played.
         /// </summary>
-        public bool CountsAsInPlace(string gameDir)
+        public InPlaceFolder InPlaceFolderAt(string gameDir)
         {
             if (!Directory.Exists(gameDir))
             {
-                return true;
+                return InPlaceFolder.CantTell;
             }
             var dir = CKANPathUtils.NormalizePath(Path.GetFullPath(gameDir));
-            return XboxInstalls.Any(i => i.ContentDir.Equals(dir, Platform.PathComparison));
+            bool found() => XboxInstalls.Any(i => i.ContentDir.Equals(dir, Platform.PathComparison));
+            if (found())
+            {
+                return InPlaceFolder.TheGame;
+            }
+            // It may have been installed, moved or plugged in since the last look
+            if (lookedAgainFor.Add(dir))
+            {
+                xboxInstalls = null;
+                if (found())
+                {
+                    return InPlaceFolder.TheGame;
+                }
+            }
+            return !WobblyLife.IsXboxFolder(dir)
+                   || xboxUnread.Any(root => root.Length == 0 || IsInside(dir, root))
+                       ? InPlaceFolder.CantTell
+                       : InPlaceFolder.HandCopy;
         }
+        private readonly HashSet<string> lookedAgainFor = new HashSet<string>(Platform.PathComparer);
 
         /// <summary>
         /// The game folder of the Xbox install a picked folder stands for, else the folder
@@ -325,7 +355,9 @@ namespace CKAN
         /// True if the folder is a game source, which the client must never modify
         /// </summary>
         public bool IsSource(string path)
-            => FindSources().Any(src => src.IsAt(path));
+            => FindSources().Any(src => src.IsAt(path))
+               // Also the half installed ones that FindSources leaves out
+               || XboxLibrary.Behind(path, XboxInstalls) != null;
 
         public GameSource AddSource(string path)
         {
@@ -495,7 +527,7 @@ namespace CKAN
             {
                 throw new Kraken(Properties.Resources.XboxCannotCopy);
             }
-            if (WobblyLife.IsXboxFolder(source.GameDir))
+            if (WobblyLife.MayBeXbox(source.GameDir))
             {
                 throw new Kraken(Properties.Resources.XboxCopyOfGame);
             }
@@ -785,7 +817,18 @@ namespace CKAN
 
         private void RefuseSource(IGame? game, string path)
         {
-            if (game is ICopyBasedGame && CopyMetadata.LoadActive(path) == null && IsSource(path))
+            if (game is not ICopyBasedGame || CopyMetadata.LoadActive(path) != null)
+            {
+                return;
+            }
+            // Going by its files, so an Xbox game the search missed is refused as well
+            if (game is WobblyLife && WobblyLife.MayBeXbox(path))
+            {
+                throw new PathErrorKraken(path, InPlaceFolderAt(path) == InPlaceFolder.HandCopy
+                                                    ? Properties.Resources.XboxCopyOfGame
+                                                    : Properties.Resources.XboxCannotCopy);
+            }
+            if (IsSource(path))
             {
                 throw new PathErrorKraken(path, string.Format(Properties.Resources.GameSourceNotInstance,
                                                               Platform.FormatPath(path)));
@@ -1107,6 +1150,8 @@ namespace CKAN
 
         public GameInstance? InstanceAt(string path)
         {
+            // CWAN fork
+            path = XboxGameDirFor(path);
             var di = new DirectoryInfo(path);
             if (DetermineGame(di, User) is IGame game)
             {

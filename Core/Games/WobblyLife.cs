@@ -78,6 +78,8 @@ namespace CKAN.Games.WobblyLife
             "BepInEx",
             "BepInEx/plugins",
             "BepInEx/patchers",
+            // The .NET runtime in the IL2CPP loader's zip
+            "dotnet",
         };
 
         public string[] AutoRemovableDirs => Array.Empty<string>();
@@ -290,6 +292,16 @@ namespace CKAN.Games.WobblyLife
         public static bool IsXboxFolder(string gameDir)
             => XboxIdentity(gameDir) != null;
 
+        /// <summary>
+        /// Whether the folder is, or may be, the Xbox app's Wobbly Life. Unlike
+        /// <see cref="IsXboxFolder"/> this stays true while the Xbox app updates the game and
+        /// some of its files are missing or can't be read. Steam's version has none of them.
+        /// </summary>
+        public static bool MayBeXbox(string gameDir)
+            => IsIl2Cpp(gameDir)
+               || !TryXboxIdentity(gameDir, out XElement? identity)
+               || identity != null;
+
         /// <summary>Whether this is an IL2CPP build, which has no Game.dll</summary>
         public static bool IsIl2Cpp(string gameDir)
             => File.Exists(Path.Combine(gameDir, "GameAssembly.dll"))
@@ -300,13 +312,18 @@ namespace CKAN.Games.WobblyLife
         /// is none, it can't be read, or it's another game's
         /// </summary>
         private static XElement? XboxIdentity(string gameDir)
+            => TryXboxIdentity(gameDir, out XElement? identity) ? identity : null;
+
+        /// <returns>False if there is a MicrosoftGame.config but it can't be read</returns>
+        internal static bool TryXboxIdentity(string gameDir, out XElement? identity)
         {
+            identity = null;
             var path = Path.Combine(gameDir, XboxConstants.GameConfigFile);
             try
             {
                 if (!File.Exists(path))
                 {
-                    return null;
+                    return true;
                 }
                 using (var reader = XmlReader.Create(path, new XmlReaderSettings()
                                                            {
@@ -314,16 +331,18 @@ namespace CKAN.Games.WobblyLife
                                                                XmlResolver   = null,
                                                            }))
                 {
-                    return XDocument.Load(reader).Root?.Element("Identity") is XElement identity
-                           && identity.Attribute("Name")?.Value == XboxConstants.PackageName
-                               ? identity
-                               : null;
+                    if (XDocument.Load(reader).Root?.Element("Identity") is XElement elt
+                        && elt.Attribute("Name")?.Value == XboxConstants.PackageName)
+                    {
+                        identity = elt;
+                    }
+                    return true;
                 }
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException or XmlException)
             {
                 log.Warn($"Could not read {path}", exc);
-                return null;
+                return false;
             }
         }
 
@@ -395,7 +414,7 @@ namespace CKAN.Games.WobblyLife
                                   : ProtonLauncher.ProcessesRunningFrom(gameDir).Any();
 
         public (string Identifier, ModuleVersion MinVersion) RequiredMod(string gameDir)
-            => IsIl2Cpp(gameDir)
+            => MayBeXbox(gameDir)
                    ? ($"{ToolkitName}-IL2CPP", XboxConstants.ToolkitMinVersion)
                    : (ToolkitName, new ModuleVersion("0.2.0"));
 
@@ -436,7 +455,7 @@ namespace CKAN.Games.WobblyLife
         public string? PlayProblem(string gameDir)
         {
             // Doorstop's proxy DLL and config start BepInEx, which loads ModdingToolkit
-            var loaderFiles = IsIl2Cpp(gameDir)
+            var loaderFiles = MayBeXbox(gameDir)
                 ? new string[]
                 {
                     "winhttp.dll",

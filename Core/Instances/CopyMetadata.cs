@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Linq;
 
 using log4net;
@@ -117,17 +118,19 @@ namespace CKAN.Instances
             try
             {
                 var text = File.ReadAllText(path);
-                // Check the file itself: the C# default would invent a missing id
-                if (JObject.Parse(text)["id"] is JValue { Value: string id }
-                    && Guid.TryParse(id, out _)
-                    && JsonConvert.DeserializeObject<CopyMetadata>(text) is CopyMetadata meta)
+                // Check the file itself: the C# default would invent a missing id.
+                // It has to be an id that ModdingToolkit finds too, or the game won't start.
+                if (JObject.Parse(text)["id"] is JValue { Value: string }
+                    && JsonConvert.DeserializeObject<CopyMetadata>(text) is CopyMetadata meta
+                    && toolkitId.Match(text) is { Success: true } match
+                    && Guid.Parse(match.Groups["id"].Value) == meta.Id)
                 {
                     return (meta.Unmodded ? FolderState.Unmodded
                             : meta.InPlace ? FolderState.InPlace
                             : FolderState.Copy,
                             meta);
                 }
-                log.WarnFormat("{0} has no id", path);
+                log.WarnFormat("{0} has no valid id", path);
             }
             catch (Exception exc)
             {
@@ -152,7 +155,7 @@ namespace CKAN.Instances
         /// <summary>instance.json is damaged in the folder of an Xbox game</summary>
         public static bool DamagedInXboxFolder(string gameDir)
             => Read(gameDir).State == FolderState.Damaged
-               && WobblyLife.IsXboxFolder(gameDir);
+               && WobblyLife.MayBeXbox(gameDir);
 
         /// <summary>
         /// The folder is a game modded in place, going by its files: whether it is the game
@@ -172,13 +175,18 @@ namespace CKAN.Instances
                        .WriteThroughTo(tmp);
             if (File.Exists(path))
             {
-                File.Replace(tmp, path, null);
+                // Permissions that can't be merged are no reason to fail
+                File.Replace(tmp, path, null, true);
             }
             else
             {
                 File.Move(tmp, path);
             }
         }
+
+        /// <summary>ModdingToolkit's own pattern (SaveIsolation.cs): the first match counts</summary>
+        private static readonly Regex toolkitId =
+            new Regex("\"id\"\\s*:\\s*\"(?<id>[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})\"");
 
         private static readonly ILog log = LogManager.GetLogger(typeof(CopyMetadata));
     }

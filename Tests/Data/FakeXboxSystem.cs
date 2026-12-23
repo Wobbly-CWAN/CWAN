@@ -23,6 +23,9 @@ namespace Tests.Data
         /// <summary>Drives that fail when read</summary>
         public readonly HashSet<string> Broken = new HashSet<string>();
 
+        /// <summary>What reading a broken drive throws</summary>
+        public System.Exception Error = new IOException("broken drive");
+
         /// <summary>The package's full name, null if this user doesn't have it</summary>
         public string? FullName = "10192RubberBandGames.WobblyLife_1.2.0.0_x64__cy31b6rjjkmkj";
 
@@ -37,7 +40,7 @@ namespace Tests.Data
 
         public byte[]? ReadGamingRoot(string driveRoot)
             => Broken.Contains(driveRoot)
-                   ? throw new IOException("broken drive")
+                   ? throw Error
                    : GamingRoots.TryGetValue(driveRoot, out byte[]? data) ? data : null;
 
         public bool PackageRegisteredForUser(string packageName, out string? familyName)

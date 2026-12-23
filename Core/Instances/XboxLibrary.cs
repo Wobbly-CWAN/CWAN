@@ -54,12 +54,33 @@ namespace CKAN.Instances
         public bool         Complete              { get; }
     }
 
+    /// <summary>CWAN fork: what a folder with the Xbox game's files is</summary>
+    public enum InPlaceFolder
+    {
+        /// <summary>The game the Xbox app installed</summary>
+        TheGame,
+
+        /// <summary>
+        /// The folder is missing, the Xbox app is changing it, or its drive couldn't be read.
+        /// Keep it in the list, but don't play or change it; switching its loader off is fine.
+        /// </summary>
+        CantTell,
+
+        /// <summary>A copy somebody made by hand of the Xbox game</summary>
+        HandCopy,
+    }
+
     /// <summary>
     /// CWAN fork: finds the Xbox app's Wobbly Life by its files, without PowerShell or WinRT
     /// </summary>
     public static class XboxLibrary
     {
-        public static IReadOnlyList<XboxInstall> Find(IXboxSystem sys)
+        /// <param name="sys">The computer to look on</param>
+        /// <param name="unread">
+        /// Gets the root of every drive where something couldn't be read, so an install may
+        /// have been missed there. An empty string stands for all drives.
+        /// </param>
+        public static IReadOnlyList<XboxInstall> Find(IXboxSystem sys, ICollection<string>? unread = null)
         {
             var found      = new List<XboxInstall>();
             var registered = false;
@@ -72,36 +93,49 @@ namespace CKAN.Instances
             {
                 log.Warn("Could not check which Xbox packages are installed", exc);
             }
-            foreach (var drive in Utilities.DefaultIfThrows(() => sys.DriveRoots().ToArray())
-                                  ?? Array.Empty<string>())
+            foreach (var drive in Try("", unread, () => sys.DriveRoots().ToArray()))
             {
-                try
+                // One at a time: what can't be read must not hide the rest.
+                // .NET Framework throws ArgumentException for characters a path can't have.
+                foreach (var library in new string[] { Path.Combine(drive, XboxConstants.LibraryFolder) }
+                                            .Concat(Try(drive, unread,
+                                                        () => GamingRootFolders(sys.ReadGamingRoot(drive), drive).ToArray())))
                 {
-                    var onDrive = new List<XboxInstall>();
-                    foreach (var content in LibraryFolders(sys, drive)
-                                                .Where(Directory.Exists)
-                                                .SelectMany(Directory.EnumerateDirectories)
-                                                .Select(game => Path.Combine(game, "Content"))
-                                                .Where(WobblyLife.IsXboxFolder))
+                    foreach (var game in Try(drive, unread,
+                                             () => Directory.Exists(library) ? Directory.GetDirectories(library)
+                                                                             : Array.Empty<string>()))
                     {
-                        var dir = CKANPathUtils.NormalizePath(Path.GetFullPath(content));
-                        if (!found.Concat(onDrive).Any(i => SamePath(i.ContentDir, dir)))
+                        var dir = CKANPathUtils.NormalizePath(Path.GetFullPath(Path.Combine(game, "Content")));
+                        if (!WobblyLife.TryXboxIdentity(dir, out var identity))
                         {
-                            onDrive.Add(new XboxInstall(dir,
-                                                        family ?? XboxConstants.PackageFamily,
-                                                        WobblyLife.VersionFromXboxConfig(dir),
-                                                        registered,
-                                                        IsComplete(dir)));
+                            unread?.Add(drive);
+                        }
+                        else if (identity != null && !found.Any(i => SamePath(i.ContentDir, dir)))
+                        {
+                            found.Add(new XboxInstall(dir,
+                                                      family ?? XboxConstants.PackageFamily,
+                                                      WobblyLife.VersionFromXboxConfig(dir),
+                                                      registered,
+                                                      IsComplete(dir)));
                         }
                     }
-                    found.AddRange(onDrive);
-                }
-                catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
-                {
-                    log.Warn($"Could not look for Xbox games on {drive}", exc);
                 }
             }
             return found;
+        }
+
+        private static string[] Try(string drive, ICollection<string>? unread, Func<string[]> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception exc)
+            {
+                log.Warn($"Could not look for Xbox games on {(drive.Length > 0 ? drive : "any drive")}", exc);
+                unread?.Add(drive);
+                return Array.Empty<string>();
+            }
         }
 
         /// <summary>
@@ -147,10 +181,6 @@ namespace CKAN.Instances
                        ? null
                        : $"{packageName}_{fullName.Substring(at + 2)}";
         }
-
-        private static IEnumerable<string> LibraryFolders(IXboxSystem sys, string drive)
-            => new string[] { Path.Combine(drive, XboxConstants.LibraryFolder) }
-                   .Concat(GamingRootFolders(sys.ReadGamingRoot(drive), drive));
 
         /// <summary>
         /// The folders a .GamingRoot file names: "RGBX", a little-endian count,
@@ -228,7 +258,10 @@ namespace CKAN.Instances
         public byte[]? ReadGamingRoot(string driveRoot)
         {
             var path = Path.Combine(driveRoot, XboxConstants.GamingRootFile);
-            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+            return !File.Exists(path) ? null
+                 // Far too big to be one: bad data, not worth reading
+                 : new FileInfo(path).Length > XboxConstants.GamingRootMaxBytes ? Array.Empty<byte>()
+                 : File.ReadAllBytes(path);
         }
 
         public bool PackageRegisteredForUser(string packageName, out string? familyName)

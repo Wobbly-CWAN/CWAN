@@ -551,6 +551,11 @@ namespace CKAN.CmdLine
                     return Exit.OK;
                 }
                 var meta = CopyMetadata.LoadActive(inst.GameDir);
+                if (meta is { InPlace: true })
+                {
+                    user.RaiseError("{0}", CKAN.Properties.Resources.XboxVersionFixed);
+                    return Exit.ERROR;
+                }
                 var src = meta?.SourcePath is string p
                               ? Manager.FindSources().FirstOrDefault(s => s.IsAt(p))
                               : null;
