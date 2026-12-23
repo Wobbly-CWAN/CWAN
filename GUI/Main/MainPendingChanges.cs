@@ -44,6 +44,11 @@ namespace CKAN.GUI
                         installs ? Properties.Resources.MainPlayWithoutMods  : Properties.Resources.MainPlayWithoutChanges))
             {
                 case DialogResult.Yes:
+                    if (Wait.Busy)
+                    {
+                        // A refresh started while the question was open
+                        return false;
+                    }
                     if (!Visible)
                     {
                         // Started from the tray icon
