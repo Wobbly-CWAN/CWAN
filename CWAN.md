@@ -52,9 +52,11 @@ Fork-only commits, each prefixed `CWAN:`:
   registered. A KSP instance added by hand keeps its state in `<game>/CWAN/`, separate
   from upstream CKAN's `<game>/CKAN/`. Both clients still install into the same game
   folder, so each sees the other's mods as files it didn't install.
-- **Self-updater off.** `AutoUpdate.Enabled` is false, so there is no GitHub or S3
-  update check, no first-run update prompt and no update button in Settings.
-  `cwan upgrade cwan` prints the releases URL. Users update by downloading a new release.
+- **Self-updater off.** `AutoUpdate.Enabled` is false, so upstream's GitHub and S3
+  update checks and its prompts are never used. Instead the client reads
+  `client-version.json` from CWAN-meta and says when a release newer than the tag
+  in `CWAN_RELEASE` (stored in the exe at build time) is out. Users update by
+  downloading it.
 - **Links.** Issue, About and support links point at Wobbly-CWAN repos.
   Help links open the README's Help section (`HelpURLs.Help`); two technical pages
   and the contributors links still point at upstream.
@@ -214,6 +216,22 @@ upstream's S3, Docker Hub, NuGet and Discord: `deploy.yml`, `release.yml`, `sign
 `smoke.yml`, `bounce.yml`, `notify.yml`. `build.yml` stays enabled, since `cwan-ci.yml`
 calls it. Disable them (or Actions as a whole) **before the first push**: a new
 repository has Actions on, and the first push to master would start `deploy.yml`.
+
+### Telling players about a release
+
+**Before tagging**
+- [ ] Write the "what's new" sentence: one sentence, under 200 characters, about what the player notices.
+- [ ] Does this release fix something that can lose saves, break the game or harm the computer? Then write the `problem` sentence too. Otherwise leave `serious` as it is in the file: don't remove an older one.
+
+**After the release workflow is green**
+- [ ] Download the new `cwan-windows.exe` and open it. *Settings > CWAN settings* shows the new tag as the local version. If it shows only numbers, that build will never announce updates: fix it before going on.
+- [ ] Edit `client-version.json` in CWAN-meta (GitHub's website is fine): `version`, `whats_new`, and `serious` if needed. Commit to `main`.
+- [ ] CWAN-meta's "Validate ckans" run is green.
+- [ ] After five minutes, open the previous CWAN version. The strip shows the new sentence and its button opens the new release.
+
+**If the release turns out bad:** put the previous version back in `client-version.json`. Players who haven't updated stop seeing the notice. Those who have need a fixed release with a higher number.
+
+**First release with this feature only:** cwan.7 and older can't show anything, so tell those players another way. Create `client-version.json` with that release's own tag.
 
 ## Gotchas
 

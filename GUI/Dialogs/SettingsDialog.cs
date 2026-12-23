@@ -704,11 +704,8 @@ namespace CKAN.GUI
             LocalVersionLabel.Text = Meta.GetVersion();
             if (!AutoUpdate.CanUpdate)
             {
-                // CWAN fork: self-update is off, so don't query the update sources
-                CheckForUpdatesButton.Enabled       = false;
-                InstallUpdateButton.Enabled         = false;
-                CheckUpdateOnLaunchCheckbox.Enabled = false;
-                DevBuildsCheckbox.Enabled           = false;
+                // CWAN fork: self-update is off, so only say what's new
+                ShowVersionInfo(bypassCache);
                 return;
             }
             try
@@ -746,6 +743,8 @@ namespace CKAN.GUI
 
         private void InstallUpdateButton_Click(object? sender, EventArgs? e)
         {
+            // CWAN fork: the download page is all we can offer
+            if (!AutoUpdate.CanUpdate) { Main.Instance?.OpenVersionPage(); return; }
             if (Main.Instance?.CheckForCKANUpdate() ?? false)
             {
                 Hide();

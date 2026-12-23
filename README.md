@@ -23,7 +23,7 @@ Get the latest release from [Releases](https://github.com/Wobbly-CWAN/CWAN/relea
 
 Both clients are the whole app: run without arguments for the window, or with a command such as `help` for the command line.
 
-The built-in updater is turned off in this fork. To update, download the new release.
+CWAN tells you when a new version is out. To update, download it, close CWAN and open the new file. Your mods, copies and saves stay.
 
 ## Getting started
 

@@ -20,19 +20,24 @@ namespace CKAN.GUI
         private bool tellingDelisted;
 
         /// <summary>Once per mod and game folder, when the mod list has loaded</summary>
-        private void ShowDelistedNotice()
+        /// <returns>true if the question was shown, or is still open</returns>
+        private bool ShowDelistedNotice()
         {
-            if (Wait.Busy || playAfterInstall != null || tellingDelisted
+            if (tellingDelisted)
+            {
+                return true;
+            }
+            if (Wait.Busy || playAfterInstall != null
                 || CurrentInstance is not GameInstance inst)
             {
-                return;
+                return false;
             }
             var seen = DelistedSeen.Load(inst);
             var registry = RegistryManager.Instance(inst, repoData).registry;
             var (harmful, mods) = DelistedNotice.ToTell(InstalledDelisted(registry), seen);
             if (mods.Count == 0)
             {
-                return;
+                return false;
             }
             DialogResult answer;
             // A refresh can finish while the question is open
@@ -57,7 +62,7 @@ namespace CKAN.GUI
                 || (remove && Wait.Busy)
                 || CurrentInstance != inst)
             {
-                return;
+                return true;
             }
             seen.Told.UnionWith(mods.Select(d => d.why.Key));
             seen.Save();
@@ -69,6 +74,7 @@ namespace CKAN.GUI
                     tabController.ShowTab(ChangesetTabPage.Name, 1);
                 });
             }
+            return true;
         }
 
         /// <summary>Whether delisted.json has news that the mod list doesn't show yet</summary>

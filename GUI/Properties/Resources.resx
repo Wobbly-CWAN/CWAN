@@ -665,4 +665,15 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="DelistedInstallRest" xml:space="preserve"><value>Install the rest</value></data>
   <data name="DelistedGoBack" xml:space="preserve"><value>Go back</value></data>
   <data name="DelistedDialogNeededBy" xml:space="preserve"><value>If you click Remove, other mods that need it go too: {0}</value></data>
+  <data name="VersionNoticeNew" xml:space="preserve"><value>A new CWAN is out. {0}</value></data>
+  <data name="VersionNoticeSerious" xml:space="preserve"><value>Please update CWAN. {0}</value></data>
+  <data name="VersionNoticeGet" xml:space="preserve"><value>Open the download page</value></data>
+  <data name="VersionNoticeSkip" xml:space="preserve"><value>Skip this version</value></data>
+  <data name="VersionNoticeLater" xml:space="preserve"><value>Later</value></data>
+  <data name="VersionNoticeHowTo" xml:space="preserve"><value>Download {0} from the page that just opened. Then close CWAN and open the new file. Your mods, copies and saves stay, and the shortcuts CWAN made will start the new one. After that you can delete the old file: {1}</value></data>
+  <data name="VersionNoticeNoBrowser" xml:space="preserve"><value>CWAN couldn't open your browser. The new version is here: {0}</value></data>
+  <data name="VersionNoticeAgain" xml:space="preserve"><value>Open the page again</value></data>
+  <data name="VersionNoticeClose" xml:space="preserve"><value>Close</value></data>
+  <data name="SettingsVersionOpenPage" xml:space="preserve"><value>Open download page</value></data>
+  <data name="SettingsVersionCheckFailed" xml:space="preserve"><value>Couldn't check</value></data>
 </root>

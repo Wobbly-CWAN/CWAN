@@ -172,8 +172,11 @@ namespace CKAN.GUI
         {
             // CWAN fork (D47): images can change without a catalog change
             RefreshMediaInBackground();
+            StartVersionCheck();
             if (e?.Error != null)
             {
+                // CWAN fork: the refresh may have failed because this CWAN is too old
+                ShowVersionNotice();
                 switch (e.Error)
                 {
                     case CancelledActionKraken k:
@@ -237,6 +240,8 @@ namespace CKAN.GUI
                             EnableMainWindow();
                             HideWaitDialog();
                             Util.Invoke(this, ManageMods.ModGrid.Select);
+                            // CWAN fork: the list isn't reloaded, so this is the chance to show it
+                            ShowVersionNotice();
                         }
                         break;
 

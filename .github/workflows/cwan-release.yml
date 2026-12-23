@@ -120,6 +120,13 @@ jobs:
           | `SHA256SUMS` | Checksums for the files above. |
 
           Both clients are the whole app: run without arguments for the window, or with a command such as `help` for the command line.
+
+          ## Updating from an older CWAN?
+
+          1. Download the file for your system from the list below.
+          2. Close CWAN, then open the new file. If your browser named it something like `cwan-windows (1).exe`, that's fine.
+          3. Your mods, copies and saves stay, and the shortcuts CWAN made now start the new file. If you pinned CWAN to the taskbar yourself, pin the new one.
+          4. Delete the old file. Don't delete the new one: the shortcuts need it where it is.
           NOTES
           gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \

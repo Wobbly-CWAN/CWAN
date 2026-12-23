@@ -486,6 +486,7 @@ namespace CKAN.GUI
             ManageMods.InstanceUpdated();
             // CWAN fork (D47)
             MediaInstanceUpdated();
+            StartVersionCheck();
 
             AutoUpdatePrompts(ServiceLocator.Container
                                             .Resolve<IConfiguration>(),
@@ -1176,7 +1177,10 @@ namespace CKAN.GUI
                             }
                             // CWAN fork (D30): a new copy gets ModdingToolkit once the catalog is loaded
                             InstallToolkitIfPending();
-                            ShowDelistedNotice();
+                            if (!ShowDelistedNotice())
+                            {
+                                ShowVersionNotice();
+                            }
                             PlayIfPending();
                             break;
                     }
