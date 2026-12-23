@@ -98,15 +98,22 @@ public sealed class GenerateGlobalAssemblyVersionInfoTask : FrostingTask<BuildCo
 
         var version = context.GetVersion();
 
+        var settings = new AssemblyInfoSettings
+        {
+            Version = $"{version.Major}.{version.Minor}",
+            FileVersion = version.HasMeta
+                ? $"{version.Major}.{version.Minor}.{version.Patch}{version.Meta}"
+                : $"{version.Major}.{version.Minor}.{version.Patch}",
+            InformationalVersion = version.ToString(),
+        };
+        // CWAN fork: the release tag, so the client knows which release it is. Unset in development builds.
+        if (context.EnvironmentVariable("CWAN_RELEASE") is { Length: > 0 } tag)
+        {
+            settings.MetaDataAttributes = [new AssemblyInfoMetadataAttribute { Key = "CwanRelease", Value = tag }];
+        }
+
         context.CreateAssemblyInfo(
-            metaDirectory.CombineWithFilePath("GlobalAssemblyVersionInfo.cs"), new AssemblyInfoSettings
-            {
-                Version = $"{version.Major}.{version.Minor}",
-                FileVersion = version.HasMeta
-                    ? $"{version.Major}.{version.Minor}.{version.Patch}{version.Meta}"
-                    : $"{version.Major}.{version.Minor}.{version.Patch}",
-                InformationalVersion = version.ToString(),
-            });
+            metaDirectory.CombineWithFilePath("GlobalAssemblyVersionInfo.cs"), settings);
     }
 }
 

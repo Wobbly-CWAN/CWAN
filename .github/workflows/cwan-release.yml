@@ -55,8 +55,16 @@ jobs:
         # single-file linux-x64 NetKAN and CmdLine.
         env:
           ErrorView: NormalView
+          CWAN_RELEASE: ${{ github.ref_name }}
         shell: powershell
         run: .\build.ps1 --configuration=Release
+      - name: Check that the build knows its release tag
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          grep -F '"CwanRelease"' _build/meta/GlobalAssemblyVersionInfo.cs | grep -F "\"$TAG\"" \
+            || { echo "::error::The build doesn't know its release tag, so it would never announce updates"; exit 1; }
       - name: Collect release assets
         shell: bash
         run: |
