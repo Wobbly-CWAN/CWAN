@@ -90,17 +90,21 @@ namespace CKAN.Instances
                                                string        family,
                                                string        gameDir)
         {
-            var old  = mirror.FamilyStates(family).FirstOrDefault(s => s.Id != id);
-            var from = old != null
-                           ? SaveRoot(userDataDir, old.Id)
-                           : Path.Combine(userDataDir, GameInstance.CkanDirName, "GamePass", "Save");
-            if (!HasWorlds(from))
-            {
-                return AdoptResult.Nothing;
-            }
             var to = SaveRoot(userDataDir, id);
+            var from  = "";
+            var aside = "";
             try
             {
+                // The newest set that has worlds, or worlds in an older one stay hidden
+                var old = mirror.FamilyStates(family)
+                                .FirstOrDefault(s => s.Id != id && HasWorlds(SaveRoot(userDataDir, s.Id)));
+                from = old != null
+                           ? SaveRoot(userDataDir, old.Id)
+                           : Path.Combine(userDataDir, GameInstance.CkanDirName, "GamePass", "Save");
+                if (!HasWorlds(from))
+                {
+                    return AdoptResult.Nothing;
+                }
                 if (HasWorlds(to))
                 {
                     return mirror.RememberTwoWorldSets(id, family, gameDir)
@@ -110,12 +114,13 @@ namespace CKAN.Instances
                 if (Directory.Exists(to))
                 {
                     var before = $"{to}-before-{DateTime.Now:yyyyMMdd-HHmmss}";
-                    var aside  = before;
-                    for (var i = 2; Directory.Exists(aside); ++i)
+                    var free   = before;
+                    for (var i = 2; Directory.Exists(free); ++i)
                     {
-                        aside = $"{before}-{i}";
+                        free = $"{before}-{i}";
                     }
-                    Directory.Move(to, aside);
+                    Directory.Move(to, free);
+                    aside = free;
                     LoaderSwitch.OnStep("target saves set aside");
                 }
                 Directory.CreateDirectory(CopyDataDir(userDataDir, id));
@@ -137,6 +142,14 @@ namespace CKAN.Instances
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {
                 log.Warn($"Could not move the modded worlds from {from} to {to}", exc);
+                if (aside.Length > 0 && !Directory.Exists(to))
+                {
+                    Utilities.DefaultIfThrows(() =>
+                    {
+                        Directory.Move(aside, to);
+                        return aside;
+                    });
+                }
                 return AdoptResult.Failed;
             }
         }

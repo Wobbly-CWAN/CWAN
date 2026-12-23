@@ -395,7 +395,7 @@ Free up space on that device or change your settings to use another location.
   <data name="XboxVersionFixed" xml:space="preserve"><value>The Xbox app updates this game, so CWAN can't change its version or copy it.</value></data>
   <data name="XboxCannotCopy" xml:space="preserve"><value>The Xbox version can't be copied. Add mods to the game itself instead.</value></data>
   <data name="XboxCopyOfGame" xml:space="preserve"><value>This is a copy of the Xbox game. Choose the one the Xbox app installed.</value></data>
-  <data name="XboxStillInstalling" xml:space="preserve"><value>Wobbly Life is still installing or updating. Wait until the Xbox app says it's done, then press Look again.</value></data>
+  <data name="XboxStillInstalling" xml:space="preserve"><value>Wobbly Life is still installing or updating. Wait until the Xbox app says it's done, then try again.</value></data>
   <data name="XboxOtherUser" xml:space="preserve"><value>Wobbly Life was installed by someone else who uses this computer. Open the Xbox app on your account, press Install for Wobbly Life, then come back.</value></data>
   <data name="XboxFolderGone" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in.</value></data>
   <data name="XboxNotAllowed" xml:space="preserve"><value>CWAN isn't allowed to change files in the Wobbly Life folder. Ask the person who looks after this computer. Nothing was changed.</value></data>
@@ -420,7 +420,7 @@ Free up space on that device or change your settings to use another location.
   <data name="XboxReasonInterrupted" xml:space="preserve"><value>CWAN was closed before it finished changing your mods.</value></data>
   <data name="XboxReasonOldToolkit" xml:space="preserve"><value>Your mods need a newer Modding Toolkit.</value></data>
   <data name="XboxDontStart" xml:space="preserve"><value>Please don't start Wobbly Life yet. Some mod files are missing and CWAN can't switch the other mods off, so they could change your Xbox worlds. Restart the computer, then open CWAN again.</value></data>
-  <data name="XboxTwoInstalls" xml:space="preserve"><value>CWAN found Wobbly Life in two places: {0} and {1}. The Xbox app uses only one of them. Ask the person who looks after this computer to remove the old one, then press Look again.</value></data>
+  <data name="XboxTwoInstalls" xml:space="preserve"><value>CWAN found Wobbly Life in two places: {0} and {1}. The Xbox app uses only one of them. Ask the person who looks after this computer to remove the old one, then try again.</value></data>
   <data name="XboxInstanceName" xml:space="preserve"><value>Wobbly Life (Xbox)</value></data>
   <data name="XboxNotModded" xml:space="preserve"><value>{0} doesn't have mods added in the game's own folder.</value></data>
   <data name="GameSourceIsCopy" xml:space="preserve"><value>{0} is a modded copy, not a game source.</value></data>

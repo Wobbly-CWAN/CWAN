@@ -393,6 +393,11 @@ namespace CKAN.CmdLine
                 return Exit.BADOPT;
             }
             var source   = sources[0];
+            if (CopyMetadata.LoadActive(source.GameDir) == null
+                && !user.RaiseYesNoDialog(Properties.Resources.InstanceModInPlaceConfirm))
+            {
+                return Exit.ERROR;
+            }
             var repoData = ServiceLocator.Container.Resolve<RepositoryDataManager>();
             var modding  = new InPlaceModding(Manager, repoData);
             try

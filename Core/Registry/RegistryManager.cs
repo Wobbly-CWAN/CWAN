@@ -45,6 +45,12 @@ namespace CKAN
         private static string InstanceRegistryLockPath(string ckanDirPath)
             => Path.Combine(ckanDirPath, "registry.locked");
 
+        /// <summary>CWAN fork: whether this process has the registry open, and so the lock</summary>
+        internal static bool HasLock(string ckanDirPath)
+            => registryCache.Keys.Any(dir => CKAN.IO.CKANPathUtils.NormalizePath(dir)
+                                                          .Equals(CKAN.IO.CKANPathUtils.NormalizePath(ckanDirPath),
+                                                                  Platform.PathComparison));
+
         public static bool IsInstanceMaybeLocked(string ckanDirPath)
             => File.Exists(InstanceRegistryLockPath(ckanDirPath));
 

@@ -174,7 +174,7 @@ namespace CKAN.Instances
             if (GameRunning(inst.Game, gameDir))
             {
                 // It was started in between
-                if (wasOn)
+                if (wasOn && LoaderSwitch.LooksWhole(gameDir))
                 {
                     LoaderSwitch.PutBack(gameDir);
                 }

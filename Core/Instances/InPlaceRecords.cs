@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -46,14 +47,99 @@ namespace CKAN.Instances
             }
         }
 
+        /// <summary>Windows refuses to delete a read-only file</summary>
+        public static void Delete(string path)
+        {
+            ClearReadOnly(path);
+            File.Delete(path);
+        }
+
+        private static void ClearReadOnly(string path)
+        {
+            // Not for a link: that would change the file it leads to
+            if (new FileInfo(path) is { Exists: true, IsReadOnly: true } file
+                && !file.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                file.IsReadOnly = false;
+            }
+        }
+
         /// <summary>Make sure the file's contents are on the disk</summary>
         public static void FlushToDisk(string path)
         {
+            ClearReadOnly(path);
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.Read))
             {
                 stream.Flush(true);
             }
         }
+    }
+
+    /// <summary>
+    /// CWAN fork: the registry's lock for a folder whose registry can't be opened (yet),
+    /// so two CWANs never change one game at the same time
+    /// </summary>
+    internal sealed class FolderLock : IDisposable
+    {
+        /// <exception cref="RegistryInUseKraken">Another CWAN has the folder</exception>
+        public FolderLock(string gameDir)
+        {
+            var ckanDir = Path.Combine(gameDir, GameInstance.CkanDirName);
+            // This process has it already
+            if (RegistryManager.HasLock(ckanDir))
+            {
+                return;
+            }
+            var path = Path.Combine(ckanDir, "registry.locked");
+            if (!Directory.Exists(ckanDir))
+            {
+                Directory.CreateDirectory(ckanDir);
+                created = ckanDir;
+            }
+            try
+            {
+                DeleteStale(path);
+                stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                                        512, FileOptions.DeleteOnClose);
+                var pid = System.Text.Encoding.ASCII.GetBytes(Process.GetCurrentProcess().Id.ToString());
+                stream.Write(pid, 0, pid.Length);
+                stream.Flush();
+            }
+            catch (IOException)
+            {
+                Dispose();
+                throw new RegistryInUseKraken(path);
+            }
+        }
+
+        public void Dispose()
+        {
+            stream?.Dispose();
+            stream = null;
+            if (created != null && Directory.Exists(created)
+                && !Directory.EnumerateFileSystemEntries(created).Any())
+            {
+                Directory.Delete(created);
+            }
+        }
+
+        private static void DeleteStale(string path)
+        {
+            if (File.Exists(path) && int.TryParse(File.ReadAllText(path), out int pid))
+            {
+                try
+                {
+                    Process.GetProcessById(pid).Dispose();
+                }
+                catch (ArgumentException)
+                {
+                    File.Delete(path);
+                }
+            }
+        }
+
+        private readonly string?     created;
+        private          FileStream? stream;
     }
 
     public enum ChangeOperation

@@ -170,7 +170,7 @@ namespace CKAN.Instances
                     // Only while the other one is in place, or two CWANs could lose the loader
                     if (File.Exists(real) && File.Exists(parked))
                     {
-                        File.Delete(parked);
+                        SafeFile.Delete(parked);
                         OnStep("old parked file deleted");
                     }
                     Rename(real, parked);
@@ -236,7 +236,7 @@ namespace CKAN.Instances
             var parked = Parked(gameDir);
             if (File.Exists(parked))
             {
-                File.Delete(parked);
+                SafeFile.Delete(parked);
                 OnStep("parked file deleted");
             }
         }
@@ -303,6 +303,8 @@ namespace CKAN.Instances
                     {
                         SafeFile.FlushToDisk(FullPath(gameDir, path));
                     }
+                    // CKAN doesn't flush the registry it writes
+                    SafeFile.FlushToDisk(Path.Combine(inst.CkanDir, "registry.json"));
                     // Step 6
                     if (!IsInPlace(gameDir))
                     {
@@ -451,17 +453,17 @@ namespace CKAN.Instances
             {
                 return new Problem(ProblemCode.R10);
             }
-            if (afterCrash)
+            var record = ProtectionRecord.Read(gameDir);
+            foreach (var module in modules)
             {
-                var record = ProtectionRecord.Read(gameDir);
-                foreach (var module in modules)
+                // One that isn't in the record is fine only if this process just wrote it.
+                // One that is has to match, also after a change to another mod.
+                if (record?.Find(module.identifier) is RecordedModule entry
+                    && entry.Matches(module)
+                        ? !HashesMatch(gameDir, module, entry)
+                        : afterCrash)
                 {
-                    if (record?.Find(module.identifier) is not RecordedModule entry
-                        || !entry.Matches(module)
-                        || !HashesMatch(gameDir, module, entry))
-                    {
-                        return new Problem(ProblemCode.R9);
-                    }
+                    return new Problem(ProblemCode.R9);
                 }
             }
             return null;
@@ -505,7 +507,8 @@ namespace CKAN.Instances
         private static bool HashesMatch(string gameDir, InstalledModule module, RecordedModule entry)
         {
             var recorded = entry.Files.ToDictionary(f => f.Path, f => f, Platform.PathComparer);
-            return RecordedPaths(gameDir, module)
+            return entry.Files.All(f => File.Exists(FullPath(gameDir, f.Path)))
+                   && RecordedPaths(gameDir, module)
                        .All(p => recorded.TryGetValue(p, out RecordedFile? f)
                                  && File.Exists(FullPath(gameDir, p))
                                  && new FileInfo(FullPath(gameDir, p)).Length == f.Size

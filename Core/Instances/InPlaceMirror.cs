@@ -39,6 +39,13 @@ namespace CKAN.Instances
         [JsonProperty("time")]
         public DateTime Time { get; set; }
 
+        /// <summary>
+        /// The mods were removed for good: this mirror must never bring the game back
+        /// into modded mode, only its id counts
+        /// </summary>
+        [JsonProperty("unmodded", DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool Unmodded { get; set; }
+
         /// <summary>The player has been told about two sets of modded worlds</summary>
         [JsonProperty("twoWorldSetsShown", DefaultValueHandling = DefaultValueHandling.Ignore)]
         public bool TwoWorldSetsShown { get; set; }
@@ -141,6 +148,11 @@ namespace CKAN.Instances
         /// <summary>Drop the registry and record, so removed mods can't come back</summary>
         public void Forget(Guid id)
         {
+            if (Read(StatePath(id)) is { Unmodded: false } state)
+            {
+                state.Unmodded = true;
+                SafeFile.WriteJson(StatePath(id), state);
+            }
             foreach (var name in new string[] { "registry.json", ProtectionRecord.FileName })
             {
                 var path = Path.Combine(DirFor(id), name);

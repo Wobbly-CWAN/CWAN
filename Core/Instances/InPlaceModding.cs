@@ -104,6 +104,13 @@ namespace CKAN.Instances
             // Step 3
             ProbePermissions(dir);
 
+            using var folderLock = new FolderLock(dir);
+            if (CopyMetadata.Read(dir).State != state)
+            {
+                // Another CWAN was faster
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T12, Problem.NothingChanged));
+            }
+
             // Which id wins: instance.json, the shared one, this user's mirror, a new one
             var id = meta?.Id
                      ?? mirror.ReadSharedId(family)
@@ -277,19 +284,21 @@ namespace CKAN.Instances
                          ?? Guid.NewGuid();
 
             var regMgr = LockRegistry(inst);
+            // A registry that can't be opened locks nothing
+            using var folderLock = regMgr == null ? new FolderLock(dir) : null;
             try
             {
                 // Step 2
-                CopyShortcuts.Remove(dir);
                 using (LoaderGuard.Begin(inst, regMgr, GuardOperation.Unmod, mirror))
                 {
-                    // Step 3
+                    CopyShortcuts.Remove(dir);
+                    // Step 3, before the installer deletes settings that a mod came with
+                    KeepPlayersFiles(dir, regMgr?.registry, id);
+                    // Step 4
                     if (regMgr != null)
                     {
                         Uninstall(inst, regMgr);
                     }
-                    // Step 4
-                    KeepPlayersFiles(dir, regMgr?.registry, id);
                     // Step 5
                     var gameFiles = Utilities.DefaultIfThrows(() => GameFileList.Load(dir));
                     DeleteModding(dir, gameFiles);
@@ -297,21 +306,22 @@ namespace CKAN.Instances
                     var extras = meta?.GameFingerprint == Fingerprint(dir) && gameFiles != null
                                      ? Extras(dir, gameFiles)
                                      : Array.Empty<string>();
-                    // Step 7
+                    // Step 7: the mirror first, or a crash here could bring old mods back
+                    mirror.Forget(id);
                     WriteUnmodded(dir, meta, id, family);
                     foreach (var name in InstancesAt(dir).Select(i => i.Name).ToArray())
                     {
                         manager.RemoveInstance(name);
                     }
                     ChangeJournal.Delete(dir);
-                    mirror.Forget(id);
                     return new UnmodResult(extras);
                 }
             }
             catch (UnauthorizedAccessException exc)
             {
+                // Not T5: that says nothing was changed
                 log.Warn($"Could not remove the mods from {dir}", exc);
-                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T5));
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.R4));
             }
             catch (IOException exc)
             {
@@ -367,13 +377,13 @@ namespace CKAN.Instances
             File.Copy(from, to, false);
             LoaderSwitch.OnStep("file copied");
             SafeFile.FlushToDisk(to);
-            if (new FileInfo(from).Length != new FileInfo(to).Length
-                || SafeFile.Sha256(from) != SafeFile.Sha256(to))
+            // Not the size too: Windows says 0 for a link
+            if (SafeFile.Sha256(from) != SafeFile.Sha256(to))
             {
                 File.Delete(to);
                 throw new IOException($"The copy of {from} isn't the same");
             }
-            File.Delete(from);
+            SafeFile.Delete(from);
             LoaderSwitch.OnStep("original deleted");
         }
 
@@ -402,6 +412,13 @@ namespace CKAN.Instances
         {
             "doorstop_config.ini",
             ".doorstop_version",
+        };
+
+        /// <summary>What the loader comes with or makes again by itself</summary>
+        private static readonly string[] loaderMade = new string[]
+        {
+            "BepInEx/core/", "BepInEx/interop/", "BepInEx/cache/", "BepInEx/unity-libs/",
+            "BepInEx/LogOutput", "BepInEx/ErrorLog",
         };
 
         private static readonly string[] loaderTopFolders = new string[] { "BepInEx", "dotnet" };
@@ -701,10 +718,10 @@ namespace CKAN.Instances
         /// <summary>Settings and hand added mods go to the mirror's kept folder</summary>
         private void KeepPlayersFiles(string dir, Registry? registry, Guid id)
         {
-            var files = FilesBelow(dir, "BepInEx/config")
-                            .Concat(new string[] { "BepInEx/plugins", "BepInEx/patchers" }
-                                        .SelectMany(d => FilesBelow(dir, d))
-                                        .Where(f => registry?.FileOwner(f) == null))
+            var files = FilesBelow(dir, "BepInEx")
+                            .Where(f => f.StartsWith("BepInEx/config/", Platform.PathComparison)
+                                        || (registry?.FileOwner(f) == null
+                                            && !loaderMade.Any(m => f.StartsWith(m, Platform.PathComparison))))
                             .ToArray();
             if (files.Length > 0)
             {
@@ -774,7 +791,7 @@ namespace CKAN.Instances
             }
             else if (File.Exists(path) && !keep.Contains(rel))
             {
-                File.Delete(path);
+                SafeFile.Delete(path);
                 LoaderSwitch.OnStep("file deleted");
             }
         }
