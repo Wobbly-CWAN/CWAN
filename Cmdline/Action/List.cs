@@ -147,6 +147,16 @@ namespace CKAN.CmdLine
                         }
                     }
 
+                    // CWAN fork (D112); porcelain output is for scripts and stays as it is
+                    if (!options.porcelain
+                        && DelistedMods.ForGame(instance.Game)?.Find(mod.Key, repoData,
+                                                                     registry.Repositories.Values)
+                           is { } why
+                        && registry.InstalledModule(mod.Key) != null)
+                    {
+                        modInfo += why.Suffix();
+                    }
+
                     user.RaiseMessage("{0} {1}", bullet, modInfo);
                 }
             }
@@ -160,6 +170,7 @@ namespace CKAN.CmdLine
                 user.RaiseMessage("");
                 user.RaiseMessage(Properties.Resources.ListLegend);
                 // Broken mods are in a state that CKAN doesn't understand, and therefore can't handle automatically
+                DelistedNotices.Print(user, instance, registry, repoData);
             }
 
             return Exit.OK;

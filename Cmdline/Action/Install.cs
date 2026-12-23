@@ -88,6 +88,23 @@ namespace CKAN.CmdLine
                                           .ToArray();
                 var crit        = instance.VersionCriteria();
                 Search.AdjustModulesCase(instance, registry, identifiers);
+                // CWAN fork (D112): say why, instead of failing to find it
+                if (DelistedMods.ForGame(instance.Game) is { } delisted)
+                {
+                    var gone = identifiers.Select(arg => delisted.Find(arg.Split('=')[0], repoData,
+                                                                       registry.Repositories.Values))
+                                          .OfType<DelistedMod>()
+                                          .Where(why => registry.InstalledModule(why.Identifier) == null)
+                                          .ToArray();
+                    if (gone.Length > 0)
+                    {
+                        foreach (var why in gone)
+                        {
+                            user.RaiseError("{0}", why.CantInstall());
+                        }
+                        return Exit.ERROR;
+                    }
+                }
                 modules = identifiers.Select(arg => CkanModule.FromIDandVersion(
                                                         registry, arg,
                                                         (options?.allow_incompatible ?? false)
@@ -187,6 +204,14 @@ namespace CKAN.CmdLine
                 {
                     // Show nice message for mod problems
                     user.RaiseError("{0}", kraken.Message);
+                    if (kraken is DependenciesNotSatisfiedKraken unsatisfied)
+                    {
+                        foreach (var why in DelistedNotices.Needed(unsatisfied, instance,
+                                                                   regMgr.registry, repoData))
+                        {
+                            user.RaiseMessage("{0}", why.Needed());
+                        }
+                    }
                     user.RaiseMessage("{0}", kraken switch
                     {
                         DependenciesNotSatisfiedKraken or ModuleNotFoundKraken => Properties.Resources.InstallTryAgain,

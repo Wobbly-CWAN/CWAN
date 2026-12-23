@@ -97,6 +97,14 @@ namespace CKAN.CmdLine
                             ShowVersionTable(instance, registry.AvailableByIdentifier(im.identifier)
                                                                .ToArray());
                         }
+                        // CWAN fork (D112)
+                        if (DelistedMods.ForGame(instance.Game)?.Find(im.identifier, repoData,
+                                                                      registry.Repositories.Values)
+                            is { } why)
+                        {
+                            user.RaiseMessage("");
+                            user.RaiseMessage("{0}", why.CommandLineNotice(im.Module.name));
+                        }
                         break;
 
                     case (_, CkanModule m):

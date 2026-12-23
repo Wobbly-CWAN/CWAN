@@ -188,6 +188,7 @@ namespace CKAN.CmdLine
                                                              instance.VersionCriteria())
                                           .Count());
             }
+            DelistedNotices.Print(user, instance, registry, repoData);
         }
 
         /// <summary>

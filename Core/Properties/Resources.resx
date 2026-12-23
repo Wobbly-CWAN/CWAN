@@ -436,4 +436,22 @@ DepotDownloader said:
 {1}</value></data>
   <data name="GameCopierBuildNotOffered" xml:space="preserve"><value>Version {0} can't be copied: its saves can't be kept apart from the Steam game's.</value></data>
   <data name="GameCopierWrongBuild" xml:space="preserve"><value>Steam sent version {1} instead of {0}. The download was removed.</value></data>
+  <data name="DelistedSuffix" xml:space="preserve"><value> (no longer on CWAN)</value></data>
+  <data name="DelistedSuffixHarmful" xml:space="preserve"><value> (harmful, please remove)</value></data>
+  <data name="DelistedNoticeAuthor" xml:space="preserve"><value>{0} is no longer on CWAN. Its author asked us to take it down.
+
+You can keep it. It stays as it is, but it won't get updates from CWAN, so a game update may break it one day. If you remove it, you can't get it back from CWAN.</value></data>
+  <data name="DelistedNoticeUnknown" xml:space="preserve"><value>{0} is no longer on CWAN.
+
+You can keep it. It stays as it is, but it won't get updates from CWAN, so a game update may break it one day. If you remove it, you can't get it back from CWAN.</value></data>
+  <data name="DelistedNoticeHarmful" xml:space="preserve"><value>Please remove {0}. We found out it's harmful and took it off CWAN.
+
+Untick it in the list and click Apply. Removing it stops it from running, but can't undo anything it already did, so scan the computer for viruses too. If you're not sure how, ask a parent or someone who knows computers.</value></data>
+  <data name="DelistedNoticeHarmfulCmd" xml:space="preserve"><value>Please remove {0}. We found out it's harmful and took it off CWAN.
+
+Run: cwan remove {1}
+Removing it stops it from running, but can't undo anything it already did, so scan the computer for viruses too. If you're not sure how, ask a parent or someone who knows computers.</value></data>
+  <data name="DelistedCantInstall" xml:space="preserve"><value>{0} is no longer on CWAN, so it can't be installed.</value></data>
+  <data name="DelistedCantInstallHarmful" xml:space="preserve"><value> It was taken off because it's harmful.</value></data>
+  <data name="DelistedNeeded" xml:space="preserve"><value>This needs {0}, which is no longer on CWAN, so it can't be installed.</value></data>
 </root>
