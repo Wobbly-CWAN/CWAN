@@ -309,7 +309,8 @@ namespace CKAN.CmdLine
             GUI.GUI.Main_(args.Except(new string[] {"--verbose", "--debug", "--show-console", "--asroot"})
                               .ToArray(),
                           options.NetUserAgent, manager,
-                          options.ShowConsole || options.Debug || options.Verbose);
+                          options.ShowConsole || options.Debug || options.Verbose,
+                          warnAdministrator: !options.AsRoot && Platform.IsAdministrator());
 
             return Exit.OK;
         }

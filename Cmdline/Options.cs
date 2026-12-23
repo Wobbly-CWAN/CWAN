@@ -256,11 +256,17 @@ namespace CKAN.CmdLine
             {
                 if (!AsRoot)
                 {
-                    user.RaiseError(Properties.Resources.OptionsRootError);
-                    user.RaiseMessage("");
-                    user.RaiseMessage(Properties.Resources.OptionsPressAnyKey);
-                    Console.ReadKey(true);
-                    return Exit.ERROR;
+                    #if NETFRAMEWORK || WINDOWS
+                    // The window asks for itself, see GUI.Main_
+                    if (this is not GuiOptions)
+                    #endif
+                    {
+                        user.RaiseError(Properties.Resources.OptionsRootError);
+                        user.RaiseMessage("");
+                        user.RaiseMessage(Properties.Resources.OptionsPressAnyKey);
+                        Console.ReadKey(true);
+                        return Exit.ERROR;
+                    }
                 }
                 else
                 {

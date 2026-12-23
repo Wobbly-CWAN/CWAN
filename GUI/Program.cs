@@ -30,7 +30,8 @@ namespace CKAN.GUI
         public static void Main_(string[]             args,
                                  string?              userAgent,
                                  GameInstanceManager? manager = null,
-                                 bool                 showConsole = false)
+                                 bool                 showConsole = false,
+                                 bool                 warnAdministrator = false)
         {
             Logging.Initialize();
 
@@ -61,6 +62,20 @@ namespace CKAN.GUI
             }
             else
             {
+                if (warnAdministrator)
+                {
+                    if (!showConsole)
+                    {
+                        Util.HideConsoleWindow();
+                    }
+                    // Ask in a window: there may be no console to read an answer from
+                    if (MessageBox.Show(Properties.Resources.AdministratorQuestion, Meta.ProductName,
+                                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                                        MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                    {
+                        return;
+                    }
+                }
                 #if NET10_0_OR_GREATER
                 if (Platform.IsWindows && Util.DarkMode)
                 {
