@@ -178,8 +178,7 @@ namespace CKAN.CmdLine
                 catch (InPlaceRefusedKraken ex)
                 {
                     // CWAN fork
-                    user.RaiseError("{0}", ex.Message);
-                    return Exit.ERROR;
+                    return InPlaceRefusal.Report(user, ex);
                 }
                 catch (DependenciesNotSatisfiedKraken ex)
                 {

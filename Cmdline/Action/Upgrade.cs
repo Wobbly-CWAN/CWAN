@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Transactions;
@@ -103,6 +103,11 @@ namespace CKAN.CmdLine
                     }
                 }
                 user.RaiseMessage("");
+            }
+            catch (InPlaceRefusedKraken ex)
+            {
+                // CWAN fork
+                return InPlaceRefusal.Report(user, ex);
             }
             catch (CancelledActionKraken k)
             {

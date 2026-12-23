@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -145,6 +145,7 @@ namespace CKAN.IO
             // CWAN fork: a game modded in place has its mods switched off meanwhile,
             // until the transaction has committed or rolled back
             LoaderGuard.RefuseForgottenGuard(instance);
+            InPlaceRules.Before(instance, registry_manager.registry, modsToInstall, Array.Empty<string>());
             using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
 
             // We're about to install all our mods; so begin our transaction.
@@ -895,6 +896,7 @@ namespace CKAN.IO
 
             // CWAN fork
             LoaderGuard.RefuseForgottenGuard(instance);
+            InPlaceRules.Before(instance, registry_manager.registry, installing, goners);
             using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
 
             using (var transaction = CkanTransaction.CreateTransactionScope())
@@ -1260,6 +1262,7 @@ namespace CKAN.IO
         {
             // CWAN fork
             LoaderGuard.RefuseForgottenGuard(instance);
+            InPlaceRules.Before(instance, registry_manager.registry, add, remove.Select(im => im.Module.identifier));
             using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
 
             using (var tx = CkanTransaction.CreateTransactionScope())

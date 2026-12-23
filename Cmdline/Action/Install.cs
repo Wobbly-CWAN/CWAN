@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,6 +6,7 @@ using System.Linq;
 using CommandLine;
 using log4net;
 
+using CKAN.Instances;
 using CKAN.IO;
 
 namespace CKAN.CmdLine
@@ -211,6 +212,11 @@ namespace CKAN.CmdLine
                     modules.Add(choices[result]);
                     autoInstalled.Add(choices[result]);
                     // DON'T return so we can loop around and try again
+                }
+                catch (InPlaceRefusedKraken ex)
+                {
+                    // CWAN fork
+                    return InPlaceRefusal.Report(user, ex);
                 }
                 catch (CancelledActionKraken k)
                 {

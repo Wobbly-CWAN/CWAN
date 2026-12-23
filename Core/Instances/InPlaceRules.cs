@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 using CKAN.Games;
 using CKAN.Games.WobblyLife;
+using CKAN.Versioning;
 
 namespace CKAN.Instances
 {
@@ -51,6 +54,50 @@ namespace CKAN.Instances
                     return;
                 default:
                     throw new InPlaceRefusedKraken(new Problem(ProblemCode.T34));
+            }
+        }
+
+        /// <summary>
+        /// Refuse a change that would leave mods in a game modded in place without the mod
+        /// that keeps the Xbox worlds apart. The installer asks before it starts.
+        /// </summary>
+        /// <param name="inst">The game</param>
+        /// <param name="reg">Its registry before the change</param>
+        /// <param name="adding">What the change installs</param>
+        /// <param name="removing">Identifiers of what the change removes</param>
+        /// <exception cref="InPlaceRefusedKraken">The toolkit has to stay</exception>
+        public static void Before(GameInstance            inst,
+                                  Registry                reg,
+                                  IEnumerable<CkanModule> adding,
+                                  IEnumerable<string>     removing)
+        {
+            var dir  = inst.GameDir;
+            var open = LoaderGuard.OpenOperation(dir);
+            if (inst.Game is not ICopyBasedGame game
+                || !CopyMetadata.IsInPlaceGame(dir)
+                // Repair and removing all mods take things apart on purpose
+                || open is GuardOperation.Recover or GuardOperation.Unmod
+                // The guard refuses next, with the better text
+                || (open == null && LoaderSwitch.State(inst) is not (LoaderState.On
+                                                                     or LoaderState.NoMods
+                                                                     or LoaderState.NotFinished)))
+            {
+                return;
+            }
+            var removed = removing.ToHashSet();
+            var after   = reg.InstalledModules
+                             .Where(m => !m.Module.IsDLC && !removed.Contains(m.identifier))
+                             .ToDictionary(m => m.identifier, m => m.Module.version);
+            foreach (var module in adding.Where(m => !m.IsDLC))
+            {
+                after[module.identifier] = module.version;
+            }
+            var (identifier, minVersion) = game.RequiredMod(dir);
+            if (after.Count > 0
+                && !(after.TryGetValue(identifier, out ModuleVersion? version)
+                     && version.CompareTo(minVersion) >= 0))
+            {
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T8));
             }
         }
     }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using CommandLine;
 using log4net;
 
+using CKAN.Instances;
 using CKAN.IO;
 
 namespace CKAN.CmdLine
@@ -91,6 +92,11 @@ namespace CKAN.CmdLine
                     Search.AdjustModulesCase(instance, regMgr.registry, options.modules);
                     installer.UninstallList(options.modules, ref possibleConfigOnlyDirs, regMgr);
                     user.RaiseMessage("");
+                }
+                catch (InPlaceRefusedKraken ex)
+                {
+                    // CWAN fork
+                    return InPlaceRefusal.Report(user, ex);
                 }
                 catch (CancelledActionKraken k)
                 {
