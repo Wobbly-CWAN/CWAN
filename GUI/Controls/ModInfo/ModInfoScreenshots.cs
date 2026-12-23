@@ -57,6 +57,9 @@ namespace CKAN.GUI
             ModInfoTable.RowCount = 6;
             ModInfoTable.RowStyles.Insert(4, new RowStyle(SizeType.Absolute, 0));
             ModInfoTable.SetRow(ModInfoTabControl, 5);
+            // Exactly the leftover height. An auto-sized row wouldn't get smaller than
+            // the tabs' own size, and that ends below the window's edge.
+            ModInfoTable.RowStyles[5] = new RowStyle(SizeType.Percent, 100);
             ModInfoTable.Controls.Add(ScreenshotStrip, 0, 4);
             ModInfoTable.ResumeLayout();
         }
@@ -157,8 +160,8 @@ namespace CKAN.GUI
 
         private void ShowStrip(bool visible)
         {
-            ScreenshotStrip.Visible = visible;
-            ModInfoTable.RowStyles[4].Height = visible ? StripHeight : 0;
+            stripWanted = visible;
+            FitDescription();
         }
 
         [ForbidGUICalls]
@@ -188,6 +191,8 @@ namespace CKAN.GUI
 
         private ModMedia?                media;
         private FlowLayoutPanel          ScreenshotStrip = null!;
+        // There are screenshots to show, if there's room
+        private bool                     stripWanted = false;
         private CancellationTokenSource? screenshotsCancel;
         private readonly ConcurrentDictionary<Uri, Image> thumbs = new ConcurrentDictionary<Uri, Image>();
     }

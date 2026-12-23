@@ -77,11 +77,7 @@ namespace CKAN.GUI
             ModInfoTable.RowStyles[1].Height = ModInfoTable.Padding.Vertical
                                                + ModInfoTable.Margin.Vertical
                                                + tagsLabelsLinkList.TagsHeight;
-            if (MetadataModuleDescriptionTextBox != null
-                && !string.IsNullOrEmpty(MetadataModuleDescriptionTextBox.Text))
-            {
-                MetadataModuleDescriptionTextBox.Height = DescriptionHeight;
-            }
+            FitDescription();
         }
 
         private GUIMod? selectedModule;
@@ -135,7 +131,64 @@ namespace CKAN.GUI
                            // so count the lines the text box really made
                            (tb.GetLineFromCharIndex(tb.TextLength) + 1) * tb.Font.Height);
 
-        private int DescriptionHeight => TextBoxStringHeight(MetadataModuleDescriptionTextBox);
+        /// <summary>
+        /// CWAN fork (D112): give the description the height it needs, but leave room for the tabs.
+        /// If it needs more than that, it scrolls. If there's still too little room,
+        /// the screenshots go until the window is larger.
+        /// </summary>
+        private void FitDescription()
+        {
+            // Resized while being constructed
+            if (ScreenshotStrip == null)
+            {
+                return;
+            }
+            var box    = MetadataModuleDescriptionTextBox;
+            var height = FittedDescriptionHeight(out bool scroll, out bool strip);
+            if (scroll != (box.ScrollBars == ScrollBars.Vertical))
+            {
+                box.ScrollBars = scroll ? ScrollBars.Vertical : ScrollBars.None;
+                // The scroll bar takes some width, so the lines can break differently
+                height = FittedDescriptionHeight(out _, out strip);
+            }
+            box.Height = height;
+            ScreenshotStrip.Visible = strip;
+            ModInfoTable.RowStyles[4].Height = strip ? StripHeight : 0;
+        }
+
+        private int FittedDescriptionHeight(out bool scroll, out bool strip)
+        {
+            var box = MetadataModuleDescriptionTextBox;
+            // In lines, so they grow with the font
+            var tabsLeast = 5  * box.Font.Height;
+            // Relationships has a legend at the bottom, and its list needs room above that
+            var tabsGood  = 15 * box.Font.Height;
+
+            // The rows above depend on how the abstract wraps
+            ModInfoTable.PerformLayout();
+            var room = ClientSize.Height - ModInfoTable.GetRowHeights().Take(3).Sum()
+                                         - box.Margin.Vertical;
+            var full = TextBoxStringHeight(box);
+            // All of a delisting notice, or the first lines of an ordinary description
+            var least = Math.Min(full, box.Margin.Vertical
+                                       + (Math.Max(4, noticeLength == 0
+                                                          ? 0
+                                                          : box.GetLineFromCharIndex(noticeLength - 1) + 1)
+                                          * box.Font.Height));
+            strip = stripWanted && room - StripHeight - least >= tabsLeast;
+            if (strip)
+            {
+                room -= StripHeight;
+            }
+            var height = Math.Max(box.Font.Height,
+                                  Math.Min(Math.Min(full, Math.Max(least, room - tabsGood)),
+                                           room - tabsLeast));
+            scroll = height < full;
+            return height;
+        }
+
+        // How much of the description box's text is about delisting
+        private int noticeLength = 0;
 
         private void UpdateHeaderInfo(GUIMod gmod, GameVersionCriteria crit)
         {
@@ -148,9 +201,13 @@ namespace CKAN.GUI
                 UpdateTagsAndLabels(module);
                 MetadataModuleAbstractLabel.Text = module.@abstract.Replace("&", "&&");
                 // CWAN fork (D112): what happened to a delisted mod comes first
-                MetadataModuleDescriptionTextBox.Text = WithDelistedNotice(gmod)
-                    ?.Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
-                MetadataModuleDescriptionTextBox.Height = DescriptionHeight;
+                var notice = WithNewLines(DelistedNoticeFor(gmod));
+                noticeLength = notice.Length;
+                MetadataModuleDescriptionTextBox.Text =
+                    string.Join(Environment.NewLine + Environment.NewLine,
+                                new string[] { notice, WithNewLines(module.description) }
+                                    .Where(t => t.Length > 0));
+                FitDescription();
 
                 // Set/reset alert icons to show a user why a mod is incompatible
                 RelationshipTabPage.ImageKey = "";
@@ -178,7 +235,10 @@ namespace CKAN.GUI
             });
         }
 
-        private static string? WithDelistedNotice(GUIMod gmod)
+        private static string WithNewLines(string? text)
+            => text?.Replace("\r\n", "\n").Replace("\n", Environment.NewLine) ?? "";
+
+        private static string DelistedNoticeFor(GUIMod gmod)
         {
             var module = gmod.Module;
             var notices = new List<string>();
@@ -195,14 +255,6 @@ namespace CKAN.GUI
                 var registry = RegistryManager.Instance(inst, repoData).registry;
                 notices.AddRange(delisted.Missing(module, registry, repoData)
                                          .Select(m => m.why.Needed()));
-            }
-            if (notices.Count == 0)
-            {
-                return module.description;
-            }
-            if (module.description is { Length: > 0 } description)
-            {
-                notices.Add(description);
             }
             return string.Join("\n\n", notices);
         }
