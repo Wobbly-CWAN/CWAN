@@ -45,6 +45,9 @@ namespace CKAN.GUI
 
     public partial class Main
     {
+        // CWAN fork: what Retry does again
+        private InstallArgument? lastInstall;
+
         /// <summary>
         /// Initiate the GUI installer flow for one specific module
         /// </summary>
@@ -96,6 +99,7 @@ namespace CKAN.GUI
                 && Manager.Cache != null
                 && e?.Argument is (List<ModChange> changes, RelationshipResolverOptions options))
             {
+                lastInstall = e.Argument as InstallArgument;
                 var cancelTokenSrc = new CancellationTokenSource();
                 Wait.OnCancel += () =>
                 {
@@ -564,9 +568,8 @@ namespace CKAN.GUI
                 }
 
                 Wait.RetryEnabled = true;
-                FailWaitDialog(Properties.Resources.MainInstallErrorInstalling,
-                               Properties.Resources.MainInstallKnownError,
-                               Properties.Resources.MainInstallFailed);
+                FailWaitDialog(Properties.Resources.MainFailedHeadline,
+                               Properties.Resources.MainInstallFailedHelp);
             }
             // The Result property throws if InstallMods threw (!!!)
             else if (e?.Result is (bool, List<ModChange>))

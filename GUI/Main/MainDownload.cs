@@ -115,9 +115,9 @@ namespace CKAN.GUI
                         break;
 
                     default:
-                        FailWaitDialog(Properties.Resources.DownloadFailed,
-                                       e.Error.Message,
-                                       Properties.Resources.DownloadFailed);
+                        currentUser.RaiseMessage("{0}", e.Error.Message);
+                        FailWaitDialog(Properties.Resources.MainFailedHeadline,
+                                       Properties.Resources.MainDownloadFailedHelp);
                         break;
 
                 }

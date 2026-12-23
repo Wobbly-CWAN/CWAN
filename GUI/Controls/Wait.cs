@@ -308,6 +308,22 @@ namespace CKAN.GUI
             });
         }
 
+        /// <summary>
+        /// CWAN fork: put what went wrong in plain words above the technical log
+        /// </summary>
+        public void ExplainFailure(string explanation)
+        {
+            Util.Invoke(this, () =>
+            {
+                LogTextBox.Text = string.Join(Environment.NewLine,
+                                              explanation, "",
+                                              Properties.Resources.WaitFailureDetails, "",
+                                              LogTextBox.Text);
+                LogTextBox.Select(0, 0);
+                LogTextBox.ScrollToCaret();
+            });
+        }
+
         public void SetDescription(string message)
         {
             Util.Invoke(this, () => DialogProgressBar.Text = "(" + message + ")");

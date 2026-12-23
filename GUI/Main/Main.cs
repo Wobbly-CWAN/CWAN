@@ -1107,13 +1107,15 @@ namespace CKAN.GUI
                         case { Error: Kraken k }:
                             currentUser.RaiseMessage("{0}", k.Message);
                             EnableMainWindow();
-                            Wait.Fail(Properties.Resources.MainModListFailed);
+                            FailWaitDialog(Properties.Resources.MainModListFailed,
+                                           Properties.Resources.MainModListFailedHelp);
                             break;
 
                         case { Error: Exception exc }:
                             currentUser.RaiseMessage("{0}", exc.ToString());
                             EnableMainWindow();
-                            Wait.Fail(Properties.Resources.MainModListFailed);
+                            FailWaitDialog(Properties.Resources.MainModListFailed,
+                                           Properties.Resources.MainModListFailedHelp);
                             break;
 
                         case { Result: false } when allowAutoUpdate:

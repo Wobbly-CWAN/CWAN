@@ -49,6 +49,21 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        [Category("Display")]
+        public void ExplainFailure_PutsExplanationAboveLog()
+        {
+            using (var wait = new Wait())
+            {
+                wait.AddLogMessage("boom");
+                wait.ExplainFailure("sorry");
+
+                var log = Find<TextBox>(wait, "LogTextBox").Text;
+                StringAssert.StartsWith("sorry", log);
+                StringAssert.Contains("boom", log);
+            }
+        }
+
         private static ProgressBar Bar(Wait wait)
             => Find<ProgressBar>(wait, "DialogProgressBar");
 

@@ -46,25 +46,34 @@ namespace CKAN.GUI
         /// <summary>
         /// Stay on log page and reset StatusProgress
         /// </summary>
-        /// <param name="statusMsg">Message for the lower status bar</param>
-        /// <param name="logMsg">Message to display on WaitDialog-Log (not the real log!)</param>
-        /// <param name="description">Message displayed above the DialogProgress bar</param>
-        public void FailWaitDialog(string statusMsg, string logMsg, string description)
+        /// <param name="headline">CWAN fork: message above the progress bar and in the status bar</param>
+        /// <param name="explanation">CWAN fork: plain words for the player, shown above the log</param>
+        public void FailWaitDialog(string headline, string explanation)
         {
             Util.Invoke(this, () =>
             {
                 StatusProgress.Visible = false;
-                currentUser.RaiseMessage("{0}", statusMsg);
+                StatusLabel.ToolTipText = StatusLabel.Text = headline;
                 RecreateDialogs();
-                Wait.Fail(description);
+                Wait.Fail(headline);
+                Wait.ExplainFailure(explanation);
             });
-            currentUser.RaiseMessage("{0}", logMsg);
         }
 
         public void Wait_OnRetry()
         {
-            EnableMainWindow();
-            tabController.ShowTab(ChangesetTabPage.Name, 1);
+            // CWAN fork: do the same thing again; the changeset tab is empty after e.g. the toolkit install
+            if (lastInstall is InstallArgument again && !Wait.Busy)
+            {
+                DisableMainWindow();
+                ShowWaitDialog();
+                Wait.StartWaiting(InstallMods, PostInstallMods, true, again);
+            }
+            else
+            {
+                EnableMainWindow();
+                tabController.ShowTab(ChangesetTabPage.Name, 1);
+            }
         }
 
         public void Wait_OnOk()
