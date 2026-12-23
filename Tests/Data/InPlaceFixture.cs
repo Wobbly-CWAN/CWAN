@@ -331,6 +331,7 @@ namespace Tests.Data
         public void Dispose()
         {
             InPlaceMirror.DefaultOverride = null;
+            InPlaceHealth.AtLaunch    = null;
             LoaderGuard.RunningCheck  = null;
             LoaderSwitch.Step         = null;
             LoaderSwitch.RenameFails  = null;

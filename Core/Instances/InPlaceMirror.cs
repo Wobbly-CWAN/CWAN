@@ -283,6 +283,21 @@ namespace CKAN.Instances
             }
         }
 
+        /// <summary>Whether the registry and the record here are those of the game</summary>
+        public bool UpToDate(GameInstance inst)
+        {
+            if (CopyMetadata.LoadActive(inst.GameDir) is not CopyMetadata meta)
+            {
+                return true;
+            }
+            var dir = DirFor(meta.Id);
+            string? read(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
+            return read(Path.Combine(dir, "registry.json")) is string mine
+                   && mine == read(Path.Combine(inst.CkanDir, "registry.json"))
+                   && read(Path.Combine(dir, ProtectionRecord.FileName))
+                      == read(ProtectionRecord.PathIn(inst.GameDir));
+        }
+
         /// <summary>
         /// Remember where a game modded in place is, for a user who hasn't changed its mods
         /// yet, or after the game moved. Without this a missing folder looks like any other.

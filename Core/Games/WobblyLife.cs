@@ -511,6 +511,11 @@ namespace CKAN.Games.WobblyLife
         [ExcludeFromCodeCoverage]
         public bool BeforeLaunch(GameInstance inst, IUser user)
         {
+            // A game modded in place is looked at first, also when CWAN/ was deleted meanwhile
+            if (InPlaceHealth.AtLaunch?.Invoke(inst, user) == false)
+            {
+                return false;
+            }
             if (CopyMetadata.LoadActive(inst.GameDir) == null)
             {
                 return true;

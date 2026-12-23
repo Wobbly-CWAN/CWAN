@@ -37,7 +37,7 @@ namespace CKAN
         public GameInstance?  CurrentInstance { get; private set; }
         public event Action<GameInstance?, GameInstance?>? InstanceChanged;
 
-        public NetModuleCache? Cache { get; private set; }
+        public NetModuleCache? Cache { get; internal set; }
         public event Action<NetModuleCache>? CacheChanged;
 
         public  SteamLibrary  SteamLibrary => steamLib ??= new SteamLibrary();
@@ -71,6 +71,19 @@ namespace CKAN
             this.xboxSystem = xboxSystem;
             // CWAN fork: the installer asks it
             InPlaceRules.FolderAt = InPlaceFolderAt;
+            // CWAN fork: so does starting a game modded in place
+            InPlaceHealth.AtLaunch = (inst, asker) =>
+            {
+                if (!InPlaceHealth.Applies(inst, InPlaceMirror.Default()))
+                {
+                    return true;
+                }
+                var check = InPlaceHealth.BeforePlay(this, inst,
+                                                     ServiceLocator.Container.Resolve<RepositoryDataManager>(),
+                                                     asker);
+                check.Show(asker, true);
+                return check.CanPlay;
+            };
             LoadInstances();
             LoadCacheSettings();
         }

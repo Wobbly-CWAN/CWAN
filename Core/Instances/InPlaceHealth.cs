@@ -29,7 +29,7 @@ namespace CKAN.Instances
     /// CWAN fork: the look at a game modded in place before it is loaded. It never switches
     /// the mods on.
     /// </summary>
-    public static class InPlaceHealth
+    public static partial class InPlaceHealth
     {
         /// <summary>
         /// Call before a GameInstance is made for a folder: that would create CWAN/, and

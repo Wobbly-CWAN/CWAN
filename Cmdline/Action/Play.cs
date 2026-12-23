@@ -43,6 +43,19 @@ namespace CKAN.CmdLine
                     user.RaiseError(Properties.Resources.PlayNoInstance, target ?? "");
                     return Exit.ERROR;
                 }
+                // CWAN fork: a game modded in place is looked at first
+                var check = InPlaceHealth.BeforePlay(manager, inst,
+                                                     ServiceLocator.Container.Resolve<RepositoryDataManager>(),
+                                                     user);
+                check.Show(user, true);
+                if (!check.CanPlay)
+                {
+                    if (check.Question != CheckQuestion.None || check.Problem?.Code == ProblemCode.T23)
+                    {
+                        user.RaiseError("{0}", Properties.Resources.InstanceRepairHint);
+                    }
+                    return Exit.ERROR;
+                }
                 if (inst.Game is not ICopyBasedGame game
                     || CopyMetadata.LoadActive(inst.GameDir) == null)
                 {

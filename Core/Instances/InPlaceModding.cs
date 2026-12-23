@@ -236,7 +236,8 @@ namespace CKAN.Instances
         /// Give the game the modded worlds this user already has
         /// </summary>
         /// <param name="inst">A game modded in place</param>
-        public AdoptResult AdoptSaves(GameInstance inst)
+        /// <param name="tell">Whether to say that there are two sets of worlds</param>
+        public AdoptResult AdoptSaves(GameInstance inst, bool tell = true)
         {
             if (inst.Game is not ICopyBasedGame game
                 || CopyMetadata.LoadActive(inst.GameDir) is not CopyMetadata { InPlace: true } meta
@@ -245,14 +246,16 @@ namespace CKAN.Instances
                 throw new Kraken(string.Format(Properties.Resources.XboxNotModded, inst.Name));
             }
             return Adopt(game, inst.GameDir, meta.Id,
-                         meta.PackageFamily ?? XboxConstants.PackageFamily);
+                         meta.PackageFamily ?? XboxConstants.PackageFamily, tell);
         }
 
         /// <summary>
         /// Remove all mods from a game modded in place. Needs no internet and works without
         /// a readable registry. Can run again from any point.
         /// </summary>
-        public UnmodResult Unmod(GameInstance inst)
+        /// <param name="inst">A game modded in place</param>
+        /// <param name="confirm">False to finish an Unmod the player already confirmed</param>
+        public UnmodResult Unmod(GameInstance inst, bool confirm = true)
         {
             var dir = inst.GameDir;
             var (state, meta) = CopyMetadata.Read(dir);
@@ -269,7 +272,7 @@ namespace CKAN.Instances
                 RefuseUnreadable(dir);
             }
             // Step 1
-            if (!manager.User.RaiseYesNoDialog(Properties.Resources.XboxUnmodConfirm))
+            if (confirm && !manager.User.RaiseYesNoDialog(Properties.Resources.XboxUnmodConfirm))
             {
                 throw new CancelledActionKraken();
             }
@@ -648,7 +651,8 @@ namespace CKAN.Instances
                                                       repoData)
                    : null;
 
-        private AdoptResult Adopt(ICopyBasedGame game, string dir, Guid id, string family)
+        private AdoptResult Adopt(ICopyBasedGame game, string dir, Guid id, string family,
+                                  bool tell = true)
         {
             if (LoaderGuard.GameRunning(game, dir)
                 || manager.UserDataDir(game) is not string userData)
@@ -656,7 +660,7 @@ namespace CKAN.Instances
                 return AdoptResult.Nothing;
             }
             var result = CopySaves.AdoptInPlace(userData, id, mirror, family, dir);
-            if (result == AdoptResult.TwoSets)
+            if (tell && result == AdoptResult.TwoSets)
             {
                 manager.User.RaiseMessage("{0}", Properties.Resources.XboxTwoWorldSets);
             }
