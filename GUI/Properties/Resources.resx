@@ -618,4 +618,9 @@ Without it, CWAN can't start this game. Take it out anyway?</value></data>
   <data name="MainRemoveToolkitKeep" xml:space="preserve"><value>Keep it</value></data>
   <data name="MainRemoveToolkitRemove" xml:space="preserve"><value>Take it out</value></data>
   <data name="DeleteDirectoriesExplanation" xml:space="preserve"><value>Some folders still have files in them, such as your mod settings. If you're not sure, keep them: they do no harm. To delete a folder, tick it first.</value></data>
+  <data name="GameNotFoundTitle" xml:space="preserve"><value>CWAN couldn't find Wobbly Life on this computer.</value></data>
+  <data name="GameNotFoundSteam" xml:space="preserve"><value>Is it on Steam? Check in Steam that Wobbly Life is installed. Then close CWAN and open it again.</value></data>
+  <data name="GameNotFoundOther" xml:space="preserve"><value>Is it installed somewhere else? Press the button and pick the file called "Wobbly Life.exe" in the game's folder.</value></data>
+  <data name="GameNotFoundXbox" xml:space="preserve"><value>Is it from the Xbox app or Game Pass? That version doesn't work with CWAN yet.</value></data>
+  <data name="GameNotFoundBrowse" xml:space="preserve"><value>Find it myself...</value></data>
 </root>

@@ -203,6 +203,8 @@ namespace CKAN.GUI
 
             GameInstancesListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);
             GameInstancesListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.HeaderSize);
+            // CWAN fork
+            UpdateNotFoundPanel();
         }
 
         /// <summary>
@@ -338,6 +340,11 @@ namespace CKAN.GUI
                 {
                     manager.AddSource(path);
                     UpdateInstancesList();
+                    // CWAN fork: the only game there is, ready to make the copy
+                    if (SelectedRow == null && GameInstancesListView.Items.Count == 1)
+                    {
+                        GameInstancesListView.Items[0].Selected = true;
+                    }
                 }
             }
             catch (NotGameDirKraken k)
