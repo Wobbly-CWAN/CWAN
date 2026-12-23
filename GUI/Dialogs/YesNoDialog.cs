@@ -51,6 +51,26 @@ namespace CKAN.GUI
             return task.Task.Result;
         }
 
+        /// <summary>CWAN fork: ask without a main window, for "cwan play" from a shortcut</summary>
+        public DialogResult ShowAlone(string text, string yesText, string noText)
+        {
+            Text            = Meta.ProductName;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MinimizeBox     = false;
+            MaximizeBox     = false;
+            ShowInTaskbar   = true;
+            StartPosition   = FormStartPosition.CenterScreen;
+            TopMost         = true;
+            Setup(text, yesText, noText);
+            Shown += (sender, e) =>
+            {
+                // The shortcut starts CWAN minimised, and Windows may do that to its first window
+                WindowState = FormWindowState.Normal;
+                Activate();
+            };
+            return ShowDialog();
+        }
+
         private void Setup(string text, string? yesText, string? noText)
         {
             var height = CreateGraphics().StringHeight(text, DescriptionLabel.Font, ClientSize.Width - 25) + (2 * 54);

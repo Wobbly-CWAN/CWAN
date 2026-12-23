@@ -386,4 +386,15 @@ Use the `instance default` command to choose an instance.</value></data>
   <data name="VersionNewsLatest" xml:space="preserve"><value>You have the newest CWAN, {0}.</value></data>
   <data name="VersionNewsFailed" xml:space="preserve"><value>Couldn't check for a new CWAN. Releases are here: {0}</value></data>
   <data name="VersionNewsDevBuild" xml:space="preserve"><value>This is a development build, so it isn't compared with releases. Releases are here: {0}</value></data>
+  <data name="PlayHarmful" xml:space="preserve"><value>You have a harmful mod installed:
+
+{0}
+
+It runs when you play. Open CWAN first, untick the mod in the list and click Apply. If you're not sure how, ask a parent or someone who knows computers.</value></data>
+  <data name="PlayHarmfulDontPlay" xml:space="preserve"><value>Don't play</value></data>
+  <data name="PlayHarmfulAnyway" xml:space="preserve"><value>Play anyway</value></data>
+  <data name="PlayHarmfulCmd" xml:space="preserve"><value>You have a harmful mod installed: {0}
+It runs when you play. To remove it, run: cwan remove {1} --gamedir "{2}"</value></data>
+  <data name="PlayHarmfulGoBack" xml:space="preserve"><value>Go back without starting the game?</value></data>
+  <data name="PlayHarmfulStarting" xml:space="preserve"><value>Starting the game anyway, because nobody can answer a question here.</value></data>
 </root>

@@ -54,6 +54,11 @@ namespace CKAN.CmdLine
                     user.RaiseError("{0}", problem);
                     return Exit.ERROR;
                 }
+                if (!HarmfulCheck.ReadyToPlay(inst, user, fromShortcut, args.Contains("--headless")))
+                {
+                    // The player chose not to start it
+                    return Exit.ERROR;
+                }
                 if (!inst.PrepareLaunch(user))
                 {
                     // The reason has been shown
