@@ -73,8 +73,15 @@ namespace Tests.Core.Instances
                 File.WriteAllText(f.InGame(file), "{ cut off");
             }
 
-            Assert.IsTrue(Restore());
+            var crashes = f.Crashes(() => Assert.IsTrue(Restore()));
 
+            foreach (var (step, copy) in crashes)
+            {
+                InPlaceFixture.AssertInvariant(copy.Directory.FullName, null, step);
+                FileAssert.DoesNotExist(Path.Combine(InPlaceFixture.GameIn(copy.Directory.FullName),
+                                                     "winhttp.dll"),
+                                        step);
+            }
             Assert.AreEqual(id, f.Id);
             Assert.AreEqual(2, Directory.GetFiles(f.InGame("CWAN"), "*_CORRUPTED_*")
                                         .Count(p => File.ReadAllText(p) == "{ cut off"));
