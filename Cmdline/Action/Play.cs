@@ -43,6 +43,13 @@ namespace CKAN.CmdLine
                     user.RaiseError(Properties.Resources.PlayNoInstance, target ?? "");
                     return Exit.ERROR;
                 }
+                #if NETFRAMEWORK || WINDOWS
+                // CWAN fork: from a shortcut there is nowhere else to read them
+                if (user is GUI.MessageBoxUser boxes && CopyMetadata.IsInPlaceGame(inst.GameDir))
+                {
+                    boxes.ShowMessages = true;
+                }
+                #endif
                 // CWAN fork: a game modded in place is looked at first
                 var check = InPlaceHealth.BeforePlay(manager, inst,
                                                      ServiceLocator.Container.Resolve<RepositoryDataManager>(),
@@ -77,6 +84,11 @@ namespace CKAN.CmdLine
                     // The reason has been shown
                     return Exit.ERROR;
                 }
+                // CWAN fork: here and not in PrepareLaunch, as the window asks about it
+                if (InPlaceHealth.SlowStartNotice(inst) is string slow)
+                {
+                    user.RaiseMessage("{0}", slow);
+                }
                 if (CommandLines(inst, manager.SteamLibrary).FirstOrDefault() is not string command)
                 {
                     user.RaiseError(Properties.Resources.PlayNoCommandLine, inst.Name);
@@ -89,8 +101,16 @@ namespace CKAN.CmdLine
                     {
                         return Exit.ERROR;
                     }
+                    // CWAN fork: a repair above may hold the registry, which CWAN's window
+                    // would then be refused while the game runs
+                    if (CopyMetadata.IsInPlaceGame(inst.GameDir))
+                    {
+                        RegistryManager.DisposeInstance(inst);
+                    }
                     // Stay until the game quits, so its playtime is recorded
                     exited.Wait();
+                    // CWAN fork: and until it is said why it never appeared, or had no mods
+                    inst.Launching?.Wait();
                 }
                 return Exit.OK;
             }
@@ -108,7 +128,10 @@ namespace CKAN.CmdLine
             // asks what to do about it.
             => File.Exists(UpgradeJournal.PathIn(inst.GameDir))
                    ? string.Format(Properties.Resources.PlayUnfinishedUpgrade, inst.Name)
-                   : game.PlayProblem(inst.GameDir);
+                   // CWAN fork: without mods it is the normal game, with no loader to miss
+                   : InPlaceHealth.IsNormalGame(inst)
+                       ? null
+                       : game.PlayProblem(inst.GameDir);
 
         /// <summary>
         /// The instance to start: a folder, an instance name, a copy's id, or the default instance

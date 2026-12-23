@@ -40,8 +40,21 @@ namespace CKAN.GUI
         {
         }
 
+        /// <summary>
+        /// CWAN fork: show messages too. For the Xbox game, where they say what became of
+        /// the player's mods.
+        /// </summary>
+        public bool ShowMessages { get; set; }
+
         public void RaiseMessage(string message, params object[] args)
-            => log.InfoFormat(message, args);
+        {
+            log.InfoFormat(message, args);
+            if (ShowMessages)
+            {
+                MessageBox.Show(args.Length > 0 ? string.Format(message, args) : message,
+                                Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
 
         private const string Title = "CWAN";
 

@@ -544,7 +544,9 @@ namespace CKAN.Games.WobblyLife
             {
                 return false;
             }
-            if (CopyMetadata.LoadActive(inst.GameDir) == null)
+            // CWAN fork: the Xbox app's game never needs Steam, which its players may not have
+            if (CopyMetadata.IsInPlaceGame(inst.GameDir)
+                || CopyMetadata.LoadActive(inst.GameDir) == null)
             {
                 return true;
             }

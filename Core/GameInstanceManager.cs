@@ -72,18 +72,10 @@ namespace CKAN
             // CWAN fork: the installer asks it
             InPlaceRules.FolderAt = InPlaceFolderAt;
             // CWAN fork: so does starting a game modded in place
-            InPlaceHealth.AtLaunch = (inst, asker) =>
-            {
-                if (!InPlaceHealth.Applies(inst, InPlaceMirror.Default()))
-                {
-                    return true;
-                }
-                var check = InPlaceHealth.BeforePlay(this, inst,
-                                                     ServiceLocator.Container.Resolve<RepositoryDataManager>(),
-                                                     asker);
-                check.Show(asker, true);
-                return check.CanPlay;
-            };
+            InPlaceHealth.AtLaunch = (inst, asker)
+                => InPlaceHealth.MayLaunch(this, inst,
+                                           ServiceLocator.Container.Resolve<RepositoryDataManager>(),
+                                           asker);
             LoadInstances();
             LoadCacheSettings();
         }

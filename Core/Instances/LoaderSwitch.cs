@@ -21,7 +21,7 @@ namespace CKAN.Instances
     /// </summary>
     public enum ProblemCode
     {
-        T2, T4, T5, T7, T8, T12, T23, T24, T25, T28, T30, T34,
+        T2, T3, T4, T5, T7, T8, T12, T23, T24, T25, T28, T30, T34,
         R1, R2, R3, R4, R5, R6, R7, R8, R9, R10,
     }
 
@@ -54,6 +54,7 @@ namespace CKAN.Instances
             => Code switch
             {
                 ProblemCode.T2  => Properties.Resources.XboxStillInstalling,
+                ProblemCode.T3  => Properties.Resources.XboxOtherUser,
                 ProblemCode.T4  => Arg == Removed
                                        ? Properties.Resources.XboxFolderGoneRemoved
                                        : Properties.Resources.XboxFolderGone,

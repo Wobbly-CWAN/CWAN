@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+using NUnit.Framework;
+
+using CKAN;
+using Play = CKAN.CmdLine.Play;
+using CKAN.Games;
+using CKAN.Instances;
+using CKAN.IO;
+
+using Tests.Data;
+
+namespace Tests.Core.Instances
+{
+    /// <summary>
+    /// CWAN fork: what is looked at right before the Xbox app's game is started. Nothing
+    /// here starts a process.
+    /// </summary>
+    [TestFixture]
+    public class InPlaceLaunchTests
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            f = new InPlaceFixture();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            f.Dispose();
+        }
+
+        /// <summary>No Steam here, so going on to Steam's part would refuse</summary>
+        [Test]
+        public void PrepareLaunch_InPlace_NeverGoesOnToSteam()
+        {
+            var inst = f.Modded();
+            UseFixtureCheck();
+            f.User.Messages.Clear();
+
+            Assert.IsTrue(inst.PrepareLaunch(f.User));
+
+            Assert.IsEmpty(f.User.Errors);
+            Assert.IsEmpty(f.User.Messages);
+        }
+
+        [Test]
+        public void PrepareLaunch_NoModsWithoutLoader_TheNormalGame()
+        {
+            var inst = f.Enable();
+            UseFixtureCheck();
+            Assert.AreEqual(LoaderState.NotFinished, LoaderSwitch.State(inst));
+            f.Install(inst, (GamePassCatalog.Loader,  "6.0.0-be.2"),
+                            (GamePassCatalog.Toolkit, "0.4.10"));
+            CopyToolkit.MarkDone(inst);
+            Uninstall(inst, GamePassCatalog.Toolkit, GamePassCatalog.Loader);
+            Assert.AreEqual(LoaderState.NoMods, LoaderSwitch.State(inst));
+
+            Assert.IsTrue(inst.PrepareLaunch(f.User), string.Join(" ", f.User.Errors));
+
+            Assert.IsNull(Play.ProblemWith(inst, (ICopyBasedGame)inst.Game));
+        }
+
+        [Test]
+        public void MayLaunch_FirstInstallPending_RefusedWithModsOff()
+        {
+            var inst = f.Enable();
+
+            Assert.IsFalse(MayLaunch(inst));
+
+            StringAssert.StartsWith("Your mods are off right now.", f.User.Errors.Single());
+        }
+
+        /// <summary>L: loader off, refused with T23</summary>
+        [Test]
+        public void MayLaunch_ToolkitGone_RefusedAndSwitchedOff()
+        {
+            var inst = f.Modded();
+            File.Delete(f.InGame("BepInEx/plugins/ModdingToolkit/ModdingToolkit.dll"));
+
+            Assert.IsFalse(MayLaunch(inst));
+
+            StringAssert.StartsWith("Your mods are off right now.", f.User.Errors.Single());
+            Assert.IsFalse(File.Exists(f.InGame("winhttp.dll")));
+        }
+
+        [Test]
+        public void MayLaunch_GameRunning_Refused()
+        {
+            var inst = f.Modded();
+            f.Running = true;
+
+            Assert.IsFalse(MayLaunch(inst));
+
+            StringAssert.StartsWith("Wobbly Life is running.", f.User.Errors.Single());
+        }
+
+        [Test]
+        public void MayLaunch_NotInstalledForThisUser_Refused()
+        {
+            var inst = f.Modded();
+            var manager = f.NewManager(f.Root, f.Config);
+            using (manager)
+            {
+                ((FakeXboxSystem)manager.XboxSystem!).FullName = null;
+                manager.ForgetXboxInstalls();
+
+                Assert.IsFalse(InPlaceHealth.MayLaunch(manager, inst, f.RepoData, f.User, f.Mirror));
+            }
+
+            StringAssert.StartsWith("Wobbly Life was installed by someone else",
+                                    f.User.Errors.Single());
+        }
+
+        [Test]
+        public void SlowStart_UntilStartedOnceWithThisGameVersion()
+        {
+            var inst = f.Modded();
+            StringAssert.StartsWith("The first start with mods", InPlaceHealth.SlowStartNotice(inst)!);
+
+            InPlaceFixture.Write(f.InGame("BepInEx/interop/Game.dll"), "interop");
+            Assert.IsNotNull(InPlaceHealth.SlowStartNotice(inst), "never started");
+
+            InPlaceHealth.NoteStart(f.Game);
+            Assert.IsNull(InPlaceHealth.SlowStartNotice(inst));
+
+            // The Xbox app updated the game
+            var meta = CopyMetadata.Load(f.Game)!;
+            meta.GameFingerprint = "1.3.0.0|1|2";
+            meta.Save(f.Game);
+            Assert.IsNotNull(InPlaceHealth.SlowStartNotice(inst));
+
+            InPlaceHealth.NoteStart(f.Game);
+            meta.GameFingerprint = InPlaceModding.Fingerprint(f.Game);
+            meta.Save(f.Game);
+            File.Delete(f.InGame("BepInEx/interop/Game.dll"));
+            Assert.IsNotNull(InPlaceHealth.SlowStartNotice(inst), "interop gone");
+        }
+
+        [Test]
+        public void SlowStart_NoMods_Nothing()
+        {
+            var inst = f.Enable();
+
+            Assert.IsNull(InPlaceHealth.SlowStartNotice(inst));
+        }
+
+        /// <summary>Unmod leaves only instance.json</summary>
+        [Test]
+        public void Unmod_RemovesTheNoteOfTheLastStart()
+        {
+            var inst = f.Modded();
+            InPlaceHealth.NoteStart(f.Game);
+            Assert.IsTrue(File.Exists(f.InGame("CWAN/last-start.json")));
+
+            f.Modding.Unmod(inst);
+
+            Assert.IsFalse(File.Exists(f.InGame("CWAN/last-start.json")));
+        }
+
+        private bool MayLaunch(GameInstance inst)
+            => InPlaceHealth.MayLaunch(f.Manager, inst, f.RepoData, f.User, f.Mirror);
+
+        private void UseFixtureCheck()
+            => InPlaceHealth.AtLaunch = (inst, asker)
+                => InPlaceHealth.MayLaunch(f.Manager, inst, f.RepoData, asker, f.Mirror);
+
+        private void Uninstall(GameInstance inst, params string[] identifiers)
+        {
+            HashSet<string>? dirs = null;
+            new ModuleInstaller(inst, f.Manager.Cache!, f.Config, f.User)
+                .UninstallList(identifiers, ref dirs, f.Registry(inst), ConfirmPrompt: false);
+        }
+
+        private InPlaceFixture f = null!;
+    }
+}
