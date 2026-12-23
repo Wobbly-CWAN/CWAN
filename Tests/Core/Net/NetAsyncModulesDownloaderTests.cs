@@ -351,6 +351,32 @@ namespace Tests.Core.Net
         }
 
         [Test]
+        public void ModulesAsTheyFinish_FileGoneAsDownloadEnds_ReportsError()
+        {
+            using (var dir   = new TemporaryDirectory())
+            using (var cache = new NetModuleCache(dir))
+            {
+                var module     = ZipCopyModule(dir, "ModA");
+                var inProgress = cache.GetInProgressFileName(module)!.FullName;
+                var downloader = new NetAsyncModulesDownloader(new NullUser(), cache);
+                downloader.DownloadProgress += (m, remaining, total) =>
+                {
+                    if (remaining == 0)
+                    {
+                        File.Delete(inProgress);
+                    }
+                };
+
+                var exc = Assert.Throws<ModuleDownloadErrorsKraken>(() =>
+                    downloader.ModulesAsTheyFinish(Array.Empty<CkanModule>(), new[] { module })
+                              .ToArray());
+
+                CollectionAssert.AreEqual(new[] { module },
+                                          exc!.Exceptions.Select(kvp => kvp.Key));
+            }
+        }
+
+        [Test]
         public void ModulesAsTheyFinish_SharedDownload_BothComeOut()
         {
             using (var dir   = new TemporaryDirectory())

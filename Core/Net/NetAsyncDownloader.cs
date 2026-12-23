@@ -355,14 +355,17 @@ namespace CKAN
             {
                 log.InfoFormat("Finished downloading {0}", string.Join(", ", dl.target.urls));
                 dl.bytesLeft = 0;
-                // Let calling code find out how big this file is
-                dl.target.CalculateSize();
             }
 
             PopFromQueue(doneUri.Host);
 
             try
             {
+                // Let calling code find out how big this file is
+                if (dl.error == null)
+                {
+                    dl.target.CalculateSize();
+                }
                 // Tell calling code that this file is ready
                 onOneCompleted?.Invoke(dl.target, dl.error, etag, hash);
             }
