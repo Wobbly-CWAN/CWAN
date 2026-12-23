@@ -719,12 +719,22 @@ namespace CKAN.GUI
             if (((sender as ToolStripItem)?.Tag as string
                  ?? guiConfig?.CommandLines.FirstOrDefault()) is string cmd)
             {
-                if (!SteamLibrary.IsSteamCmdLine(cmd))
-                {
-                    SetPlayButtonActiveInactive(true);
-                }
-                LaunchGame?.Invoke(cmd);
+                StartGame(cmd);
             }
+        }
+
+        /// <summary>Everything that Apply would do now, dependencies included</summary>
+        public List<ModChange> PendingChangeSet => currentChangeSet ?? new List<ModChange>();
+        public bool HasConflicts => Conflicts is { Count: > 0 };
+
+        /// <summary>Start the game as the Play button does</summary>
+        public void StartGame(string cmd)
+        {
+            if (!SteamLibrary.IsSteamCmdLine(cmd))
+            {
+                SetPlayButtonActiveInactive(true);
+            }
+            LaunchGame?.Invoke(cmd);
         }
 
         public void OnGameExit()

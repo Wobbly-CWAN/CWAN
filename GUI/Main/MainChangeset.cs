@@ -57,6 +57,7 @@ namespace CKAN.GUI
                 }
                 catch (InvalidOperationException)
                 {
+                    playAfterInstall = null;
                     // Thrown if it's already busy, can happen if the user double-clicks the button. Ignore it.
                     // More thread-safe than checking installWorker.IsBusy beforehand.
                 }

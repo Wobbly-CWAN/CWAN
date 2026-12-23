@@ -512,6 +512,7 @@ namespace CKAN.GUI
         {
             if (e?.Error != null)
             {
+                playAfterInstall = null;
                 switch (e.Error)
                 {
                     case CancelledActionKraken:

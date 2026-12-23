@@ -592,4 +592,24 @@ Still stuck? Open the Help menu to report it, and send us the text below.</value
   <data name="MainImportFailedHelp" xml:space="preserve"><value>CWAN couldn't add all of those files. The reason is below.</value></data>
   <data name="MainDeduplicateFailedHelp" xml:space="preserve"><value>CWAN couldn't finish this. The reason is below.</value></data>
   <data name="WaitFailureDetails" xml:space="preserve"><value>Details, for whoever helps you:</value></data>
+  <data name="MainPlayPendingInstalls" xml:space="preserve"><value>You ticked these mods, but they aren't in your game yet:
+
+{0}
+
+Install them before you play?</value></data>
+  <data name="MainPlayInstallFirst" xml:space="preserve"><value>Install and play</value></data>
+  <data name="MainPlayWithoutMods" xml:space="preserve"><value>Play without them</value></data>
+  <data name="MainPlayPendingChanges" xml:space="preserve"><value>You changed these mods, but the changes aren't in your game yet:
+
+{0}
+
+Make the changes before you play?</value></data>
+  <data name="MainPlayChangeFirst" xml:space="preserve"><value>Change and play</value></data>
+  <data name="MainPlayWithoutChanges" xml:space="preserve"><value>Play without changes</value></data>
+  <data name="MainPlayPendingConflicts" xml:space="preserve"><value>Some of these mods don't work together, so CWAN can't install them:
+
+{0}
+
+Play without the changes?</value></data>
+  <data name="MainPlayPendingMore" xml:space="preserve"><value>and {0} more</value></data>
 </root>

@@ -1010,6 +1010,12 @@ namespace CKAN.GUI
         {
             if (CurrentInstance != null)
             {
+                // Before the toolkit check: the pending changes may add or remove it
+                if (!ReadyToPlayWithPendingChanges(command))
+                {
+                    ManageMods.OnGameExit();
+                    return;
+                }
                 var registry = RegistryManager.Instance(CurrentInstance, repoData).registry;
                 if (!ToolkitReadyToPlay(registry))
                 {
@@ -1106,6 +1112,7 @@ namespace CKAN.GUI
                     {
                         case { Error: Kraken k }:
                             currentUser.RaiseMessage("{0}", k.Message);
+                            playAfterInstall = null;
                             EnableMainWindow();
                             FailWaitDialog(Properties.Resources.MainModListFailed,
                                            Properties.Resources.MainModListFailedHelp);
@@ -1113,6 +1120,7 @@ namespace CKAN.GUI
 
                         case { Error: Exception exc }:
                             currentUser.RaiseMessage("{0}", exc.ToString());
+                            playAfterInstall = null;
                             EnableMainWindow();
                             FailWaitDialog(Properties.Resources.MainModListFailed,
                                            Properties.Resources.MainModListFailedHelp);
@@ -1136,6 +1144,7 @@ namespace CKAN.GUI
                             }
                             // CWAN fork (D30): a new copy gets ModdingToolkit once the catalog is loaded
                             InstallToolkitIfPending();
+                            PlayIfPending();
                             break;
                     }
                 },
