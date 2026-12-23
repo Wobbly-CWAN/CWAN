@@ -44,7 +44,7 @@ On the command line: `cwan instance sources`, `cwan instance copy <name>`, `cwan
 
 ## Help
 
-**My mods aren't in the game.** Start the game with CWAN's Play button or the "Wobbly Life (modded)" shortcut. Steam's own Play button starts the game without mods. In CWAN, ticking a mod isn't enough: press Apply to install it.
+**My mods aren't in the game.** Start the game with CWAN's Play button or the "Wobbly Life (modded)" shortcut. Steam's own Play button starts the game without mods. In CWAN, ticking a mod isn't enough: press *Apply*, then *Apply* again on the page that opens.
 
 **CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *New game instance → Add game source* and pick `Wobbly Life.exe`. The Xbox app and Game Pass version doesn't work with CWAN yet.
 
