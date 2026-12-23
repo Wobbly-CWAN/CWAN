@@ -207,6 +207,8 @@ namespace CKAN.GUI
             UpdateInstancesList();
             then();
             UpdateButtonState();
+            // Hiding the list moved the focus away from it
+            GameInstancesListView.Focus();
         }
 
         private void LookAgain()
