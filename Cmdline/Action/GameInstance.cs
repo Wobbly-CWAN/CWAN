@@ -415,8 +415,7 @@ namespace CKAN.CmdLine
             try
             {
                 var inst = modding.Enable(source, options.name);
-                user.RaiseMessage("{0}: {1}", inst.Name, Properties.Resources.InstanceModInPlaceDone);
-                return Exit.OK;
+                return InstallInPlaceToolkit(inst, repoData);
             }
             catch (CancelledActionKraken)
             {
@@ -753,6 +752,49 @@ namespace CKAN.CmdLine
                 user.RaiseError("{0}", exc.Message);
                 return Exit.ERROR;
             }
+        }
+
+        /// <summary>
+        /// The second half of mod-in-place: the toolkit, without which the mods stay off.
+        /// Running the command again finishes what failed here.
+        /// </summary>
+        internal int InstallInPlaceToolkit(CKAN.GameInstance     inst,
+                                           RepositoryDataManager repoData,
+                                           string?               userAgent = null)
+        {
+            if (Manager.Cache == null)
+            {
+                return Exit.ERROR;
+            }
+            try
+            {
+                var regMgr = RegistryManager.Instance(inst, repoData, headless: user.Headless);
+                if (!CopyToolkit.Install(inst, regMgr, Manager.Cache, Manager.Configuration, user,
+                                         null, userAgent))
+                {
+                    user.RaiseError("{0}", CKAN.Properties.Resources.XboxNoToolkitYet);
+                }
+                else if (LoaderSwitch.State(inst) != LoaderState.On)
+                {
+                    user.RaiseError("{0}", new Problem(ProblemCode.T23,
+                                                       reason: ChangeJournal.Read(inst.GameDir)?.LastProblem
+                                                               ?? new Problem(ProblemCode.R9)).Text);
+                }
+                else
+                {
+                    user.RaiseMessage("{0}: {1}", inst.Name, Properties.Resources.InstanceModInPlaceDone);
+                    return Exit.OK;
+                }
+            }
+            catch (CancelledActionKraken)
+            {
+            }
+            catch (Exception exc) when (exc is Kraken or IOException or UnauthorizedAccessException)
+            {
+                user.RaiseError("{0}", exc.Message);
+            }
+            user.RaiseError("{0}", Properties.Resources.InstanceModInPlaceRunAgain);
+            return Exit.ERROR;
         }
 
         private int InstallToolkit(CKAN.GameInstance inst, string? userAgent)

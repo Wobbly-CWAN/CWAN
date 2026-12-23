@@ -176,6 +176,48 @@ namespace Tests.Core.Instances
         }
 
         [Test]
+        public void CmdlineModInPlace_Crashes_InstallsTheToolkit()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Enable();
+                // The test catalog instead of the real one
+                f.Registry(inst);
+                var command = new CKAN.CmdLine.GameInstance(f.Manager, f.User);
+                var exit = -1;
+
+                var crashes = f.Crashes(() => exit = command.InstallInPlaceToolkit(inst, f.RepoData));
+
+                Assert.AreEqual(Exit.OK, exit);
+                Check(crashes, "file written", "change done", "renamed to winhttp.dll");
+                AssertOn(f, inst);
+            }
+        }
+
+        [Test]
+        public void CmdlineModInPlace_Fails_SaysToRunAgainAndThatFinishes()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Enable();
+                // The test catalog instead of the real one
+                f.Registry(inst);
+                var command = new CKAN.CmdLine.GameInstance(f.Manager, f.User);
+                f.Running = true;
+
+                Assert.AreEqual(Exit.ERROR, command.InstallInPlaceToolkit(inst, f.RepoData));
+                CollectionAssert.AreEqual(new[] { CKAN.Properties.Resources.XboxGameRunning,
+                                                  "Run this command again to finish." },
+                                          f.User.Errors);
+                FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+                f.Running = false;
+
+                Assert.AreEqual(Exit.OK, command.InstallInPlaceToolkit(f.Enable(), f.RepoData));
+                AssertOn(f, inst);
+            }
+        }
+
+        [Test]
         public void OuterTransactionWithoutGuard_Throws()
         {
             using (var f = new InPlaceFixture())
