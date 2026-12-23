@@ -579,6 +579,43 @@ namespace Tests.Core.Instances
             AssertOn();
         }
 
+        /// <summary>
+        /// Files the record knows nothing about were never confirmed: a power cut can leave
+        /// any of them with the wrong contents. They aren't taken for good, not even when
+        /// the repair fails.
+        /// </summary>
+        [TestCase(false), TestCase(true)]
+        public void NeverRecorded_WrongContents_NotTrusted(bool offline)
+        {
+            var inst = f.Modded();
+            var good = File.ReadAllText(f.InGame(LoaderSwitch.LoaderDll));
+            File.WriteAllText(f.InGame(LoaderSwitch.LoaderDll), "half");
+            File.Delete(ProtectionRecord.PathIn(f.Game));
+            new ChangeJournal() { Operation = ChangeOperation.Change }.Save(f.Game);
+
+            RepairResult result;
+            using (offline ? f.Catalog.Offline() : null)
+            {
+                if (offline)
+                {
+                    ClearCache();
+                }
+                result = Repair(inst);
+            }
+
+            if (offline)
+            {
+                Assert.AreEqual(RepairOutcome.Off, result.Outcome, result.Text);
+                FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+                FileAssert.DoesNotExist(ProtectionRecord.PathIn(f.Game));
+            }
+            else
+            {
+                Assert.AreEqual(good, File.ReadAllText(f.InGame(LoaderSwitch.LoaderDll)));
+                AssertOn();
+            }
+        }
+
         /// <summary>R8's repair part: a CWAN update raised the minimum</summary>
         [Test]
         public void ToolkitBelowTheMinimum_UpdateIt()
