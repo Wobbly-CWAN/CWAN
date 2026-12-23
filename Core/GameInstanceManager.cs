@@ -256,6 +256,12 @@ namespace CKAN
                 string name = instance.Name;
                 EnsureUniqueCopyId(instance, instances.Values);
                 instances.Add(name, instance);
+                // CWAN fork: never two entries for one folder, e.g. a deleted copy made again
+                foreach (var gone in unavailable.Values.Where(u => SameDir(u.Item2, instance.GameDir))
+                                                       .ToArray())
+                {
+                    unavailable.Remove(gone.Item1);
+                }
                 SaveInstances();
             }
             else
@@ -1301,7 +1307,8 @@ namespace CKAN
                             moved = true;
                             continue;
                         }
-                        if (action == LoadAction.Unavailable)
+                        // Making the instance would create a deleted copy's folder again
+                        if (action == LoadAction.Unavailable || !Directory.Exists(dir))
                         {
                             log.InfoFormat("The folder of {0} is gone, keeping the entry", name);
                             unavailable[name] = instance;
@@ -1348,6 +1355,82 @@ namespace CKAN
                 log.Error("Could not check the Xbox games", exc);
             }
         }
+
+        /// <summary>
+        /// CWAN fork: look again at the entries whose folder was gone, and at no others: the
+        /// drive may be back, or the Xbox app done. Call it after <see cref="LookAgain"/> and
+        /// <see cref="FindSources"/>, off the UI thread.
+        /// It writes what loading the list at start writes, only where the game is there:
+        /// a damaged game's mods are switched off (never on), a missing instance.json or
+        /// registry comes back from the mirror, and CWAN's own folder is completed.
+        /// It never makes a game folder. An entry that can't be loaded stays as it is.
+        /// </summary>
+        /// <returns>Puts what was found in the list. Call it on the UI thread.</returns>
+        public Action RecheckUnavailable()
+        {
+            var found = new List<(string name, GameInstance? inst)>();
+            var known = instances.Values.ToList();
+            var moved = false;
+            foreach (var (name, path, gameName) in Unavailable)
+            {
+                try
+                {
+                    var game = KnownGames.GameByShortName(gameName)
+                               ?? KnownGames.knownGames.First();
+                    var action = LoadAction.Load;
+                    var dir    = path;
+                    if (game is ICopyBasedGame)
+                    {
+                        // Not this class's BeforeLoad, which loads the entry after an error
+                        (action, dir) = InPlaceHealth.BeforeLoad(this, path, InPlaceMirror.Default());
+                    }
+                    if (action == LoadAction.Drop)
+                    {
+                        found.Add((name, null));
+                        continue;
+                    }
+                    if (action == LoadAction.Unavailable
+                        || !Directory.Exists(dir)
+                        || !game.GameInFolder(new DirectoryInfo(dir)))
+                    {
+                        continue;
+                    }
+                    if (known.Any(i => SameDir(i.GameDir, dir)))
+                    {
+                        // Never two entries for one folder
+                        moved = true;
+                        found.Add((name, null));
+                        continue;
+                    }
+                    var inst = new GameInstance(game, dir, name);
+                    EnsureUniqueCopyId(inst, known);
+                    moved |= dir != path;
+                    known.Add(inst);
+                    found.Add((name, inst));
+                }
+                catch (Exception exc)
+                {
+                    log.Warn($"{name} in {path} still can't be loaded", exc);
+                }
+            }
+            return () =>
+            {
+                foreach (var (name, inst) in found)
+                {
+                    if (unavailable.Remove(name) && inst != null)
+                    {
+                        instances[name] = inst;
+                    }
+                }
+                if (moved)
+                {
+                    SaveInstances();
+                }
+            };
+        }
+
+        private static bool SameDir(string a, string b)
+            => NormalizedDir(a).Equals(NormalizedDir(b), Platform.PathComparison);
 
         private static string NormalizedDir(string path)
             => Utilities.DefaultIfThrows(() => CKANPathUtils.NormalizePath(Path.GetFullPath(path)))

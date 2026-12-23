@@ -379,6 +379,14 @@ namespace CKAN.Instances
                 {
                     row.Status = Properties.Resources.XboxFolderGoneRemoved;
                 }
+                // A copy the player deleted would stay in the list for good. A game modded
+                // in place stays: its mods would be in the game with nobody to look after them.
+                else if (CopyMetadata.Read(entry.Item2).State is FolderState.Missing or FolderState.Copy
+                         && !WobblyLife.MayBeXbox(entry.Item2))
+                {
+                    row.Status    = Properties.Resources.GameRowFolderGone;
+                    row.CanForget = true;
+                }
             }
             catch (Exception exc)
             {

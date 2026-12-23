@@ -72,6 +72,12 @@ namespace CKAN.GUI
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            // Large text needs a wider window for the buttons
+            var spare = ForgetButton.Left - SetAsDefaultCheckbox.Right - ButtonGap;
+            if (spare < 0)
+            {
+                MinimumSize = new Size(Width - spare, MinimumSize.Height);
+            }
             LayoutUnderList();
         }
 
@@ -86,6 +92,7 @@ namespace CKAN.GUI
                 return;
             }
             arranging = true;
+            LayoutButtons();
             var left   = GameInstancesListView.Left;
             var top    = GameInstancesListView.Top;
             // Not left to anchoring, which skips what is hidden while looking
@@ -118,6 +125,22 @@ namespace CKAN.GUI
             }
             arranging = false;
         }
+
+        /// <summary>
+        /// Side by side from the right: the buttons grow with their texts and the text size,
+        /// and would cover each other where the Designer put them
+        /// </summary>
+        private void LayoutButtons()
+        {
+            var right = ClientSize.Width - GameInstancesListView.Left;
+            foreach (var button in new Control[] { SelectButton, AddNewButton, RenameButton, ForgetButton })
+            {
+                button.Left = right - button.Width;
+                right       = button.Left - ButtonGap;
+            }
+        }
+
+        private const int ButtonGap = 6;
 
         private void UpdateInPlaceControls(GameRow? row)
         {
@@ -180,8 +203,11 @@ namespace CKAN.GUI
             UpdateButtonState();
         }
 
-        /// <summary>Scan the drives off the UI thread, then fill the list</summary>
-        private async void ScanThenFill(Action then)
+        /// <summary>
+        /// Scan the drives off the UI thread, then fill the list. With recheck, also look
+        /// at the entries whose folder was gone.
+        /// </summary>
+        private async void ScanThenFill(Action then, bool recheck = false)
         {
             if (scanning && scanStarted)
             {
@@ -189,9 +215,17 @@ namespace CKAN.GUI
             }
             SetScanning(true);
             scanStarted = true;
+            Action? putBack = null;
             try
             {
-                await Task.Run(() => manager.FindSources());
+                await Task.Run(() =>
+                {
+                    manager.FindSources();
+                    if (recheck)
+                    {
+                        putBack = manager.RecheckUnavailable();
+                    }
+                });
             }
             catch (Exception exc)
             {
@@ -203,6 +237,7 @@ namespace CKAN.GUI
             {
                 return;
             }
+            putBack?.Invoke();
             SetScanning(false);
             UpdateInstancesList();
             then();
@@ -215,7 +250,16 @@ namespace CKAN.GUI
         {
             var folder = SelectedRow?.Folder;
             manager.LookAgain();
-            ScanThenFill(() => SelectFolder(folder));
+            ScanThenFill(() =>
+                         {
+                             SelectFolder(folder);
+                             if (SelectedRow == null)
+                             {
+                                 // Nothing was selected, or the game is in another folder now
+                                 SelectAtOpen();
+                             }
+                         },
+                         true);
         }
 
         private void Choose(GameRow row, GameInstance inst)

@@ -194,7 +194,7 @@ namespace Tests.Core.Instances
             Open();
 
             var (message, keptDir) = asker.Told.Single();
-            StringAssert.Contains("CWAN found 1 files it didn't put there", message);
+            StringAssert.Contains("CWAN left alone what it didn't put there (files: 1)", message);
             Assert.AreEqual(f.Game, keptDir);
         }
 

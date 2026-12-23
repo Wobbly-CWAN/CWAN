@@ -498,11 +498,11 @@ Are you sure?</value></data>
   <data name="InstallAllCheckboxConfirmationNo" xml:space="preserve"><value>Cancel</value></data>
   <data name="ManageGameInstancesHeader" xml:space="preserve"><value>Pick the game you want to mod. CWAN makes a copy for your mods; the original stays as it is.</value></data>
   <data name="ManageGameInstancesStatusColumn" xml:space="preserve"><value>Status</value></data>
-  <data name="ManageGameInstancesAddSource" xml:space="preserve"><value>Add game source...</value></data>
-  <data name="ManageGameInstancesAddExisting" xml:space="preserve"><value>Add existing instance...</value></data>
+  <data name="ManageGameInstancesAddSource" xml:space="preserve"><value>Find the game folder...</value></data>
+  <data name="ManageGameInstancesAddExisting" xml:space="preserve"><value>Add a copy you already have...</value></data>
   <data name="ManageGameInstancesUpgrade" xml:space="preserve"><value>Upgrade...</value></data>
   <data name="ManageGameInstancesRollback" xml:space="preserve"><value>Roll back...</value></data>
-  <data name="ManageGameInstancesOtherInstances" xml:space="preserve"><value>Other instances</value></data>
+  <data name="ManageGameInstancesOtherInstances" xml:space="preserve"><value>Other games</value></data>
   <data name="ManageGameInstancesMakeCopy" xml:space="preserve"><value>Make modded copy...</value></data>
   <data name="ManageGameInstancesSelect" xml:space="preserve"><value>Select</value></data>
   <data name="MakeCopyDialogTitle" xml:space="preserve"><value>Make a modded copy</value></data>
@@ -612,7 +612,7 @@ Without it, CWAN can't start this game. Take it out anyway?</value></data>
   <data name="MainRemoveToolkitRemove" xml:space="preserve"><value>Take it out</value></data>
   <data name="DeleteDirectoriesExplanation" xml:space="preserve"><value>Some folders still have files in them, such as your mod settings. If you're not sure, keep them: they do no harm. To delete a folder, tick it first.</value></data>
   <data name="GameNotFoundTitle" xml:space="preserve"><value>CWAN couldn't find Wobbly Life on this computer.</value></data>
-  <data name="GameNotFoundOther" xml:space="preserve"><value>Is it installed somewhere else? Press the button and pick the file called "Wobbly Life.exe" in the game's folder.</value></data>
+  <data name="GameNotFoundOther" xml:space="preserve"><value>Is it installed somewhere else? Press Find it myself and pick the file called "Wobbly Life.exe" in the game's folder.</value></data>
   <data name="GameNotFoundBrowse" xml:space="preserve"><value>Find it myself...</value></data>
   <data name="AdministratorQuestion" xml:space="preserve"><value>CWAN was started as an administrator. It doesn't need that, and it can make mods hard to change or remove later.
 
@@ -690,6 +690,10 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="ManageGameInstancesLooking" xml:space="preserve"><value>Looking for Wobbly Life...</value></data>
   <data name="ManageGameInstancesHeaderPick" xml:space="preserve"><value>Pick your game, then press the button below.</value></data>
   <data name="GameNotFoundInstall" xml:space="preserve"><value>Install it from Steam or the Xbox app, start it once, then press Look again.</value></data>
+  <data name="ManageGameInstancesForgetGone" xml:space="preserve"><value>Take {0} off the list?
+
+CWAN can't see its folder right now, so it deletes nothing, and the worlds are kept. If the folder is on a drive you unplugged, you can bring it back later: plug the drive in, then press {1} and {2}</value></data>
+  <data name="ManageGameInstancesForgetGoneYes" xml:space="preserve"><value>Take it off the list</value></data>
   <data name="ModInPlaceTitle" xml:space="preserve"><value>Add mods</value></data>
   <data name="ModInPlaceQuestion" xml:space="preserve"><value>Add mods to Wobbly Life (Xbox)?</value></data>
   <data name="ModInPlaceQuestionText" xml:space="preserve"><value>Mods go into the game you already have. You can start it from CWAN or from the Xbox app.</value></data>

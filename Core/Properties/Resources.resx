@@ -396,8 +396,9 @@ Free up space on that device or change your settings to use another location.
   <data name="XboxCannotCopy" xml:space="preserve"><value>The Xbox version can't be copied. Add mods to the game itself instead.</value></data>
   <data name="XboxCopyOfGame" xml:space="preserve"><value>This is a copy of the Xbox game. Choose the one the Xbox app installed.</value></data>
   <data name="XboxStillInstalling" xml:space="preserve"><value>Wobbly Life is still installing or updating. Wait until the Xbox app says it's done, then press Look again.</value></data>
-  <data name="XboxOtherUser" xml:space="preserve"><value>Wobbly Life was installed by someone else who uses this computer. Open the Xbox app on your account, press Install for Wobbly Life, then come back.</value></data>
+  <data name="XboxOtherUser" xml:space="preserve"><value>Wobbly Life was installed by someone else who uses this computer. Open the Xbox app on your account, press Install for Wobbly Life, then press Look again.</value></data>
   <data name="XboxFolderGone" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in.</value></data>
+  <data name="GameRowFolderGone" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in, then press Look again. If you deleted it, press Forget.</value></data>
   <data name="XboxNotAllowed" xml:space="preserve"><value>CWAN isn't allowed to change files in the Wobbly Life folder. Ask the person who looks after this computer. Nothing was changed.</value></data>
   <data name="XboxToolkitStays" xml:space="preserve"><value>Modding Toolkit keeps your Xbox worlds safe, so it has to stay while other mods are installed.</value></data>
   <data name="XboxAlreadyOpen" xml:space="preserve"><value>CWAN is already open and working on this game, maybe on another account on this computer. Finish there first.</value></data>
@@ -507,14 +508,14 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="XboxRepaired" xml:space="preserve"><value>Done. Your mods work again.</value></data>
   <data name="XboxListLost" xml:space="preserve"><value>CWAN lost its list of your mods, so it moved the old ones to a safe folder. Please pick your mods again.</value></data>
   <data name="XboxModsNotPutBack" xml:space="preserve"><value>CWAN couldn't put these mods back: {0}. {1} Your other mods work, and your worlds are fine. You can try again later, or remove these mods from your list.</value></data>
-  <data name="XboxFolderGoneRemoved" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in. If the game was removed, install it again in the Xbox app, then open CWAN again. The worlds you made with mods are still on this computer.</value></data>
+  <data name="XboxFolderGoneRemoved" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in. If the game was removed, install it again in the Xbox app, then press Look again. The worlds you made with mods are still on this computer.</value></data>
   <data name="XboxGameUpdated" xml:space="preserve"><value>Wobbly Life was updated to {0}. Some mods may not work until their makers update them. If the game acts strangely, remove the mods for now.</value></data>
   <data name="XboxFilesMissing" xml:space="preserve"><value>Some mod files are missing. The Xbox app may have removed them when it updated, repaired or reinstalled the game. {0}Your worlds are fine.</value></data>
   <data name="XboxFilesGoneAgain" xml:space="preserve"><value>Some mod files that CWAN just put in the game are gone again. If the Xbox app didn't just update or repair the game, the antivirus program may be deleting them. {0}Your worlds are fine. If this keeps happening, ask the person who looks after this computer.</value></data>
   <data name="XboxUntilFilesBack" xml:space="preserve"><value>Until the files are back, the game starts without mods and shows your Xbox worlds.</value></data>
   <data name="XboxNeedsNewerToolkit" xml:space="preserve"><value>Your mods need a newer Modding Toolkit. It's the part that keeps your Xbox worlds safe, and CWAN can download it now. Until then, the game starts without mods and shows your Xbox worlds.</value></data>
   <data name="XboxUnmodDone" xml:space="preserve"><value>The mods are gone and the game is back to normal.</value></data>
-  <data name="XboxUnmodExtras" xml:space="preserve"><value>CWAN found {0} files it didn't put there and left them alone.</value></data>
+  <data name="XboxUnmodExtras" xml:space="preserve"><value>CWAN left alone what it didn't put there (files: {0}).</value></data>
   <data name="GameInstanceManagerNoCache" xml:space="preserve"><value>CWAN can't use its download folder. Restart the computer, then try again.</value></data>
   <data name="XboxKeptFiles" xml:space="preserve"><value>Files CWAN moved out of the way are in: {0}</value></data>
   <data name="XboxGameStarting" xml:space="preserve"><value>Wobbly Life is starting. Close the game once it's open, then try again. If it doesn't open, wait two minutes and try again.</value></data>

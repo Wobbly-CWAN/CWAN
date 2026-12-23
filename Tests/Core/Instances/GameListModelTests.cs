@@ -248,10 +248,13 @@ namespace Tests.Core.Instances
 
             Assert.AreEqual(GameRowKind.Unavailable, row.Kind);
             Assert.AreEqual(mirrored ? CKAN.Properties.Resources.XboxFolderGoneRemoved
-                                     : CKAN.Properties.Resources.XboxFolderGone,
+                                     : CKAN.Properties.Resources.GameRowFolderGone,
                             row.Status);
             Assert.AreEqual(GameRowAction.LookAgain, row.Primary);
-            AssertNothing(row);
+            Assert.IsFalse(row.CanUnmod);
+            Assert.IsFalse(row.CanRename);
+            // Only what is known as a game modded in place is kept from being forgotten
+            Assert.AreEqual(!mirrored, row.CanForget);
         }
 
         [Test]

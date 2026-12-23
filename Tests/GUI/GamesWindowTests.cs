@@ -385,6 +385,104 @@ namespace Tests.GUI
         }
 
         [Test]
+        public void LookAgain_DriveBack_TheGameCanBeOpened()
+        {
+            f.Modded();
+            RegistryManager.DisposeAll();
+            Directory.Move(f.Drive, f.Drive + "-unplugged");
+            var dialog = Open(Another());
+            var button = Control<Button>(dialog, "SelectButton");
+            Assert.AreEqual(GameRowKind.Unavailable, Selected(dialog)?.Kind);
+            Assert.IsFalse(Control<Button>(dialog, "ForgetButton").Enabled);
+            Directory.Move(f.Drive + "-unplugged", f.Drive);
+
+            button.PerformClick();
+            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
+
+            Assert.AreEqual(GameRowKind.InPlace, Selected(dialog)?.Kind);
+            Assert.AreEqual("Open", button.Text);
+            Assert.IsTrue(button.Enabled);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void MissingCopy_ForgottenOnlyAfterAQuestion(bool yes)
+        {
+            var copy = Path.Combine(f.Root, "copy");
+            WobblyLifeDirs.Make(copy);
+            f.Manager.AddInstance(new CKAN.GameInstance(f.Source.Game, copy, "copy"));
+            Directory.Delete(copy, true);
+            var manager = Another();
+            var dialog  = Open(manager);
+            Items(dialog).Single(i => i.Tag is GameRow { Kind: GameRowKind.Unavailable }).Selected = true;
+            Application.DoEvents();
+            answer = yes;
+
+            Control<Button>(dialog, "ForgetButton").PerformClick();
+
+            var box = asked.Single();
+            StringAssert.StartsWith("Take copy off the list?", box.text);
+            StringAssert.Contains("press Add game and Add a copy you already have...", box.text);
+            Assert.AreEqual("Take it off the list", box.yes);
+            Assert.IsTrue(box.defaultNo);
+            Assert.AreEqual(yes ? 0 : 1, manager.Unavailable.Count);
+            Assert.AreEqual(yes ? 0 : 1, f.Config.GetInstances().Count());
+            DirectoryAssert.DoesNotExist(copy);
+        }
+
+        [Test]
+        public void Buttons_LongTexts_NoneCoversAnother()
+        {
+            var dialog = Open(f.Manager);
+            var row    = new[] { "SetAsDefaultCheckbox", "ForgetButton", "RenameButton", "AddNewButton", "SelectButton" }
+                             .Select(name => Control<Control>(dialog, name))
+                             .ToArray();
+            foreach (var button in row.Skip(1))
+            {
+                button.Text = "A text that needs room";
+            }
+
+            dialog.Width += 400;
+            Application.DoEvents();
+
+            for (var i = 1; i < row.Length; ++i)
+            {
+                Assert.GreaterOrEqual(row[i].Left, row[i - 1].Right, row[i].Name);
+            }
+            Assert.LessOrEqual(row.Last().Right, dialog.ClientSize.Width);
+        }
+
+        [Test]
+        public void YesNoDialog_LongButton_BesideTheOther()
+        {
+            using (var dialog = new YesNoDialog())
+            {
+                dialog.Shown += (s, e) => dialog.BeginInvoke(new Action(dialog.Close));
+
+                dialog.ShowAlone("Your worlds stay where they are.", "Move them and continue", "Cancel");
+
+                var yes = Control<Button>(dialog, "YesButton");
+                var no  = Control<Button>(dialog, "NoButton");
+                Assert.AreEqual(no.Top, yes.Top);
+                Assert.LessOrEqual(yes.Right, no.Left);
+            }
+        }
+
+        [Test]
+        public void ProgressBar_Marquee_ABlockMovesThroughTheBar()
+        {
+            var bar = new System.Drawing.Rectangle(2, 3, 400, 18);
+
+            System.Drawing.Rectangle at(int time)
+                => LabeledProgressBar.Filled(bar, ProgressBarStyle.Marquee, 0, time);
+
+            Assert.AreEqual(100, at(1000).Width);
+            Assert.Greater(at(1200).X, at(1000).X);
+            Assert.IsTrue(Enumerable.Range(0, 200).All(i => bar.Contains(at(i * 37)) || at(i * 37).Width == 0));
+            Assert.AreEqual(new System.Drawing.Rectangle(2, 3, 100, 18),
+                            LabeledProgressBar.Filled(bar, ProgressBarStyle.Continuous, 0.25, 1000));
+        }
+
+        [Test]
         public void NotFound_LookAgainComesFirstAndFindsTheGame()
         {
             var empty   = Path.Combine(f.Root, "empty drive");
@@ -461,7 +559,7 @@ namespace Tests.GUI
             Pump(() => opened.Count > 0);
 
             var box = asked.Last();
-            StringAssert.Contains("CWAN found 1 files it didn't put there", box.text);
+            StringAssert.Contains("CWAN left alone what it didn't put there (files: 1)", box.text);
             Assert.AreEqual("Show files", box.yes);
             Assert.AreEqual(inst.GameDir, opened.Single());
         }

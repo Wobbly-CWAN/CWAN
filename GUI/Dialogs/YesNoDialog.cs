@@ -90,6 +90,7 @@ namespace CKAN.GUI
             YesButton.Text = yesText ?? defaultYes;
             NoButton.Text  = noText  ?? defaultNo;
             SuppressCheckbox.Visible = false;
+            GiveButtonsTheRow(true);
             ClientSize = new Size(
                 ClientSize.Width,
                 Math.Min(maxHeight, height)
@@ -100,9 +101,23 @@ namespace CKAN.GUI
         private void SetupSuppressable(string text, string? yesText, string? noText, string suppressText)
         {
             Setup(text, yesText, noText);
+            GiveButtonsTheRow(false);
             SuppressCheckbox.Checked = false;
             SuppressCheckbox.Text = suppressText;
             SuppressCheckbox.Visible = true;
+        }
+
+        /// <summary>
+        /// CWAN fork: under Mono each half of the row has a fixed width, and a long button
+        /// wraps although the checkbox's half is empty
+        /// </summary>
+        private void GiveButtonsTheRow(bool all)
+        {
+            if (Platform.IsMono)
+            {
+                BottomButtonPanel.ColumnStyles[0].Width = all ? 0F   : 50F;
+                BottomButtonPanel.ColumnStyles[1].Width = all ? 100F : 50F;
+            }
         }
 
         private static int maxHeight => (int)(Util.TextScaleFactor * 600);

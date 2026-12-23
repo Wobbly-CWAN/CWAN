@@ -27,7 +27,7 @@ CWAN tells you when a new version is out. To update, download it, close CWAN and
 
 ## Getting started
 
-1. Start CWAN. The first time, it opens *Manage game instances* and lists the Wobbly Life installs it found in your Steam libraries, on Windows and Linux, with their exact version. Flatpak Steam isn't searched; use *New game instance → Add game source* to add a game folder by hand.
+1. Start CWAN. The first time, it opens *Manage game instances* and lists the Wobbly Life installs it found in your Steam libraries, on Windows and Linux, with their exact version. Flatpak Steam isn't searched; use *Add game → Find the game folder* to add a game folder by hand.
 2. Pick the game and click *Make modded copy*. CWAN tells you what it's about to do: it copies the game (about 2.4 GB) into a folder of its own, copies your saves, and installs BepInEx and ModdingToolkit into the copy. Your Steam install stays as it is, so Steam can keep updating it and you can still play it without mods.
 3. Pick mods and click *Apply*, then *Apply* again on the page that shows what will change. CWAN pulls in anything else a mod needs.
 4. Start the modded game with CWAN's *Play* button. Steam's own Play button starts the unmodded game.
@@ -46,7 +46,7 @@ On the command line: `cwan instance sources`, `cwan instance copy <name>`, `cwan
 
 **My mods aren't in the game.** Start the game with CWAN's Play button or the "Wobbly Life (modded)" shortcut. Steam's own Play button starts the game without mods. In CWAN, ticking a mod isn't enough: press *Apply*, then *Apply* again on the page that opens.
 
-**CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *New game instance → Add game source* and pick `Wobbly Life.exe`. The Xbox app and Game Pass version doesn't work with CWAN yet.
+**CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *Add game → Find the game folder* and pick `Wobbly Life.exe`. The Xbox app and Game Pass version doesn't work with CWAN yet.
 
 **Something didn't install.** Check that you're online and try again. If it fails again, report it and paste the details CWAN shows.
 

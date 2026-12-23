@@ -597,6 +597,19 @@ namespace CKAN.GUI
                     CopyShortcuts.Remove(inst.GameDir);
                     manager.RemoveInstance(inst.Name);
                     break;
+
+                case { CanForget: true, Kind: GameRowKind.Unavailable } gone:
+                    // CWAN fork: it may only be on an unplugged drive
+                    if (!ask(string.Format(Properties.Resources.ManageGameInstancesForgetGone,
+                                           gone.Title, AddNewButton.Text, AddToCKANMenuItem.Text),
+                             Properties.Resources.ManageGameInstancesForgetGoneYes,
+                             Properties.Resources.MainInPlaceCancel,
+                             true))
+                    {
+                        return;
+                    }
+                    manager.RemoveInstance(gone.Title);
+                    break;
             }
             UpdateInstancesList();
         }
@@ -627,6 +640,7 @@ namespace CKAN.GUI
             ForgetButton.Enabled = idle
                                    && ((inst != null && row!.CanForget
                                         && inst.Name != manager.CurrentInstance?.Name)
+                                       || row is { Kind: GameRowKind.Unavailable, CanForget: true }
                                        || row is { Kind: GameRowKind.Source, Source: { Kind: GameSourceKind.Added } });
             AddNewButton.Enabled = idle;
             // The Xbox app updates its game, and nothing about it is copied
