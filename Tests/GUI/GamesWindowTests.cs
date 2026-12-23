@@ -33,6 +33,10 @@ namespace Tests.GUI
         [SetUp]
         public void SetUp()
         {
+            // What comes after an await runs on this thread when DoEvents is called, as in the
+            // app. In the whole suite an earlier test leaves the thread with another context.
+            before = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
             f = new InPlaceFixture();
             answer = true;
             asked.Clear();
@@ -56,6 +60,7 @@ namespace Tests.GUI
             }
             toDispose.Clear();
             f.Dispose();
+            SynchronizationContext.SetSynchronizationContext(before);
         }
 
         #region Rows and the big button
@@ -855,6 +860,7 @@ namespace Tests.GUI
         #endregion
 
         private InPlaceFixture f = null!;
+        private SynchronizationContext? before;
         private bool           answer;
         private readonly List<(string text, string yes, string no, bool defaultNo)> asked
             = new List<(string, string, string, bool)>();
