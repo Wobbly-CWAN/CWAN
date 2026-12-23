@@ -49,8 +49,17 @@ namespace CKAN.IO
                 AppsPaths         = appPaths;
                 var steamGames    = appPaths.SelectMany(p => LibraryPathGames(txtParser, p));
                 var binParser     = KVSerializer.Create(KVSerializationFormat.KeyValues1Binary);
-                var nonSteamGames = Directory.EnumerateDirectories(Path.Combine(libraryPath, "userdata"))
-                                             .Select(dirName => Path.Combine(dirName, "config"))
+                // Missing until someone has logged in to Steam on this computer
+                var userDirs      = Utilities.DefaultIfThrows(
+                                        () => Directory.EnumerateDirectories(Path.Combine(libraryPath, "userdata"))
+                                                       .ToArray(),
+                                        exc =>
+                                        {
+                                            log.Info("No Steam user data found", exc);
+                                            return null;
+                                        })
+                                    ?? Array.Empty<string>();
+                var nonSteamGames = userDirs.Select(dirName => Path.Combine(dirName, "config"))
                                              .Where(Directory.Exists)
                                              .Select(dirName => Path.Combine(dirName, "shortcuts.vdf"))
                                              .Where(File.Exists)

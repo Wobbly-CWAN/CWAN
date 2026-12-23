@@ -138,6 +138,33 @@ namespace Tests.Core.IO
             }
         }
 
+        [Test]
+        public void Constructor_WithoutUserdata_FindsSteamGames()
+        {
+            // Arrange
+            using (var dir = new TemporarySteamDirectory(
+                                 new (string acfFileName, int appId, string appName)[]
+                                 {
+                                     (acfFileName: "appmanifest_220200.acf",
+                                      appId:       220200,
+                                      appName:     "Kerbal Space Program"),
+                                 },
+                                 new (string name, string absPath)[] { }))
+            {
+                Directory.Delete(Path.Combine(dir, "userdata"), true);
+
+                using (var noLog = new TemporaryLogSuppressor())
+                {
+                    // Act
+                    var lib = new SteamLibrary(dir);
+
+                    // Assert
+                    CollectionAssert.AreEquivalent(new string[] { "Kerbal Space Program" },
+                                                   lib.Games.Select(g => g.Name));
+                }
+            }
+        }
+
         [TestCase("./KSP.x86_64 -single-instance", ExpectedResult = false)]
         [TestCase("KSP2_x64.exe -single-instance", ExpectedResult = false)]
         [TestCase("steam://rungameid/220200",      ExpectedResult = true)]
