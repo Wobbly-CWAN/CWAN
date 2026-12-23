@@ -576,20 +576,32 @@ namespace Tests.GUI
             }
         }
 
-        [Test]
-        public void AddMods_CancelledBeforeEnable_NothingWritten()
+        /// <summary>While the catalog is looked at, and in the moment after</summary>
+        [TestCase(false), TestCase(true)]
+        public void AddMods_CancelledBeforeEnable_NothingWritten(bool afterPrepare)
         {
             var reached = new ManualResetEventSlim();
             var go      = new ManualResetEventSlim();
             var made    = new ManualResetEventSlim();
             var before  = f.GameFiles();
-            var add = NewAddMods(user =>
+            Action block = () =>
             {
                 reached.Set();
                 go.Wait(TimeSpan.FromSeconds(30));
                 made.Set();
+            };
+            var add = NewAddMods(user =>
+            {
+                if (!afterPrepare)
+                {
+                    block();
+                }
                 return Modding(user);
             });
+            if (afterPrepare)
+            {
+                add.prepared = block;
+            }
             add.Show();
             Control<Button>(add, "Add").PerformClick();
             Pump(() => reached.IsSet);

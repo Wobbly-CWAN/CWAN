@@ -160,6 +160,7 @@ namespace CKAN.GUI
                     var modding = newModding(dialogUser);
                     // A catalog that couldn't be updated is in the log; last time's may do
                     modding.Prepare(source, dialogUser, userAgent, token);
+                    prepared?.Invoke();
                     if (Interlocked.CompareExchange(ref state, Enabling, Cancellable) != Cancellable)
                     {
                         return null;
@@ -300,6 +301,7 @@ namespace CKAN.GUI
         // Set in tests, which have nobody to press a button
         internal Func<string, string, string, bool> ask;
         internal Action<string>                     tell;
+        internal Action?                            prepared;
 
         private const int TextWidth = 520;
 
