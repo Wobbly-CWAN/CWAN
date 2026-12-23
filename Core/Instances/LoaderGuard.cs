@@ -82,6 +82,7 @@ namespace CKAN.Instances
             {
                 return new LoaderGuard(inst, regMgr, operation, mirror, null);
             }
+            var loader = regMgr == null ? null : LoaderSettings.Loader(regMgr.registry);
             switch (operation)
             {
                 case GuardOperation.Change:
@@ -91,11 +92,11 @@ namespace CKAN.Instances
                     BeginRecover(inst, regMgr!);
                     break;
                 case GuardOperation.Unmod:
-                    BeginUnmod(inst);
+                    BeginUnmod(inst, regMgr);
                     break;
             }
             open.Add(key, operation);
-            return new LoaderGuard(inst, regMgr, operation, mirror, key);
+            return new LoaderGuard(inst, regMgr, operation, mirror, key) { loaderBefore = loader };
         }
 
         /// <summary>What the guard that is open for a folder is for, null if none is</summary>
@@ -138,6 +139,15 @@ namespace CKAN.Instances
             }
             try
             {
+                LoaderSettings.PutRight(inst.GameDir, regMgr!.registry, loaderBefore, NewKeptDir);
+            }
+            catch (Exception exc)
+            {
+                // The player's copy stays for the next change
+                log.Error($"Could not put the loader's settings right in {inst.GameDir}", exc);
+            }
+            try
+            {
                 LoaderSwitch.OnStep("change done");
                 // The first install is over before the mods are switched on
                 if (completed && CopyToolkit.Installed(inst, regMgr!.registry))
@@ -161,6 +171,9 @@ namespace CKAN.Instances
                 log.Error($"Could not finish the change to {inst.GameDir}", exc);
             }
         }
+
+        private string NewKeptDir()
+            => (mirror ?? InPlaceMirror.Default()).NewKeptDir(CopyMetadata.LoadActive(inst.GameDir)!.Id);
 
         /// <summary>The first of these that applies, for T23</summary>
         private static Problem Reason(GameInstance inst, Registry reg)
@@ -229,6 +242,23 @@ namespace CKAN.Instances
                 ChangeJournal.Delete(gameDir);
                 throw new InPlaceRefusedKraken(new Problem(ProblemCode.T7));
             }
+            try
+            {
+                LoaderSettings.SetAside(gameDir, regMgr.registry);
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                // Without the copy an update would reset the player's settings
+                log.Warn("Could not set the loader's settings aside", exc);
+                if (wasOn && LoaderSwitch.LooksWhole(gameDir))
+                {
+                    LoaderSwitch.PutBack(gameDir);
+                }
+                ChangeJournal.Delete(gameDir);
+                throw new InPlaceRefusedKraken(
+                    exc is UnauthorizedAccessException ? new Problem(ProblemCode.T5)
+                                                       : new Problem(ProblemCode.T12, Problem.NothingChanged));
+            }
         }
 
         /// <summary>ERROR_DISK_FULL or ERROR_HANDLE_DISK_FULL</summary>
@@ -264,9 +294,19 @@ namespace CKAN.Instances
                                                                                   : ProblemCode.R3));
             }
             RefuseRunning(inst, new Problem(ProblemCode.R3));
+            try
+            {
+                LoaderSettings.SetAside(gameDir, regMgr.registry);
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn("Could not set the loader's settings aside", exc);
+                throw new InPlaceRefusedKraken(new Problem(exc is UnauthorizedAccessException ? ProblemCode.R4
+                                                                                             : ProblemCode.R3));
+            }
         }
 
-        private static void BeginUnmod(GameInstance inst)
+        private static void BeginUnmod(GameInstance inst, RegistryManager? regMgr)
         {
             var gameDir = inst.GameDir;
             RefuseRunning(inst, new Problem(ProblemCode.T7));
@@ -300,6 +340,18 @@ namespace CKAN.Instances
             }
             // Unmod finishes at the next open then
             RefuseRunning(inst, new Problem(ProblemCode.T7));
+            try
+            {
+                if (regMgr != null)
+                {
+                    LoaderSettings.SetAside(gameDir, regMgr.registry);
+                }
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                // Unmod moves the file itself aside anyway
+                log.Warn("Could not set the loader's settings aside", exc);
+            }
         }
 
         private static void RefuseRunning(GameInstance inst, Problem problem)
@@ -341,6 +393,7 @@ namespace CKAN.Instances
 
         /// <summary>The folder, for the outermost guard; null for one that does nothing</summary>
         private readonly string?          key;
+        private string? loaderBefore;
         private bool completed;
         private bool disposed;
 

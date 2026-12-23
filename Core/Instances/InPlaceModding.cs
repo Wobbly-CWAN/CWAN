@@ -766,11 +766,23 @@ namespace CKAN.Instances
                             .Where(f => f.StartsWith("BepInEx/config/", Platform.PathComparison)
                                         || (registry?.FileOwner(f) == null
                                             && !loaderMade.Any(m => f.StartsWith(m, Platform.PathComparison))))
-                            .ToArray();
-            if (files.Length > 0)
+                            .ToList();
+            var keptDir = mirror.NewKeptDir(id);
+            var player  = LoaderSettings.PlayerPath(dir);
+            if (File.Exists(player))
             {
-                KeepAside(dir, files, mirror.NewKeptDir(id));
+                // The player's copy takes the place of the file there, which is kept
+                // under another name if it is neither that copy nor the shipped one
+                var cfg = Path.Combine(dir, LoaderSettings.Cfg);
+                if (files.RemoveAll(f => f.Equals(LoaderSettings.Cfg, Platform.PathComparison)) > 0
+                    && !File.ReadAllBytes(cfg).SequenceEqual(File.ReadAllBytes(player))
+                    && LoaderSettings.Changed(dir, cfg))
+                {
+                    MoveFile(cfg, Path.Combine(keptDir, $"{LoaderSettings.Cfg}.newer"));
+                }
+                MoveFile(player, Path.Combine(keptDir, LoaderSettings.Cfg));
             }
+            KeepAside(dir, files, keptDir);
         }
 
         private static void DeleteModding(string dir, GameFileList? gameFiles)

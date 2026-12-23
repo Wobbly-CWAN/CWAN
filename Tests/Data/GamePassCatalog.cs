@@ -46,7 +46,7 @@ namespace Tests.Data
                     ("doorstop_config.ini",                     Text("[General]")),
                     (".doorstop_version",                       Text("4.3.0")),
                     ("BepInEx/core/BepInEx.Unity.IL2CPP.dll",   Text($"loader {v}")),
-                    ("BepInEx/config/BepInEx.cfg",              Text("[Logging.Console]\nEnabled = false\n")),
+                    ("BepInEx/config/BepInEx.cfg",              Text(LoaderCfg(v))),
                     ("dotnet/coreclr.dll",                      Text($"runtime {v}")));
             }
             foreach (var v in new[] { "0.4.9", "0.4.10", "0.4.11" })
@@ -94,6 +94,11 @@ namespace Tests.Data
                 ("TestMod/TestMod.dll", Assembly("TestMod", "1.0.0")),
                 ("TestMod/big.assets",  Big()));
         }
+
+        /// <summary>The BepInEx.cfg that a loader version ships</summary>
+        public static string LoaderCfg(string version)
+            => "[Logging.Console]\n\n# Setting type: Boolean\n# Default value: true\nEnabled = false\n\n"
+               + $"[Shipped]\n\nWith = {version}\n";
 
         /// <summary>The .ckan files' contents, e.g. for a <see cref="TemporaryRepository"/></summary>
         public string[] Json => entries.Select(e => e.json).ToArray();
