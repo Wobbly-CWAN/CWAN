@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -143,7 +144,8 @@ namespace CKAN.GUI
                 MetadataModuleNameTextBox.Text = module.name;
                 UpdateTagsAndLabels(module);
                 MetadataModuleAbstractLabel.Text = module.@abstract.Replace("&", "&&");
-                MetadataModuleDescriptionTextBox.Text = module.description
+                // CWAN fork (D112): what happened to a delisted mod comes first
+                MetadataModuleDescriptionTextBox.Text = WithDelistedNotice(gmod)
                     ?.Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
                 MetadataModuleDescriptionTextBox.Height = DescriptionHeight;
 
@@ -171,6 +173,34 @@ namespace CKAN.GUI
 
                 ModInfoTabControl.ResumeLayout();
             });
+        }
+
+        private static string? WithDelistedNotice(GUIMod gmod)
+        {
+            var module = gmod.Module;
+            var notices = new List<string>();
+            if (gmod.Delisted is { } why)
+            {
+                notices.Add(why.Notice(gmod.IsInstalled ? module.name : module.identifier));
+            }
+            else if (!gmod.IsInstalled
+                     && manager?.CurrentInstance is GameInstance inst
+                     && DelistedMods.ForGame(inst.Game) is { } delisted)
+            {
+                var repoData = ServiceLocator.Container.Resolve<RepositoryDataManager>();
+                var registry = RegistryManager.Instance(inst, repoData).registry;
+                notices.AddRange(delisted.Missing(module, registry, repoData)
+                                         .Select(m => m.why.Needed()));
+            }
+            if (notices.Count == 0)
+            {
+                return module.description;
+            }
+            if (module.description is { Length: > 0 } description)
+            {
+                notices.Add(description);
+            }
+            return string.Join("\n\n", notices);
         }
 
         private static ModuleLabelList ModuleLabels => ModuleLabelList.ModuleLabels;

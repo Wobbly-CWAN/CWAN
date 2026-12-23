@@ -1369,6 +1369,27 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>
+        /// CWAN fork (D112): untick these mods, so the changeset removes them
+        /// </summary>
+        public void MarkForRemoval(IEnumerable<string> identifiers)
+        {
+            if (MainModList != null)
+            {
+                WithFrozenChangeset(() =>
+                {
+                    foreach (var ident in identifiers)
+                    {
+                        if (MainModList.full_list_of_mod_rows.TryGetValue(ident, out var row)
+                            && row.Tag is GUIMod gmod)
+                        {
+                            gmod.SelectedMod = null;
+                        }
+                    }
+                });
+            }
+        }
+
         private void WithFrozenChangeset(Action action)
         {
             if (freezeChangeSet)

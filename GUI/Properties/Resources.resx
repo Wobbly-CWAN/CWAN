@@ -630,4 +630,38 @@ Press No, then open CWAN again with a normal double-click.
 If you see this every time, your Windows account always works this way. Then it's fine to press Yes.
 
 Open CWAN anyway?</value></data>
+  <data name="DelistedDialogAuthor" xml:space="preserve"><value>These mods are no longer on CWAN, because their authors asked us to take them down:
+
+{0}
+
+You can keep them. They stay as they are, but they won't get updates from CWAN. If you remove them, you can't get them back from CWAN.</value></data>
+  <data name="DelistedDialogUnknown" xml:space="preserve"><value>These mods are no longer on CWAN:
+
+{0}
+
+You can keep them. They stay as they are, but they won't get updates from CWAN. If you remove them, you can't get them back from CWAN.</value></data>
+  <data name="DelistedDialogHarmful" xml:space="preserve"><value>Please remove this from your game:
+
+{0}
+
+We found out it's harmful and took it off CWAN. After you click Remove, CWAN shows what will change. Click Apply there to finish.
+
+Removing it can't undo anything it already did, so scan the computer for viruses too. If you're not sure how, ask a parent or someone who knows computers.</value></data>
+  <data name="DelistedKeep" xml:space="preserve"><value>Keep</value></data>
+  <data name="DelistedRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="DelistedKeepAnyway" xml:space="preserve"><value>Keep anyway</value></data>
+  <data name="DelistedPlayHarmful" xml:space="preserve"><value>You still have a harmful mod installed:
+
+{0}
+
+It runs when you play. Go back and remove it first.</value></data>
+  <data name="DelistedPlayAnyway" xml:space="preserve"><value>Play anyway</value></data>
+  <data name="DelistedPlayDontAsk" xml:space="preserve"><value>Don't ask again about this</value></data>
+  <data name="DelistedInModpack" xml:space="preserve"><value>This modpack has mods that are no longer on CWAN:
+
+{0}
+
+Do you want to install the rest without them? Some of the others may not work without them.</value></data>
+  <data name="DelistedInstallRest" xml:space="preserve"><value>Install the rest</value></data>
+  <data name="DelistedGoBack" xml:space="preserve"><value>Go back</value></data>
 </root>

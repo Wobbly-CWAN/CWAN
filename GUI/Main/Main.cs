@@ -760,6 +760,10 @@ namespace CKAN.GUI
                     module = CkanModule.FromFile(path);
                     if (module.IsMetapackage && module.depends != null)
                     {
+                        if (!ReadyToInstallModpack(module, registry_manager.registry))
+                        {
+                            continue;
+                        }
                         if (module.depends.OfType<ModuleRelationshipDescriptor>()
                                   .Where(rel => rel.version != null)
                                   .ToArray()
@@ -1029,6 +1033,11 @@ namespace CKAN.GUI
                     ManageMods.OnGameExit();
                     return;
                 }
+                if (!ReadyToPlayWithHarmful(registry))
+                {
+                    ManageMods.OnGameExit();
+                    return;
+                }
                 var suppressedIdentifiers = CurrentInstance.GetSuppressedCompatWarningIdentifiers;
                 var incomp = registry.IncompatibleInstalled(CurrentInstance.VersionCriteria())
                     .Where(m => !m.Module.IsDLC && !suppressedIdentifiers.Contains(m.identifier))
@@ -1151,6 +1160,7 @@ namespace CKAN.GUI
                             }
                             // CWAN fork (D30): a new copy gets ModdingToolkit once the catalog is loaded
                             InstallToolkitIfPending();
+                            ShowDelistedNotice();
                             PlayIfPending();
                             break;
                     }

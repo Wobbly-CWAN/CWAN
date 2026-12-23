@@ -167,6 +167,26 @@ namespace CKAN
                        .Select(pair => (pair.mod, pair.why!))
                        .ToList();
 
+        /// <summary>
+        /// The direct dependencies of a mod or modpack that can't be had:
+        /// delisted and not installed. An any_of isn't looked into.
+        /// </summary>
+        public IReadOnlyList<(ModuleRelationshipDescriptor relationship, DelistedMod why)> Missing(
+                CkanModule            module,
+                Registry              registry,
+                RepositoryDataManager repoData)
+        {
+            var installed = registry.Installed();
+            return (module.depends ?? Enumerable.Empty<RelationshipDescriptor>())
+                       .OfType<ModuleRelationshipDescriptor>()
+                       .Where(rel => !installed.ContainsKey(rel.name))
+                       .Select(rel => (relationship: rel,
+                                       why: Find(rel.name, repoData, registry.Repositories.Values)))
+                       .Where(pair => pair.why != null)
+                       .Select(pair => (pair.relationship, pair.why!))
+                       .ToList();
+        }
+
         /// <summary>The list, read from disk the first time unless a download got here first</summary>
         private IReadOnlyDictionary<string, DelistedMod> Entries
         {

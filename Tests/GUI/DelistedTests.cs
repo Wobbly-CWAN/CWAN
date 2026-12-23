@@ -1,0 +1,210 @@
+#if NETFRAMEWORK || WINDOWS
+
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Reflection;
+using System.Windows.Forms;
+#if NET5_0_OR_GREATER
+using System.Runtime.Versioning;
+#endif
+
+using Autofac;
+using NUnit.Framework;
+
+using CKAN;
+using CKAN.Configuration;
+using CKAN.GUI;
+using Tests.Core.Configuration;
+using Tests.Core.Relationships;
+using Tests.Data;
+
+// The WinForms designer namespaces have a CategoryAttribute too
+using CategoryAttribute = NUnit.Framework.CategoryAttribute;
+
+namespace Tests.GUI
+{
+    /// <summary>
+    /// CWAN fork (D112): delisted mods in the GUI
+    /// </summary>
+    #if NET5_0_OR_GREATER
+    [SupportedOSPlatform("windows")]
+    #endif
+    [TestFixture]
+    public class DelistedTests
+    {
+        [TestCase(DelistReason.Author,  " (no longer on CWAN)",      false),
+         TestCase(DelistReason.Unknown, " (no longer on CWAN)",      false),
+         TestCase(DelistReason.Harmful, " (harmful, please remove)", true)]
+        [Category("Display")]
+        public void ModList_DelistedMod_SuffixAndColor(DelistReason reason, string suffix, bool red)
+        {
+            WithInstalledMods((inst, registry, repoData, cache) =>
+            {
+                var mods = ModList.GetGUIMods(registry, repoData, inst, ModuleLabelList.GetDefaultLabels(),
+                                              cache, new GUIConfiguration())
+                                  .ToArray();
+                var gone = mods.Single(m => m.Identifier == "GoneMod");
+                gone.Delisted = new DelistedMod("GoneMod", reason, null);
+                var list = new ModList(mods, inst, ModuleLabelList.GetDefaultLabels(), new ModuleTagList(),
+                                       new GUIConfiguration(), Graphics.FromImage(EmbeddedImages.apply));
+
+                var row   = list.full_list_of_mod_rows["GoneMod"];
+                var names = row.Cells.OfType<DataGridViewTextBoxCell>()
+                                     .Select(c => c.Value as string);
+                CollectionAssert.Contains(names, "Gone Mod" + suffix);
+                Assert.AreEqual(red, row.DefaultCellStyle.BackColor == ModList.ConflictBackColor);
+                Assert.AreNotEqual(ModList.ConflictBackColor,
+                                   list.full_list_of_mod_rows["OtherMod"].DefaultCellStyle.BackColor);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void MarkForRemoval_ModWithDependent_BothRemoved()
+        {
+            WithInstalledMods((inst, registry, repoData, cache) =>
+            {
+                var list = ListOf(inst, registry, repoData, cache);
+                using (var manageMods = new ManageMods())
+                {
+                    typeof(ManageMods).GetProperty(nameof(ManageMods.MainModList))!
+                                      .SetValue(manageMods, list);
+                    manageMods.MarkForRemoval(new string[] { "GoneMod", "NotThereMod" });
+                }
+
+                var removed = Changes(inst, registry, list).Where(c => c.ChangeType == GUIModChangeType.Remove)
+                                                           .Select(c => c.Mod.identifier);
+                CollectionAssert.AreEquivalent(new string[] { "GoneMod", "DependentMod" }, removed);
+            });
+        }
+
+        [Test]
+        public void Changeset_DelistedModInstalled_OthersStillUpdate()
+        {
+            WithInstalledMods((inst, registry, repoData, cache) =>
+            {
+                var list = ListOf(inst, registry, repoData, cache);
+                var other = list.Modules.Single(m => m.Identifier == "OtherMod");
+                Assert.IsTrue(other.HasUpdate);
+                other.SelectedMod = other.LatestCompatibleMod;
+
+                var tuple = ModList.ComputeFullChangeSetFromUserChangeSet(
+                    registry, list.ComputeUserChangeSet(registry, inst, null, null), Config, inst);
+
+                CollectionAssert.IsEmpty(tuple.Item2);
+                CollectionAssert.Contains(tuple.Item1.Select(c => c.Mod.identifier), "OtherMod");
+                CollectionAssert.DoesNotContain(tuple.Item1.Select(c => c.Mod.identifier), "GoneMod");
+            });
+        }
+
+        [Test]
+        public void Notice_HarmfulAndCalm_HarmfulFirstThenTheRest()
+        {
+            WithInstalledMods((inst, registry, repoData, cache) =>
+            {
+                var installed = new (InstalledModule, DelistedMod)[]
+                {
+                    (registry.InstalledModule("GoneMod")!,
+                     new DelistedMod("GoneMod", DelistReason.Author, "2026-12-23")),
+                    (registry.InstalledModule("OtherMod")!,
+                     new DelistedMod("OtherMod", DelistReason.Harmful, "2026-12-23")),
+                };
+                using (var tmp = new TemporaryDirectory())
+                {
+                    var seen = DelistedSeen.Load(System.IO.Path.Combine(tmp, DelistedSeen.FileName));
+
+                    var first = DelistedNotice.ToTell(installed, seen);
+                    Assert.IsTrue(first.harmful);
+                    Assert.AreEqual("OtherMod", first.mods.Single().mod.identifier);
+                    StringAssert.StartsWith("Please remove this from your game:",
+                                            DelistedNotice.Message(first.harmful, first.mods));
+                    CollectionAssert.IsNotEmpty(DelistedNotice.ToAskBeforePlay(installed, seen));
+
+                    seen.Told.Add(first.mods.Single().why.Key);
+                    var second = DelistedNotice.ToTell(installed, seen);
+                    Assert.IsFalse(second.harmful);
+                    Assert.AreEqual("GoneMod", second.mods.Single().mod.identifier);
+                    StringAssert.StartsWith("Gone Mod is no longer on CWAN. Its author asked",
+                                            DelistedNotice.Message(second.harmful, second.mods));
+
+                    seen.Told.Add(second.mods.Single().why.Key);
+                    CollectionAssert.IsEmpty(DelistedNotice.ToTell(installed, seen).mods);
+
+                    // Being told doesn't stop the question before playing; its own box does
+                    CollectionAssert.IsNotEmpty(DelistedNotice.ToAskBeforePlay(installed, seen));
+                    seen.Play.Add(first.mods.Single().why.Key);
+                    CollectionAssert.IsEmpty(DelistedNotice.ToAskBeforePlay(installed, seen));
+                }
+            });
+        }
+
+        [TestCase(DelistReason.Author, DelistReason.Author,  "because their authors asked us"),
+         TestCase(DelistReason.Author, DelistReason.Unknown, "These mods are no longer on CWAN:")]
+        public void Notice_TwoCalmMods_OneMessage(DelistReason one, DelistReason two, string expected)
+        {
+            WithInstalledMods((inst, registry, repoData, cache) =>
+            {
+                var message = DelistedNotice.Message(false, new (InstalledModule, DelistedMod)[]
+                {
+                    (registry.InstalledModule("GoneMod")!,  new DelistedMod("GoneMod",  one, null)),
+                    (registry.InstalledModule("OtherMod")!, new DelistedMod("OtherMod", two, null)),
+                });
+
+                StringAssert.Contains(expected, message);
+                StringAssert.Contains("Gone Mod" + Environment.NewLine + "Other Mod", message);
+            });
+        }
+
+        private static IConfiguration Config => ServiceLocator.Container.Resolve<IConfiguration>();
+
+        private static ModList ListOf(GameInstance inst, Registry registry,
+                                      RepositoryDataManager repoData, NetModuleCache cache)
+            => new ModList(ModList.GetGUIMods(registry, repoData, inst, ModuleLabelList.GetDefaultLabels(),
+                                              cache, new GUIConfiguration())
+                                  .ToArray(),
+                           inst, ModuleLabelList.GetDefaultLabels(), new ModuleTagList(),
+                           new GUIConfiguration(), Graphics.FromImage(EmbeddedImages.apply));
+
+        private static HashSet<ModChange> Changes(GameInstance inst, Registry registry, ModList list)
+            => ModList.ComputeFullChangeSetFromUserChangeSet(
+                          registry, list.ComputeUserChangeSet(registry, inst, null, null), Config, inst)
+                      .Item1
+                      .ToHashSet();
+
+        /// <summary>
+        /// GoneMod and DependentMod (which needs it) and OtherMod 1.0 installed;
+        /// the repository has lost GoneMod and offers OtherMod 2.0
+        /// </summary>
+        private static void WithInstalledMods(Action<GameInstance, Registry,
+                                                     RepositoryDataManager, NetModuleCache> test)
+        {
+            var user      = new NullUser();
+            var gone      = Module(@"""identifier"": ""GoneMod"", ""name"": ""Gone Mod""");
+            var dependent = Module(@"""identifier"": ""DependentMod"", ""name"": ""Dependent Mod"",
+                                     ""depends"": [ { ""name"": ""GoneMod"" } ]");
+            var other     = Module(@"""identifier"": ""OtherMod"", ""name"": ""Other Mod""");
+            var newer     = Module(@"""identifier"": ""OtherMod"", ""name"": ""Other Mod"", ""version"": ""2.0""");
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(dependent.ToJson(), other.ToJson(), newer.ToJson()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                regMgr.registry.RegisterModule(gone,      Array.Empty<string>(), inst.KSP, false);
+                regMgr.registry.RegisterModule(dependent, Array.Empty<string>(), inst.KSP, false);
+                regMgr.registry.RegisterModule(other,     Array.Empty<string>(), inst.KSP, false);
+                test(inst.KSP, regMgr.registry, repoData.Manager, cache);
+            }
+        }
+
+        private static CkanModule Module(string fields)
+            => CkanModule.FromJson(RelationshipResolverTests.MergeWithDefaults($"{{{fields}}}"));
+    }
+}
+
+#endif

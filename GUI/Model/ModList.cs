@@ -205,7 +205,7 @@ namespace CKAN.GUI
                     Value = "-"
                 };
 
-            var name           = new DataGridViewTextBoxCell { Value = ToGridText(mod.Name)                                  };
+            var name           = new DataGridViewTextBoxCell { Value = ToGridText(mod.Name + mod.Delisted?.Suffix())         };
             var author         = new DataGridViewTextBoxCell { Value = ToGridText(string.Join(", ", mod.Authors))            };
             var installVersion = new DataGridViewTextBoxCell { Value = mod.InstalledVersion ?? ""                            };
             var latestVersion  = new DataGridViewTextBoxCell { Value = mod.LatestVersion                                     };
@@ -341,6 +341,8 @@ namespace CKAN.GUI
 
         private Color GetRowBackground(GUIMod mod, bool conflicted, GameInstance instance)
             => conflicted
+                   // CWAN fork (D112)
+                   || mod is { IsInstalled: true, Delisted: { Reason: DelistReason.Harmful } }
                    ? ConflictBackColor
                    : Util.BlendColors(allLabels.LabelsFor(instance.Name)
                                                .Where(l => l.ContainsModule(instance.Game,

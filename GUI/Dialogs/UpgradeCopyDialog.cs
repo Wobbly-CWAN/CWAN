@@ -188,7 +188,11 @@ namespace CKAN.GUI
                                      ready.Count == 0 ? Properties.Resources.UpgradeCopyDialogNone
                                                       : string.Join(", ", ready.Select(m => m.name)),
                                      notReady.Count == 0 ? Properties.Resources.UpgradeCopyDialogNone
-                                                         : string.Join(", ", notReady.Select(m => m.name)));
+                                                         : string.Join(", ", notReady.Select(m => m.name
+                                                             + DelistedMods.ForGame(inst.Game)
+                                                                           ?.Find(m.identifier, repoData,
+                                                                                  registry.Repositories.Values)
+                                                                           ?.Suffix())));
             }
             catch (Exception exc)
             {

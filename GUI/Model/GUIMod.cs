@@ -57,6 +57,8 @@ namespace CKAN.GUI
 
         public string Name { get; private set; }
         public bool IsInstalled { get; private set; }
+        /// <summary>CWAN fork (D112): set if the mod was taken out of the catalog</summary>
+        public DelistedMod? Delisted { get; internal set; }
         public bool IsAutoInstalled => InstalledMod?.AutoInstalled ?? false;
         public bool HasUpdate { get; set; }
         public bool HasReplacement { get; private set; }
@@ -186,6 +188,9 @@ namespace CKAN.GUI
         {
             this.registry  = registry;
             Identifier     = mod.identifier;
+            // CWAN fork (D112)
+            Delisted       = DelistedMods.ForGame(instance.Game)?.Find(Identifier, repoDataMgr,
+                                                                       registry.Repositories.Values);
             IsAutodetected = registry.IsAutodetected(Identifier);
             DownloadCount  = repoDataMgr.GetDownloadCount(registry.Repositories.Values, Identifier);
             if (IsAutodetected)
