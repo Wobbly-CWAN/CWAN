@@ -30,14 +30,6 @@ namespace CKAN.GUI
                                       : (false, news);
         }
 
-        /// <summary>The harmful mods to ask about before starting the game</summary>
-        public static IReadOnlyList<(InstalledModule mod, DelistedMod why)> ToAskBeforePlay(
-                IEnumerable<(InstalledModule mod, DelistedMod why)> installed,
-                DelistedSeen                                        seen)
-            => installed.Where(d => d.why.Reason == DelistReason.Harmful
-                                    && !seen.Play.Contains(d.why.Key))
-                        .ToArray();
-
         /// <summary>The text of the message when CWAN opens</summary>
         /// <param name="harmful">true for harmful mods, false for the others</param>
         /// <param name="mods">The delisted mods</param>

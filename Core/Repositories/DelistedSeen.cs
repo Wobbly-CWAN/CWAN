@@ -28,7 +28,6 @@ namespace CKAN
                     && JsonConvert.DeserializeObject<Contents>(File.ReadAllText(path)) is { } saved)
                 {
                     seen.Told.UnionWith(saved.told ?? Array.Empty<string>());
-                    seen.Play.UnionWith(saved.play ?? Array.Empty<string>());
                 }
             }
             catch (Exception exc)
@@ -43,7 +42,7 @@ namespace CKAN
             try
             {
                 new FileInfo(path).Directory?.Create();
-                JsonConvert.SerializeObject(new Contents() { told = Sorted(Told), play = Sorted(Play) },
+                JsonConvert.SerializeObject(new Contents() { told = Sorted(Told) },
                                             Formatting.Indented)
                            .WriteThroughTo(path);
             }
@@ -55,9 +54,6 @@ namespace CKAN
 
         /// <summary>Delistings announced when CWAN opened</summary>
         public HashSet<string> Told { get; } = new HashSet<string>();
-
-        /// <summary>Harmful mods the player doesn't want to be asked about before playing</summary>
-        public HashSet<string> Play { get; } = new HashSet<string>();
 
         public const string FileName = "delisted-seen.json";
 
@@ -77,7 +73,6 @@ namespace CKAN
         private sealed class Contents
         {
             public string[]? told;
-            public string[]? play;
         }
 
         private readonly string path;

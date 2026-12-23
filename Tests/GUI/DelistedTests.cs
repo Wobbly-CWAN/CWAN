@@ -120,7 +120,6 @@ namespace Tests.GUI
                     Assert.AreEqual("OtherMod", first.mods.Single().mod.identifier);
                     StringAssert.StartsWith("Please remove this from your game:",
                                             DelistedNotice.Message(first.harmful, first.mods));
-                    CollectionAssert.IsNotEmpty(DelistedNotice.ToAskBeforePlay(installed, seen));
 
                     seen.Told.Add(first.mods.Single().why.Key);
                     var second = DelistedNotice.ToTell(installed, seen);
@@ -131,11 +130,15 @@ namespace Tests.GUI
 
                     seen.Told.Add(second.mods.Single().why.Key);
                     CollectionAssert.IsEmpty(DelistedNotice.ToTell(installed, seen).mods);
+                    seen.Save();
 
-                    // Being told doesn't stop the question before playing; its own box does
-                    CollectionAssert.IsNotEmpty(DelistedNotice.ToAskBeforePlay(installed, seen));
-                    seen.Play.Add(first.mods.Single().why.Key);
-                    CollectionAssert.IsEmpty(DelistedNotice.ToAskBeforePlay(installed, seen));
+                    // Being told doesn't stop the question before playing
+                    var list = new DelistedMods(new Uri("https://catalog.example/delisted.json"),
+                                                System.IO.Path.Combine(tmp, "delisted.json"),
+                                                (url, userAgent) => @"{""spec"": 1, ""mods"": {""OtherMod"":
+                                                    {""status"": ""delisted"", ""reason"": ""harmful""}}}");
+                    list.Refresh(null);
+                    Assert.AreEqual("OtherMod", list.InstalledHarmful(registry).Single().mod.identifier);
                 }
             });
         }

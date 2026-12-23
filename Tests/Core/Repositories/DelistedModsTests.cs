@@ -272,12 +272,10 @@ namespace Tests.Core.Repositories
                 var seen = DelistedSeen.Load(path);
                 CollectionAssert.IsEmpty(seen.Told);
                 seen.Told.Add("AlphaMod|Author|2026-12-23");
-                seen.Play.Add("BetaMod|Harmful|2026-12-23");
                 seen.Save();
 
                 var again = DelistedSeen.Load(path);
                 CollectionAssert.AreEquivalent(seen.Told, again.Told);
-                CollectionAssert.AreEquivalent(seen.Play, again.Play);
             }
         }
 
@@ -294,7 +292,6 @@ namespace Tests.Core.Repositories
                 var seen = DelistedSeen.Load(path);
 
                 CollectionAssert.IsEmpty(seen.Told);
-                CollectionAssert.IsEmpty(seen.Play);
             }
         }
 

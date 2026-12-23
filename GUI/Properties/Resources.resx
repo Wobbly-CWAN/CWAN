@@ -656,7 +656,6 @@ Removing it can't undo anything it already did, so scan the computer for viruses
 
 It runs when you play. Go back and remove it first.</value></data>
   <data name="DelistedPlayAnyway" xml:space="preserve"><value>Play anyway</value></data>
-  <data name="DelistedPlayDontAsk" xml:space="preserve"><value>Don't ask again about this</value></data>
   <data name="DelistedInModpack" xml:space="preserve"><value>This modpack has mods that are no longer on CWAN:
 
 {0}

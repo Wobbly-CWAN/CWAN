@@ -96,19 +96,17 @@ namespace CKAN.GUI
             // CWAN may have been open for days, and this is the last moment to warn
             DelistedMods.ForGame(inst.Game)?.RefreshIfOld(userAgent, TimeSpan.FromMinutes(15),
                                                                      TimeSpan.FromSeconds(3));
-            var seen = DelistedSeen.Load(inst);
-            var mods = DelistedNotice.ToAskBeforePlay(InstalledDelisted(registry), seen);
-            if (mods.Count == 0)
+            var mods = DelistedMods.ForGame(inst.Game)?.InstalledHarmful(registry);
+            if (mods is not { Count: > 0 })
             {
                 return true;
             }
             // The safe answer is the default button, and closing the window counts as it
-            var result = SuppressableYesNoDialog(
-                string.Format(Properties.Resources.DelistedPlayHarmful, DelistedNotice.Names(mods)),
-                Properties.Resources.DelistedPlayDontAsk,
-                Properties.Resources.DelistedGoBack,
-                Properties.Resources.DelistedPlayAnyway);
-            if (result.Item1 != DialogResult.No)
+            if (yesNoDialog.ShowYesNoDialog(this,
+                    string.Format(Properties.Resources.DelistedPlayHarmful, DelistedNotice.Names(mods)),
+                    Properties.Resources.DelistedGoBack,
+                    Properties.Resources.DelistedPlayAnyway)
+                != DialogResult.No)
             {
                 if (!Wait.Busy && DelistedChanged())
                 {
@@ -116,11 +114,6 @@ namespace CKAN.GUI
                     RefreshModList(false);
                 }
                 return false;
-            }
-            if (result.Item2)
-            {
-                seen.Play.UnionWith(mods.Select(d => d.why.Key));
-                seen.Save();
             }
             return true;
         }
