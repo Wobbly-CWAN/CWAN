@@ -426,7 +426,9 @@ namespace CKAN.GUI
         [ForbidGUICalls]
         private void HandlePossibleConfigOnlyDirs(Registry registry, HashSet<string>? possibleConfigOnlyDirs)
         {
-            if (CurrentInstance != null && possibleConfigOnlyDirs != null)
+            if (CurrentInstance != null && possibleConfigOnlyDirs != null
+                // CWAN fork: nothing of the player's is deleted there; Unmod moves it aside
+                && !CopyMetadata.IsInPlaceGame(CurrentInstance.GameDir))
             {
                 // Check again for registered files, since we may
                 // just have installed or upgraded some

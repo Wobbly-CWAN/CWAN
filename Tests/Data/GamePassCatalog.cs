@@ -26,6 +26,12 @@ namespace Tests.Data
         /// <summary>Sorts before the loader, so it's uninstalled while winhttp.dll is still owned</summary>
         public const string EarlyMod = "AEarlyMod-IL2CPP";
 
+        /// <summary>CKAN takes a DLL with a mod's identifier for a hand install of it</summary>
+        public const string ManualMod = "ManualMod";
+
+        /// <summary>Comes with a settings file</summary>
+        public const string SettingsMod = "SettingsMod-IL2CPP";
+
         public GamePassCatalog()
         {
             foreach (var v in new[] { "6.0.0-be.1", "6.0.0-be.2" })
@@ -64,6 +70,14 @@ namespace Tests.Data
             Add(EarlyMod, "1.0", Toolkit,
                 new JArray(Stanza("find", "EarlyMod", "BepInEx/plugins")),
                 ("EarlyMod/EarlyMod.dll", Assembly("EarlyMod", "1.0.0")));
+
+            Add(SettingsMod, "1.0", Toolkit,
+                new JArray(Stanza("find", "BepInEx", "GameRoot")),
+                ("BepInEx/config/settings.cfg", Text("volume = 1")));
+
+            Add(ManualMod, "1.0", Toolkit,
+                new JArray(Stanza("find", "ManualMod", "BepInEx/plugins")),
+                ("ManualMod/ManualMod.dll", Assembly("ManualMod", "1.0.0")));
 
             Add("BepInEx", "5.4.23", "WobblyLife-Mono",
                 new JArray(Stanza("file", "winhttp.dll",         "GameRoot"),

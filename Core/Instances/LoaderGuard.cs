@@ -74,6 +74,10 @@ namespace CKAN.Instances
             }
             var gameDir = inst.GameDir;
             var key     = Key(gameDir);
+            if (!open.ContainsKey(key) && operation != GuardOperation.Unmod)
+            {
+                InPlaceRules.CheckFolder(inst, operation);
+            }
             if (open.ContainsKey(key) || !CopyMetadata.IsInPlaceGame(gameDir))
             {
                 return new LoaderGuard(inst, regMgr, operation, mirror, null);
@@ -194,11 +198,22 @@ namespace CKAN.Instances
             }
             var wasOn = LoaderSwitch.IsInPlace(gameDir);
             // The journal first, so a crash right after Off is seen as an interrupted change
-            new ChangeJournal()
+            try
             {
-                Operation = ChangeOperation.Change,
-                HandAdded = HandAdded(gameDir, regMgr.registry),
-            }.Save(gameDir);
+                new ChangeJournal()
+                {
+                    Operation = ChangeOperation.Change,
+                    HandAdded = HandAdded(gameDir, regMgr.registry),
+                }.Save(gameDir);
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn("Could not write the journal, so the change can't start", exc);
+                throw new InPlaceRefusedKraken(
+                    exc is UnauthorizedAccessException ? new Problem(ProblemCode.T5)
+                    : DiskFull(exc)                    ? new Problem(ProblemCode.R2, "1 MiB")
+                    : new Problem(ProblemCode.T12, Problem.NothingChanged));
+            }
             if (LoaderSwitch.Off(gameDir, false) != OffResult.Parked)
             {
                 ChangeJournal.Delete(gameDir);
@@ -215,6 +230,10 @@ namespace CKAN.Instances
                 throw new InPlaceRefusedKraken(new Problem(ProblemCode.T7));
             }
         }
+
+        /// <summary>ERROR_DISK_FULL or ERROR_HANDLE_DISK_FULL</summary>
+        private static bool DiskFull(Exception exc)
+            => (exc.HResult & 0xffff) is 0x70 or 0x27;
 
         private static void BeginRecover(GameInstance inst, RegistryManager regMgr)
         {

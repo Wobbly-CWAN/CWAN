@@ -321,6 +321,8 @@ namespace Tests.Core.Instances
                     Write(dir, $@"{{ ""id"": ""{Guid.NewGuid()}""{extra} }}");
                     var inst = new CKAN.GameInstance(game, dir, name);
                     insts.Add(inst);
+                    // The installer takes the made up folder for the game
+                    InPlaceRules.FolderAt = d => InPlaceFolder.TheGame;
                     using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
                                                                  new Repository[] { repo.repo }))
                     {

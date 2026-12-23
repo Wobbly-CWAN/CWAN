@@ -25,7 +25,11 @@ namespace Tests.Data
         public List<string> Messages  = new List<string>();
         public List<string> Errors    = new List<string>();
 
-        public bool Headless => true;
+        /// <summary>False: the installer asks before it replaces files it doesn't own</summary>
+        public bool Headless { get; set; } = true;
+
+        /// <summary>Called with every progress message, may throw</summary>
+        public Action<string>? OnProgress;
 
         public bool RaiseYesNoDialog(string question)
         {
@@ -36,7 +40,8 @@ namespace Tests.Data
         public int RaiseSelectionDialog(string message, params object[] args) => 0;
         public void RaiseError(string message, params object[] args)
             => Errors.Add(string.Format(message, args));
-        public void RaiseProgress(string message, int percent) { }
+        public void RaiseProgress(string message, int percent)
+            => OnProgress?.Invoke(message);
         public void RaiseProgress(ByteRateCounter rateCounter) { }
 
         public void RaiseMessage(string message, params object[] args)

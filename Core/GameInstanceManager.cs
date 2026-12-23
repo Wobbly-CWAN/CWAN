@@ -56,6 +56,8 @@ namespace CKAN
             User = user;
             Configuration = configuration;
             this.steamLib = steamLib;
+            // CWAN fork: the installer asks it
+            InPlaceRules.FolderAt = InPlaceFolderAt;
             LoadInstances();
             LoadCacheSettings();
         }

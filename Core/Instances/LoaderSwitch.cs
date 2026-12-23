@@ -21,7 +21,7 @@ namespace CKAN.Instances
     /// </summary>
     public enum ProblemCode
     {
-        T5, T7, T12, T23, T30,
+        T4, T5, T7, T12, T23, T28, T30, T34,
         R1, R2, R3, R4, R5, R6, R7, R8, R9, R10,
     }
 
@@ -53,13 +53,16 @@ namespace CKAN.Instances
         public string Text
             => Code switch
             {
+                ProblemCode.T4  => Properties.Resources.XboxFolderGone,
                 ProblemCode.T5  => Properties.Resources.XboxNotAllowed,
                 ProblemCode.T7  => Properties.Resources.XboxGameRunning,
                 ProblemCode.T12 => Arg == NothingChanged
                                        ? $"{Properties.Resources.XboxFileInUse} {Properties.Resources.XboxNothingChanged}"
                                        : Properties.Resources.XboxFileInUse,
                 ProblemCode.T23 => string.Format(Properties.Resources.XboxModsOff, Reason?.Text ?? ""),
+                ProblemCode.T28 => Properties.Resources.XboxCopyOfGame,
                 ProblemCode.T30 => Properties.Resources.XboxDontStart,
+                ProblemCode.T34 => Properties.Resources.XboxTurnOnFirst,
                 ProblemCode.R1  => Properties.Resources.XboxReasonOffline,
                 ProblemCode.R2  => string.Format(Properties.Resources.XboxReasonNoSpace, Arg),
                 ProblemCode.R3  => Properties.Resources.XboxReasonFileInUse,
@@ -643,7 +646,8 @@ namespace CKAN.Instances
         }
 
         private static bool IsProxy(string relPath)
-            => relPath.Equals(Proxy, Platform.PathComparison);
+            // Windows drops spaces and dots at the end of a name
+            => relPath.TrimEnd(' ', '.').Equals(Proxy, Platform.PathComparison);
 
         private static string InGame(string gameDir, string relPath)
             => Path.Combine(gameDir, relPath);

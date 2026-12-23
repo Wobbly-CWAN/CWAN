@@ -428,7 +428,18 @@ namespace CKAN
                 Directory.CreateDirectory(directoryPath);
             }
 
-            txFileMgr.WriteAllBytes(path, Encoding.UTF8.GetBytes(Serialize()));
+            var bytes = Encoding.UTF8.GetBytes(Serialize());
+            if (Instances.CopyMetadata.IsInPlaceGame(gameInstance.GameDir))
+            {
+                // CWAN fork: the mods can be on now (labels, repositories), and a power cut
+                // mustn't leave them on with half a registry. Rolls back like the line below.
+                txFileMgr.Snapshot(path);
+                Instances.SafeFile.Write(path, bytes);
+            }
+            else
+            {
+                txFileMgr.WriteAllBytes(path, bytes);
+            }
             // CWAN fork: the crash tests stop here
             Instances.LoaderSwitch.OnStep("registry saved");
 

@@ -961,7 +961,10 @@ namespace CKAN
             if (installed_modules.TryGetValue(module.identifier, out InstalledModule? instMod))
             {
                 installed_modules[module.identifier] = new InstalledModule(inst, module,
-                                                                           instMod.Files, instMod.AutoInstalled);
+                                                                           instMod.Files, instMod.AutoInstalled,
+                                                                           // CWAN fork: no file was written, so an in-place game's
+                                                                           // record of them has to stay valid
+                                                                           instMod.InstallTime);
             }
             InvalidateInstalledCaches();
         }

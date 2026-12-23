@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Threading;
 
 using log4net;
 using Newtonsoft.Json;
@@ -24,14 +25,46 @@ namespace CKAN.Instances
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var tmp = path + ".tmp";
             contents.WriteThroughTo(tmp);
-            if (File.Exists(path))
+            Swap(tmp, path);
+        }
+
+        /// <summary>The same for bytes, without a byte order mark</summary>
+        public static void Write(string path, byte[] contents)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var tmp = path + ".tmp";
+            using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None,
+                                               4096, FileOptions.WriteThrough))
             {
-                // Permissions that can't be merged are no reason to fail
-                File.Replace(tmp, path, null, true);
+                stream.Write(contents, 0, contents.Length);
+                stream.Flush(true);
             }
-            else
+            Swap(tmp, path);
+        }
+
+        /// <summary>Antivirus programs open new files for a moment, so try three times</summary>
+        private static void Swap(string tmp, string path)
+        {
+            for (var attempt = 1; ; ++attempt)
             {
-                File.Move(tmp, path);
+                try
+                {
+                    if (File.Exists(path))
+                    {
+                        // Permissions that can't be merged are no reason to fail
+                        File.Replace(tmp, path, null, true);
+                    }
+                    else
+                    {
+                        File.Move(tmp, path);
+                    }
+                    return;
+                }
+                catch (Exception exc) when (attempt < 3
+                                            && exc is IOException or UnauthorizedAccessException)
+                {
+                    Thread.Sleep(TimeSpan.FromMilliseconds(200));
+                }
             }
         }
 

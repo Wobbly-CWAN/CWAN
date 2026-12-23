@@ -446,6 +446,7 @@ namespace CKAN.IO
                             // Delete the manually installed DLL transaction-style because we believe we'll be replacing it
                             var toDelete = instance.ToAbsoluteGameDir(dll);
                             log.DebugFormat("Deleting manually installed DLL {0}", toDelete);
+                            InPlaceModding.KeepBeforeDelete(instance, new string[] { toDelete }, User);
                             var txFileMgr = new TxFileManager(instance.CkanDir);
                             txFileMgr.Snapshot(toDelete);
                             txFileMgr.Delete(toDelete);
@@ -461,7 +462,9 @@ namespace CKAN.IO
                             var fileMsg = string.Join(Environment.NewLine,
                                                       conflicting.OrderBy(tuple => tuple.same)
                                                                  .Select(tuple => $"- {tuple.file.destination}  ({(tuple.same ? Properties.Resources.ModuleInstallerFileSame : Properties.Resources.ModuleInstallerFileDifferent)})"));
-                            if (User.RaiseYesNoDialog(string.Format(Properties.Resources.ModuleInstallerOverwrite,
+                            if (User.RaiseYesNoDialog(string.Format(CopyMetadata.IsInPlaceGame(instance.GameDir)
+                                                                        ? Properties.Resources.XboxMoveFilesQuestion
+                                                                        : Properties.Resources.ModuleInstallerOverwrite,
                                                                     module.name, fileMsg)))
                             {
                                 DeleteConflictingFiles(conflicting.Select(tuple => tuple.file));
@@ -602,7 +605,9 @@ namespace CKAN.IO
         private void DeleteConflictingFiles(IEnumerable<InstallableFile> files)
         {
             var txFileMgr = new TxFileManager(instance.CkanDir);
-            foreach (var absPath in files.Select(f => LoaderSwitch.PathFor(instance, f.destination)))
+            var absPaths  = files.Select(f => LoaderSwitch.PathFor(instance, f.destination)).ToArray();
+            InPlaceModding.KeepBeforeDelete(instance, absPaths, User);
+            foreach (var absPath in absPaths)
             {
                 log.DebugFormat("Trying to delete {0}", absPath);
                 txFileMgr.Delete(absPath);
@@ -966,6 +971,11 @@ namespace CKAN.IO
 
                 // Walk our registry to find all files for this mod.
                 var modFiles = instMod.Files.ToArray();
+                // CWAN fork: the player may have changed settings that came with the mod
+                InPlaceModding.KeepBeforeDelete(instance,
+                                                modFiles.Where(InPlaceModding.IsModSettings)
+                                                        .Select(instance.ToAbsoluteGameDir),
+                                                null);
 
                 // We need case insensitive path matching on Windows
                 var directoriesToDelete = new HashSet<string>(Platform.PathComparer);

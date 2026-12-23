@@ -202,7 +202,9 @@ namespace CKAN.ConsoleUI {
                                                   Registry         registry,
                                                   HashSet<string>? possibleConfigOnlyDirs)
         {
-            if (possibleConfigOnlyDirs != null && manager.CurrentInstance != null)
+            if (possibleConfigOnlyDirs != null && manager.CurrentInstance != null
+                // CWAN fork: nothing of the player's is deleted there; Unmod moves it aside
+                && !CopyMetadata.IsInPlaceGame(manager.CurrentInstance.GameDir))
             {
                 // Check again for registered files, since we may
                 // just have installed or upgraded some

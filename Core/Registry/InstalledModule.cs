@@ -71,9 +71,10 @@ namespace CKAN
 
         #region Constructors
 
-        public InstalledModule(GameInstance? ksp, CkanModule module, IEnumerable<string> relative_files, bool autoInstalled)
+        public InstalledModule(GameInstance? ksp, CkanModule module, IEnumerable<string> relative_files, bool autoInstalled,
+                               DateTime? installTime = null)
         {
-            install_time = DateTime.UtcNow;
+            install_time = installTime ?? DateTime.UtcNow;
             source_module = module;
             // We need case insensitive path matching on Windows
             installed_files = new Dictionary<string, InstalledModuleFile>(Platform.PathComparer);

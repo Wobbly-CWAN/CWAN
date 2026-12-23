@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using CommandLine;
 using log4net;
 
+using CKAN.Instances;
 using CKAN.IO;
 using CKAN.Versioning;
 
@@ -173,6 +174,12 @@ namespace CKAN.CmdLine
                                                                 manager.Instances.Values,
                                                                 repoData));
                     user.RaiseMessage("");
+                }
+                catch (InPlaceRefusedKraken ex)
+                {
+                    // CWAN fork
+                    user.RaiseError("{0}", ex.Message);
+                    return Exit.ERROR;
                 }
                 catch (DependenciesNotSatisfiedKraken ex)
                 {

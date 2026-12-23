@@ -352,6 +352,43 @@ namespace CKAN.Instances
             }
         }
 
+        /// <summary>
+        /// The installer is about to delete files that are or may be the player's own.
+        /// In a game modded in place, put copies in the kept folder first. Copies, because
+        /// the installer's transaction can still bring the originals back.
+        /// Does nothing for other games, or for files that aren't there.
+        /// </summary>
+        /// <param name="inst">The game</param>
+        /// <param name="absPaths">The files</param>
+        /// <param name="user">Told where the files are, null to say nothing</param>
+        internal static void KeepBeforeDelete(GameInstance        inst,
+                                              IEnumerable<string> absPaths,
+                                              IUser?              user)
+        {
+            var files = CopyMetadata.IsInPlaceGame(inst.GameDir) ? absPaths.Where(File.Exists).ToArray()
+                                                                 : Array.Empty<string>();
+            if (files.Length == 0)
+            {
+                return;
+            }
+            // Without an id there's no kept folder, so nothing may be deleted
+            var id = CopyMetadata.LoadActive(inst.GameDir)?.Id
+                     ?? throw new InPlaceRefusedKraken(new Problem(ProblemCode.T12));
+            var keptDir = InPlaceMirror.Default().NewKeptDir(id);
+            foreach (var from in files)
+            {
+                CopyFile(from, Path.Combine(keptDir, inst.ToRelativeGameDir(from)));
+            }
+            user?.RaiseMessage(Properties.Resources.XboxFilesMoved, Platform.FormatPath(keptDir));
+        }
+
+        /// <summary>
+        /// A settings file that came with a mod. Not the loader's: the guard keeps that one.
+        /// </summary>
+        internal static bool IsModSettings(string relPath)
+            => relPath.StartsWith("BepInEx/config/", Platform.PathComparison)
+               && !relPath.Equals("BepInEx/config/BepInEx.cfg", Platform.PathComparison);
+
         /// <summary>"version|size of GameAssembly.dll|size of global-metadata.dat"</summary>
         internal static string Fingerprint(string gameDir)
         {
@@ -374,6 +411,15 @@ namespace CKAN.Instances
                 LoaderSwitch.OnStep("file moved");
                 return;
             }
+            CopyFile(from, to);
+            SafeFile.Delete(from);
+            LoaderSwitch.OnStep("original deleted");
+        }
+
+        /// <summary>Copy, on disk and compared when this returns</summary>
+        private static void CopyFile(string from, string to)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             File.Copy(from, to, false);
             LoaderSwitch.OnStep("file copied");
             SafeFile.FlushToDisk(to);
@@ -383,8 +429,6 @@ namespace CKAN.Instances
                 File.Delete(to);
                 throw new IOException($"The copy of {from} isn't the same");
             }
-            SafeFile.Delete(from);
-            LoaderSwitch.OnStep("original deleted");
         }
 
         private static void MoveBack(string              keptDir,

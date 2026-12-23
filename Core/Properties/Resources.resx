@@ -399,6 +399,13 @@ Free up space on that device or change your settings to use another location.
   <data name="XboxOtherUser" xml:space="preserve"><value>Wobbly Life was installed by someone else who uses this computer. Open the Xbox app on your account, press Install for Wobbly Life, then come back.</value></data>
   <data name="XboxFolderGone" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in.</value></data>
   <data name="XboxNotAllowed" xml:space="preserve"><value>CWAN isn't allowed to change files in the Wobbly Life folder. Ask the person who looks after this computer. Nothing was changed.</value></data>
+  <data name="XboxTurnOnFirst" xml:space="preserve"><value>Turn on mods for this game first. Nothing was changed.</value></data>
+  <data name="XboxMoveFilesQuestion" xml:space="preserve"><value>{0} needs to put files where these already are, and CWAN didn't put them there:
+
+{1}
+
+CWAN can move them to a safe folder and go on. Move them?</value></data>
+  <data name="XboxFilesMoved" xml:space="preserve"><value>CWAN kept your own files in {0}.</value></data>
   <data name="XboxHandModsQuestion" xml:space="preserve"><value>This game already has mods that CWAN didn't install. CWAN can move them to a safe folder and start fresh. Your worlds stay where they are.</value></data>
   <data name="XboxHandModsLinked" xml:space="preserve"><value>{0} is a link to another folder, so CWAN can't move these mods. Remove the link, then try again. Nothing was changed.</value></data>
   <data name="XboxGameRunning" xml:space="preserve"><value>Wobbly Life is running. Close the game, then try again. If you can't see it, someone else may be signed in to this computer and playing.</value></data>
