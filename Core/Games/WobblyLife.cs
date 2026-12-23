@@ -162,8 +162,9 @@ namespace CKAN.Games.WobblyLife
         /// </summary>
         public static string LaunchCommand(string gameDir, string command)
             => CopyMetadata.IsInPlaceGame(gameDir)
-               && (SteamLibrary.IsSteamCmdLine(command)
-                   || Editions.Any(ed => command == ed.Exe || command == $"./{ed.Exe}"))
+               && (command.IndexOf("steam", StringComparison.OrdinalIgnoreCase) >= 0
+                   // With a path, quotes or options too
+                   || Editions.Any(ed => command.IndexOf(ed.Exe, StringComparison.OrdinalIgnoreCase) >= 0))
                    ? XboxCommandLine(gameDir)
                    : command;
 

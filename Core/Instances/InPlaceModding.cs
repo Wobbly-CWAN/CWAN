@@ -276,9 +276,9 @@ namespace CKAN.Instances
             {
                 throw new CancelledActionKraken();
             }
-            if (LoaderGuard.GameRunning(inst.Game, dir))
+            if (LoaderGuard.InUse(inst.Game, dir) is Problem inUse)
             {
-                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T7));
+                throw new InPlaceRefusedKraken(inUse);
             }
             var family = meta?.PackageFamily ?? XboxConstants.PackageFamily;
             var id     = meta?.Id
@@ -654,7 +654,7 @@ namespace CKAN.Instances
         private AdoptResult Adopt(ICopyBasedGame game, string dir, Guid id, string family,
                                   bool tell = true)
         {
-            if (LoaderGuard.GameRunning(game, dir)
+            if (LoaderGuard.InUse(game, dir) != null
                 || manager.UserDataDir(game) is not string userData)
             {
                 return AdoptResult.Nothing;

@@ -6,11 +6,14 @@ using Newtonsoft.Json.Linq;
 
 using CKAN.Extensions;
 using CKAN.Games;
+using CKAN.Games.WobblyLife;
+using CKAN.IO;
 
 namespace CKAN.Instances
 {
     public static partial class InPlaceHealth
     {
+        private const string StartingFile         = "starting";
         private const string LastStartFile        = "last-start.json";
         private const string LastStartFingerprint = "lastStartedFingerprint";
 
@@ -30,6 +33,12 @@ namespace CKAN.Instances
         {
             if (!Applies(inst, mirror))
             {
+                if (CopyMetadata.LoadActive(inst.GameDir) == null && WobblyLife.HasXboxConfig(inst.GameDir))
+                {
+                    // The Xbox app's folder as a plain game: from here only Steam could start it
+                    user.RaiseError("{0}", new Problem(ProblemCode.T34).Text);
+                    return false;
+                }
                 return true;
             }
             var check = BeforePlay(manager, inst, repoData, user, mirror);
@@ -43,7 +52,7 @@ namespace CKAN.Instances
             {
                 user.RaiseMessage("{0}", message);
             }
-            if (LaunchRefusal(manager, inst, repoData) is string why)
+            if (WhyNotStart(manager, inst, repoData, mirror) is string why)
             {
                 user.RaiseError("{0}", why);
                 return false;
@@ -51,15 +60,22 @@ namespace CKAN.Instances
             return true;
         }
 
+        /// <summary>
+        /// Whoever asks for a start asks this before any question about the start, and
+        /// <see cref="MayLaunch"/> asks it again right before it
+        /// </summary>
         /// <returns>Why the Xbox app's game may not be started now, null if it may</returns>
-        private static string? LaunchRefusal(GameInstanceManager   manager,
-                                             GameInstance          inst,
-                                             RepositoryDataManager repoData)
+        public static string? WhyNotStart(GameInstanceManager   manager,
+                                          GameInstance          inst,
+                                          RepositoryDataManager repoData,
+                                          InPlaceMirror?        mirror = null)
         {
             var dir = inst.GameDir;
             if (!CopyMetadata.IsInPlaceGame(dir))
             {
-                return null;
+                // instance.json is gone and couldn't be put back. Any start from here would
+                // be a plain game's, which is Steam.
+                return Applies(inst, mirror) ? new Problem(ProblemCode.T12).Text : null;
             }
             var state = LoaderSwitch.State(inst);
             if (state == LoaderState.CannotSwitchOff)
@@ -128,6 +144,51 @@ namespace CKAN.Instances
                 new JObject() { { LastStartFingerprint, InPlaceModding.Fingerprint(gameDir) } }
                     .ToString()
                     .WriteThroughTo(LastStartPath(gameDir)));
+        }
+
+        private static string StartingPath(string gameDir)
+            => Path.Combine(gameDir, GameInstance.CkanDirName, StartingFile);
+
+        /// <summary>
+        /// Note in the game's folder that its start has been asked for, so that every CWAN
+        /// on this computer leaves its files alone until the process is there. The note's
+        /// own time says how long it counts, so one that is left behind locks nobody out.
+        /// </summary>
+        /// <returns>What <see cref="StartingOver"/> needs</returns>
+        internal static string NoteStarting(string gameDir)
+        {
+            var token = Guid.NewGuid().ToString();
+            if (CopyMetadata.IsInPlaceGame(gameDir))
+            {
+                Try("note that the game is starting", () => File.WriteAllText(StartingPath(gameDir), token));
+            }
+            return token;
+        }
+
+        /// <summary>The game was found or given up on. Leaves the note of a later start.</summary>
+        internal static void StartingOver(string gameDir, string token)
+            => Try("remove the note that the game is starting", () =>
+            {
+                var path = StartingPath(gameDir);
+                if (File.Exists(path) && File.ReadAllText(path) == token)
+                {
+                    File.Delete(path);
+                }
+            });
+
+        /// <summary>
+        /// Whether a CWAN has asked for the game's start and may still be waiting for it
+        /// </summary>
+        internal static bool Starting(string gameDir)
+        {
+            var path = StartingPath(gameDir);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+            var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(path);
+            // A little below zero for coarse file times; more means the clock was set back
+            return age > TimeSpan.FromSeconds(-5) && age < XboxLauncher.StartTimeout;
         }
 
         /// <returns>Whether BepInEx has made nothing yet</returns>

@@ -63,6 +63,14 @@ namespace CKAN.CmdLine
                     }
                     return Exit.ERROR;
                 }
+                // CWAN fork: before any question about the start
+                if (InPlaceHealth.WhyNotStart(manager, inst,
+                                              ServiceLocator.Container.Resolve<RepositoryDataManager>())
+                    is string why)
+                {
+                    user.RaiseError("{0}", why);
+                    return Exit.ERROR;
+                }
                 if (inst.Game is not ICopyBasedGame game
                     || CopyMetadata.LoadActive(inst.GameDir) == null)
                 {
@@ -79,15 +87,16 @@ namespace CKAN.CmdLine
                     // The player chose not to start it
                     return Exit.ERROR;
                 }
+                // CWAN fork: here and not in PrepareLaunch, as the window asks about it. Before
+                // that last look, as from a shortcut this is a box that may stay open for long.
+                if (InPlaceHealth.SlowStartNotice(inst) is string slow)
+                {
+                    user.RaiseMessage("{0}", slow);
+                }
                 if (!inst.PrepareLaunch(user))
                 {
                     // The reason has been shown
                     return Exit.ERROR;
-                }
-                // CWAN fork: here and not in PrepareLaunch, as the window asks about it
-                if (InPlaceHealth.SlowStartNotice(inst) is string slow)
-                {
-                    user.RaiseMessage("{0}", slow);
                 }
                 if (CommandLines(inst, manager.SteamLibrary).FirstOrDefault() is not string command)
                 {

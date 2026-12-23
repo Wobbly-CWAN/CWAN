@@ -143,7 +143,7 @@ namespace CKAN.Instances
             // Step 1: the crash may have come before Off, or after the switch went back on
             if (journal != null
                 && LoaderSwitch.IsInPlace(gameDir)
-                && !LoaderGuard.GameRunning(inst.Game, gameDir)
+                && LoaderGuard.InUse(inst.Game, gameDir) == null
                 && LoaderSwitch.TryOn(inst, regMgr.registry, true) == null)
             {
                 return new RepairResult(RepairOutcome.PutRight);
@@ -161,8 +161,8 @@ namespace CKAN.Instances
                 return kraken.Problem.Code == ProblemCode.R3
                        && LoaderSwitch.State(inst) is LoaderState.On or LoaderState.Interrupted
                        && LoaderSwitch.IsInPlace(gameDir)
-                       && LoaderGuard.GameRunning(inst.Game, gameDir)
-                           ? new RepairResult(RepairOutcome.Stopped) { Reason = new Problem(ProblemCode.T7) }
+                       && LoaderGuard.InUse(inst.Game, gameDir) is Problem inUse
+                           ? new RepairResult(RepairOutcome.Stopped) { Reason = inUse }
                            : new RepairResult(RepairOutcome.Off)     { Reason = kraken.Problem };
             }
 

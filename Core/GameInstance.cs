@@ -490,6 +490,11 @@ namespace CKAN
                     }
                     return true;
                 }
+                catch (Instances.InPlaceRefusedKraken kraken)
+                {
+                    // CWAN fork: a change to the Xbox app's game began in the last moment
+                    user.RaiseError("{0}", kraken.Message);
+                }
                 catch (Exception exception)
                 {
                     user.RaiseError(Properties.Resources.GameInstancePlayGameFailed, exception.Message);

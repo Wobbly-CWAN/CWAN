@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 using NUnit.Framework;
 
@@ -200,12 +201,103 @@ namespace Tests.Core.Instances
         {
             var inst = f.Modded();
             File.Delete(f.InGame("BepInEx/plugins/ModdingToolkit/ModdingToolkit.dll"));
+            f.User.Answer = false;
 
             Assert.IsFalse(PlayInWindow(inst).CanPlay);
 
+            // It could be put back, so that is what the player is asked
+            StringAssert.Contains("files", f.User.Questions.Single());
             StringAssert.StartsWith("Your mods are off right now.", f.User.Errors.Single());
-            Assert.IsEmpty(f.User.Questions);
             Assert.IsFalse(File.Exists(f.InGame("winhttp.dll")));
+        }
+
+        [Test]
+        public void PlayInWindow_ToolkitGoneAndYes_RepairedAndGoesOn()
+        {
+            var inst = f.Modded();
+            File.Delete(f.InGame("BepInEx/plugins/ModdingToolkit/ModdingToolkit.dll"));
+
+            var check = PlayInWindow(inst);
+
+            Assert.IsTrue(check.CanPlay, string.Join(" ", f.User.Errors));
+            Assert.IsTrue(check.Repaired, "the window reads its list again");
+            Assert.AreEqual("Done. Your mods work again.", told.Single());
+            Assert.IsEmpty(f.User.Errors);
+            InPlaceFixture.AssertInvariant(f.Root, null, "repaired");
+        }
+
+        /// <summary>The mods are on, so not now means play without that one</summary>
+        [Test]
+        public void PlayInWindow_OtherModsFilesGone_AskedOnceThenStarts()
+        {
+            var inst = f.Modded();
+            File.Delete(f.InGame("BepInEx/plugins/TestMod/TestMod.dll"));
+            f.User.Answer = false;
+
+            var check = PlayInWindow(inst);
+
+            Assert.IsTrue(check.CanPlay);
+            Assert.IsFalse(check.Repaired);
+            Assert.AreEqual(1, f.User.Questions.Count);
+            Assert.IsTrue(PlayInWindow(inst).CanPlay);
+            Assert.AreEqual(1, f.User.Questions.Count, "the same files, so not again");
+
+            f.User.Answer = true;
+            File.Delete(f.InGame("BepInEx/plugins/ModdingToolkit/ModdingToolkit.dll"));
+            Assert.IsTrue(PlayInWindow(inst).CanPlay);
+            Assert.AreEqual(2, f.User.Questions.Count);
+            FileAssert.Exists(f.InGame("BepInEx/plugins/TestMod/TestMod.dll"));
+
+            // Healthy, and then the same files go again
+            PlayInWindow(inst);
+            File.Delete(f.InGame("BepInEx/plugins/TestMod/TestMod.dll"));
+            PlayInWindow(inst);
+            Assert.AreEqual(3, f.User.Questions.Count);
+        }
+
+        /// <summary>A repair can't work now and the start neither, so no question</summary>
+        [Test]
+        public void PlayInWindow_Running_SaidBeforeAnyQuestion()
+        {
+            var inst = f.Modded();
+            File.Delete(f.InGame("BepInEx/plugins/TestMod/TestMod.dll"));
+            f.Running = true;
+
+            Assert.IsFalse(PlayInWindow(inst).CanPlay);
+
+            Assert.IsEmpty(f.User.Questions);
+            StringAssert.StartsWith("Wobbly Life is running.", f.User.Errors.Single());
+        }
+
+        [Test]
+        public void PlayInWindow_Cancelled_DoesNotGoOn()
+        {
+            var inst = f.Modded();
+
+            var check = InPlaceHealth.PlayInWindow(f.Manager, inst, f.RepoData, f.User,
+                                                   (message, kept) => told.Add(message),
+                                                   f.Mirror, f.Repos,
+                                                   cancelToken: new CancellationToken(true));
+
+            Assert.IsFalse(check.CanPlay);
+            Assert.IsEmpty(f.User.Errors);
+        }
+
+        /// <summary>From here a start would be a plain game's, through Steam</summary>
+        [Test]
+        public void NotStarted_WhenTheFolderIsNoLongerModdedInPlace()
+        {
+            var inst = f.Modded();
+            File.Delete(CopyMetadata.PathIn(f.Game));
+
+            // Its mirror knows it
+            Assert.AreEqual(new Problem(ProblemCode.T12).Text,
+                            InPlaceHealth.WhyNotStart(f.Manager, inst, f.RepoData, f.Mirror));
+            // Nobody knows it
+            Directory.Delete(f.InGame("CWAN"), true);
+            var other = new InPlaceMirror(Path.Combine(f.Root, "nothing"), Path.Combine(f.Root, "nobody"));
+            Assert.IsFalse(InPlaceHealth.MayLaunch(f.Manager, inst, f.RepoData, f.User, other));
+            Assert.AreEqual(new Problem(ProblemCode.T34).Text, f.User.Errors.Single());
         }
 
         private readonly List<string> told = new List<string>();

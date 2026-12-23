@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -65,38 +66,59 @@ namespace CKAN.Instances
                 return new InPlaceOpened(null, check);
             }
             var regMgr = RegistryManager.Instance(inst, repoData, repositories);
-            if (check.Question != CheckQuestion.None
-                && check.QuestionText != null
-                // The text says what is wrong; Yes and No need something to answer
-                && user.RaiseYesNoDialog($"{check.QuestionText} {AskText(check.Question)}")
-                // The check asks only with a download cache
-                && manager.Cache is NetModuleCache cache)
-            {
-                RepairResult repair;
-                try
-                {
-                    repair = new InPlaceRecovery(inst, regMgr, cache, manager.Configuration, user,
-                                                 repoData, mirror, userAgent, cancelToken)
-                                 .Run();
-                }
-                catch (InPlaceRefusedKraken kraken)
-                {
-                    user.RaiseError("{0}", kraken.Message);
-                    return new InPlaceOpened(regMgr, check);
-                }
-                // Success is only said when the repair says it
-                Say(user, tell,
-                    repair.Ok ? new string[] { repair.Text } : Array.Empty<string>(),
-                    repair.Ok ? null : repair.Text,
-                    repair.KeptDir);
-            }
+            AskAndRepair(manager, inst, regMgr, repoData, user, tell, check, mirror,
+                         userAgent, cancelToken);
             return new InPlaceOpened(regMgr, check);
+        }
+
+        /// <summary>Ask the check's one question, and repair on a yes</summary>
+        /// <returns>false if the repair was refused or stopped, and why has been said</returns>
+        private static bool AskAndRepair(GameInstanceManager     manager,
+                                         GameInstance            inst,
+                                         RegistryManager         regMgr,
+                                         RepositoryDataManager   repoData,
+                                         IUser                   user,
+                                         Action<string, string?> tell,
+                                         CheckResult             check,
+                                         InPlaceMirror           mirror,
+                                         string?                 userAgent,
+                                         CancellationToken       cancelToken)
+        {
+            if (check.Question == CheckQuestion.None
+                || check.QuestionText == null
+                // The text says what is wrong; Yes and No need something to answer
+                || !user.RaiseYesNoDialog($"{check.QuestionText} {AskText(check.Question)}")
+                // The check asks only with a download cache
+                || manager.Cache is not NetModuleCache cache)
+            {
+                return true;
+            }
+            check.Repaired = true;
+            RepairResult repair;
+            try
+            {
+                repair = new InPlaceRecovery(inst, regMgr, cache, manager.Configuration, user,
+                                             repoData, mirror, userAgent, cancelToken)
+                             .Run();
+            }
+            catch (InPlaceRefusedKraken kraken)
+            {
+                user.RaiseError("{0}", kraken.Message);
+                return false;
+            }
+            // Success is only said when the repair says it
+            Say(user, tell,
+                repair.Ok ? new string[] { repair.Text } : Array.Empty<string>(),
+                repair.Ok ? null : repair.Text,
+                repair.KeptDir);
+            return repair.Ok || repair.Outcome == RepairOutcome.ModsFailed;
         }
 
         /// <summary>
         /// The first look when a window's Play button is used on a game modded in place,
         /// which may repair it, and so belongs on a screen that shows the progress. News
-        /// and why the game can't start are said; nothing is asked.
+        /// and why the game can't start are said, and the one question is asked: always
+        /// while the mods are off, else once for the same missing files.
         /// </summary>
         /// <returns>CanPlay says whether to go on to the start</returns>
         public static CheckResult PlayInWindow(GameInstanceManager              manager,
@@ -109,14 +131,74 @@ namespace CKAN.Instances
                                                string?                          userAgent    = null,
                                                CancellationToken                cancelToken  = default)
         {
+            mirror ??= InPlaceMirror.Default();
             var check = BeforePlay(manager, inst, repoData, user, mirror, repositories,
                                    userAgent, cancelToken);
+            var ask = check.Question != CheckQuestion.None && !cancelToken.IsCancellationRequested;
             Say(user, tell, check.Messages,
-                // With the mods on, a problem is for the look right before the start
-                check.CanPlay ? null : check.Problem?.Text,
+                // The question says what is wrong
+                ask ? null : check.Problem?.Text,
                 check.KeptDir);
+            if (!ask)
+            {
+                asked.TryRemove(inst.GameDir, out _);
+            }
+            if (!ask && !check.CanPlay)
+            {
+                return check;
+            }
+            // Neither a repair nor a start is possible, so no question before this
+            if (LoaderGuard.InUse(inst.Game, inst.GameDir) is { Code: ProblemCode.T7 } running)
+            {
+                return Refuse(user, check, running.Text);
+            }
+            if (ask && (!check.CanPlay || FirstTimeAsked(inst, check)))
+            {
+                var regMgr = RegistryManager.Instance(inst, repoData, repositories);
+                if (!AskAndRepair(manager, inst, regMgr, repoData, user, tell, check, mirror,
+                                  userAgent, cancelToken))
+                {
+                    check.CanPlay = false;
+                    return check;
+                }
+            }
+            if (cancelToken.IsCancellationRequested)
+            {
+                // The player doesn't want to start it any more
+                check.CanPlay = false;
+                return check;
+            }
+            return WhyNotStart(manager, inst, repoData, mirror) is string why
+                       ? Refuse(user, check, why)
+                       : Allow(check);
+        }
+
+        private static CheckResult Refuse(IUser user, CheckResult check, string why)
+        {
+            user.RaiseError("{0}", why);
+            check.CanPlay = false;
             return check;
         }
+
+        private static CheckResult Allow(CheckResult check)
+        {
+            check.CanPlay = true;
+            return check;
+        }
+
+        /// <summary>
+        /// A window looks again after a repair, and a mod that couldn't be put back would
+        /// bring the same question every time
+        /// </summary>
+        private static bool FirstTimeAsked(GameInstance inst, CheckResult check)
+        {
+            var before = asked.TryGetValue(inst.GameDir, out string? files) ? files : null;
+            asked[inst.GameDir] = check.MissingFiles;
+            return before != check.MissingFiles;
+        }
+
+        private static readonly ConcurrentDictionary<string, string> asked
+            = new ConcurrentDictionary<string, string>(Platform.PathComparer);
 
         /// <summary>
         /// Whether <see cref="PlayInWindow"/> may write the game's registry or instance.json

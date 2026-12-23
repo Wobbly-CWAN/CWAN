@@ -55,6 +55,15 @@ namespace CKAN.Instances
                ?? (game is ICopyBasedGame copyGame && copyGame.IsRunningFrom(gameDir));
 
         /// <summary>
+        /// Why the game's files must be left alone: it runs (T7), or a CWAN asked for its
+        /// start and its process isn't there yet (T37). Null if it does neither.
+        /// </summary>
+        internal static Problem? InUse(IGame game, string gameDir)
+            => GameRunning(game, gameDir)        ? new Problem(ProblemCode.T7)
+               : InPlaceHealth.Starting(gameDir) ? new Problem(ProblemCode.T37)
+               : null;
+
+        /// <summary>
         /// Start a change
         /// </summary>
         /// <param name="inst">The game</param>
@@ -278,7 +287,7 @@ namespace CKAN.Instances
         private static void BeginChange(GameInstance inst, RegistryManager regMgr)
         {
             var gameDir = inst.GameDir;
-            RefuseRunning(inst, new Problem(ProblemCode.T7));
+            RefuseRunning(inst);
             if (LoaderSwitch.State(inst) is not (LoaderState.On
                                                  or LoaderState.NoMods
                                                  or LoaderState.NotFinished))
@@ -310,7 +319,7 @@ namespace CKAN.Instances
                 ChangeJournal.Delete(gameDir);
                 throw new InPlaceRefusedKraken(new Problem(ProblemCode.T12, Problem.NothingChanged));
             }
-            if (GameRunning(inst.Game, gameDir))
+            if (InUse(inst.Game, gameDir) is Problem inUse)
             {
                 // It was started in between
                 if (wasOn && LoaderSwitch.LooksWhole(gameDir))
@@ -318,7 +327,7 @@ namespace CKAN.Instances
                     LoaderSwitch.PutBack(gameDir);
                 }
                 ChangeJournal.Delete(gameDir);
-                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T7));
+                throw new InPlaceRefusedKraken(inUse);
             }
             try
             {
@@ -399,7 +408,7 @@ namespace CKAN.Instances
         private static void BeginUnmod(GameInstance inst, RegistryManager? regMgr)
         {
             var gameDir = inst.GameDir;
-            RefuseRunning(inst, new Problem(ProblemCode.T7));
+            RefuseRunning(inst);
             // Off first, a full disk must not stop it
             if (LoaderSwitch.Off(gameDir, false) != OffResult.Parked)
             {
@@ -429,7 +438,7 @@ namespace CKAN.Instances
                 }
             }
             // Unmod finishes at the next open then
-            RefuseRunning(inst, new Problem(ProblemCode.T7));
+            RefuseRunning(inst);
             try
             {
                 if (regMgr != null)
@@ -444,11 +453,13 @@ namespace CKAN.Instances
             }
         }
 
-        private static void RefuseRunning(GameInstance inst, Problem problem)
+        /// <param name="inst">The game</param>
+        /// <param name="problem">What to say instead of T7 or T37</param>
+        private static void RefuseRunning(GameInstance inst, Problem? problem = null)
         {
-            if (GameRunning(inst.Game, inst.GameDir))
+            if (InUse(inst.Game, inst.GameDir) is Problem inUse)
             {
-                throw new InPlaceRefusedKraken(problem);
+                throw new InPlaceRefusedKraken(problem ?? inUse);
             }
         }
 

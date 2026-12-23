@@ -43,11 +43,19 @@ namespace CKAN.Instances
         /// <summary>The text of <see cref="Question"/></summary>
         public string? QuestionText { get; internal set; }
 
+        /// <summary>The missing files that <see cref="Question"/> is about</summary>
+        internal string MissingFiles { get; set; } = "";
+
         /// <summary>Where a repair moved files to, null if it moved none</summary>
         public string? KeptDir { get; internal set; }
 
         /// <summary>All mods were removed, which had been cut short before</summary>
         public bool Unmodded { get; internal set; }
+
+        /// <summary>
+        /// A repair was started after the question, so a window has to read its list again
+        /// </summary>
+        public bool Repaired { get; internal set; }
 
         /// <summary>Whether starting the game is fine as far as this check goes</summary>
         public bool CanPlay { get; internal set; }
@@ -462,9 +470,9 @@ namespace CKAN.Instances
                 // A crash before the first Off or after the last rename needs no downloads
                 if (LoaderSwitch.IsInPlace(dir))
                 {
-                    if (LoaderGuard.GameRunning(inst.Game, dir))
+                    if (LoaderGuard.InUse(inst.Game, dir) is Problem inUse)
                     {
-                        result.Problem = new Problem(ProblemCode.T7);
+                        result.Problem = inUse;
                         return;
                     }
                     if (LoaderSwitch.TryOn(inst, regMgr.registry, true) == null)
@@ -495,7 +503,7 @@ namespace CKAN.Instances
                                      ? repair.Reason
                                      : new Problem(ProblemCode.T23, reason: repair.Reason);
             }
-            else if (repair is { Outcome: RepairOutcome.Stopped, Reason: { Code: ProblemCode.T7 } running })
+            else if (repair is { Outcome: RepairOutcome.Stopped, Reason: { Code: ProblemCode.T7 or ProblemCode.T37 } running })
             {
                 // Nothing was done, and the mods may well be on
                 result.Problem = running;
@@ -527,7 +535,7 @@ namespace CKAN.Instances
             if (manager.Cache == null)
             {
                 // It couldn't be done
-                result.Problem = NoCache();
+                result.Problem = off ? NoCache() : NoCache().Reason;
                 return;
             }
             if (off && LoaderSwitch.ToolkitTooOld(dir))
@@ -540,7 +548,9 @@ namespace CKAN.Instances
                                       .SelectMany(m => m.Files)
                                       .Where(p => !p.StartsWith("BepInEx/config/", Platform.PathComparison)
                                                   && !LoaderSwitch.FileThere(dir, p))
-                                      .Concat(OtherFilesMissing(inst, reg));
+                                      .Concat(OtherFilesMissing(inst, reg))
+                                      .ToArray();
+            result.MissingFiles = string.Join("|", missing);
             result.Question     = CheckQuestion.PutModsBack;
             result.QuestionText = string.Format(missing.Any(p => LoaderSwitch.WrittenLately(reg, p))
                                                     ? Properties.Resources.XboxFilesGoneAgain

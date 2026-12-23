@@ -83,14 +83,30 @@ namespace CKAN.IO
         {
             var before = new HashSet<int>(Ids());
             var modded = LoaderSwitch.IsInPlace(gameDir);
-            // Throws to the caller if it can't be run at all
-            Run(binary, arguments);
-            return Task.Factory.StartNew(() => Follow(gameDir, before, modded, user,
+            // The note first, then the look for a change. A change writes its journal first
+            // and then looks for the note, so the two can't miss each other.
+            var token = InPlaceHealth.NoteStarting(gameDir);
+            try
+            {
+                if (CopyMetadata.IsInPlaceGame(gameDir) && ChangeJournal.Read(gameDir) != null)
+                {
+                    throw new InPlaceRefusedKraken(new Problem(ProblemCode.T25));
+                }
+                // Throws to the caller if it can't be run at all
+                Run(binary, arguments);
+            }
+            catch
+            {
+                InPlaceHealth.StartingOver(gameDir, token);
+                throw;
+            }
+            return Task.Factory.StartNew(() => Follow(gameDir, token, before, modded, user,
                                                       started, stopped, onExit),
                                          TaskCreationOptions.LongRunning);
         }
 
         private static void Follow(string       gameDir,
+                                   string       token,
                                    HashSet<int> before,
                                    bool         modded,
                                    IUser        user,
@@ -101,7 +117,10 @@ namespace CKAN.IO
             string? news = null;
             try
             {
-                if (WaitForNew(gameDir, before) is not IGameProcess proc)
+                var found = WaitForNew(gameDir, before);
+                // From here on its process is what keeps changes away
+                InPlaceHealth.StartingOver(gameDir, token);
+                if (found is not IGameProcess proc)
                 {
                     news = Properties.Resources.XboxDidNotStart;
                 }
@@ -214,11 +233,21 @@ namespace CKAN.IO
         /// <summary>
         /// Whether the game in this folder is running. Windows starts it from
         /// WindowsApps, not from the folder the player sees. A process whose program
-        /// can't be read counts: it may be the game, started by another user.
+        /// can't be read counts: it may be the game, started by another user. So does a
+        /// process list that can't be read.
         /// </summary>
         public static bool IsRunning(string gameDir)
         {
-            var processes = Processes(ProcessName);
+            IReadOnlyList<IGameProcess> processes;
+            try
+            {
+                processes = Processes(ProcessName);
+            }
+            catch (Exception exc)
+            {
+                log.Error("Could not list the processes, so the game may be running", exc);
+                return true;
+            }
             try
             {
                 return processes.Any(p => IsGame(p, gameDir));

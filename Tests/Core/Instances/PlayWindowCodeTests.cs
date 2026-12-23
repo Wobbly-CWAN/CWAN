@@ -68,6 +68,25 @@ namespace Tests.Core.Instances
             Assert.IsTrue(notice >= 0 && calls.IndexOf("Main.YesNoDialog") > notice);
         }
 
+        /// <summary>Or the Play button stays grey: a game that didn't start never quits</summary>
+        [Test]
+        public void Play_NothingStarted_ThePlayButtonComesBack()
+        {
+            var start = Methods().Single(m => m.DeclaringType.Name != "Main"
+                                              && Calls(m).Contains("GameInstance.PlayGame"));
+            var next  = start.Body.Instructions
+                             .First(i => i.Operand is MethodReference { Name: "PlayGame" }).Next;
+
+            Assert.AreNotEqual(Code.Pop, next.OpCode.Code, "the answer is used");
+            Assert.AreEqual(3, Calls(start).Count(c => c == "ManageMods.OnGameExit"),
+                            "nothing started, an error, and a refusal");
+        }
+
+        /// <summary>A repair changes what the list has to show</summary>
+        [Test]
+        public void Play_AfterARepairTheListIsReadAgain()
+            => CollectionAssert.Contains(Calls("PostLookBeforeLaunch"), "CheckResult.get_Repaired");
+
         private static IEnumerable<MethodDefinition> Methods()
             => ModuleDefinition.ReadModule(typeof(CKAN.GUI.Main).Assembly.Location)
                                .Types

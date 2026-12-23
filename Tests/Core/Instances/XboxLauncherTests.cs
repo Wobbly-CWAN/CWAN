@@ -85,6 +85,10 @@ namespace Tests.Core.Instances
         [TestCase("steam://rungameid/1211020"),
          TestCase("Wobbly Life.exe"),
          TestCase("./Wobbly Life.exe"),
+         TestCase("Wobbly Life.exe -screen-fullscreen 0"),
+         TestCase("\"C:\\XboxGames\\Wobbly Life\\Content\\Wobbly Life.exe\""),
+         TestCase("C:\\Steam\\steam.exe -applaunch 1211020"),
+         TestCase("STEAM://rungameid/1211020"),
          TestCase("Wobbly Life_EOS.exe")]
         public void SavedCommandLine_InPlace_BecomesTheShellEntry(string saved)
         {
@@ -171,6 +175,7 @@ namespace Tests.Core.Instances
             Assert.AreEqual("Wobbly Life didn't start. Try starting it from the Xbox app. If it asks you to sign in or update, do that first, then press Play here.",
                             f.User.Errors.Single());
             Assert.IsFalse(File.Exists(LastStart));
+            FileAssert.DoesNotExist(Note);
         }
 
         [Test]
@@ -231,7 +236,123 @@ namespace Tests.Core.Instances
             Assert.IsFalse(inst.PlayGame($"explorer.exe {Shell}", f.User));
 
             Assert.IsNull(inst.Launching);
+            FileAssert.DoesNotExist(Note);
             StringAssert.Contains("no explorer", f.User.Errors.Single());
+        }
+
+        /// <summary>
+        /// Between Play and the game's process, no CWAN may change files: another one finds
+        /// the note in the game's folder
+        /// </summary>
+        [Test]
+        public void Play_UntilTheProcessIsThere_ChangesRefused()
+        {
+            var inst = f.Modded();
+            MakeInterop();
+            LoaderGuard.RunningCheck = null;
+            Assert.IsTrue(inst.PlayGame($"explorer.exe {Shell}", f.User));
+            var before = f.GameFiles();
+
+            foreach (var change in new Action[]
+                                   {
+                                       () => f.Install(inst, (GamePassCatalog.LooseMod, "1.0")),
+                                       () => f.Modding.Unmod(inst),
+                                   })
+            {
+                var refused = Assert.Throws<InPlaceRefusedKraken>(() => change())!;
+                Assert.AreEqual(ProblemCode.T37, refused.Problem.Code);
+                StringAssert.StartsWith("Wobbly Life is starting.", refused.Message);
+                CollectionAssert.AreEqual(before, f.GameFiles());
+            }
+
+            var game = processes.Start();
+            WaitFor(() => !File.Exists(Note) && File.Exists(LastStart));
+            Assert.AreEqual(ProblemCode.T7, LoaderGuard.InUse(inst.Game, f.Game)?.Code);
+            game.Exit.Set();
+            Wait(inst);
+            Assert.IsNull(LoaderGuard.InUse(inst.Game, f.Game));
+        }
+
+        /// <summary>The start is asked for after the change's first look at the game</summary>
+        [Test]
+        public void Play_AskedWhileAChangeSwitchesOff_SwitchedBackOnAndRefused()
+        {
+            var inst = f.Modded();
+            LoaderGuard.RunningCheck = null;
+            var looks = 0;
+            XboxLauncher.Processes = name =>
+            {
+                if (++looks == 2)
+                {
+                    InPlaceHealth.NoteStarting(f.Game);
+                }
+                return processes.List(name);
+            };
+
+            var refused = Assert.Throws<InPlaceRefusedKraken>(
+                () => f.Install(inst, (GamePassCatalog.LooseMod, "1.0")))!;
+
+            Assert.AreEqual(ProblemCode.T37, refused.Problem.Code);
+            FileAssert.Exists(f.InGame("winhttp.dll"));
+            Assert.IsNull(ChangeJournal.Read(f.Game));
+            InPlaceFixture.AssertInvariant(f.Root, null, "refused");
+        }
+
+        /// <summary>CWAN was closed or killed while it waited for the game</summary>
+        [Test]
+        public void StartNote_LeftBehind_StopsCountingByItself()
+        {
+            var inst = f.Modded();
+            LoaderGuard.RunningCheck = null;
+            InPlaceHealth.NoteStarting(f.Game);
+            Assert.IsTrue(InPlaceHealth.Starting(f.Game));
+
+            File.SetLastWriteTimeUtc(Note, DateTime.UtcNow - XboxLauncher.StartTimeout);
+            Assert.IsFalse(InPlaceHealth.Starting(f.Game));
+            // The clock was set back
+            File.SetLastWriteTimeUtc(Note, DateTime.UtcNow + TimeSpan.FromHours(1));
+            Assert.IsFalse(InPlaceHealth.Starting(f.Game));
+
+            f.Install(inst, (GamePassCatalog.LooseMod, "1.0"));
+            FileAssert.Exists(f.InGame("winhttp.dll"));
+            f.Modding.Unmod(inst);
+            FileAssert.DoesNotExist(Note);
+        }
+
+        [Test]
+        public void StartNote_OfALaterStart_Left()
+        {
+            f.Modded();
+            var first = InPlaceHealth.NoteStarting(f.Game);
+            var later = InPlaceHealth.NoteStarting(f.Game);
+
+            InPlaceHealth.StartingOver(f.Game, first);
+            Assert.IsTrue(InPlaceHealth.Starting(f.Game));
+            InPlaceHealth.StartingOver(f.Game, later);
+            Assert.IsFalse(InPlaceHealth.Starting(f.Game));
+        }
+
+        /// <summary>Another CWAN began a change after the last look before the start</summary>
+        [Test]
+        public void Play_ChangeUnderWay_NotStarted()
+        {
+            var inst = f.Modded();
+            new ChangeJournal() { Operation = ChangeOperation.Change }.Save(f.Game);
+
+            Assert.IsFalse(inst.PlayGame($"explorer.exe {Shell}", f.User));
+
+            Assert.IsEmpty(ran);
+            Assert.AreEqual(new Problem(ProblemCode.T25).Text, f.User.Errors.Single());
+            FileAssert.DoesNotExist(Note);
+        }
+
+        [Test]
+        public void Running_ListCantBeRead_CountsAsRunning()
+        {
+            f.Modded();
+            XboxLauncher.Processes = name => throw new InvalidOperationException("no list");
+
+            Assert.IsTrue(XboxLauncher.IsRunning(f.Game));
         }
 
         /// <summary>The game appears, is found and quits</summary>
@@ -258,6 +379,8 @@ namespace Tests.Core.Instances
 
             StringAssert.StartsWith("Wobbly Life didn't start.", f.User.Errors.Single());
         }
+
+        private string Note => f.InGame("CWAN/starting");
 
         private string LastStart => f.InGame("CWAN/last-start.json");
 

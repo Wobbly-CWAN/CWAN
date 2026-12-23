@@ -1143,13 +1143,17 @@ namespace CKAN.GUI
                         {
                             try
                             {
-                                inst.PlayGame(command,
-                                              currentUser,
-                                              () =>
-                                              {
-                                                  ManageMods.OnGameExit();
-                                                  UpdateStatusBar();
-                                              });
+                                if (!inst.PlayGame(command,
+                                                   currentUser,
+                                                   () =>
+                                                   {
+                                                       ManageMods.OnGameExit();
+                                                       UpdateStatusBar();
+                                                   }))
+                                {
+                                    // CWAN fork: nothing was started, so nothing will quit
+                                    ManageMods.OnGameExit();
+                                }
                             }
                             catch (Exception exc)
                             {

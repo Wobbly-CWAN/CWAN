@@ -153,7 +153,7 @@ namespace CKAN.ConsoleUI.Toolkit {
 
             do {
                 Draw();
-                ConsoleKeyInfo k = Console.ReadKey(true);
+                ConsoleKeyInfo k = ReadKey();
                 if (bindings.TryGetValue(k, out KeyAction? screenBinding)) {
                     done = !screenBinding(this);
                 } else if (objects.Count > 0) {
@@ -165,6 +165,11 @@ namespace CKAN.ConsoleUI.Toolkit {
                 }
             } while (!done);
         }
+
+        /// <summary>
+        /// CWAN fork: wait for a key. A screen may have something to show meanwhile.
+        /// </summary>
+        protected virtual ConsoleKeyInfo ReadKey() => Console.ReadKey(true);
 
         /// <summary>
         /// Set our private 'done' flag to indicate that Interact should stop.

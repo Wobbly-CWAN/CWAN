@@ -175,7 +175,7 @@ namespace CKAN.GUI
                 LeaveGame();
                 return;
             }
-            if (rewrites)
+            if (rewrites || check is { Repaired: true })
             {
                 // Read the list again first; the start goes on once it is read
                 ManageMods.OnGameExit();

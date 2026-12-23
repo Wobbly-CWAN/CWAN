@@ -3,12 +3,14 @@ using System.Linq;
 using System.IO;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Threading;
 
 using Autofac;
 
 using CKAN.ConsoleUI.Toolkit;
 using CKAN.Extensions;
 using CKAN.Games;
+using CKAN.Instances;
 using CKAN.Configuration;
 using CKAN.Versioning;
 using CKAN.IO;
@@ -499,13 +501,49 @@ namespace CKAN.ConsoleUI {
         private bool PlayGame(string commandLine)
         {
             // CWAN fork: e.g. refuse to start a copy into a Proton prefix that's busy
-            if (manager.CurrentInstance is GameInstance inst
-                && inst.PrepareLaunch(this))
+            if (manager.CurrentInstance is GameInstance inst)
             {
-                inst.PlayGame(commandLine, this);
+                // CWAN fork: ask only if it could start; if not, PrepareLaunch says why
+                if (InPlaceHealth.WhyNotStart(manager, inst, repoData) == null
+                    && InPlaceHealth.SlowStartNotice(inst) is string slow
+                    && !RaiseYesNoDialog(slow))
+                {
+                    return true;
+                }
+                if (inst.PrepareLaunch(this))
+                {
+                    // The Xbox app's game is followed on another thread, which mustn't draw
+                    launched = inst;
+                    inst.PlayGame(commandLine, sayLater);
+                }
             }
             return true;
         }
+
+        /// <summary>
+        /// CWAN fork: show what the thread that follows the game had to say, on the screen's
+        /// own thread
+        /// </summary>
+        protected override ConsoleKeyInfo ReadKey()
+        {
+            // In this order: it says everything before it completes
+            while ((launched?.Launching is { IsCompleted: false } || sayLater.Any)
+                   && !Console.KeyAvailable)
+            {
+                if (sayLater.Take() is string message)
+                {
+                    RaiseError("{0}", message);
+                }
+                else
+                {
+                    Thread.Sleep(100);
+                }
+            }
+            return base.ReadKey();
+        }
+
+        private GameInstance? launched;
+        private readonly LaterUser sayLater = new LaterUser();
 
         private bool UpdateRegistry(bool showNewModsPrompt = true)
         {
