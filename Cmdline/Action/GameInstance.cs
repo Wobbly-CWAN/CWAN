@@ -414,18 +414,10 @@ namespace CKAN.CmdLine
             var modding  = new InPlaceModding(Manager, repoData);
             try
             {
-                repoData.Update(modding.RepositoriesFor(source).ToArray(),
-                                source.Game, false,
-                                new NetAsyncDownloader(user, () => null, options.NetUserAgent),
-                                user, options.NetUserAgent);
-            }
-            catch (Kraken k)
-            {
-                // The list from last time may do
-                user.RaiseError("{0}", k.Message);
-            }
-            try
-            {
+                if (modding.Prepare(source, user, options.NetUserAgent) is Kraken failed)
+                {
+                    user.RaiseError("{0}", failed.Message);
+                }
                 var inst = modding.Enable(source, options.name);
                 return InstallInPlaceToolkit(inst, repoData);
             }

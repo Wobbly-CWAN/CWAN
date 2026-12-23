@@ -16,7 +16,7 @@ namespace CKAN.GUI
     #endif
     public sealed class GameNotFoundPanel : FlowLayoutPanel
     {
-        public GameNotFoundPanel(int width, Action browse)
+        public GameNotFoundPanel(int width, Action lookAgain, Action browse)
         {
             FlowDirection = FlowDirection.TopDown;
             WrapContents  = false;
@@ -27,18 +27,23 @@ namespace CKAN.GUI
             ForeColor     = SystemColors.WindowText;
 
             Controls.Add(Paragraph(Properties.Resources.GameNotFoundTitle, width, FontStyle.Bold));
-            Controls.Add(Paragraph(Properties.Resources.GameNotFoundSteam, width));
+            Controls.Add(Paragraph(Properties.Resources.GameNotFoundInstall, width));
             Controls.Add(Paragraph(Properties.Resources.GameNotFoundOther, width));
-            Controls.Add(Paragraph(Properties.Resources.GameNotFoundXbox,  width));
 
+            Controls.Add(PanelButton(Properties.Resources.ManageGameInstancesLookAgain, lookAgain));
+            Controls.Add(PanelButton(Properties.Resources.GameNotFoundBrowse, browse));
+        }
+
+        private static Button PanelButton(string text, Action click)
+        {
             var button = new Button()
             {
                 AutoSize  = true,
                 FlatStyle = FlatStyle.Flat,
-                Text      = Properties.Resources.GameNotFoundBrowse,
+                Text      = text,
             };
-            button.Click += (sender, e) => browse();
-            Controls.Add(button);
+            button.Click += (sender, e) => click();
+            return button;
         }
 
         // Set the text once: Mono keeps the old height when an auto-sized label changes

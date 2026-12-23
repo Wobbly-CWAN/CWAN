@@ -1,0 +1,822 @@
+#if NETFRAMEWORK || WINDOWS
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows.Forms;
+
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+using NUnit.Framework;
+
+using CKAN;
+using CKAN.GUI;
+using CKAN.Instances;
+using CKAN.IO;
+
+using Tests.Core;
+using Tests.Data;
+
+namespace Tests.GUI
+{
+    /// <summary>
+    /// CWAN fork: the games window and "Add mods", built over a fake Xbox install.
+    /// No box is ever shown: the answers are set here.
+    /// </summary>
+    [TestFixture, Apartment(ApartmentState.STA)]
+    public class GamesWindowTests : MonoCecilAnalysisBase
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            f = new InPlaceFixture();
+            answer = true;
+            asked.Clear();
+            told.Clear();
+            opened.Clear();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            LoaderSwitch.Step = null;
+            foreach (var form in forms)
+            {
+                form.Dispose();
+            }
+            forms.Clear();
+            RegistryManager.DisposeAll();
+            foreach (var disposable in Enumerable.Reverse(toDispose))
+            {
+                disposable.Dispose();
+            }
+            toDispose.Clear();
+            f.Dispose();
+        }
+
+        #region Rows and the big button
+
+        [TestCase("ready",          "Add mods",           true),
+         TestCase("installing",     "Look again",         true),
+         TestCase("someone else's", "Look again",         true),
+         TestCase("hand copy",      "Select",             false),
+         TestCase("on",             "Open",               true),
+         TestCase("first install",  "Finish",             true),
+         TestCase("folder gone",    "Look again",         true),
+         TestCase("unavailable",    "Look again",         true)]
+        public void Button_SaysWhatTheRowDoes(string state, string text, bool enabled)
+        {
+            var manager = f.Manager;
+            switch (state)
+            {
+                case "installing":
+                    File.Delete(f.InGame("UnityPlayer.dll"));
+                    f.Manager.ForgetXboxInstalls();
+                    break;
+                case "someone else's":
+                    f.Xbox.FullName = null;
+                    f.Manager.XboxSystem = f.Xbox;
+                    break;
+                case "on":
+                    f.Modded();
+                    break;
+                case "first install":
+                    f.Enable();
+                    break;
+                case "folder gone":
+                    f.Modded();
+                    RegistryManager.DisposeAll();
+                    Directory.Move(f.Drive, f.Drive + "-unplugged");
+                    f.Manager.ForgetXboxInstalls();
+                    break;
+                case "unavailable":
+                    f.Modded();
+                    RegistryManager.DisposeAll();
+                    Directory.Move(f.Drive, f.Drive + "-unplugged");
+                    manager = Another();
+                    break;
+                case "hand copy":
+                    var copy = Path.Combine(f.Root, "copy");
+                    WobblyLifeDirs.MakeGamePass(copy);
+                    f.Manager.AddInstance(new CKAN.GameInstance(f.Source.Game, copy, "copy"));
+                    break;
+            }
+            var dialog = Open(manager);
+            var item   = Items(dialog).Last(i => i.Tag is GameRow);
+
+            item.Selected = true;
+            Application.DoEvents();
+
+            var button = Control<Button>(dialog, "SelectButton");
+            Assert.AreEqual(text,    button.Text);
+            Assert.AreEqual(enabled, button.Enabled);
+            var row    = (GameRow)item.Tag;
+            var status = Control<Label>(dialog, "SelectedStatusLabel");
+            Assert.AreEqual(row.Status, status.Text);
+            Assert.GreaterOrEqual(status.Height,
+                                  TextRenderer.MeasureText(row.Status, status.Font,
+                                                           new System.Drawing.Size(status.Width, int.MaxValue),
+                                                           TextFormatFlags.WordBreak).Height);
+            Assert.LessOrEqual(status.Bottom, button.Top);
+        }
+
+        [Test]
+        public void DoubleClickOnAGreyedRow_DoesNothing()
+        {
+            var copy = Path.Combine(f.Root, "copy");
+            WobblyLifeDirs.MakeGamePass(copy);
+            f.Manager.AddInstance(new CKAN.GameInstance(f.Source.Game, copy, "copy"));
+            var dialog = Open(f.Manager);
+            Items(dialog).Single(i => i.Tag is GameRow { Kind: GameRowKind.Copy }).Selected = true;
+            Application.DoEvents();
+
+            DoubleClick(dialog);
+
+            Assert.IsTrue(dialog.Visible);
+            Assert.IsNull(f.Manager.CurrentInstance);
+        }
+
+        [Test]
+        public void Header_SpeaksOfCopiesOnlyWithoutAnXboxGame()
+        {
+            var header = Control<Label>(Open(f.Manager), "HeaderLabel");
+
+            Assert.AreEqual("Pick your game, then press the button below.", header.Text);
+
+            using (var steam = new SteamFixture())
+            {
+                var other = Control<Label>(Open(steam.Manager), "HeaderLabel");
+
+                StringAssert.StartsWith("Pick the game you want to mod.", other.Text);
+            }
+        }
+
+        [Test]
+        public void OneRowWithSomethingToDo_SelectedThoughCwanHasGames()
+        {
+            // An instance that isn't the current one, with nothing to do
+            var copy = Path.Combine(f.Root, "copy");
+            WobblyLifeDirs.MakeGamePass(copy);
+            f.Manager.AddInstance(new CKAN.GameInstance(f.Source.Game, copy, "copy"));
+
+            var dialog = Open(f.Manager);
+
+            Assert.AreEqual(GameRowKind.Source, Selected(dialog)?.Kind);
+        }
+
+        [Test]
+        public void TwoRowsWithSomethingToDo_TheCurrentGameSelected()
+        {
+            var inst = f.Modded();
+            var other = Path.Combine(f.Root, "drive", "XboxGames", "Wobbly Life 2", "Content");
+            RegistryManager.DisposeAll();
+            using (var steam = new SteamFixture())
+            {
+                f.Manager.AddSource(steam.GameDir);
+                f.Manager.SetCurrentInstance(inst.Name);
+
+                var dialog = Open(f.Manager);
+
+                Assert.AreEqual(GameRowKind.InPlace, Selected(dialog)?.Kind);
+            }
+        }
+
+        [TestCase("on",        true,  false),
+         TestCase("unmodding", false, false),
+         TestCase("source",    false, true)]
+        public void RemoveAllAndClone_PerRow(string state, bool removeAll, bool clone)
+        {
+            if (state != "source")
+            {
+                f.Modded();
+            }
+            if (state == "unmodding")
+            {
+                File.WriteAllText(f.InGame("CWAN/change.json"),
+                                  "{\"operation\":\"unmod\",\"started\":\"2026-12-23T10:00:00Z\",\"attempts\":0}");
+            }
+            var dialog = Open(f.Manager);
+            Items(dialog).Single(i => i.Tag is GameRow).Selected = true;
+            Application.DoEvents();
+
+            var strip = (ContextMenuStrip)Field(dialog, "InstanceListContextMenuStrip");
+            var menu  = strip.Items.Find("RemoveAllMenuItem", false).Single();
+            Assert.AreEqual(removeAll, menu.Available);
+            Assert.AreEqual(removeAll, Control<LinkLabel>(dialog, "RemoveAllLinkLabel").Visible);
+            Assert.IsFalse(((ToolStripItem)Field(dialog, "CloneGameInstanceMenuItem")).Available, "clone");
+        }
+
+        [Test]
+        public void SteamCopy_ClonedAndOpenedAsBefore()
+        {
+            using (var steam = new SteamFixture())
+            {
+                var copy = Path.Combine(f.Root, "steam copy");
+                InPlaceFixture.Copy(steam.GameDir, copy);
+                steam.Manager.AddInstance(new CKAN.GameInstance(steam.Manager.FindSources().Single().Game,
+                                                                copy, "steam copy"));
+                var dialog = Open(steam.Manager);
+                Items(dialog).Single(i => i.Tag is GameRow { Instance: not null }).Selected = true;
+                Application.DoEvents();
+
+                Assert.IsTrue(((ToolStripItem)Field(dialog, "CloneGameInstanceMenuItem")).Available);
+                Assert.AreEqual("Open", Control<Button>(dialog, "SelectButton").Text);
+
+                Control<Button>(dialog, "SelectButton").PerformClick();
+
+                Assert.AreEqual(DialogResult.OK, dialog.DialogResult);
+                Assert.AreEqual("steam copy", steam.Manager.CurrentInstance?.Name);
+                Assert.IsFalse(dialog.CurrentInstanceGameReplaced);
+            }
+        }
+
+        [TestCase("on",            true),
+         TestCase("on",            false),
+         TestCase("first install", true)]
+        public void OpenAndFinish_TheOpenGameIsReadAgain(string state, bool current)
+        {
+            var inst = state == "on" ? f.Modded() : f.Enable();
+            RegistryManager.DisposeAll();
+            SetCurrent(current ? inst : null);
+            var dialog = Open(f.Manager);
+            Items(dialog).Single(i => i.Tag is GameRow).Selected = true;
+            Application.DoEvents();
+
+            Control<Button>(dialog, "SelectButton").PerformClick();
+
+            Assert.AreEqual(DialogResult.OK, dialog.DialogResult);
+            Assert.AreEqual(inst, f.Manager.CurrentInstance);
+            Assert.AreEqual(current, dialog.CurrentInstanceGameReplaced);
+        }
+
+        #endregion
+
+        #region Looking for the game
+
+        [Test]
+        public void FirstLook_OffTheUiThreadWithTheButtonsOff()
+        {
+            var xbox    = new SlowXbox(f.Drive);
+            var manager = Another(xbox);
+            var dialog  = Show(manager);
+
+            Pump(() => xbox.Thread != null);
+
+            Assert.AreNotEqual(Thread.CurrentThread.ManagedThreadId, xbox.Thread!.Value);
+            Assert.IsTrue(Control<Panel>(dialog, "ScanPanel").Visible);
+            Assert.AreEqual("Looking for Wobbly Life...", Control<Label>(dialog, "LookingLabel").Text);
+            Assert.IsFalse(Control<ListView>(dialog, "GameInstancesListView").Visible);
+            Assert.IsFalse(Control<Button>(dialog, "SelectButton").Enabled);
+            Assert.IsFalse(Control<Button>(dialog, "AddNewButton").Enabled);
+
+            xbox.Go.Set();
+            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
+
+            Assert.AreEqual(GameRowKind.Source, Selected(dialog)?.Kind);
+            Assert.IsTrue(Control<Button>(dialog, "SelectButton").Enabled);
+            Assert.IsTrue(Control<Button>(dialog, "AddNewButton").Enabled);
+        }
+
+        [Test]
+        public void ClosedWhileLooking_NothingFilledIn()
+        {
+            var xbox    = new SlowXbox(f.Drive);
+            var manager = Another(xbox);
+            var dialog  = Show(manager);
+            Pump(() => xbox.Thread != null);
+            var list = Control<ListView>(dialog, "GameInstancesListView");
+
+            dialog.Close();
+            xbox.Go.Set();
+            Pump(() => manager.XboxScanned);
+            PumpFor(TimeSpan.FromMilliseconds(300));
+
+            Assert.AreEqual(0, list.Items.Count);
+        }
+
+        [Test]
+        public void LookingFails_TheListWithoutTheXboxGame()
+        {
+            var manager = Another();
+            manager.ForgetXboxInstalls();
+            var first   = true;
+            manager.NewSteamLibrary = () =>
+            {
+                if (first)
+                {
+                    first = false;
+                    throw new IOException("broken");
+                }
+                return new SteamLibrary(Path.Combine(f.Root, "no steam"));
+            };
+            var dialog = Show(manager);
+
+            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
+
+            Assert.IsEmpty(Items(dialog).Where(i => i.Tag is GameRow));
+        }
+
+        [Test]
+        public void LookAgain_FindsAGameAddedMeanwhileAndKeepsTheRow()
+        {
+            File.Delete(f.InGame("UnityPlayer.dll"));
+            f.Manager.ForgetXboxInstalls();
+            var dialog = Open(f.Manager);
+            var button = Control<Button>(dialog, "SelectButton");
+            Assert.AreEqual("Look again", button.Text);
+            File.WriteAllText(f.InGame("UnityPlayer.dll"), "back again");
+
+            button.PerformClick();
+            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible && button.Text != "Select");
+
+            Assert.AreEqual("Add mods", button.Text);
+            Assert.AreEqual(f.Game, Selected(dialog)?.Folder);
+        }
+
+        [Test]
+        public void LookAgain_TheSameGameSelectedAgain()
+        {
+            using (var steam = new SteamFixture())
+            {
+                File.Delete(f.InGame("UnityPlayer.dll"));
+                f.Manager.ForgetXboxInstalls();
+                f.Manager.AddSource(steam.GameDir);
+                var dialog = Open(f.Manager);
+                Items(dialog).First(i => i.Tag is GameRow { Primary: GameRowAction.LookAgain }).Selected = true;
+                Application.DoEvents();
+
+                Control<Button>(dialog, "SelectButton").PerformClick();
+                Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
+
+                Assert.AreEqual(f.Game, Selected(dialog)?.Folder);
+            }
+        }
+
+        [Test]
+        public void NotFound_LookAgainComesFirstAndFindsTheGame()
+        {
+            var empty   = Path.Combine(f.Root, "empty drive");
+            Directory.CreateDirectory(empty);
+            var manager = Another(new FakeXboxSystem(empty));
+            var dialog  = Open(manager);
+            var panel   = dialog.Controls.OfType<GameNotFoundPanel>().Single();
+            var buttons = panel.Controls.OfType<Button>().ToArray();
+
+            CollectionAssert.AreEqual(new[] { "Look again", "Find it myself..." },
+                                      buttons.Select(b => b.Text));
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    "CWAN couldn't find Wobbly Life on this computer.",
+                    "Install it from Steam or the Xbox app, start it once, then press Look again.",
+                },
+                panel.Controls.OfType<Label>().Take(2).Select(l => l.Text));
+
+            FakeXboxSystem.Install(empty);
+            buttons[0].PerformClick();
+            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible && Items(dialog).Any());
+
+            Assert.IsFalse(panel.Visible);
+            Assert.AreEqual(GameRowKind.Source, Items(dialog).Select(i => i.Tag).OfType<GameRow>().Single().Kind);
+        }
+
+        #endregion
+
+        #region Remove all mods
+
+        [Test]
+        public void RemoveAll_NotConfirmed_NothingChanged()
+        {
+            var (dialog, _) = WithMods(current: true);
+            var before = f.GameFiles();
+            answer = false;
+
+            RemoveAll(dialog);
+
+            var box = asked.Single();
+            Assert.AreEqual(CKAN.Properties.Resources.XboxUnmodConfirm, box.text);
+            Assert.AreEqual("Remove all mods", box.yes);
+            Assert.AreEqual("Cancel", box.no);
+            Assert.IsTrue(box.defaultNo, "Enter must not remove anything");
+            CollectionAssert.AreEqual(before, f.GameFiles());
+            Assert.IsFalse(dialog.CurrentInstanceRemoved);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void RemoveAll_GameBackAndWindowOpen(bool current)
+        {
+            var (dialog, _) = WithMods(current);
+
+            RemoveAll(dialog);
+            Pump(() => told.Count > 0);
+
+            Assert.AreEqual(CKAN.Properties.Resources.XboxUnmodDone, told.Single());
+            Assert.AreEqual(current, dialog.CurrentInstanceRemoved);
+            Assert.IsTrue(dialog.Visible);
+            Assert.AreEqual(GameRowKind.Source, Selected(dialog)?.Kind);
+            Assert.AreEqual("No mods, version 1.2.0.0", Selected(dialog)?.Status);
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+        }
+
+        [Test]
+        public void RemoveAll_Extras_ShowFilesOpensTheGameFolder()
+        {
+            var (dialog, inst) = WithMods(current: false);
+            InPlaceFixture.Write(f.InGame("notes.txt"), "mine");
+
+            RemoveAll(dialog);
+            Pump(() => asked.Count > 1);
+            Pump(() => opened.Count > 0);
+
+            var box = asked.Last();
+            StringAssert.Contains("CWAN found 1 files it didn't put there", box.text);
+            Assert.AreEqual("Show files", box.yes);
+            Assert.AreEqual(inst.GameDir, opened.Single());
+        }
+
+        [Test]
+        public void RemoveAll_Refused_SaysWhy()
+        {
+            var (dialog, _) = WithMods(current: true);
+            f.Running = true;
+
+            RemoveAll(dialog);
+            Pump(() => f.User.Errors.Count > 0);
+
+            Assert.AreEqual(CKAN.Properties.Resources.XboxGameRunning, f.User.Errors.Single());
+            Assert.IsFalse(dialog.CurrentInstanceRemoved);
+            Assert.IsTrue(Control<ListView>(dialog, "GameInstancesListView").Enabled);
+        }
+
+        [Test]
+        public void RemoveAll_WhileItRuns_ListOffAndNoClosing()
+        {
+            var (dialog, _) = WithMods(current: true);
+            var reached = new ManualResetEventSlim();
+            var go      = new ManualResetEventSlim();
+            LoaderSwitch.Step = what =>
+            {
+                if (what == "uninstalled")
+                {
+                    reached.Set();
+                    go.Wait(TimeSpan.FromSeconds(30));
+                }
+            };
+
+            RemoveAll(dialog);
+            Pump(() => reached.IsSet);
+            dialog.Close();
+
+            Assert.IsTrue(dialog.Visible);
+            Assert.IsFalse(Control<ListView>(dialog, "GameInstancesListView").Enabled);
+            Assert.IsFalse(Control<Button>(dialog, "SelectButton").Enabled);
+            Assert.IsTrue(Control<ProgressBar>(dialog, "RemovingBar").Visible);
+
+            go.Set();
+            Pump(() => told.Count > 0);
+            Assert.IsFalse(Control<ProgressBar>(dialog, "RemovingBar").Visible);
+        }
+
+        #endregion
+
+        #region Add mods
+
+        [Test]
+        public void AddMods_SaysWhatItMeans()
+        {
+            var add = NewAddMods();
+            add.Show();
+
+            var labels = Control<FlowLayoutPanel>(add, "Texts").Controls.OfType<Label>().ToArray();
+
+            Assert.AreEqual("Add mods", add.Text);
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    "Add mods to Wobbly Life (Xbox)?",
+                    "Mods go into the game you already have. You can start it from CWAN or from the Xbox app.",
+                    "Your Xbox worlds are safe.",
+                    "The game with mods keeps its own separate worlds, so your Xbox worlds won't show up while mods are on. With mods on, you start with an empty list and make new worlds. Your Xbox worlds come back when you remove the mods.",
+                    "Game updates can break mods.",
+                    "If that happens, CWAN helps you fix or remove them.",
+                    "Everyone who plays Wobbly Life on this computer gets the mods. Each person has their own worlds.",
+                },
+                labels.Select(l => l.Text));
+            CollectionAssert.AreEqual(new[] { true, false, true, false, true, false, false },
+                                      labels.Select(l => l.Font.Bold));
+            Assert.AreSame(Control<Button>(add, "Add"),    add.AcceptButton);
+            Assert.AreSame(Control<Button>(add, "Cancel"), add.CancelButton);
+        }
+
+        [Test]
+        public void AddMods_FirstGame_DefaultCurrentAndClosed()
+        {
+            var dialog = Open(f.Manager);
+            Answering(dialog);
+            Items(dialog).Single(i => i.Tag is GameRow).Selected = true;
+            Application.DoEvents();
+
+            DoubleClick(dialog);
+
+            Assert.AreEqual(DialogResult.OK, dialog.DialogResult);
+            var inst = f.Manager.CurrentInstance!;
+            Assert.AreEqual(inst.Name, f.Config.AutoStartInstance);
+            Assert.IsTrue(CopyMetadata.Load(f.Game)!.PendingToolkitInstall);
+        }
+
+        [Test]
+        public void AddMods_NoToolkit_SaidInTheWindowAndNothingWritten()
+        {
+            File.WriteAllText(f.InGame("MicrosoftGame.config"), WobblyLifeDirs.GameConfig("1.3.0.0"));
+            var before = f.GameFiles();
+            var add = NewAddMods();
+            add.Show();
+
+            Control<Button>(add, "Add").PerformClick();
+            Pump(() => Control<Button>(add, "Cancel").Text == "Close");
+
+            Assert.AreEqual(CKAN.Properties.Resources.XboxNoToolkitYet, Control<Label>(add, "Status").Text);
+            Assert.IsFalse(Control<ProgressBar>(add, "Progress").Visible);
+            CollectionAssert.AreEqual(before, f.GameFiles());
+            Control<Button>(add, "Cancel").PerformClick();
+            Assert.IsFalse(add.Visible);
+            Assert.IsNull(add.Instance);
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void AddMods_HandLoader_AskedOnTopWithNamedButtons(bool yes)
+        {
+            f.AddHandLoader();
+            var before = f.GameFiles();
+            var add = NewAddMods();
+            var boxes = new List<(string text, string yes, string no)>();
+            add.ask = (text, y, n) =>
+            {
+                boxes.Add((text, y, n));
+                return yes;
+            };
+            add.Show();
+
+            Control<Button>(add, "Add").PerformClick();
+            Pump(() => !add.Visible);
+
+            Assert.AreEqual((CKAN.Properties.Resources.XboxHandModsQuestion,
+                             "Move them and continue", "Cancel"),
+                            boxes.Single());
+            Assert.IsEmpty(f.User.Questions);
+            Assert.AreEqual(yes, add.Instance != null);
+            if (!yes)
+            {
+                CollectionAssert.AreEqual(before, f.GameFiles());
+                Assert.AreEqual(DialogResult.Cancel, add.DialogResult);
+            }
+        }
+
+        [Test]
+        public void AddMods_CancelledBeforeEnable_NothingWritten()
+        {
+            var reached = new ManualResetEventSlim();
+            var go      = new ManualResetEventSlim();
+            var made    = new ManualResetEventSlim();
+            var before  = f.GameFiles();
+            var add = NewAddMods(user =>
+            {
+                reached.Set();
+                go.Wait(TimeSpan.FromSeconds(30));
+                made.Set();
+                return Modding(user);
+            });
+            add.Show();
+            Control<Button>(add, "Add").PerformClick();
+            Pump(() => reached.IsSet);
+            Assert.AreEqual("Checking your game", Control<Label>(add, "Status").Text);
+
+            Control<Button>(add, "Cancel").PerformClick();
+            Assert.IsFalse(add.Visible);
+            go.Set();
+            Pump(() => made.IsSet);
+            PumpFor(TimeSpan.FromSeconds(1));
+
+            Assert.IsNull(add.Instance);
+            CollectionAssert.AreEqual(before, f.GameFiles());
+        }
+
+        [Test]
+        public void AddMods_OnceEnableHasBegun_NoCancelling()
+        {
+            var reached = new ManualResetEventSlim();
+            var go      = new ManualResetEventSlim();
+            LoaderSwitch.Step = what =>
+            {
+                if (what == "game files listed")
+                {
+                    reached.Set();
+                    go.Wait(TimeSpan.FromSeconds(30));
+                }
+            };
+            var add = NewAddMods();
+            add.Show();
+            Control<Button>(add, "Add").PerformClick();
+            Pump(() => reached.IsSet);
+            PumpFor(TimeSpan.FromMilliseconds(100));
+
+            Assert.IsFalse(Control<Button>(add, "Cancel").Enabled);
+            add.Close();
+            Assert.IsTrue(add.Visible);
+
+            go.Set();
+            Pump(() => !add.Visible);
+            Assert.IsNotNull(add.Instance);
+        }
+
+        #endregion
+
+        [Test]
+        public void MainWindow_LetsGoOfARemovedGame()
+        {
+            var main = ModuleDefinition.ReadModule(typeof(Main).Assembly.Location)
+                                       .GetType("CKAN.GUI.Main");
+            foreach (var name in new[] { "ManageGameInstancesToolStripMenuItem_Click", "InstancePromptAtStart" })
+            {
+                var calls = main.Methods
+                                .Concat(main.NestedTypes.SelectMany(t => t.Methods))
+                                .Where(m => m.HasBody && m.Name.Contains(name))
+                                .SelectMany(m => m.Body.Instructions)
+                                .Where(i => i.OpCode == OpCodes.Call || i.OpCode == OpCodes.Callvirt)
+                                .Select(i => ((MethodReference)i.Operand).Name)
+                                .ToList();
+                CollectionAssert.Contains(calls, "get_CurrentInstanceRemoved", name);
+                CollectionAssert.Contains(calls, "LeaveGame", name);
+            }
+        }
+
+        #region Helpers
+
+        private sealed class SlowXbox : IXboxSystem
+        {
+            public SlowXbox(string drive)
+            {
+                real = new FakeXboxSystem(drive);
+            }
+
+            public int?                          Thread;
+            public readonly ManualResetEventSlim Go = new ManualResetEventSlim();
+
+            public IEnumerable<string> DriveRoots()
+            {
+                Thread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+                Go.Wait(TimeSpan.FromSeconds(30));
+                return real.DriveRoots();
+            }
+
+            public byte[]? ReadGamingRoot(string driveRoot) => real.ReadGamingRoot(driveRoot);
+
+            public bool PackageRegisteredForUser(string packageName, out string? familyName)
+                => real.PackageRegisteredForUser(packageName, out familyName);
+
+            private readonly FakeXboxSystem real;
+        }
+
+        private GameInstanceManager Another(IXboxSystem? xbox = null)
+        {
+            var manager = f.NewManager(f.Root, f.Config);
+            toDispose.Add(manager);
+            if (xbox != null)
+            {
+                manager.XboxSystem = xbox;
+            }
+            return manager;
+        }
+
+        private InPlaceModding Modding(IUser? user)
+            => new InPlaceModding(f.Manager, f.RepoData, f.Mirror, f.Repos, user);
+
+        private ManageGameInstancesDialog Show(GameInstanceManager manager)
+        {
+            var dialog = new ManageGameInstancesDialog(manager, false, f.User, null, f.RepoData)
+            {
+                newModding = Modding,
+                ask = (text, yes, no, defaultNo) =>
+                {
+                    asked.Add((text, yes, no, defaultNo));
+                    return answer;
+                },
+                tell       = told.Add,
+                openFolder = opened.Add,
+            };
+            forms.Add(dialog);
+            dialog.Show();
+            return dialog;
+        }
+
+        /// <summary>Shown and filled, which takes a look off the UI thread for a new manager</summary>
+        private ManageGameInstancesDialog Open(GameInstanceManager manager)
+        {
+            var dialog = Show(manager);
+            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
+            Application.DoEvents();
+            return dialog;
+        }
+
+        private (ManageGameInstancesDialog, CKAN.GameInstance) WithMods(bool current)
+        {
+            var inst = f.Modded();
+            RegistryManager.DisposeAll();
+            SetCurrent(current ? inst : null);
+            var dialog = Open(f.Manager);
+            Items(dialog).Single(i => i.Tag is GameRow).Selected = true;
+            Application.DoEvents();
+            return (dialog, inst);
+        }
+
+        private void SetCurrent(CKAN.GameInstance? inst)
+            => f.Manager.SetCurrentInstance(inst);
+
+        private static void RemoveAll(ManageGameInstancesDialog dialog)
+        {
+            var strip = (ContextMenuStrip)Field(dialog, "InstanceListContextMenuStrip");
+            strip.Items.Find("RemoveAllMenuItem", false).Single().PerformClick();
+        }
+
+        private ModInPlaceDialog NewAddMods(Func<IUser?, InPlaceModding>? modding = null)
+        {
+            var add = new ModInPlaceDialog(f.Manager, f.Source, modding ?? Modding, null)
+            {
+                ask  = (text, yes, no) => answer,
+                tell = told.Add,
+            };
+            forms.Add(add);
+            return add;
+        }
+
+        /// <summary>"Add mods" from the list presses Add mods by itself</summary>
+        private void Answering(ManageGameInstancesDialog dialog)
+            => dialog.showModInPlace = add =>
+            {
+                add.tell = told.Add;
+                add.Show();
+                Control<Button>(add, "Add").PerformClick();
+                Pump(() => !add.Visible);
+                return add.DialogResult;
+            };
+
+        private static void DoubleClick(ManageGameInstancesDialog dialog)
+            => typeof(ManageGameInstancesDialog)
+                   .GetMethod("GameInstancesListView_DoubleClick",
+                              BindingFlags.Instance | BindingFlags.NonPublic)!
+                   .Invoke(dialog, new object?[] { null, EventArgs.Empty });
+
+        private static object Field(object obj, string name)
+            => obj.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!
+                  .GetValue(obj)!;
+
+        private static T Control<T>(Control form, string name) where T : Control
+            => (T)form.Controls.Find(name, true).Single();
+
+        private static ListViewItem[] Items(ManageGameInstancesDialog dialog)
+            => Control<ListView>(dialog, "GameInstancesListView").Items.Cast<ListViewItem>().ToArray();
+
+        private static GameRow? Selected(ManageGameInstancesDialog dialog)
+            => Control<ListView>(dialog, "GameInstancesListView").SelectedItems
+                                                                 .Cast<ListViewItem>()
+                                                                 .FirstOrDefault()?.Tag as GameRow;
+
+        private static void Pump(Func<bool> until)
+        {
+            var clock = Stopwatch.StartNew();
+            while (!until())
+            {
+                Assert.Less(clock.Elapsed, TimeSpan.FromSeconds(30), "gave up waiting");
+                Application.DoEvents();
+                Thread.Sleep(10);
+            }
+        }
+
+        private static void PumpFor(TimeSpan time)
+        {
+            var clock = Stopwatch.StartNew();
+            while (clock.Elapsed < time)
+            {
+                Application.DoEvents();
+                Thread.Sleep(10);
+            }
+        }
+
+        #endregion
+
+        private InPlaceFixture f = null!;
+        private bool           answer;
+        private readonly List<(string text, string yes, string no, bool defaultNo)> asked
+            = new List<(string, string, string, bool)>();
+        private readonly List<string>      told      = new List<string>();
+        private readonly List<string>      opened    = new List<string>();
+        private readonly List<Form>        forms     = new List<Form>();
+        private readonly List<IDisposable> toDispose = new List<IDisposable>();
+    }
+}
+
+#endif

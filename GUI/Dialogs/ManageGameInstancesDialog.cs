@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using System.IO;
 using System.Drawing;
 using CKAN.Games;
+using Autofac;
 
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -27,12 +28,22 @@ namespace CKAN.GUI
         /// <param name="mgr">Game instance manager object to provide our game instances</param>
         /// <param name="centerScreen">true to center the window on the screen, false to center it on the parent</param>
         /// <param name="user">IUser object reference for raising dialogs</param>
+        /// <param name="userAgent">For downloads, null for the usual one</param>
+        /// <param name="repoData">The catalogs, null for the usual ones</param>
         public ManageGameInstancesDialog(GameInstanceManager mgr,
                                          bool                centerScreen,
-                                         IUser               user)
+                                         IUser               user,
+                                         string?             userAgent = null,
+                                         RepositoryDataManager? repoData = null)
         {
             manager = mgr;
             this.user = user;
+            this.userAgent = userAgent;
+            this.repoData  = repoData ?? ServiceLocator.Container.Resolve<RepositoryDataManager>();
+            newModding     = dialogUser => new InPlaceModding(manager, this.repoData, user: dialogUser);
+            ask            = AskNamed;
+            tell           = TellBox;
+            openFolder     = path => Utilities.ProcessStartURL(path);
             InitializeComponent();
             InstanceListContextMenuStrip.ScaleFonts();
             AddNewMenu.ScaleFonts();
@@ -50,16 +61,12 @@ namespace CKAN.GUI
             ImportFromSteamMenuItem.Visible = false;
             // Upgrade and roll back, as links under the list for the selected copy,
             // one per line (Mono draws a label with two links wrongly)
-            GameInstancesListView.Height -= UpgradeLinkLabel.Height + RollbackLinkLabel.Height + 4;
-            UpgradeLinkLabel.Location  = new Point(GameInstancesListView.Left,
-                                                   GameInstancesListView.Bottom + 4);
-            RollbackLinkLabel.Location = new Point(GameInstancesListView.Left,
-                                                   UpgradeLinkLabel.Bottom);
-            UpgradeLinkLabel.Width = RollbackLinkLabel.Width = GameInstancesListView.Width;
             UpgradeLinkLabel.LinkClicked  += (s, e) => UpgradeMenuItem_Click(s, e);
             RollbackLinkLabel.LinkClicked += (s, e) => RollbackMenuItem_Click(s, e);
             Controls.Add(UpgradeLinkLabel);
             Controls.Add(RollbackLinkLabel);
+            // CWAN fork: the selected row's status, Remove all mods, and looking for the game
+            BuildInPlaceControls();
 
             instanceDialog.Filter = GameFolderFilter();
             instanceDialog.FileOk += InstanceFileOK;
@@ -79,72 +86,36 @@ namespace CKAN.GUI
             AddNewMenu.Renderer = new FlatToolStripRenderer();
             InstanceListContextMenuStrip.Renderer = new FlatToolStripRenderer();
 
-            UpdateInstancesList();
-            if ((manager.Instances.Count == 0
-                     // First start: the game to copy is preselected, so OK makes the copy
-                     ? GameInstancesListView.Items.OfType<ListViewItem>()
-                                          .FirstOrDefault(lvi => lvi.Tag is InstanceRow { Source: not null })
-                     : GameInstancesListView.Items.OfType<ListViewItem>()
-                                          .FirstOrDefault(lvi => lvi.Tag is InstanceRow { Instance: GameInstance i }
-                                                                 && i.Equals(manager.CurrentInstance)))
-                is ListViewItem toSelect)
+            layoutReady = true;
+            if (manager.XboxScanned)
             {
-                toSelect.Selected = true;
+                UpdateInstancesList();
+                SelectAtOpen();
+                UpdateButtonState();
             }
-            UpdateButtonState();
+            else
+            {
+                // Looking scans every drive: not on the UI thread
+                SetScanning(true);
+                Shown += (s, e) => ScanThenFill(SelectAtOpen);
+            }
         }
 
-        /// <summary>
-        /// The game instance or game source a list row stands for
-        /// </summary>
-        private sealed class InstanceRow
-        {
-            public InstanceRow(GameSource source)
-            {
-                Source = source;
-            }
+        private GameInstance? SelectedInstance => SelectedRow?.Instance;
 
-            public InstanceRow(GameInstance instance, CopyMetadata? meta, GameSource? source)
-            {
-                Instance = instance;
-                Meta     = meta;
-                Source   = null;
-                Parent   = source;
-            }
-
-            /// <summary>Set for a game source row</summary>
-            public readonly GameSource?   Source;
-
-            /// <summary>Set for an instance row</summary>
-            public readonly GameInstance? Instance;
-
-            /// <summary>Set for a modded copy</summary>
-            public readonly CopyMetadata? Meta;
-
-            /// <summary>The source a modded copy was made from, if it's still there</summary>
-            public readonly GameSource?   Parent;
-
-            public bool UpdateAvailable
-                => Meta != null && Parent is { Valid: true, Version: GameVersion v }
-                   && (Meta.Version != v.ToString()
-                       || (Meta.BuildHash != null && Parent.BuildHash != null
-                           && Meta.BuildHash != Parent.BuildHash));
-        }
-
-        private GameInstance? SelectedInstance
+        private GameRow? SelectedRow
             => GameInstancesListView.SelectedItems.Count > 0
-               && GameInstancesListView.SelectedItems[0] is { Tag: InstanceRow { Instance: GameInstance inst } }
-                   ? inst
-                   : null;
-
-        private InstanceRow? SelectedRow
-            => GameInstancesListView.SelectedItems.Count > 0
-               && GameInstancesListView.SelectedItems[0] is { Tag: InstanceRow row }
+               && GameInstancesListView.SelectedItems[0] is { Tag: GameRow row }
                    ? row
                    : null;
 
         public void UpdateInstancesList()
         {
+            if (!manager.XboxScanned)
+            {
+                ScanThenFill(UpdateButtonState);
+                return;
+            }
             GameInstancesListView.Items.Clear();
             UpdateButtonState();
 
@@ -154,58 +125,51 @@ namespace CKAN.GUI
             AddOrRemoveColumn(GameInstancesListView, Game, !allSameGame, GameInstallVersion.Index);
             AddOrRemoveColumn(GameInstancesListView, GamePlayTime, hasPlayTime, GameInstallPath.Index);
 
-            var sources = manager.FindSources();
-            var instances = manager.Instances.Values
-                                   .OrderByDescending(inst => inst.Game.FirstReleaseDate)
-                                   .ThenByDescending(inst => inst.Version())
-                                   .ThenBy(inst => inst.Name)
-                                   .Select(inst => (inst, meta: inst.Game is ICopyBasedGame
-                                                                    ? CopyMetadata.LoadActive(inst.GameDir)
-                                                                    : null))
-                                   .ToList();
-            var items = new List<ListViewItem>();
-            var listed = new HashSet<GameInstance>();
-            foreach (var src in sources)
+            var rows = GameListModel.Rows(manager, repoData);
+            // CWAN fork: with mods in the game itself, no copy is made
+            HeaderLabel.Text = rows.Any(r => r.Kind == GameRowKind.InPlace
+                                             || r.Source?.Kind == GameSourceKind.Xbox)
+                                   ? Properties.Resources.ManageGameInstancesHeaderPick
+                                   : Properties.Resources.ManageGameInstancesHeader;
+            var items   = new List<ListViewItem>();
+            var headed  = !rows.Any(r => r.Source != null);
+            foreach (var row in rows)
             {
-                items.Add(new ListViewItem(sourceRowItems(src, !allSameGame, hasPlayTime))
+                if (!headed && row.Source == null)
                 {
-                    Tag  = new InstanceRow(src),
-                    Font = new Font(GameInstancesListView.Font, FontStyle.Bold),
-                });
-                foreach (var (inst, meta) in instances.Where(t => t.meta?.SourcePath is string p
-                                                                  && src.IsAt(p)))
-                {
-                    var row = new InstanceRow(inst, meta, src);
-                    items.Add(new ListViewItem(rowItems(row, !allSameGame, hasPlayTime))
+                    items.Add(new ListViewItem(Properties.Resources.ManageGameInstancesOtherInstances)
                     {
-                        Tag = row,
+                        Font = new Font(GameInstancesListView.Font, FontStyle.Bold),
                     });
-                    listed.Add(inst);
+                    headed = true;
                 }
-            }
-            var others = instances.Where(t => !listed.Contains(t.inst)).ToList();
-            if (others.Count > 0 && sources.Count > 0)
-            {
-                items.Add(new ListViewItem(Properties.Resources.ManageGameInstancesOtherInstances)
-                {
-                    Font = new Font(GameInstancesListView.Font, FontStyle.Bold),
-                });
-            }
-            foreach (var (inst, meta) in others)
-            {
-                var row = new InstanceRow(inst, meta, null);
-                items.Add(new ListViewItem(rowItems(row, !allSameGame, hasPlayTime))
+                var item = new ListViewItem(rowItems(row, !allSameGame, hasPlayTime))
                 {
                     Tag = row,
-                });
+                };
+                if (row.Kind == GameRowKind.Source
+                    || (row.Kind == GameRowKind.InPlace && row.Source != null))
+                {
+                    item.Font = new Font(GameInstancesListView.Font, FontStyle.Bold);
+                }
+                items.Add(item);
             }
             GameInstancesListView.Items.AddRange(items.ToArray());
 
             GameInstancesListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);
             GameInstancesListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.HeaderSize);
+            // The whole text is under the list
+            using (var g = CreateGraphics())
+            {
+                GameInstallStatus.Width = Math.Min(GameInstallStatus.Width,
+                                                   (int)(MaxStatusWidth * g.DpiX / 96));
+            }
             // CWAN fork
             UpdateNotFoundPanel();
+            LayoutUnderList();
         }
+
+        private const int MaxStatusWidth = 260;
 
         /// <summary>
         /// Generate filter string for OpenFileDialog
@@ -231,75 +195,40 @@ namespace CKAN.GUI
             }
         }
 
-        private string[] sourceRowItems(GameSource src, bool includeGame, bool includePlayTime)
+        private string[] rowItems(GameRow row, bool includeGame, bool includePlayTime)
         {
-            var list = new List<string>
+            var instance = row.Instance;
+            var name = row.Title;
+            if (instance != null)
             {
-                string.Format(src.Kind switch
-                              {
-                                  GameSourceKind.Steam => CKAN.Properties.Resources.ManageGameInstancesSourceSteam,
-                                  _                    => CKAN.Properties.Resources.ManageGameInstancesSourceAdded,
-                              },
-                              DisplayName(src.Game)),
-            };
-            if (includeGame)
-            {
-                list.Add(src.Game.ShortName);
-            }
-            list.Add(src.VersionDescription);
-            list.Add(CKAN.Properties.Resources.ManageGameInstancesStatusSource);
-            if (includePlayTime)
-            {
-                list.Add("");
-            }
-            list.Add(Platform.FormatPath(src.GameDir));
-            return list.ToArray();
-        }
-
-        private string[] rowItems(InstanceRow row, bool includeGame, bool includePlayTime)
-        {
-            var instance = row.Instance!;
-            var name = !instance.Valid
+                name = !instance.Valid
                            ? string.Format(Properties.Resources.ManageGameInstancesNameColumnInvalid, instance.Name)
                            : !(manager.CurrentInstance?.Equals(instance) ?? false) && instance.IsMaybeLocked
                                ? string.Format(Properties.Resources.ManageGameInstancesNameColumnLocked, instance.Name)
                                : instance.Name;
-            var list = new List<string>
-            {
-                row.Parent != null ? $"   └ {name}" : name,
-            };
+                if (row.Kind == GameRowKind.Copy && row.Source != null)
+                {
+                    name = $"   └ {name}";
+                }
+            }
+            var list = new List<string> { name };
 
             if (includeGame)
             {
-                list.Add(instance.Game.ShortName);
+                list.Add(instance?.Game.ShortName ?? row.Source?.Game.ShortName ?? "");
             }
 
-            list.Add(row.Meta != null
-                         ? GameSource.DescribeVersion(row.Meta.Version, row.Meta.BuildHash)
-                         : FormatVersion(instance.Version(), instance.Game));
-
-            list.Add(row.Meta == null
-                         ? ""
-                         : string.Join("; ",
-                                       new string?[]
-                                       {
-                                           row.Parent == null
-                                               ? CKAN.Properties.Resources.ManageGameInstancesStatusSourceMissing
-                                               : row.UpdateAvailable
-                                                   ? string.Format(CKAN.Properties.Resources.ManageGameInstancesStatusUpdate,
-                                                                   row.Parent.VersionDescription)
-                                                   : CKAN.Properties.Resources.ManageGameInstancesStatusUpToDate,
-                                           row.Meta.PendingToolkitInstall
-                                               ? CKAN.Properties.Resources.ManageGameInstancesStatusNoToolkit
-                                               : null,
-                                       }.OfType<string>()));
+            list.Add(instance != null && row.Version.Length == 0
+                         ? Properties.Resources.CompatibleGameVersionsDialogNone
+                         : row.Version);
+            list.Add(row.Status);
 
             if (includePlayTime)
             {
-                list.Add(instance.playTime?.ToString() ?? "");
+                list.Add(instance?.playTime?.ToString() ?? "");
             }
 
-            list.Add(Platform.FormatPath(instance.GameDir));
+            list.Add(Platform.FormatPath(row.Folder));
             return list.ToArray();
         }
 
@@ -322,13 +251,6 @@ namespace CKAN.GUI
         /// <summary>The game's name as players know it</summary>
         public static string DisplayName(IGame game)
             => game is ICopyBasedGame copyGame ? copyGame.DisplayName : game.ShortName;
-
-        private static string FormatVersion(GameVersion? v, IGame game)
-            => v == null
-                ? Properties.Resources.CompatibleGameVersionsDialogNone
-                // KSP's BUILD component is not useful visually,
-                // but other games' fourth number tells patches apart
-                : v.WithoutBuildUnlessUsedBy(game).ToString() ?? "";
 
         private void AddSourceMenuItem_Click(object? sender, EventArgs? e)
         {
@@ -423,26 +345,26 @@ namespace CKAN.GUI
             UseSelectedInstance();
         }
 
+        /// <summary>What the big button, a double click and Enter do</summary>
         private void UseSelectedInstance()
         {
             switch (SelectedRow)
             {
-                case InstanceRow { Source: GameSource src }:
+                case { Primary: GameRowAction.ModInPlace, Source: GameSource src }:
+                    ModInPlace(src);
+                    break;
+
+                case { Primary: GameRowAction.MakeCopy, Source: GameSource src }:
                     MakeCopy(src);
                     break;
 
-                case InstanceRow { Instance: GameInstance inst }:
-                    if (inst.Valid)
-                    {
-                        manager.SetCurrentInstance(inst.Name);
-                        DialogResult = DialogResult.OK;
-                        Close();
-                    }
-                    else
-                    {
-                        user.RaiseError(Properties.Resources.ManageGameInstancesNotValid,
-                                        inst.GameDir);
-                    }
+                case { Primary: GameRowAction.LookAgain }:
+                    LookAgain();
+                    break;
+
+                // Finish is Open too: the main window's look does the rest
+                case { Primary: GameRowAction.Open or GameRowAction.Finish, Instance: GameInstance inst } row:
+                    Choose(row, inst);
                     break;
             }
         }
@@ -533,7 +455,7 @@ namespace CKAN.GUI
 
         private void OpenDirectoryMenuItem_Click(object? sender, EventArgs? e)
         {
-            if ((SelectedRow?.Source?.GameDir ?? SelectedInstance?.GameDir) is string path)
+            if (SelectedRow?.Folder is string path)
             {
                 if (!Directory.Exists(path))
                 {
@@ -548,7 +470,8 @@ namespace CKAN.GUI
 
         private void UpgradeMenuItem_Click(object? sender, EventArgs? e)
         {
-            if (SelectedRow is InstanceRow { Instance: GameInstance inst, Parent: GameSource src, UpdateAvailable: true })
+            if (SelectedRow is { Instance: GameInstance inst, Source: GameSource src } row
+                && CanUpgrade(row))
             {
                 ChangeVersion(inst, src);
             }
@@ -556,8 +479,8 @@ namespace CKAN.GUI
 
         private void RollbackMenuItem_Click(object? sender, EventArgs? e)
         {
-            if (SelectedRow is InstanceRow { Instance: GameInstance inst, Meta: not null }
-                && InstanceUpgrader.LatestRollback(inst.GameDir) != null)
+            if (SelectedRow is { Instance: GameInstance inst } row
+                && CanRollBack(row))
             {
                 ChangeVersion(inst, null);
             }
@@ -577,7 +500,7 @@ namespace CKAN.GUI
             }
             UpdateInstancesList();
             if (GameInstancesListView.Items.OfType<ListViewItem>()
-                                     .FirstOrDefault(lvi => lvi.Tag is InstanceRow { Instance: GameInstance i }
+                                     .FirstOrDefault(lvi => lvi.Tag is GameRow { Instance: GameInstance i }
                                                             && i.Equals(inst))
                 is ListViewItem again)
             {
@@ -616,20 +539,30 @@ namespace CKAN.GUI
             }
         }
 
-        private void UpdateCopyActionsLink(InstanceRow? row)
+        /// <summary>Upgrade and roll back are for copies only</summary>
+        private static bool IsCopyRow(GameRow row)
+            => row is { Kind: GameRowKind.Copy, Primary: GameRowAction.Open, Meta: not null }
+               && row.Source?.Kind != GameSourceKind.Xbox;
+
+        private static bool CanUpgrade(GameRow row)
+            => IsCopyRow(row) && row.Source is GameSource src
+               && GameListModel.UpdateAvailable(row.Meta!, src);
+
+        private static bool CanRollBack(GameRow row)
+            => IsCopyRow(row) && InstanceUpgrader.LatestRollback(row.Folder) != null;
+
+        private void UpdateCopyActionsLink(GameRow? row)
         {
-            var copy = row is { Instance: GameInstance, Meta: not null };
             SetCopyActionLink(UpgradeLinkLabel,
-                              copy && row is { UpdateAvailable: true, Parent: GameSource src }
+                              row != null && CanUpgrade(row)
                                   ? string.Format(Properties.Resources.ManageGameInstancesUpdateLinkText,
-                                                  src.VersionDescription)
+                                                  row.Source!.VersionDescription)
                                   : null,
                               Properties.Resources.ManageGameInstancesUpgrade);
             SetCopyActionLink(RollbackLinkLabel,
-                              copy && row?.Instance is GameInstance inst
-                                   && InstanceUpgrader.LatestRollback(inst.GameDir) is RollbackInfo rb
+                              row != null && CanRollBack(row)
                                   ? string.Format(Properties.Resources.ManageGameInstancesRollbackLinkText,
-                                                  rb.Description)
+                                                  InstanceUpgrader.LatestRollback(row.Folder)!.Description)
                                   : null,
                               Properties.Resources.ManageGameInstancesRollback);
         }
@@ -653,11 +586,11 @@ namespace CKAN.GUI
         {
             switch (SelectedRow)
             {
-                case InstanceRow { Source: { Kind: GameSourceKind.Added } src }:
+                case { Kind: GameRowKind.Source, Source: { Kind: GameSourceKind.Added } src }:
                     manager.RemoveSource(src.GameDir);
                     break;
 
-                case InstanceRow { Instance: GameInstance inst }:
+                case { CanForget: true, Instance: GameInstance inst }:
                     // CWAN fork (D35): shortcuts would start a copy CWAN no longer shows
                     CopyShortcuts.Remove(inst.GameDir);
                     manager.RemoveInstance(inst.Name);
@@ -668,21 +601,42 @@ namespace CKAN.GUI
 
         private void UpdateButtonState()
         {
-            var row  = SelectedRow;
-            var inst = row?.Instance;
-            SelectButton.Text = row?.Source != null
-                                    ? Properties.Resources.ManageGameInstancesMakeCopy
-                                    : Properties.Resources.ManageGameInstancesSelect;
-            SelectButton.Enabled = row != null;
-            RenameButton.Enabled = SetAsDefaultCheckbox.Enabled
-                                 = CloneGameInstanceMenuItem.Enabled
-                                 = inst != null;
-            ForgetButton.Enabled = (inst != null && inst.Name != manager.CurrentInstance?.Name)
-                                   || row?.Source?.Kind == GameSourceKind.Added;
-            UpgradeMenuItem.Visible = row is { UpdateAvailable: true };
-            RollbackMenuItem.Visible = row is { Meta: not null, Instance: GameInstance i }
-                                       && InstanceUpgrader.LatestRollback(i.GameDir) != null;
+            var row    = SelectedRow;
+            var inst   = row?.Instance;
+            var action = row?.Primary ?? GameRowAction.None;
+            if (action == GameRowAction.Open && inst == null)
+            {
+                // A source that couldn't be read
+                action = GameRowAction.None;
+            }
+            SelectButton.Text = action switch
+                                {
+                                    GameRowAction.ModInPlace => Properties.Resources.ManageGameInstancesAddMods,
+                                    GameRowAction.MakeCopy   => Properties.Resources.ManageGameInstancesMakeCopy,
+                                    GameRowAction.Open       => Properties.Resources.ManageGameInstancesOpen,
+                                    GameRowAction.Finish     => Properties.Resources.ManageGameInstancesFinish,
+                                    GameRowAction.LookAgain  => Properties.Resources.ManageGameInstancesLookAgain,
+                                    _                        => Properties.Resources.ManageGameInstancesSelect,
+                                };
+            var idle = !scanning && !removing;
+            SelectButton.Enabled = idle && action != GameRowAction.None;
+            RenameButton.Enabled = idle && inst != null && row!.CanRename;
+            SetAsDefaultCheckbox.Enabled = CloneGameInstanceMenuItem.Enabled = idle && inst != null;
+            ForgetButton.Enabled = idle
+                                   && ((inst != null && row!.CanForget
+                                        && inst.Name != manager.CurrentInstance?.Name)
+                                       || row is { Kind: GameRowKind.Source, Source: { Kind: GameSourceKind.Added } });
+            AddNewButton.Enabled = idle;
+            // The Xbox app updates its game, and nothing about it is copied
+            var xbox = row != null
+                       && (row.Kind == GameRowKind.InPlace
+                           || row.Source?.Kind == GameSourceKind.Xbox
+                           || row is { Kind: GameRowKind.Copy, Primary: GameRowAction.None });
+            CloneGameInstanceMenuItem.Available = !xbox;
+            UpgradeMenuItem.Available  = row != null && CanUpgrade(row);
+            RollbackMenuItem.Available = row != null && CanRollBack(row);
             UpdateCopyActionsLink(row);
+            UpdateInPlaceControls(row);
         }
 
         private readonly GameInstanceManager manager;

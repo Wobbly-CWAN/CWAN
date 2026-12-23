@@ -25,10 +25,12 @@ namespace CKAN.GUI
                     needRegistrySave = false;
                 }
             }
-            var dialog = new ManageGameInstancesDialog(Manager, !actuallyVisible, currentUser);
+            var dialog = new ManageGameInstancesDialog(Manager, !actuallyVisible, currentUser, userAgent);
             var result = dialog.ShowDialog(this);
             // CWAN fork: an upgrade or rollback of the current copy changes its game version and registry
-            if ((result == DialogResult.OK && !Equals(old_instance, CurrentInstance))
+            // CWAN fork: after Remove all mods the open game is gone, or added again
+            if ((result == DialogResult.OK && (!Equals(old_instance, CurrentInstance)
+                                               || dialog.CurrentInstanceRemoved))
                 || (dialog.CurrentInstanceGameReplaced && Equals(old_instance, CurrentInstance)))
             {
                 for (bool done = false; !done;)
@@ -77,6 +79,10 @@ namespace CKAN.GUI
                         }
                     }
                 }
+            }
+            else if (dialog.CurrentInstanceRemoved)
+            {
+                LeaveGame();
             }
         }
 

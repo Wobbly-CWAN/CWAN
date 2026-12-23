@@ -612,9 +612,7 @@ Without it, CWAN can't start this game. Take it out anyway?</value></data>
   <data name="MainRemoveToolkitRemove" xml:space="preserve"><value>Take it out</value></data>
   <data name="DeleteDirectoriesExplanation" xml:space="preserve"><value>Some folders still have files in them, such as your mod settings. If you're not sure, keep them: they do no harm. To delete a folder, tick it first.</value></data>
   <data name="GameNotFoundTitle" xml:space="preserve"><value>CWAN couldn't find Wobbly Life on this computer.</value></data>
-  <data name="GameNotFoundSteam" xml:space="preserve"><value>Is it on Steam? Check in Steam that Wobbly Life is installed. Then close CWAN and open it again.</value></data>
   <data name="GameNotFoundOther" xml:space="preserve"><value>Is it installed somewhere else? Press the button and pick the file called "Wobbly Life.exe" in the game's folder.</value></data>
-  <data name="GameNotFoundXbox" xml:space="preserve"><value>Is it from the Xbox app or Game Pass? That version doesn't work with CWAN yet.</value></data>
   <data name="GameNotFoundBrowse" xml:space="preserve"><value>Find it myself...</value></data>
   <data name="AdministratorQuestion" xml:space="preserve"><value>CWAN was started as an administrator. It doesn't need that, and it can make mods hard to change or remove later.
 
@@ -680,4 +678,21 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="MainInPlaceTryAgain" xml:space="preserve"><value>Try again</value></data>
   <data name="MainInPlaceRemoveAll" xml:space="preserve"><value>Remove all mods</value></data>
   <data name="MainInPlaceCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ManageGameInstancesAddMods" xml:space="preserve"><value>Add mods</value></data>
+  <data name="ManageGameInstancesOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="ManageGameInstancesFinish" xml:space="preserve"><value>Finish</value></data>
+  <data name="ManageGameInstancesLookAgain" xml:space="preserve"><value>Look again</value></data>
+  <data name="ManageGameInstancesLooking" xml:space="preserve"><value>Looking for Wobbly Life...</value></data>
+  <data name="ManageGameInstancesHeaderPick" xml:space="preserve"><value>Pick your game, then press the button below.</value></data>
+  <data name="GameNotFoundInstall" xml:space="preserve"><value>Install it from Steam or the Xbox app, start it once, then press Look again.</value></data>
+  <data name="ModInPlaceTitle" xml:space="preserve"><value>Add mods</value></data>
+  <data name="ModInPlaceQuestion" xml:space="preserve"><value>Add mods to Wobbly Life (Xbox)?</value></data>
+  <data name="ModInPlaceQuestionText" xml:space="preserve"><value>Mods go into the game you already have. You can start it from CWAN or from the Xbox app.</value></data>
+  <data name="ModInPlaceWorlds" xml:space="preserve"><value>Your Xbox worlds are safe.</value></data>
+  <data name="ModInPlaceWorldsText" xml:space="preserve"><value>The game with mods keeps its own separate worlds, so your Xbox worlds won't show up while mods are on. With mods on, you start with an empty list and make new worlds. Your Xbox worlds come back when you remove the mods.</value></data>
+  <data name="ModInPlaceUpdates" xml:space="preserve"><value>Game updates can break mods.</value></data>
+  <data name="ModInPlaceUpdatesText" xml:space="preserve"><value>If that happens, CWAN helps you fix or remove them.</value></data>
+  <data name="ModInPlaceEveryone" xml:space="preserve"><value>Everyone who plays Wobbly Life on this computer gets the mods. Each person has their own worlds.</value></data>
+  <data name="ModInPlaceMoveThem" xml:space="preserve"><value>Move them and continue</value></data>
+  <data name="ModInPlaceClose" xml:space="preserve"><value>Close</value></data>
 </root>

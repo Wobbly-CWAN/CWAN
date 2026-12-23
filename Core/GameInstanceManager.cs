@@ -40,7 +40,9 @@ namespace CKAN
         public NetModuleCache? Cache { get; internal set; }
         public event Action<NetModuleCache>? CacheChanged;
 
-        public  SteamLibrary  SteamLibrary => steamLib ??= new SteamLibrary();
+        public  SteamLibrary  SteamLibrary => steamLib ??= NewSteamLibrary();
+        /// <summary>CWAN fork: for tests</summary>
+        internal Func<SteamLibrary> NewSteamLibrary = () => new SteamLibrary();
         private SteamLibrary? steamLib;
 
         private static readonly ILog log = LogManager.GetLogger(typeof (GameInstanceManager));
@@ -316,6 +318,25 @@ namespace CKAN
         }
         private IReadOnlyList<XboxInstall>? xboxInstalls;
         private IReadOnlyList<string>       xboxUnread = Array.Empty<string>();
+
+        /// <summary>CWAN fork: whether <see cref="XboxInstalls"/> answers without a scan</summary>
+        public bool XboxScanned => xboxInstalls != null;
+
+        /// <summary>
+        /// CWAN fork: the player pressed "Look again": forget what was found, in Steam's
+        /// libraries and the Xbox app's. <see cref="FindSources"/> then scans again.
+        /// </summary>
+        public void LookAgain()
+        {
+            ForgetXboxInstalls();
+            steamLib = null;
+        }
+
+        /// <summary>CWAN fork: after a scan failed, go on without Xbox installs</summary>
+        public void SkipXboxScan()
+        {
+            xboxInstalls = Array.Empty<XboxInstall>();
+        }
 
         /// <summary>For tests: the computer to look for Xbox installs on</summary>
         internal IXboxSystem? XboxSystem

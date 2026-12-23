@@ -20,6 +20,7 @@ namespace CKAN.GUI
             if (notFound && notFoundPanel == null)
             {
                 notFoundPanel = new GameNotFoundPanel(GameInstancesListView.Width,
+                                                      LookAgain,
                                                       () => AddSourceMenuItem_Click(null, null))
                 {
                     Bounds = GameInstancesListView.Bounds,

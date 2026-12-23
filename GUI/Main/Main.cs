@@ -372,8 +372,13 @@ namespace CKAN.GUI
             bool gotInstance = false;
             Util.Invoke(this, () =>
             {
-                var result = new ManageGameInstancesDialog(Manager, !actuallyVisible, currentUser).ShowDialog(this);
-                gotInstance = result == DialogResult.OK;
+                var dialog = new ManageGameInstancesDialog(Manager, !actuallyVisible, currentUser, userAgent);
+                gotInstance = dialog.ShowDialog(this) == DialogResult.OK;
+                // CWAN fork: the game that was open has no mods anymore
+                if (dialog.CurrentInstanceRemoved && !gotInstance)
+                {
+                    LeaveGame();
+                }
             });
             return gotInstance;
         }

@@ -24,13 +24,19 @@ namespace CKAN.GUI
         }
 
         [ForbidGUICalls]
-        public DialogResult ShowYesNoDialog(Form parentForm, string text, string? yesText = null, string? noText = null)
+        public DialogResult ShowYesNoDialog(Form parentForm, string text, string? yesText = null, string? noText = null,
+                                            bool defaultNo = false)
         {
             task = new TaskCompletionSource<Tuple<DialogResult, bool>>();
 
             Util.Invoke(parentForm, () =>
             {
                 Setup(text, yesText, noText);
+                // CWAN fork: where saying yes removes something, Enter says no
+                if (defaultNo)
+                {
+                    ActiveControl = NoButton;
+                }
                 task.SetResult(new Tuple<DialogResult, bool>(ShowDialog(parentForm), SuppressCheckbox.Checked));
             });
 

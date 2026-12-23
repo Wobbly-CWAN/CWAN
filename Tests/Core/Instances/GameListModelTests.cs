@@ -57,7 +57,7 @@ namespace Tests.Core.Instances
         }
 
         [Test]
-        public void XboxSource_StillInstalling_NoButton()
+        public void XboxSource_StillInstalling_LookAgain()
         {
             File.Delete(f.InGame("GameAssembly.dll"));
             f.Manager.ForgetXboxInstalls();
@@ -66,11 +66,11 @@ namespace Tests.Core.Instances
 
             Assert.AreEqual("Wobbly Life is still installing or updating. Wait until the Xbox app says it's done, then press Look again.",
                             row.Status);
-            Assert.AreEqual(GameRowAction.None, row.Primary);
+            Assert.AreEqual(GameRowAction.LookAgain, row.Primary);
         }
 
         [Test]
-        public void XboxSource_SomeoneElses_NoButton()
+        public void XboxSource_SomeoneElses_LookAgain()
         {
             f.Xbox.FullName = null;
             f.Manager.ForgetXboxInstalls();
@@ -78,7 +78,7 @@ namespace Tests.Core.Instances
             var row = Rows().Single();
 
             Assert.AreEqual(CKAN.Properties.Resources.XboxOtherUser, row.Status);
-            Assert.AreEqual(GameRowAction.None, row.Primary);
+            Assert.AreEqual(GameRowAction.LookAgain, row.Primary);
         }
 
         [Test]
@@ -231,7 +231,7 @@ namespace Tests.Core.Instances
         }
 
         [TestCase(false), TestCase(true)]
-        public void Unavailable_KeptWithoutAButton(bool mirrored)
+        public void Unavailable_KeptAndLookAgain(bool mirrored)
         {
             f.Modded();
             var id = f.Id;
@@ -250,7 +250,7 @@ namespace Tests.Core.Instances
             Assert.AreEqual(mirrored ? CKAN.Properties.Resources.XboxFolderGoneRemoved
                                      : CKAN.Properties.Resources.XboxFolderGone,
                             row.Status);
-            Assert.AreEqual(GameRowAction.None, row.Primary);
+            Assert.AreEqual(GameRowAction.LookAgain, row.Primary);
             AssertNothing(row);
         }
 

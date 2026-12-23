@@ -36,6 +36,9 @@ namespace CKAN.Instances
         MakeCopy,
         Open,
         Finish,
+
+        /// <summary>Look for the game again: it is installing, another user's, or gone</summary>
+        LookAgain,
     }
 
     /// <summary>CWAN fork: one row of the games list</summary>
@@ -97,7 +100,9 @@ namespace CKAN.Instances
                 // A half installed game says more than "can't find it"
                 if (gone != null && !(src.Kind == GameSourceKind.Xbox && !src.Complete))
                 {
-                    rows.Add(UnavailableRow(gone, mirror));
+                    var missing = UnavailableRow(gone, mirror);
+                    missing.Source = src;
+                    rows.Add(missing);
                     continue;
                 }
                 var here = instances.Where(e => src.IsAt(e.Inst.GameDir)).ToList();
@@ -208,11 +213,13 @@ namespace CKAN.Instances
                 {
                     if (!src.Complete)
                     {
-                        row.Status = Properties.Resources.XboxStillInstalling;
+                        row.Status  = Properties.Resources.XboxStillInstalling;
+                        row.Primary = GameRowAction.LookAgain;
                     }
                     else if (!src.RegisteredForThisUser)
                     {
-                        row.Status = Properties.Resources.XboxOtherUser;
+                        row.Status  = Properties.Resources.XboxOtherUser;
+                        row.Primary = GameRowAction.LookAgain;
                     }
                     else
                     {
@@ -308,7 +315,7 @@ namespace CKAN.Instances
                                    : null,
                            }.OfType<string>());
 
-        private static bool UpdateAvailable(CopyMetadata meta, GameSource source)
+        public static bool UpdateAvailable(CopyMetadata meta, GameSource source)
             => source is { Valid: true, Version: GameVersion v }
                && (meta.Version != v.ToString()
                    || (meta.BuildHash != null && source.BuildHash != null
@@ -320,7 +327,8 @@ namespace CKAN.Instances
             row.Version = row.Meta?.Version ?? inst.Version()?.ToString() ?? "";
             if (!Directory.Exists(inst.GameDir))
             {
-                row.Status = Properties.Resources.XboxFolderGone;
+                row.Status  = Properties.Resources.XboxFolderGone;
+                row.Primary = GameRowAction.LookAgain;
                 return;
             }
             var state = LoaderSwitch.State(inst);
@@ -362,7 +370,8 @@ namespace CKAN.Instances
         {
             var row = new GameRow(GameRowKind.Unavailable, entry.Item1, entry.Item2)
             {
-                Status = Properties.Resources.XboxFolderGone,
+                Status  = Properties.Resources.XboxFolderGone,
+                Primary = GameRowAction.LookAgain,
             };
             try
             {

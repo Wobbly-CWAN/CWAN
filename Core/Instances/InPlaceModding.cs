@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 using log4net;
 
@@ -34,12 +35,15 @@ namespace CKAN.Instances
         /// <param name="repoData">The catalogs</param>
         /// <param name="mirror">Where to keep what an Xbox repair mustn't lose</param>
         /// <param name="repositories">The catalogs of a game that has no registry yet</param>
+        /// <param name="user">Asked and told, instead of the manager's</param>
         public InPlaceModding(GameInstanceManager               manager,
                               RepositoryDataManager             repoData,
                               InPlaceMirror?                    mirror = null,
-                              IReadOnlyCollection<Repository>?  repositories = null)
+                              IReadOnlyCollection<Repository>?  repositories = null,
+                              IUser?                            user         = null)
         {
             this.manager      = manager;
+            this.user         = user ?? manager.User;
             this.repoData     = repoData;
             this.mirror       = mirror ?? InPlaceMirror.Default();
             this.repositories = repositories;
@@ -56,6 +60,51 @@ namespace CKAN.Instances
         public IReadOnlyCollection<Repository> RepositoriesFor(GameSource source)
             => ReadRegistry(source)?.Repositories.Values.ToArray()
                ?? NewRepositories(source.Game);
+
+        /// <summary>
+        /// What comes before <see cref="Enable"/>: bring the catalog up to date and make
+        /// sure the toolkit is in it. Writes nothing into the game's folder.
+        /// </summary>
+        /// <returns>Why the catalog couldn't be updated, null if it was</returns>
+        public Kraken? Prepare(GameSource        source,
+                               IUser             downloadUser,
+                               string?           userAgent,
+                               CancellationToken cancelToken = default)
+        {
+            Kraken? failed = null;
+            try
+            {
+                repoData.Update(RepositoriesFor(source).ToArray(), source.Game, false,
+                                new NetAsyncDownloader(downloadUser, () => null, userAgent, cancelToken),
+                                downloadUser, userAgent);
+            }
+            catch (Kraken k)
+            {
+                // The list from last time may do
+                log.Warn("Could not update the catalog", k);
+                failed = k;
+            }
+            cancelToken.ThrowIfCancellationRequested();
+            // A game that has the mods on only does what is left
+            if (CopyMetadata.Read(source.GameDir).State != FolderState.InPlace)
+            {
+                RequireToolkit(source, ReadRegistry(source));
+            }
+            return failed;
+        }
+
+        private void RequireToolkit(GameSource source, Registry? registry)
+        {
+            var game = source.Game;
+            if (CopyToolkit.Module(game, source.GameDir,
+                                   registry ?? new Registry(repoData, NewRepositories(game).ToArray()),
+                                   new StabilityToleranceConfig(Path.Combine(source.GameDir, GameInstance.CkanDirName,
+                                                                             "stability_tolerance.json")),
+                                   new GameVersionCriteria(source.Version)) == null)
+            {
+                throw new Kraken(Properties.Resources.XboxNoToolkitYet);
+            }
+        }
 
         /// <summary>
         /// Turn modding on for a game. Its mods, the toolkit first, are installed
@@ -92,14 +141,7 @@ namespace CKAN.Instances
 
             // Step 2
             var registry = ReadRegistry(source);
-            if (CopyToolkit.Module(game, dir,
-                                   registry ?? new Registry(repoData, NewRepositories(game).ToArray()),
-                                   new StabilityToleranceConfig(Path.Combine(dir, GameInstance.CkanDirName,
-                                                                             "stability_tolerance.json")),
-                                   new GameVersionCriteria(source.Version)) == null)
-            {
-                throw new Kraken(Properties.Resources.XboxNoToolkitYet);
-            }
+            RequireToolkit(source, registry);
 
             // Step 3
             ProbePermissions(dir);
@@ -135,7 +177,7 @@ namespace CKAN.Instances
             if (present && !owned)
             {
                 RefuseLinks(dir);
-                if (!manager.User.RaiseYesNoDialog(Properties.Resources.XboxHandModsQuestion))
+                if (!user.RaiseYesNoDialog(Properties.Resources.XboxHandModsQuestion))
                 {
                     throw new CancelledActionKraken();
                 }
@@ -272,7 +314,7 @@ namespace CKAN.Instances
                 RefuseUnreadable(dir);
             }
             // Step 1
-            if (confirm && !manager.User.RaiseYesNoDialog(Properties.Resources.XboxUnmodConfirm))
+            if (confirm && !user.RaiseYesNoDialog(Properties.Resources.XboxUnmodConfirm))
             {
                 throw new CancelledActionKraken();
             }
@@ -662,7 +704,7 @@ namespace CKAN.Instances
             var result = CopySaves.AdoptInPlace(userData, id, mirror, family, dir);
             if (tell && result == AdoptResult.TwoSets)
             {
-                manager.User.RaiseMessage("{0}", Properties.Resources.XboxTwoWorldSets);
+                user.RaiseMessage("{0}", Properties.Resources.XboxTwoWorldSets);
             }
             return result;
         }
@@ -743,7 +785,7 @@ namespace CKAN.Instances
             try
             {
                 return RegistryManager.Instance(inst, repoData, repositories,
-                                                manager.User.Headless);
+                                                user.Headless);
             }
             catch (RegistryInUseKraken)
             {
@@ -767,7 +809,7 @@ namespace CKAN.Instances
                 if (mods.Length > 0 && manager.Cache != null)
                 {
                     var installer = new ModuleInstaller(inst, manager.Cache,
-                                                        manager.Configuration, manager.User);
+                                                        manager.Configuration, user);
                     installer.RemoveProgress += (mod, remaining, total)
                         => LoaderSwitch.OnStep("uninstalling");
                     HashSet<string>? possibleConfigOnlyDirs = null;
@@ -909,6 +951,7 @@ namespace CKAN.Instances
         }
 
         private readonly GameInstanceManager              manager;
+        private readonly IUser                            user;
         private readonly RepositoryDataManager            repoData;
         private readonly InPlaceMirror                    mirror;
         private readonly IReadOnlyCollection<Repository>? repositories;
