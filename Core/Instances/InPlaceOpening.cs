@@ -94,6 +94,43 @@ namespace CKAN.Instances
         }
 
         /// <summary>
+        /// The first look when a window's Play button is used on a game modded in place,
+        /// which may repair it, and so belongs on a screen that shows the progress. News
+        /// and why the game can't start are said; nothing is asked.
+        /// </summary>
+        /// <returns>CanPlay says whether to go on to the start</returns>
+        public static CheckResult PlayInWindow(GameInstanceManager              manager,
+                                               GameInstance                     inst,
+                                               RepositoryDataManager            repoData,
+                                               IUser                            user,
+                                               Action<string, string?>          tell,
+                                               InPlaceMirror?                   mirror       = null,
+                                               IReadOnlyCollection<Repository>? repositories = null,
+                                               string?                          userAgent    = null,
+                                               CancellationToken                cancelToken  = default)
+        {
+            var check = BeforePlay(manager, inst, repoData, user, mirror, repositories,
+                                   userAgent, cancelToken);
+            Say(user, tell, check.Messages,
+                // With the mods on, a problem is for the look right before the start
+                check.CanPlay ? null : check.Problem?.Text,
+                check.KeptDir);
+            return check;
+        }
+
+        /// <summary>
+        /// Whether <see cref="PlayInWindow"/> may write the game's registry or instance.json
+        /// anew, so that a window has to read its list again afterwards
+        /// </summary>
+        public static bool MayRewrite(GameInstance inst)
+        {
+            var dir = inst.GameDir;
+            return ChangeJournal.Read(dir) != null
+                   || CopyMetadata.Read(dir).State != FolderState.InPlace
+                   || RegistryReadable(dir) != true;
+        }
+
+        /// <summary>
         /// Switch the loader off if files of the protection have gone while CWAN was open.
         /// <see cref="LoaderGuard.Begin"/> does it before it can refuse anything, and a
         /// window after a change that failed earlier than that. Looks twice, because a

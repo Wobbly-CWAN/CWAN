@@ -123,6 +123,78 @@ namespace CKAN.GUI
         }
 
         /// <summary>
+        /// Play on a game modded in place: the look before the start may repair it, so it
+        /// runs on the Wait screen. Then go on as for any game.
+        /// </summary>
+        private void LookBeforeLaunch(GameInstance inst, string command)
+        {
+            if (Wait.Busy)
+            {
+                ManageMods.OnGameExit();
+                return;
+            }
+            var rewrites = InPlaceHealth.MayRewrite(inst);
+            ActiveModInfo = null;
+            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainLoadingGameInstance);
+            ShowWaitDialog();
+            DisableMainWindow();
+            Wait.StartWaiting((sender, e) =>
+                              {
+                                  if (e != null)
+                                  {
+                                      var cancelTokenSrc = new CancellationTokenSource();
+                                      Wait.OnCancel += cancelTokenSrc.Cancel;
+                                      e.Result = InPlaceHealth.PlayInWindow(
+                                          Manager, inst, repoData, currentUser, TellAboutMods,
+                                          userAgent: userAgent,
+                                          cancelToken: cancelTokenSrc.Token);
+                                  }
+                              },
+                              (sender, e) => PostLookBeforeLaunch(inst, command, rewrites, e),
+                              true, null);
+        }
+
+        private void PostLookBeforeLaunch(GameInstance                inst,
+                                          string                      command,
+                                          bool                        rewrites,
+                                          RunWorkerCompletedEventArgs? e)
+        {
+            HideWaitDialog();
+            EnableMainWindow();
+            if (e?.Error is System.Exception exc)
+            {
+                log.Error($"Could not look at {inst.GameDir}", exc);
+                ManageMods.OnGameExit();
+                currentUser.RaiseError("{0}", exc.Message);
+                return;
+            }
+            var check = e?.Result as CheckResult;
+            if (check is { Unmodded: true })
+            {
+                ManageMods.OnGameExit();
+                LeaveGame();
+                return;
+            }
+            if (rewrites)
+            {
+                // Read the list again first; the start goes on once it is read
+                ManageMods.OnGameExit();
+                if (check is { CanPlay: true })
+                {
+                    playAfterInstall = command;
+                }
+                RefreshModList(false);
+                return;
+            }
+            if (check is not { CanPlay: true })
+            {
+                ManageMods.OnGameExit();
+                return;
+            }
+            LaunchLookedAt(command);
+        }
+
+        /// <summary>
         /// Show no game. Nothing is written to the one that couldn't be opened.
         /// </summary>
         private void LeaveGame()

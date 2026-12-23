@@ -131,7 +131,15 @@ namespace CKAN.IO
             {
                 log.Error($"Lost track of the game in {gameDir}", exc);
             }
-            onExit?.Invoke();
+            try
+            {
+                onExit?.Invoke();
+            }
+            catch (Exception exc)
+            {
+                // What there is to say still has to be said
+                log.Error("Could not tell that the game has quit", exc);
+            }
             if (news != null)
             {
                 user.RaiseError("{0}", news);

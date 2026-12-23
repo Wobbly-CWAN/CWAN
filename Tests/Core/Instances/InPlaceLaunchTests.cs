@@ -26,6 +26,7 @@ namespace Tests.Core.Instances
         public void SetUp()
         {
             f = new InPlaceFixture();
+            told.Clear();
         }
 
         [TearDown]
@@ -161,6 +162,58 @@ namespace Tests.Core.Instances
 
             Assert.IsFalse(File.Exists(f.InGame("CWAN/last-start.json")));
         }
+
+        [Test]
+        public void PlayInWindow_Healthy_NothingSaidAndTheListStays()
+        {
+            var inst = f.Modded();
+            f.User.Messages.Clear();
+
+            Assert.IsFalse(InPlaceHealth.MayRewrite(inst));
+            Assert.IsTrue(PlayInWindow(inst).CanPlay);
+
+            Assert.IsEmpty(told);
+            Assert.IsEmpty(f.User.Errors);
+        }
+
+        /// <summary>The window reads its list again after this, once</summary>
+        [Test]
+        public void PlayInWindow_InterruptedChange_RepairedAndSaid()
+        {
+            var inst = f.Modded();
+            new ChangeJournal() { Operation = ChangeOperation.Change, HandAdded = new List<string>() }
+                .Save(f.Game);
+            LoaderSwitch.Off(f.Game, false);
+            File.Delete(f.InGame("BepInEx/plugins/TestMod/TestMod.dll"));
+            Assert.IsTrue(InPlaceHealth.MayRewrite(inst));
+
+            var check = PlayInWindow(inst);
+
+            Assert.IsTrue(check.CanPlay, string.Join(" ", f.User.Errors));
+            Assert.IsTrue(File.Exists(f.InGame("BepInEx/plugins/TestMod/TestMod.dll")));
+            StringAssert.StartsWith("CWAN was closed while it was changing your mods.", told.Single());
+            Assert.IsFalse(InPlaceHealth.MayRewrite(inst), "or the window would go round again");
+        }
+
+        [Test]
+        public void PlayInWindow_ToolkitGone_SaidWhyAndModsOff()
+        {
+            var inst = f.Modded();
+            File.Delete(f.InGame("BepInEx/plugins/ModdingToolkit/ModdingToolkit.dll"));
+
+            Assert.IsFalse(PlayInWindow(inst).CanPlay);
+
+            StringAssert.StartsWith("Your mods are off right now.", f.User.Errors.Single());
+            Assert.IsEmpty(f.User.Questions);
+            Assert.IsFalse(File.Exists(f.InGame("winhttp.dll")));
+        }
+
+        private readonly List<string> told = new List<string>();
+
+        private CheckResult PlayInWindow(GameInstance inst)
+            => InPlaceHealth.PlayInWindow(f.Manager, inst, f.RepoData, f.User,
+                                          (message, kept) => told.Add(message),
+                                          f.Mirror, f.Repos);
 
         private bool MayLaunch(GameInstance inst)
             => InPlaceHealth.MayLaunch(f.Manager, inst, f.RepoData, f.User, f.Mirror);

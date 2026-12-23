@@ -297,7 +297,9 @@ namespace CKAN.Instances
                                                RepositoryDataManager            repoData,
                                                IUser                            user,
                                                InPlaceMirror?                   mirror       = null,
-                                               IReadOnlyCollection<Repository>? repositories = null)
+                                               IReadOnlyCollection<Repository>? repositories = null,
+                                               string?                          userAgent    = null,
+                                               CancellationToken                cancelToken  = default)
         {
             mirror ??= InPlaceMirror.Default();
             if (!Applies(inst, mirror) || !SomethingWrong(manager, inst, repoData))
@@ -313,7 +315,8 @@ namespace CKAN.Instances
             CheckResult result;
             try
             {
-                result = Check(manager, inst, repoData, user, false, mirror, repositories);
+                result = Check(manager, inst, repoData, user, false, mirror, repositories,
+                               userAgent, cancelToken);
             }
             catch (RegistryInUseKraken exc)
             {

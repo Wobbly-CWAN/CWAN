@@ -245,6 +245,20 @@ namespace Tests.Core.Instances
             Wait(inst);
         }
 
+        /// <summary>A window may be gone by the time the game quits</summary>
+        [Test]
+        public void Play_OnExitThrows_StillSaid()
+        {
+            var inst = f.Modded();
+            XboxLauncher.StartTimeout = TimeSpan.Zero;
+
+            inst.PlayGame($"explorer.exe {Shell}", f.User,
+                          () => throw new InvalidOperationException("the window is gone"));
+            Wait(inst);
+
+            StringAssert.StartsWith("Wobbly Life didn't start.", f.User.Errors.Single());
+        }
+
         private string LastStart => f.InGame("CWAN/last-start.json");
 
         private void MakeInterop()

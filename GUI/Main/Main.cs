@@ -1069,6 +1069,20 @@ namespace CKAN.GUI
                     ManageMods.OnGameExit();
                     return;
                 }
+                // CWAN fork: before the registry is used, which the look may have to restore
+                if (InPlaceHealth.Applies(CurrentInstance))
+                {
+                    LookBeforeLaunch(CurrentInstance, command);
+                    return;
+                }
+                LaunchLookedAt(command);
+            }
+        }
+
+        private void LaunchLookedAt(string command)
+        {
+            if (CurrentInstance != null)
+            {
                 var registry = RegistryManager.Instance(CurrentInstance, repoData).registry;
                 if (!ToolkitReadyToPlay(registry))
                 {
@@ -1108,6 +1122,16 @@ namespace CKAN.GUI
                             incomp.Select(m => m.identifier)
                                   .ToHashSet());
                     }
+                }
+
+                // CWAN fork: the Xbox app's game asks before a start that takes long
+                if (InPlaceHealth.SlowStartNotice(CurrentInstance) is string slow
+                    && !YesNoDialog(slow,
+                                    Properties.Resources.MainInPlaceStartGame,
+                                    Properties.Resources.MainInPlaceGoBack))
+                {
+                    ManageMods.OnGameExit();
+                    return;
                 }
 
                 // CWAN fork: checks that may wait (starting Steam) run off the UI thread

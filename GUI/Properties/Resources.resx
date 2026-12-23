@@ -677,4 +677,6 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="SettingsVersionCheckFailed" xml:space="preserve"><value>Couldn't check</value></data>
   <data name="MainInPlaceShowFiles" xml:space="preserve"><value>Show files</value></data>
   <data name="MainInPlaceOk" xml:space="preserve"><value>OK</value></data>
+  <data name="MainInPlaceStartGame" xml:space="preserve"><value>Start the game</value></data>
+  <data name="MainInPlaceGoBack" xml:space="preserve"><value>Go back</value></data>
 </root>
