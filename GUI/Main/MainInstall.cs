@@ -15,6 +15,7 @@ using CKAN.IO;
 using CKAN.GUI.Attributes;
 using CKAN.Configuration;
 using CKAN.Extensions;
+using CKAN.Instances;
 
 // Don't warn if we use our own obsolete properties
 #pragma warning disable 0618
@@ -265,6 +266,11 @@ namespace CKAN.GUI
 
                 HashSet<string>? possibleConfigOnlyDirs = null;
 
+                // CWAN fork: a game modded in place has its mods switched off until the
+                // transactions below have committed or rolled back
+                using var guard = LoaderGuard.Begin(CurrentInstance, registry_manager,
+                                                    GuardOperation.Change);
+
                 // Checks if all actions were successful
                 // Uninstall/installs/upgrades until every list is empty
                 // If the queue is NOT empty, resolvedAllProvidedMods is false until the action is done
@@ -401,6 +407,9 @@ namespace CKAN.GUI
                         }
                     }
                 }
+                guard.Complete();
+                guard.Dispose();
+
                 // The mods are installed by now, so a problem here is not a failed install
                 try
                 {

@@ -23,6 +23,7 @@ namespace Tests.Data
         public bool         Answer    = true;
         public List<string> Questions = new List<string>();
         public List<string> Messages  = new List<string>();
+        public List<string> Errors    = new List<string>();
 
         public bool Headless => true;
 
@@ -33,7 +34,8 @@ namespace Tests.Data
         }
 
         public int RaiseSelectionDialog(string message, params object[] args) => 0;
-        public void RaiseError(string message, params object[] args) { }
+        public void RaiseError(string message, params object[] args)
+            => Errors.Add(string.Format(message, args));
         public void RaiseProgress(string message, int percent) { }
         public void RaiseProgress(ByteRateCounter rateCounter) { }
 
@@ -64,6 +66,8 @@ namespace Tests.Data
             Manager = NewManager(root, Config);
             Catalog.FillCache(Manager.Cache!);
             LoaderGuard.RunningCheck = dir => Running;
+            // What the installer's guard uses
+            InPlaceMirror.DefaultOverride = Mirror;
             LoaderSwitch.RetryDelay  = TimeSpan.Zero;
         }
 
@@ -99,7 +103,7 @@ namespace Tests.Data
         public RegistryManager Registry(GameInstance inst)
             => RegistryManager.Instance(inst, RepoData, Repos);
 
-        /// <summary>Install without a guard, which the installer gets in the next slice</summary>
+        /// <summary>Install mods as a command would</summary>
         public void Install(GameInstance inst, params (string id, string version)[] mods)
         {
             HashSet<string>? dirs = null;
@@ -321,6 +325,7 @@ namespace Tests.Data
 
         public void Dispose()
         {
+            InPlaceMirror.DefaultOverride = null;
             LoaderGuard.RunningCheck  = null;
             LoaderSwitch.Step         = null;
             LoaderSwitch.RenameFails  = null;

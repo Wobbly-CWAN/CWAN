@@ -118,6 +118,7 @@ namespace CKAN.Instances
             {
                 meta.PendingToolkitInstall = false;
                 meta.Save(inst.GameDir);
+                LoaderSwitch.OnStep("instance.json written");
             }
         }
 

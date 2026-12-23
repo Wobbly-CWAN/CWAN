@@ -119,7 +119,6 @@ namespace Tests.Core.Instances
         public void TryOn_ModInstalledAndRemoved_OnlyItsEntryChanges()
         {
             var protection = JObject.Parse(File.ReadAllText(ProtectionRecord.PathIn(f.Game)))["protection"]!;
-            Off();
             f.Install(inst, (GamePassCatalog.LooseMod, "1.0"));
             Assert.IsNull(LoaderSwitch.TryOn(inst, Registry, false));
 
@@ -140,7 +139,6 @@ namespace Tests.Core.Instances
             const string mod = "BepInEx/plugins/TestMod/TestMod.dll";
             var before = HashOf(mod);
             InPlaceFixture.Write(f.InGame(mod), "edited by hand");
-            Off();
             f.Install(inst, (GamePassCatalog.LooseMod, "1.0"));
             Assert.IsNull(LoaderSwitch.TryOn(inst, Registry, false));
 
@@ -150,11 +148,14 @@ namespace Tests.Core.Instances
         [Test]
         public void TryOn_NewModuleWithAFileMissing_LeftOut()
         {
-            Off();
-            f.Install(inst, (GamePassCatalog.LooseMod, "1.0"));
-            File.Delete(f.InGame("BepInEx/plugins/LooseMod/LooseMod.dll"));
+            using (var guard = LoaderGuard.Begin(inst, f.Registry(inst), GuardOperation.Change, f.Mirror))
+            {
+                f.Install(inst, (GamePassCatalog.LooseMod, "1.0"));
+                File.Delete(f.InGame("BepInEx/plugins/LooseMod/LooseMod.dll"));
+                guard.Complete();
+            }
 
-            Assert.IsNull(LoaderSwitch.TryOn(inst, Registry, false), "another mod's problem");
+            // Another mod's problem doesn't keep the mods off
 
             Assert.IsNull(ProtectionRecord.Read(f.Game)!.Find(GamePassCatalog.LooseMod));
             Assert.AreEqual(LoaderState.On, State);

@@ -71,12 +71,16 @@ namespace CKAN.Instances
         /// is set, so tests and test runs never touch the real ones
         /// </summary>
         public static InPlaceMirror Default()
-            => Environment.GetEnvironmentVariable("CWAN_CONFIG_FILE") is { Length: > 0 } config
+            => DefaultOverride
+               ?? (Environment.GetEnvironmentVariable("CWAN_CONFIG_FILE") is { Length: > 0 } config
                 && Path.GetDirectoryName(Path.GetFullPath(config)) is string dir
                     ? new InPlaceMirror(dir, Path.Combine(dir, "inplace-shared"))
                     : new InPlaceMirror(CKANPathUtils.AppDataPath,
                                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                                                     "CWAN", "inplace"));
+                                                     "CWAN", "inplace")));
+
+        /// <summary>For tests: what <see cref="Default"/> gives</summary>
+        internal static InPlaceMirror? DefaultOverride;
 
         public string DirFor(Guid id)
             => Path.Combine(userRoot, "inplace", id.ToString("D"));
@@ -105,16 +109,19 @@ namespace CKAN.Instances
             if (File.Exists(registry))
             {
                 SafeFile.Write(Path.Combine(dir, "registry.json"), File.ReadAllText(registry));
+                LoaderSwitch.OnStep("mirror registry written");
                 // Always the pair: a game without mods has no record
                 var record = ProtectionRecord.PathIn(inst.GameDir);
                 var copy   = Path.Combine(dir, ProtectionRecord.FileName);
                 if (File.Exists(record))
                 {
                     SafeFile.Write(copy, File.ReadAllText(record));
+                    LoaderSwitch.OnStep("mirror record written");
                 }
                 else if (File.Exists(copy))
                 {
                     File.Delete(copy);
+                    LoaderSwitch.OnStep("mirror file deleted");
                 }
             }
             SafeFile.WriteJson(StatePath(meta.Id), new MirrorState()
@@ -129,6 +136,7 @@ namespace CKAN.Instances
                 Time              = DateTime.UtcNow,
                 TwoWorldSetsShown = Read(StatePath(meta.Id))?.TwoWorldSetsShown ?? false,
             });
+            LoaderSwitch.OnStep("mirror state written");
         }
 
         /// <summary>The games of this package family, newest first</summary>
@@ -152,6 +160,7 @@ namespace CKAN.Instances
             {
                 state.Unmodded = true;
                 SafeFile.WriteJson(StatePath(id), state);
+                LoaderSwitch.OnStep("mirror state written");
             }
             foreach (var name in new string[] { "registry.json", ProtectionRecord.FileName })
             {
@@ -185,6 +194,7 @@ namespace CKAN.Instances
             }
             state.TwoWorldSetsShown = true;
             SafeFile.WriteJson(StatePath(id), state);
+            LoaderSwitch.OnStep("mirror state written");
             return true;
         }
 

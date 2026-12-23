@@ -232,6 +232,7 @@ namespace CKAN
                 EnsureUniqueCopyId(instance, instances.Values);
                 instances.Add(name, instance);
                 Configuration.SetRegistryToInstances(instances);
+                LoaderSwitch.OnStep("config saved");
             }
             else
             {
@@ -1085,6 +1086,7 @@ namespace CKAN
         {
             instances.Remove(name);
             Configuration.SetRegistryToInstances(instances);
+            LoaderSwitch.OnStep("config saved");
         }
 
         /// <summary>

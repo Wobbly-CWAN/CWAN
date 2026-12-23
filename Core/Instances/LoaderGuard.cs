@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Transactions;
 
 using log4net;
 
@@ -72,8 +73,8 @@ namespace CKAN.Instances
                 throw new ArgumentNullException(nameof(regMgr));
             }
             var gameDir = inst.GameDir;
-            var key     = CKANPathUtils.NormalizePath(Path.GetFullPath(gameDir));
-            if (open.Contains(key) || !CopyMetadata.IsInPlaceGame(gameDir))
+            var key     = Key(gameDir);
+            if (open.ContainsKey(key) || !CopyMetadata.IsInPlaceGame(gameDir))
             {
                 return new LoaderGuard(inst, regMgr, operation, mirror, null);
             }
@@ -89,8 +90,28 @@ namespace CKAN.Instances
                     BeginUnmod(inst);
                     break;
             }
-            open.Add(key);
+            open.Add(key, operation);
             return new LoaderGuard(inst, regMgr, operation, mirror, key);
+        }
+
+        /// <summary>What the guard that is open for a folder is for, null if none is</summary>
+        public static GuardOperation? OpenOperation(string gameDir)
+            => open.TryGetValue(Key(gameDir), out GuardOperation op) ? op : null;
+
+        /// <summary>
+        /// The installer can't switch the mods on again by itself inside somebody else's
+        /// transaction, which may still roll back afterwards. Whoever opens one for a game
+        /// modded in place has to open the guard around it.
+        /// </summary>
+        public static void RefuseForgottenGuard(GameInstance inst)
+        {
+            if (Transaction.Current != null
+                && OpenOperation(inst.GameDir) == null
+                && CopyMetadata.IsInPlaceGame(inst.GameDir))
+            {
+                throw new InvalidOperationException(
+                    $"A transaction around the installer needs a LoaderGuard: {inst.GameDir}");
+            }
         }
 
         /// <summary>What is on disk is what this process meant to write</summary>
@@ -101,12 +122,24 @@ namespace CKAN.Instances
 
         public void Dispose()
         {
-            if (key == null || !open.Remove(key) || operation == GuardOperation.Unmod)
+            if (key == null || disposed)
+            {
+                return;
+            }
+            disposed = true;
+            open.Remove(key);
+            if (operation == GuardOperation.Unmod)
             {
                 return;
             }
             try
             {
+                LoaderSwitch.OnStep("change done");
+                // The first install is over before the mods are switched on
+                if (completed && CopyToolkit.Installed(inst, regMgr!.registry))
+                {
+                    CopyToolkit.MarkDone(inst);
+                }
                 var problem = LoaderSwitch.TryOn(inst, regMgr!.registry, !completed);
                 if (problem != null)
                 {
@@ -290,8 +323,13 @@ namespace CKAN.Instances
         /// <summary>The folder, for the outermost guard; null for one that does nothing</summary>
         private readonly string?          key;
         private bool completed;
+        private bool disposed;
 
-        private static readonly HashSet<string> open = new HashSet<string>(Platform.PathComparer);
+        private static string Key(string gameDir)
+            => CKANPathUtils.NormalizePath(Path.GetFullPath(gameDir));
+
+        private static readonly Dictionary<string, GuardOperation> open
+            = new Dictionary<string, GuardOperation>(Platform.PathComparer);
         private static readonly ILog log = LogManager.GetLogger(typeof(LoaderGuard));
     }
 }

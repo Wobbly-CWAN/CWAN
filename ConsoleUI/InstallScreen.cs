@@ -6,6 +6,7 @@ using System.Linq;
 
 using Autofac;
 
+using CKAN.Instances;
 using CKAN.IO;
 using CKAN.Configuration;
 using CKAN.ConsoleUI.Toolkit;
@@ -54,6 +55,21 @@ namespace CKAN.ConsoleUI {
             DrawBackground();
             if (manager.CurrentInstance != null && manager.Cache != null)
             {
+                // CWAN fork: around the transaction, which can still roll back after the installer
+                LoaderGuard? loaderGuard = null;
+                try
+                {
+                    loaderGuard = LoaderGuard.Begin(manager.CurrentInstance,
+                                                    RegistryManager.Instance(manager.CurrentInstance, repoData),
+                                                    GuardOperation.Change);
+                }
+                catch (InPlaceRefusedKraken kraken)
+                {
+                    RaiseError("{0}", kraken.Message);
+                    return;
+                }
+                using var guard     = loaderGuard;
+                var       committed = false;
                 using (TransactionScope trans = CkanTransaction.CreateTransactionScope()) {
                     var autoInstalled = new HashSet<CkanModule>();
                     bool retry = false;
@@ -130,6 +146,7 @@ namespace CKAN.ConsoleUI {
                             }
 
                             trans.Complete();
+                            committed = true;
                             // Don't let the installer re-use old screen references
                             inst.User = new NullUser();
 
@@ -173,6 +190,10 @@ namespace CKAN.ConsoleUI {
                             RaiseMessage(Properties.Resources.InstallFilesReverted);
                         }
                     } while (retry);
+                }
+                if (committed)
+                {
+                    guard?.Complete();
                 }
             }
         }

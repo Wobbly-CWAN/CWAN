@@ -7,6 +7,8 @@ using System.Runtime.Serialization;
 
 using Newtonsoft.Json;
 
+using CKAN.Instances;
+
 using CKAN.IO;
 
 namespace CKAN
@@ -130,8 +132,10 @@ namespace CKAN
                                   HashSet<string> filters)
             // Don't make them reinstall files they've filtered out since installing
             => Files.Where(f => !filters.Any(filt => f.Contains(filt)))
-                    .Select(instance.ToAbsoluteGameDir)
-                    .All(p => Directory.Exists(p) || File.Exists(p));
+                    .All(f => instance.ToAbsoluteGameDir(f) is var p
+                              && (Directory.Exists(p) || File.Exists(p)
+                                  // CWAN fork: the mods' switch while the mods are off
+                                  || LoaderSwitch.IsParked(instance, f)));
 
         public long ActualInstallSize(GameInstance instance)
             => Files.Select(instance.ToAbsoluteGameDir)

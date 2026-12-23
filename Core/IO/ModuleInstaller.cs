@@ -13,6 +13,7 @@ using CKAN.Extensions;
 using CKAN.Versioning;
 using CKAN.Configuration;
 using CKAN.Games;
+using CKAN.Instances;
 
 namespace CKAN.IO
 {
@@ -141,6 +142,11 @@ namespace CKAN.IO
                 };
             }
 
+            // CWAN fork: a game modded in place has its mods switched off meanwhile,
+            // until the transaction has committed or rolled back
+            LoaderGuard.RefuseForgottenGuard(instance);
+            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
+
             // We're about to install all our mods; so begin our transaction.
             using (var transaction = CkanTransaction.CreateTransactionScope())
             {
@@ -178,6 +184,8 @@ namespace CKAN.IO
                 User.RaiseProgress(Properties.Resources.ModuleInstallerCommitting, 95);
                 transaction.Complete();
             }
+            guard.Complete();
+            guard.Dispose();
 
             EnforceCacheSizeLimit(registry_manager.registry, cache, config);
             User.RaiseProgress(Properties.Resources.ModuleInstallerDone, 100);
@@ -331,6 +339,7 @@ namespace CKAN.IO
 
                     // Register our module and its files.
                     registry.RegisterModule(module, files, instance, autoInstalled);
+                    LoaderSwitch.OnStep("module installed");
 
                     // Finish our transaction, but *don't* save the registry; we may be in an
                     // intermediate, inconsistent state.
@@ -473,7 +482,10 @@ namespace CKAN.IO
                             throw new CancelledActionKraken();
                         }
                         log.DebugFormat("Copying {0}", file.source.Name);
-                        var path = InstallFile(zipfile, file.source, instance.ToAbsoluteGameDir(file.destination), file.makedir,
+                        // CWAN fork: winhttp.dll of a game modded in place is written parked
+                        var realPath = instance.ToAbsoluteGameDir(file.destination);
+                        var toPath   = LoaderSwitch.PathFor(instance, file.destination);
+                        var path = InstallFile(zipfile, file.source, toPath, file.makedir,
                                                candidateDuplicates?.GetValueOrDefault((relPath: file.destination,
                                                                                        size:    file.source.Size))
                                                                   ?? Array.Empty<string>(),
@@ -481,7 +493,9 @@ namespace CKAN.IO
                         installedBytes += file.source.Size;
                         if (path != null)
                         {
-                            createdPaths.Add(path);
+                            LoaderSwitch.OnStep("file written");
+                            // The registry always gets the real name
+                            createdPaths.Add(toPath != realPath ? realPath : path);
                             if (file.source.IsDirectory && possibleConfigOnlyDirs != null)
                             {
                                 possibleConfigOnlyDirs.Remove(file.destination);
@@ -522,7 +536,7 @@ namespace CKAN.IO
                                                                                     Registry                     registry)
             => files.Where(file => !file.source.IsDirectory
                                    && registry.FileOwner(file.destination) == null)
-                    .Select(file => (file, absPath: instance.ToAbsoluteGameDir(file.destination)))
+                    .Select(file => (file, absPath: LoaderSwitch.PathFor(instance, file.destination)))
                     .Where(tuple => File.Exists(tuple.absPath))
                     .Select(tuple =>
                             {
@@ -588,10 +602,11 @@ namespace CKAN.IO
         private void DeleteConflictingFiles(IEnumerable<InstallableFile> files)
         {
             var txFileMgr = new TxFileManager(instance.CkanDir);
-            foreach (var absPath in files.Select(f => instance.ToAbsoluteGameDir(f.destination)))
+            foreach (var absPath in files.Select(f => LoaderSwitch.PathFor(instance, f.destination)))
             {
                 log.DebugFormat("Trying to delete {0}", absPath);
                 txFileMgr.Delete(absPath);
+                LoaderSwitch.OnStep("file deleted");
             }
         }
 
@@ -873,6 +888,10 @@ namespace CKAN.IO
                 throw new CancelledActionKraken(Properties.Resources.ModuleInstallerRemoveAborted);
             }
 
+            // CWAN fork
+            LoaderGuard.RefuseForgottenGuard(instance);
+            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
+
             using (var transaction = CkanTransaction.CreateTransactionScope())
             {
                 var registry = registry_manager.registry;
@@ -911,6 +930,8 @@ namespace CKAN.IO
 
                 transaction.Complete();
             }
+            guard.Complete();
+            guard.Dispose();
 
             User.RaiseProgress(Properties.Resources.ModuleInstallerDone, 100);
         }
@@ -960,7 +981,9 @@ namespace CKAN.IO
                         throw new CancelledActionKraken();
                     }
 
-                    string absPath = instance.ToAbsoluteGameDir(relPath);
+                    // CWAN fork: winhttp.dll of a game modded in place is parked now
+                    string absPath    = LoaderSwitch.PathFor(instance, relPath);
+                    var    redirected = absPath != instance.ToAbsoluteGameDir(relPath);
 
                     try
                     {
@@ -975,7 +998,7 @@ namespace CKAN.IO
                             // Helps clean up directories when modules are uninstalled out of dependency order
                             // Since we check for directory contents when deleting, this should purge empty
                             // dirs, making less ModuleManager headaches for people.
-                            if (Path.GetDirectoryName(absPath) is string p)
+                            if (!redirected && Path.GetDirectoryName(absPath) is string p)
                             {
                                 directoriesToDelete.Add(p);
                             }
@@ -984,6 +1007,7 @@ namespace CKAN.IO
                             progress.Report(bytesDeleted);
                             log.DebugFormat("Removing {0}", relPath);
                             txFileMgr.Delete(absPath);
+                            LoaderSwitch.OnStep("file deleted");
                         }
                     }
                     catch (FileNotFoundException exc)
@@ -1105,6 +1129,7 @@ namespace CKAN.IO
                     }
                 }
                 log.InfoFormat("Removed {0}", identifier);
+                LoaderSwitch.OnStep("module removed");
                 transaction.Complete();
                 User.RaiseMessage(Properties.Resources.ModuleInstallerRemovedMod,
                                   $"{instMod.Module.name} {instMod.Module.version}");
@@ -1223,6 +1248,10 @@ namespace CKAN.IO
                                bool                                 enforceConsistency,
                                InstalledFilesDeduplicator?          deduper = null)
         {
+            // CWAN fork
+            LoaderGuard.RefuseForgottenGuard(instance);
+            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
+
             using (var tx = CkanTransaction.CreateTransactionScope())
             {
                 var groups = add.GroupBy(m => m.IsMetapackage || cache.IsCached(m));
@@ -1310,6 +1339,7 @@ namespace CKAN.IO
                 tx.Complete();
                 EnforceCacheSizeLimit(registry_manager.registry, cache, config);
             }
+            guard.Complete();
         }
 
         /// <summary>

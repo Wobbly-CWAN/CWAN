@@ -53,6 +53,10 @@ namespace Tests.Data
                 new JArray(Stanza("find", "TestMod", "BepInEx/plugins")),
                 ("TestMod/TestMod.dll",  Assembly("TestMod", "1.0.0")),
                 ("TestMod/big.assets",   Big()));
+            Add(TestMod, "1.1", Toolkit,
+                new JArray(Stanza("find", "TestMod", "BepInEx/plugins")),
+                ("TestMod/TestMod.dll",  Assembly("TestMod", "1.1.0")),
+                ("TestMod/new.assets",   Text("new in 1.1")));
             Add(LooseMod, "1.0", Loader,
                 new JArray(Stanza("find", "LooseMod", "BepInEx/plugins")),
                 ("LooseMod/LooseMod.dll", Assembly("LooseMod", "1.0.0")));

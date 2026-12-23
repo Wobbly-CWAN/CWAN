@@ -6,6 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 
 using CommandLine;
 
+using CKAN.Instances;
 using CKAN.IO;
 using CKAN.Versioning;
 
@@ -291,6 +292,9 @@ namespace CKAN.CmdLine
                                     AttemptUpgradeAction  attemptUpgradeCallback,
                                     Action<CkanModule>    addUserChoiceCallback)
         {
+            // CWAN fork: around the transaction, which can still roll back after the installer
+            using var guard = LoaderGuard.Begin(instance, RegistryManager.Instance(instance, repoData),
+                                                GuardOperation.Change);
             using (TransactionScope transact = CkanTransaction.CreateTransactionScope()) {
                 var installer  = new ModuleInstaller(instance, cache,
                                                      manager.Configuration, user);
@@ -323,6 +327,7 @@ namespace CKAN.CmdLine
                     }
                 }
             }
+            guard.Complete();
         }
 
         private readonly IUser                 user;

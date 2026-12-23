@@ -429,6 +429,8 @@ namespace CKAN
             }
 
             txFileMgr.WriteAllBytes(path, Encoding.UTF8.GetBytes(Serialize()));
+            // CWAN fork: the crash tests stop here
+            Instances.LoaderSwitch.OnStep("registry saved");
 
             if (!Directory.Exists(gameInstance.InstallHistoryDir))
             {

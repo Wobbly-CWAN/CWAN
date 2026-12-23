@@ -141,7 +141,10 @@ namespace CKAN.Instances
         /// winhttp.dll of a game modded in place
         /// </summary>
         public static string PathFor(GameInstance inst, string relPath)
-            => IsProxy(relPath) && CopyMetadata.IsInPlaceGame(inst.GameDir)
+            => IsProxy(relPath)
+               // An instance.json lost during a change mustn't send the file to its real name
+               && (LoaderGuard.OpenOperation(inst.GameDir) != null
+                   || CopyMetadata.IsInPlaceGame(inst.GameDir))
                    ? Parked(inst.GameDir)
                    : inst.ToAbsoluteGameDir(relPath);
 
@@ -229,6 +232,15 @@ namespace CKAN.Instances
                 Rename(parked, real);
             }
         }
+
+        /// <summary>
+        /// Whether a file the installer wants is there: winhttp.dll of a game modded in place
+        /// counts while it is parked
+        /// </summary>
+        public static bool IsParked(GameInstance inst, string relPath)
+            => IsProxy(relPath)
+               && File.Exists(Parked(inst.GameDir))
+               && CopyMetadata.IsInPlaceGame(inst.GameDir);
 
         /// <summary>Delete the parked proxy DLL, when the mods are removed for good</summary>
         public static void DeleteParked(string gameDir)
