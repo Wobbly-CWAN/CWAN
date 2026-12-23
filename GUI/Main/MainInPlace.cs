@@ -13,7 +13,8 @@ namespace CKAN.GUI
 {
     /// <summary>
     /// CWAN fork: a game modded in place is looked at before its registry is opened.
-    /// Opening a lost registry writes an empty one, before the real one can be restored.
+    /// Opening a lost registry makes an empty one, which the next scan saves in the place of
+    /// the real one, before that can be restored.
     /// </summary>
     #if NET5_0_OR_GREATER
     [SupportedOSPlatform("windows")]
@@ -71,7 +72,7 @@ namespace CKAN.GUI
                             OpenInPlaceGame(inst);
                             return;
                         }
-                        catch (IOException exc)
+                        catch (System.Exception exc) when (exc is IOException or System.UnauthorizedAccessException)
                         {
                             // Still held
                             log.Warn("Could not delete the lock file", exc);

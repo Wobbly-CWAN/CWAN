@@ -6,6 +6,10 @@ using System.Reflection;
 
 using Mono.Cecil;
 using Mono.Cecil.Cil;
+using log4net;
+using log4net.Appender;
+using log4net.Core;
+using log4net.Repository.Hierarchy;
 using NUnit.Framework;
 
 using CKAN;
@@ -75,8 +79,26 @@ namespace Tests.Core.Instances
                 File.Delete(f.InGame("CWAN/registry.json"));
             }
 
-            var opened = OpenInWindow(manager, inst);
+            var log    = new MemoryAppender();
+            var logger = (Logger)LogManager.GetLogger(typeof(RegistryManager)).Logger;
+            var level  = logger.Level;
+            logger.Level = Level.Info;
+            logger.Hierarchy!.Configured = true;
+            logger.AddAppender(log);
+            InPlaceOpened opened;
+            try
+            {
+                opened = OpenInWindow(manager, inst);
+            }
+            finally
+            {
+                logger.RemoveAppender(log);
+                logger.Level = level;
+            }
 
+            var said = log.GetEvents().Select(e => e.RenderedMessage ?? "").ToArray();
+            // An empty list is never made, not even one that is thrown away again
+            Assert.IsEmpty(said.Where(m => m.StartsWith("Creating new CKAN registry")));
             CollectionAssert.AreEquivalent(
                 mods,
                 opened.RegMgr!.registry.InstalledModules
@@ -288,7 +310,8 @@ namespace Tests.Core.Instances
 
             // Once for a failed change and once for one that went through
             Assert.AreEqual(2, CallsOf(post).Count(c => c == "Main.ModsOffText"));
-            Assert.IsTrue(post.Body.Instructions.Any(
+            // Once to leave it to its own case, and once for that case
+            Assert.AreEqual(2, post.Body.Instructions.Count(
                 i => i.OpCode.Code == Code.Isinst
                      && i.Operand is TypeReference { Name: nameof(InPlaceRefusedKraken) }));
             CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == "ModsOffText")),
