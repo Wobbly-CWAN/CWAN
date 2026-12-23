@@ -100,6 +100,12 @@ namespace CKAN.GUI
             if (Height != height)
             {
                 Height = height;
+                // Mono ignores a height change made while the parent is laying out,
+                // which leaves a gap under the strip, so ask again afterwards
+                if (IsHandleCreated)
+                {
+                    BeginInvoke(new MethodInvoker(() => Parent?.PerformLayout()));
+                }
             }
         }
 

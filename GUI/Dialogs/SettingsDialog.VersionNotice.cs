@@ -4,6 +4,9 @@ using System.Threading.Tasks;
 using System.Runtime.Versioning;
 #endif
 
+// Main.Instance is obsolete, but SettingsDialog has no other way to it
+#pragma warning disable 0618
+
 namespace CKAN.GUI
 {
     /// <summary>
