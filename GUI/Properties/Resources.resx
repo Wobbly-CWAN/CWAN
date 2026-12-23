@@ -585,7 +585,7 @@ When it's done, CWAN installs BepInEx and ModdingToolkit into the copy.</value><
 
 You can try again. If it still doesn't work, check that you're online, then go back and pick one mod at a time.
 
-Still stuck? Open the Help menu to report it, and send us the text below.</value></data>
+Still stuck? Copy the text below and press OK. Then open the Help menu to report it, and paste the text there.</value></data>
   <data name="MainDownloadFailedHelp" xml:space="preserve"><value>CWAN couldn't download that. Check that you're online, then try again.</value></data>
   <data name="MainRepoFailedHelp" xml:space="preserve"><value>CWAN couldn't get the newest list of mods. Check that you're online, then refresh again.</value></data>
   <data name="MainModListFailedHelp" xml:space="preserve"><value>CWAN couldn't show the list of mods. Close CWAN and open it again. If that doesn't help, open the Help menu to report it, and send us the text below.</value></data>
