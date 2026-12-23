@@ -104,7 +104,7 @@ namespace CKAN.Instances
             // Step 3
             ProbePermissions(dir);
 
-            using var folderLock = new FolderLock(dir);
+            using var folderLock = Lock(dir);
             if (CopyMetadata.Read(dir).State != state)
             {
                 // Another CWAN was faster
@@ -285,7 +285,7 @@ namespace CKAN.Instances
 
             var regMgr = LockRegistry(inst);
             // A registry that can't be opened locks nothing
-            using var folderLock = regMgr == null ? new FolderLock(dir) : null;
+            using var folderLock = regMgr == null ? Lock(dir) : null;
             try
             {
                 // Step 2
@@ -594,6 +594,19 @@ namespace CKAN.Instances
             }
         }
 
+        /// <summary>The folder's lock, which another CWAN may hold</summary>
+        private static FolderLock Lock(string dir)
+        {
+            try
+            {
+                return new FolderLock(dir);
+            }
+            catch (RegistryInUseKraken)
+            {
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T25));
+            }
+        }
+
         /// <summary>Make, rename and delete, as installing mods will</summary>
         private static void ProbePermissions(string dir)
         {
@@ -724,7 +737,7 @@ namespace CKAN.Instances
             }
             catch (RegistryInUseKraken)
             {
-                throw;
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T25));
             }
             catch (Exception exc)
             {

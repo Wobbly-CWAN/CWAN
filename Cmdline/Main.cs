@@ -4,6 +4,7 @@
 // License: CC-BY 4.0, LGPL, or MIT (your choice)
 
 using System;
+using System.IO;
 using System.Net;
 using System.Diagnostics;
 using System.Linq;
@@ -19,6 +20,7 @@ using log4net.Core;
 using CKAN.Configuration;
 using CKAN.Versioning;
 using CKAN.Games;
+using CKAN.Instances;
 using CKAN.IO;
 
 namespace CKAN.CmdLine
@@ -163,6 +165,12 @@ namespace CKAN.CmdLine
                 log.Info("CKAN exiting.");
                 return printMissingInstanceError(user);
             }
+            catch (RegistryInUseKraken kraken) when (IsInPlaceLock(kraken))
+            {
+                // CWAN fork
+                user.RaiseError("{0}", kraken.Message);
+                return Exit.ERROR;
+            }
 
             Options cmdline;
             try
@@ -289,11 +297,22 @@ namespace CKAN.CmdLine
             {
                 return printMissingInstanceError(user);
             }
+            catch (RegistryInUseKraken kraken) when (IsInPlaceLock(kraken))
+            {
+                // CWAN fork
+                user.RaiseError("{0}", kraken.Message);
+                return Exit.ERROR;
+            }
             finally
             {
                 RegistryManager.DisposeAll();
             }
         }
+
+        /// <summary>CWAN fork: the lock of a game modded in place, CWAN/registry.locked</summary>
+        private static bool IsInPlaceLock(RegistryInUseKraken kraken)
+            => Path.GetDirectoryName(Path.GetDirectoryName(kraken.lockfilePath)) is string gameDir
+               && CopyMetadata.IsInPlaceGame(gameDir);
 
         [ExcludeFromCodeCoverage]
         private static int UnknownCommand(IUser user)

@@ -400,6 +400,7 @@ Free up space on that device or change your settings to use another location.
   <data name="XboxFolderGone" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in.</value></data>
   <data name="XboxNotAllowed" xml:space="preserve"><value>CWAN isn't allowed to change files in the Wobbly Life folder. Ask the person who looks after this computer. Nothing was changed.</value></data>
   <data name="XboxToolkitStays" xml:space="preserve"><value>Modding Toolkit keeps your Xbox worlds safe, so it has to stay while other mods are installed.</value></data>
+  <data name="XboxAlreadyOpen" xml:space="preserve"><value>CWAN is already open and working on this game, maybe on another account on this computer. Finish there first.</value></data>
   <data name="XboxTurnOnFirst" xml:space="preserve"><value>Turn on mods for this game first. Nothing was changed.</value></data>
   <data name="XboxMoveFilesQuestion" xml:space="preserve"><value>{0} needs to put files where these already are, and CWAN didn't put them there:
 

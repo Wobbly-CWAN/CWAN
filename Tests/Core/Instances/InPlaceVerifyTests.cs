@@ -91,7 +91,8 @@ namespace Tests.Core.Instances
             using (var held = new FileStream(fix.InGame("CWAN/registry.locked"),
                                              FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                Assert.Throws<RegistryInUseKraken>(() => fix.Enable());
+                Assert.AreEqual(ProblemCode.T25,
+                                Assert.Throws<InPlaceRefusedKraken>(() => fix.Enable())!.Problem.Code);
             }
             CollectionAssert.AreEqual(before, fix.GameFiles());
         }

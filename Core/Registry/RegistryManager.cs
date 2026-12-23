@@ -71,7 +71,11 @@ namespace CKAN
             if (!GetLock())
             {
                 log.DebugFormat("Unable to acquire registry lock: {0}", Platform.FormatPath(lockfilePath));
-                throw new RegistryInUseKraken(lockfilePath);
+                // CWAN fork: a game modded in place is shared by all accounts on the computer
+                throw new RegistryInUseKraken(lockfilePath,
+                                              Instances.CopyMetadata.IsInPlaceGame(inst.GameDir)
+                                                  ? new Instances.Problem(Instances.ProblemCode.T25).Text
+                                                  : null);
             }
 
             try

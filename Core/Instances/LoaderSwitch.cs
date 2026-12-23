@@ -21,7 +21,7 @@ namespace CKAN.Instances
     /// </summary>
     public enum ProblemCode
     {
-        T4, T5, T7, T8, T12, T23, T28, T30, T34,
+        T4, T5, T7, T8, T12, T23, T25, T28, T30, T34,
         R1, R2, R3, R4, R5, R6, R7, R8, R9, R10,
     }
 
@@ -61,6 +61,7 @@ namespace CKAN.Instances
                                        ? $"{Properties.Resources.XboxFileInUse} {Properties.Resources.XboxNothingChanged}"
                                        : Properties.Resources.XboxFileInUse,
                 ProblemCode.T23 => string.Format(Properties.Resources.XboxModsOff, Reason?.Text ?? ""),
+                ProblemCode.T25 => Properties.Resources.XboxAlreadyOpen,
                 ProblemCode.T28 => Properties.Resources.XboxCopyOfGame,
                 ProblemCode.T30 => Properties.Resources.XboxDontStart,
                 ProblemCode.T34 => Properties.Resources.XboxTurnOnFirst,
