@@ -318,7 +318,7 @@ namespace CKAN.CmdLine
                 return Exit.OK;
             }
             var copies = Manager.Instances.Values
-                                .Select(i => (inst: i, meta: CopyMetadata.Load(i.GameDir)))
+                                .Select(i => (inst: i, meta: CopyMetadata.LoadActive(i.GameDir)))
                                 .Where(t => t.meta != null)
                                 .ToList();
             foreach (var src in sources)
@@ -330,6 +330,10 @@ namespace CKAN.CmdLine
                 {
                     user.RaiseMessage(Properties.Resources.InstanceSourcesManifest,
                                       src.Game.SteamDepotId, src.SteamManifest);
+                }
+                foreach (var (inst, _) in copies.Where(t => t.meta!.InPlace && src.IsAt(t.inst.GameDir)))
+                {
+                    user.RaiseMessage(Properties.Resources.InstanceSourcesInPlaceLine, inst.Name);
                 }
                 foreach (var (inst, meta) in copies.Where(t => t.meta!.SourcePath != null
                                                                && src.IsAt(t.meta.SourcePath)))
@@ -507,7 +511,7 @@ namespace CKAN.CmdLine
                 user.RaiseError(Properties.Resources.InstanceNotFound, options.name ?? "");
                 return Exit.BADOPT;
             }
-            if (CopyMetadata.Load(inst.GameDir) == null)
+            if (CopyMetadata.LoadActive(inst.GameDir) == null)
             {
                 user.RaiseError(Properties.Resources.PlayNotACopy, inst.Name);
                 return Exit.BADOPT;
@@ -546,7 +550,7 @@ namespace CKAN.CmdLine
                                       done.Version()?.ToString() ?? "");
                     return Exit.OK;
                 }
-                var meta = CopyMetadata.Load(inst.GameDir);
+                var meta = CopyMetadata.LoadActive(inst.GameDir);
                 var src = meta?.SourcePath is string p
                               ? Manager.FindSources().FirstOrDefault(s => s.IsAt(p))
                               : null;

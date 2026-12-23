@@ -76,7 +76,7 @@ namespace CKAN.Instances
         public static IReadOnlyList<string> Create(GameInstance inst, IReadOnlyList<string>? folders = null)
         {
             if (inst.Game is not ICopyBasedGame
-                || CopyMetadata.Load(inst.GameDir) is not CopyMetadata meta)
+                || CopyMetadata.LoadActive(inst.GameDir) is not CopyMetadata meta)
             {
                 return Array.Empty<string>();
             }
@@ -127,6 +127,7 @@ namespace CKAN.Instances
         /// </summary>
         public static void Remove(string gameDir)
         {
+            // Load, not LoadActive: shortcuts go even once the mods are removed
             if (CopyMetadata.Load(gameDir) is not CopyMetadata { Shortcuts: List<string> paths } meta)
             {
                 return;
@@ -153,7 +154,7 @@ namespace CKAN.Instances
         public static void Refresh(GameInstance inst)
         {
             if (inst.Game is not ICopyBasedGame
-                || CopyMetadata.Load(inst.GameDir) is not CopyMetadata { Shortcuts: List<string> paths })
+                || CopyMetadata.LoadActive(inst.GameDir) is not CopyMetadata { Shortcuts: List<string> paths })
             {
                 return;
             }

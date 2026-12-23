@@ -8,6 +8,7 @@ using log4net;
 
 using CKAN.Versioning;
 using CKAN.Extensions;
+using CKAN.Instances;
 
 namespace CKAN.IO
 {
@@ -33,7 +34,9 @@ namespace CKAN.IO
         {
             log.DebugFormat("Checking for duplicate installed files from {0}...",
                             string.Join(", ", instances.Select(inst => inst.Name)));
-            InstalledWhere = instances.Where(inst => Directory.Exists(inst.GameDir))
+            InstalledWhere = instances.Where(inst => Directory.Exists(inst.GameDir)
+                                                     // CWAN fork: games modded in place take no part
+                                                     && !CopyMetadata.IsInPlaceGame(inst.GameDir))
                                       .ZipBy(goodInsts => HardLink.GetDeviceIdentifiers(goodInsts.Select(inst => inst.GameDir)))
                                       .GroupBy(tuple => tuple.Second ?? 0UL,
                                                tuple => tuple.First)
@@ -74,6 +77,8 @@ namespace CKAN.IO
             : this(HardLink.GetDeviceIdentifiers(instances.Prepend(destinationInstance)
                                                           .Select(inst => inst.GameDir)).ToArray()
                    is ulong?[] devIds
+                   // CWAN fork: nothing is linked into a game modded in place
+                   && !CopyMetadata.IsInPlaceGame(destinationInstance.GameDir)
                        ? instances.Zip(devIds.Skip(1))
                                   .Where(tuple => tuple.First != destinationInstance
                                                   && tuple.Second == devIds[0])

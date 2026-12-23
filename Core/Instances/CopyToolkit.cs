@@ -17,22 +17,34 @@ namespace CKAN.Instances
     public static class CopyToolkit
     {
         /// <summary>
-        /// True if the instance needs the toolkit, i.e. it's a modded copy of a copy-based game
+        /// True if the instance needs the toolkit, i.e. it's a modded copy or a game
+        /// modded in place
         /// </summary>
         public static bool Applies(GameInstance inst)
             => inst.Game is ICopyBasedGame
-               && CopyMetadata.Load(inst.GameDir) != null;
+               && (CopyMetadata.LoadActive(inst.GameDir) != null
+                   || CopyMetadata.DamagedInXboxFolder(inst.GameDir));
 
         /// <summary>
         /// True if a modded copy has a version of the toolkit that keeps its saves apart.
         /// Always true for anything that isn't a modded copy.
         /// </summary>
         public static bool Installed(GameInstance inst, IRegistryQuerier registry)
-            => inst.Game is not ICopyBasedGame game
-               || CopyMetadata.Load(inst.GameDir) == null
-               || (registry.InstalledVersion(game.RequiredModIdentifier, false) is ModuleVersion v
+        {
+            if (inst.Game is not ICopyBasedGame game)
+            {
+                return true;
+            }
+            if (CopyMetadata.LoadActive(inst.GameDir) == null)
+            {
+                // A damaged instance.json in the Xbox game never counts as protected
+                return !CopyMetadata.DamagedInXboxFolder(inst.GameDir);
+            }
+            var (identifier, minVersion) = game.RequiredMod(inst.GameDir);
+            return registry.InstalledVersion(identifier, false) is ModuleVersion v
                    && v is not UnmanagedModuleVersion
-                   && v.CompareTo(game.RequiredModMinVersion) >= 0);
+                   && v.CompareTo(minVersion) >= 0;
+        }
 
         /// <summary>
         /// The toolkit release to install into a copy: the newest one compatible with
@@ -44,13 +56,14 @@ namespace CKAN.Instances
             {
                 return null;
             }
+            var (identifier, minVersion) = game.RequiredMod(inst.GameDir);
             try
             {
-                return registry.LatestAvailable(game.RequiredModIdentifier,
+                return registry.LatestAvailable(identifier,
                                                 inst.StabilityToleranceConfig,
                                                 inst.VersionCriteria())
                                is CkanModule mod
-                       && mod.version.CompareTo(game.RequiredModMinVersion) >= 0
+                       && mod.version.CompareTo(minVersion) >= 0
                            ? mod
                            : null;
             }
@@ -81,7 +94,7 @@ namespace CKAN.Instances
             if (Module(inst, regMgr.registry) is not CkanModule mod)
             {
                 log.WarnFormat("No {0} release in the catalog for {1}",
-                               ((ICopyBasedGame)inst.Game).RequiredModIdentifier, inst.Name);
+                               ((ICopyBasedGame)inst.Game).RequiredMod(inst.GameDir).Identifier, inst.Name);
                 return false;
             }
             var installer = new ModuleInstaller(inst, cache, config, user);
@@ -96,7 +109,7 @@ namespace CKAN.Instances
 
         public static void MarkDone(GameInstance inst)
         {
-            if (CopyMetadata.Load(inst.GameDir) is CopyMetadata { PendingToolkitInstall: true } meta)
+            if (CopyMetadata.LoadActive(inst.GameDir) is CopyMetadata { PendingToolkitInstall: true } meta)
             {
                 meta.PendingToolkitInstall = false;
                 meta.Save(inst.GameDir);

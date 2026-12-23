@@ -48,11 +48,11 @@ namespace CKAN.Games
         /// </summary>
         bool IsRunningFrom(string gameDir);
 
-        /// <summary>Identifier of the module every copy must have installed</summary>
-        string RequiredModIdentifier { get; }
-
-        /// <summary>Lowest version of <see cref="RequiredModIdentifier"/> that keeps a copy's saves apart</summary>
-        ModuleVersion RequiredModMinVersion { get; }
+        /// <summary>
+        /// The module every modded game must have installed, and its lowest version
+        /// that keeps the saves apart. It depends on the edition of the game in the folder.
+        /// </summary>
+        (string Identifier, ModuleVersion MinVersion) RequiredMod(string gameDir);
 
         /// <summary>
         /// Whether a copy's mod loader and required mod are in place, judged from its files so

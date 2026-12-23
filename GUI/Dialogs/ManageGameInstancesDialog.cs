@@ -160,7 +160,7 @@ namespace CKAN.GUI
                                    .ThenByDescending(inst => inst.Version())
                                    .ThenBy(inst => inst.Name)
                                    .Select(inst => (inst, meta: inst.Game is ICopyBasedGame
-                                                                    ? CopyMetadata.Load(inst.GameDir)
+                                                                    ? CopyMetadata.LoadActive(inst.GameDir)
                                                                     : null))
                                    .ToList();
             var items = new List<ListViewItem>();

@@ -11,6 +11,7 @@ using System.Runtime.Versioning;
 using Autofac;
 
 using CKAN.Games;
+using CKAN.Instances;
 using CKAN.IO;
 
 namespace CKAN.GUI
@@ -164,7 +165,11 @@ namespace CKAN.GUI
                                           ? instFromBox
                                           : manager.DetermineGame(new DirectoryInfo(existingPath), user) is IGame sourceGame
                                               // CWAN fork: never open a game source as an instance (D26)
-                                              ? (sourceGame is ICopyBasedGame && manager.IsSource(existingPath)
+                                              ? (sourceGame is ICopyBasedGame
+                                                 && CopyMetadata.LoadActive(existingPath) is { InPlace: true }
+                                                     // A game modded in place is also a source; say why
+                                                     ? throw new Kraken(CKAN.Properties.Resources.XboxVersionFixed)
+                                                 : sourceGame is ICopyBasedGame && manager.IsSource(existingPath)
                                                      ? throw new PathErrorKraken(existingPath,
                                                            string.Format(CKAN.Properties.Resources.GameSourceNotInstance,
                                                                          Platform.FormatPath(existingPath)))

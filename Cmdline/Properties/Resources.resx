@@ -359,6 +359,7 @@ Use the `instance default` command to choose an instance.</value></data>
   <data name="InstanceSourcesLine" xml:space="preserve"><value>{0}: {1} at {2}</value></data>
   <data name="InstanceSourcesManifest" xml:space="preserve"><value>    Steam depot {0} manifest {1}</value></data>
   <data name="InstanceSourcesCopyLine" xml:space="preserve"><value>    copy "{0}": {1} at {2}</value></data>
+  <data name="InstanceSourcesInPlaceLine" xml:space="preserve"><value>    "{0}": modded in place</value></data>
   <data name="InstanceCopyNoSourceAt" xml:space="preserve"><value>No game at {0}</value></data>
   <data name="InstanceCopyPickSource" xml:space="preserve"><value>There's more than one game source. Pick one with --from &lt;folder&gt; (see cwan instance sources).</value></data>
   <data name="InstanceCopyNotice" xml:space="preserve"><value>Making a copy of the game, version {0}, from {1} to {2} ({3}). Your mods go into the copy; the original stays as it is, and Steam's Play button keeps starting it without mods. Start the copy with cwan play or its shortcut. The current saves are copied too, and from now on the copy's saves are kept separate and are not synced by Steam Cloud.</value></data>

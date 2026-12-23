@@ -392,6 +392,8 @@ Free up space on that device or change your settings to use another location.
   <data name="GameSourceVersionUnknown" xml:space="preserve"><value>unknown version</value></data>
   <data name="GameSourceVersionWithBuild" xml:space="preserve"><value>{0} (build {1})</value></data>
   <data name="GameSourceCopyName" xml:space="preserve"><value>Wobbly Life {0} (modded)</value></data>
+  <data name="XboxVersionFixed" xml:space="preserve"><value>The Xbox app updates this game, so CWAN can't change its version or copy it.</value></data>
+  <data name="XboxCannotCopy" xml:space="preserve"><value>The Xbox version can't be copied. Add mods to the game itself instead.</value></data>
   <data name="GameSourceIsCopy" xml:space="preserve"><value>{0} is a modded copy, not a game source.</value></data>
   <data name="GameSourceNotInstance" xml:space="preserve"><value>{0} is a game source, so CWAN won't put mods in it. Make a modded copy of it instead: Manage instances, then Make modded copy (or cwan instance copy).</value></data>
   <data name="GameCopierTargetNotEmpty" xml:space="preserve"><value>The folder {0} isn't empty. Pick an empty or new folder for the copy.</value></data>

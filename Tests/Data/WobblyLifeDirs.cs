@@ -29,6 +29,77 @@ namespace Tests.Data
         }
 
         /// <summary>
+        /// Write the files that make a folder look like the Xbox app's Wobbly Life:
+        /// an IL2CPP build with no version.txt
+        /// </summary>
+        public static void MakeGamePass(string dir, string version = Version)
+        {
+            var metadata = Path.Combine(dir, "Wobbly Life_Data", "il2cpp_data", "Metadata");
+            Directory.CreateDirectory(metadata);
+            File.WriteAllBytes(Path.Combine(metadata, "global-metadata.dat"), new byte[4096]);
+            File.WriteAllBytes(Path.Combine(dir, "Wobbly Life.exe"), new byte[1024]);
+            File.WriteAllBytes(Path.Combine(dir, "gamelaunchhelper.exe"), new byte[1024]);
+            File.WriteAllBytes(Path.Combine(dir, "GameAssembly.dll"), new byte[8192]);
+            File.WriteAllBytes(Path.Combine(dir, "UnityPlayer.dll"), new byte[2048]);
+            File.WriteAllText(Path.Combine(dir, "MicrosoftGame.config"), GameConfig(version));
+        }
+
+        /// <summary>
+        /// The MicrosoftGame.config of the test laptop's install, with the name and version given
+        /// </summary>
+        public static string GameConfig(string version = Version,
+                                        string name    = "10192RubberBandGames.WobblyLife")
+            => $@"<?xml version=""1.0"" encoding=""utf-8""?>
+<Game xmlns:xsd=""http://www.w3.org/2001/XMLSchema"" xmlns:xsi=""http://www.w3.org/2001/XMLSchema-instance""
+  configVersion=""1"">
+  <Identity
+    Name=""{name}""
+    Publisher=""CN=387DEE76-217F-4471-80F9-8F30A24E35F2""
+    Version=""{version}"" />
+  <ShellVisuals
+    DefaultDisplayName=""Wobbly Life""
+    PublisherDisplayName=""RubberBandGames""
+    StoreLogo=""StoreLogo.png""
+    Square150x150Logo=""Square150x150Logo.png""
+    Square44x44Logo=""Square44x44Logo.png""
+    Square480x480Logo=""Square480x480Logo.png""
+    Description=""ms-resource:PackageDescription""
+    ForegroundText=""light""
+    SplashScreenImage=""SplashScreenImage.png"" />
+  <Resources>
+    <Resource
+      Language=""en-US"" />
+  </Resources>
+  <ExecutableList>
+    <Executable
+      Name=""Wobbly Life.exe""
+      Id=""Game"" />
+  </ExecutableList>
+  <StoreId>9NS86BQ33SPX</StoreId>
+  <VirtualMachine>
+    <SMTEnabled>true</SMTEnabled>
+  </VirtualMachine>
+  <TitleId>68d51b74</TitleId>
+  <ExtendedAttributeList>
+    <ExtendedAttribute
+      Name=""SandboxIds""
+      Value=""FQZDKM.0,FQZDKM.1"" />
+    <ExtendedAttribute
+      Name=""Scid""
+      Value=""00000000-0000-0000-0000-000068d51b74"" />
+  </ExtendedAttributeList>
+  <DesktopRegistration>
+    <DependencyList>
+      <KnownDependency
+        Name=""VC14"" />
+    </DependencyList>
+    <MultiplayerProtocol>true</MultiplayerProtocol>
+  </DesktopRegistration>
+  <DevelopmentOnly />
+</Game>
+";
+
+        /// <summary>
         /// Add BepInEx's loader files and a mod, as if the folder had been modded in place
         /// </summary>
         public static void AddModLoader(string dir)

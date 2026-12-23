@@ -86,7 +86,7 @@ namespace CKAN
                                                       is string p
                                                       // CWAN fork: never treat a game source as a portable instance
                                                       && (g is not ICopyBasedGame
-                                                          || CopyMetadata.Load(p) != null)
+                                                          || CopyMetadata.LoadActive(p) != null)
                                                           ? new GameInstance(g, p,
                                                                              Properties.Resources.GameInstanceManagerPortable)
                                                           : null)
@@ -287,7 +287,7 @@ namespace CKAN
             {
                 throw new NotGameDirKraken(path);
             }
-            if (CopyMetadata.Load(path) != null)
+            if (CopyMetadata.LoadActive(path) != null)
             {
                 throw new PathErrorKraken(path, string.Format(Properties.Resources.GameSourceIsCopy,
                                                               Platform.FormatPath(path)));
@@ -661,17 +661,40 @@ namespace CKAN
 
         private void EnsureUniqueCopyId(GameInstance inst, IEnumerable<GameInstance> others)
         {
-            if (inst.Game is not ICopyBasedGame game
-                || CopyMetadata.Load(inst.GameDir) is not CopyMetadata meta)
+            if (inst.Game is not ICopyBasedGame
+                || CopyMetadata.LoadActive(inst.GameDir) is not CopyMetadata meta)
             {
                 return;
             }
             var dir = CKANPathUtils.NormalizePath(Path.GetFullPath(inst.GameDir));
-            if (!others.Any(o => o.Game is ICopyBasedGame
-                                 && !CKANPathUtils.NormalizePath(Path.GetFullPath(o.GameDir))
-                                                  .Equals(dir, Platform.PathComparison)
-                                 && CopyMetadata.Load(o.GameDir)?.Id == meta.Id))
+            var twins = others.Where(o => o.Game is ICopyBasedGame
+                                          && !CKANPathUtils.NormalizePath(Path.GetFullPath(o.GameDir))
+                                                           .Equals(dir, Platform.PathComparison)
+                                          && CopyMetadata.LoadActive(o.GameDir)?.Id == meta.Id)
+                              .ToList();
+            if (twins.Count == 0)
             {
+                return;
+            }
+            // A game modded in place keeps its id, so it keeps its worlds:
+            // the copies sharing it get new ones instead
+            foreach (var changed in meta.InPlace ? twins : new List<GameInstance> { inst })
+            {
+                GiveNewCopyId(changed);
+            }
+        }
+
+        private void GiveNewCopyId(GameInstance inst)
+        {
+            if (inst.Game is not ICopyBasedGame game
+                || CopyMetadata.LoadActive(inst.GameDir) is not CopyMetadata meta)
+            {
+                return;
+            }
+            if (meta.InPlace)
+            {
+                log.WarnFormat("{0} has the same id as another modded game, but is modded in place; leaving it",
+                               inst.Name);
                 return;
             }
             var oldId = meta.Id;
@@ -689,7 +712,7 @@ namespace CKAN
 
         private void RefuseSource(IGame? game, string path)
         {
-            if (game is ICopyBasedGame && CopyMetadata.Load(path) == null && IsSource(path))
+            if (game is ICopyBasedGame && CopyMetadata.LoadActive(path) == null && IsSource(path))
             {
                 throw new PathErrorKraken(path, string.Format(Properties.Resources.GameSourceNotInstance,
                                                               Platform.FormatPath(path)));
@@ -757,8 +780,12 @@ namespace CKAN
             if (existingInstance.Game is ICopyBasedGame)
             {
                 // CWAN fork: never hard-link or symlink into a copy (D28), never clone a source
-                if (CopyMetadata.Load(existingInstance.GameDir) is CopyMetadata meta)
+                if (CopyMetadata.LoadActive(existingInstance.GameDir) is CopyMetadata meta)
                 {
+                    if (meta.InPlace)
+                    {
+                        throw new Kraken(Properties.Resources.XboxVersionFixed);
+                    }
                     return CloneCopy(existingInstance, meta, newName, newPath);
                 }
                 RefuseSource(existingInstance.Game, existingInstance.GameDir);
@@ -1066,6 +1093,13 @@ namespace CKAN
                     var game = KnownGames.GameByShortName(gameName)
                                ?? KnownGames.knownGames.First();
                     log.DebugFormat("Loading {0} from {1}", name, Platform.FormatPath(path));
+                    // CWAN fork: a game whose mods were removed is a plain source again,
+                    // and leaves the config at the next save
+                    if (game is ICopyBasedGame && CopyMetadata.Read(path).State == FolderState.Unmodded)
+                    {
+                        log.InfoFormat("{0} has no mods anymore, not listing it", name);
+                        continue;
+                    }
                     // Add unconditionally, sort out invalid instances downstream
                     instances.Add(name, new GameInstance(game, path, name));
                 }

@@ -68,7 +68,7 @@ namespace CKAN.GUI
         private bool ConfirmToolkitRemoval(GameInstance inst, List<ModChange> changes)
             => !CopyToolkit.Applies(inst)
                || inst.Game is not ICopyBasedGame game
-               || PendingChanges.Removes(changes, game.RequiredModIdentifier) is not CkanModule toolkit
+               || PendingChanges.Removes(changes, game.RequiredMod(inst.GameDir).Identifier) is not CkanModule toolkit
                // The safe answer is the default button, and closing the window counts as it
                || yesNoDialog.ShowYesNoDialog(this,
                       string.Format(Properties.Resources.MainRemoveToolkit, toolkit.name),

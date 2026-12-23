@@ -7,6 +7,8 @@ using System.Text.RegularExpressions;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
+using System.Xml;
+using System.Xml.Linq;
 
 using log4net;
 using Newtonsoft.Json;
@@ -23,7 +25,8 @@ namespace CKAN.Games.WobblyLife
 {
     /// <summary>
     /// Wobbly Life by RubberBandGames (Steam app 1211020).
-    /// A Windows-only Unity game using the Mono backend, modded with BepInEx 5.
+    /// A Windows-only Unity game. Steam ships a Mono build, modded with BepInEx 5,
+    /// and the Xbox app an IL2CPP build, modded with BepInEx 6.
     /// </summary>
     public class WobblyLife : ICopyBasedGame, IModMediaGame, IDelistingGame
     {
@@ -116,7 +119,7 @@ namespace CKAN.Games.WobblyLife
                                              || File.Exists(Path.Combine(path.FullName, exe)))
                                .Select(exe => string.Format(Platform.IsWindows ? "{0}" : "./{0}",
                                                             exe));
-            if (CopyMetadata.Load(path.FullName) != null)
+            if (CopyMetadata.LoadActive(path.FullName) != null)
             {
                 // A modded copy starts its own exes (under Proton elsewhere than Windows, see
                 // LaunchStartInfo); Steam's URL would start the vanilla game instead
@@ -240,6 +243,7 @@ namespace CKAN.Games.WobblyLife
 
         public GameVersion? DetectVersion(DirectoryInfo where)
             => VersionFromVersionTxt(Path.Combine(where.FullName, "version.txt"))
+                ?? VersionFromXboxConfig(where.FullName)
                 ?? VersionFromFakeExecutable(Path.Combine(where.FullName,
                                                           InstanceAnchorFiles.First()))
                 ?? LatestKnownVersion(where);
@@ -273,6 +277,57 @@ namespace CKAN.Games.WobblyLife
                    : null;
 
         /// <summary>
+        /// The Xbox app's version of the game has no version.txt, only
+        /// Identity/@Version in MicrosoftGame.config
+        /// </summary>
+        internal static GameVersion? VersionFromXboxConfig(string gameDir)
+            => XboxIdentity(gameDir)?.Attribute("Version")?.Value is string text
+               && GameVersion.TryParse(text, out GameVersion? v)
+                   ? v
+                   : null;
+
+        /// <summary>Whether the folder holds the Xbox app's Wobbly Life, going by its files</summary>
+        public static bool IsXboxFolder(string gameDir)
+            => XboxIdentity(gameDir) != null;
+
+        /// <summary>Whether this is an IL2CPP build, which has no Game.dll</summary>
+        public static bool IsIl2Cpp(string gameDir)
+            => File.Exists(Path.Combine(gameDir, "GameAssembly.dll"))
+               && !File.Exists(Path.Combine(gameDir, DataDir, "Managed", "Game.dll"));
+
+        /// <summary>
+        /// The Identity element of the folder's MicrosoftGame.config, or null if there
+        /// is none, it can't be read, or it's another game's
+        /// </summary>
+        private static XElement? XboxIdentity(string gameDir)
+        {
+            var path = Path.Combine(gameDir, XboxConstants.GameConfigFile);
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    return null;
+                }
+                using (var reader = XmlReader.Create(path, new XmlReaderSettings()
+                                                           {
+                                                               DtdProcessing = DtdProcessing.Prohibit,
+                                                               XmlResolver   = null,
+                                                           }))
+                {
+                    return XDocument.Load(reader).Root?.Element("Identity") is XElement identity
+                           && identity.Attribute("Name")?.Value == XboxConstants.PackageName
+                               ? identity
+                               : null;
+                }
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException or XmlException)
+            {
+                log.Warn($"Could not read {path}", exc);
+                return null;
+            }
+        }
+
+        /// <summary>
         /// Fake instances have an EXE containing just the version string.
         /// The real EXE is a stock Unity player whose version info is Unity's, not the game's.
         /// </summary>
@@ -303,6 +358,8 @@ namespace CKAN.Games.WobblyLife
         {
             GameInstance.CkanDirName,
             "BepInEx",
+            // The .NET runtime BepInEx 6 brings for the IL2CPP build
+            "dotnet",
             ".DepotDownloader",
             "winhttp.dll",
             "doorstop_config.ini",
@@ -337,9 +394,10 @@ namespace CKAN.Games.WobblyLife
             => Platform.IsWindows ? RunningFrom(gameDir)
                                   : ProtonLauncher.ProcessesRunningFrom(gameDir).Any();
 
-        public string RequiredModIdentifier => "ModdingToolkit";
-
-        public ModuleVersion RequiredModMinVersion => new ModuleVersion("0.2.0");
+        public (string Identifier, ModuleVersion MinVersion) RequiredMod(string gameDir)
+            => IsIl2Cpp(gameDir)
+                   ? ($"{ToolkitName}-IL2CPP", XboxConstants.ToolkitMinVersion)
+                   : (ToolkitName, new ModuleVersion("0.2.0"));
 
         public string? ShortcutIcon(string gameDir)
         {
@@ -378,27 +436,37 @@ namespace CKAN.Games.WobblyLife
         public string? PlayProblem(string gameDir)
         {
             // Doorstop's proxy DLL and config start BepInEx, which loads ModdingToolkit
-            var loaderFiles = new string[]
-            {
-                "winhttp.dll",
-                "doorstop_config.ini",
-                Path.Combine("BepInEx", "core", "BepInEx.Preloader.dll"),
-            };
+            var loaderFiles = IsIl2Cpp(gameDir)
+                ? new string[]
+                {
+                    "winhttp.dll",
+                    "doorstop_config.ini",
+                    Path.Combine("BepInEx", "core", "BepInEx.Unity.IL2CPP.dll"),
+                    Path.Combine("dotnet", "coreclr.dll"),
+                }
+                : new string[]
+                {
+                    "winhttp.dll",
+                    "doorstop_config.ini",
+                    Path.Combine("BepInEx", "core", "BepInEx.Preloader.dll"),
+                };
             if (loaderFiles.FirstOrDefault(f => !File.Exists(Path.Combine(gameDir, f)))
                 is string missing)
             {
                 return string.Format(Properties.Resources.WobblyLifePlayNoModLoader,
                                      missing.Replace('\\', '/'));
             }
+            var (identifier, minVersion) = RequiredMod(gameDir);
+            // The same folder and file name in both editions, whatever the identifier
             var dll = Path.Combine(gameDir, "BepInEx", "plugins",
-                                   RequiredModIdentifier, RequiredModIdentifier + ".dll");
+                                   ToolkitName, ToolkitName + ".dll");
             var version = File.Exists(dll)
                               ? Utilities.DefaultIfThrows(() => AssemblyName.GetAssemblyName(dll).Version)
                               : null;
             return version == null
-                   || new ModuleVersion(version.ToString(3)).CompareTo(RequiredModMinVersion) < 0
+                   || new ModuleVersion(version.ToString(3)).CompareTo(minVersion) < 0
                        ? string.Format(Properties.Resources.WobblyLifePlayNoToolkit,
-                                       RequiredModIdentifier, RequiredModMinVersion)
+                                       identifier, minVersion)
                        : null;
         }
 
@@ -411,7 +479,7 @@ namespace CKAN.Games.WobblyLife
         [ExcludeFromCodeCoverage]
         public bool BeforeLaunch(GameInstance inst, IUser user)
         {
-            if (CopyMetadata.Load(inst.GameDir) == null)
+            if (CopyMetadata.LoadActive(inst.GameDir) == null)
             {
                 return true;
             }
@@ -463,7 +531,7 @@ namespace CKAN.Games.WobblyLife
         {
             if (Platform.IsWindows
                 || !binary.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-                || CopyMetadata.Load(inst.GameDir) == null)
+                || CopyMetadata.LoadActive(inst.GameDir) == null)
             {
                 return null;
             }
@@ -552,6 +620,8 @@ namespace CKAN.Games.WobblyLife
         public Uri DiscordURL => new Uri(HelpURLs.Help);
 
         public Uri ModSupportURL => new Uri(HelpURLs.Help);
+
+        private const string ToolkitName = "ModdingToolkit";
 
         private const string DataDir    = "Wobbly Life_Data";
         private const string EosDataDir = "Wobbly Life_EOS_Data";

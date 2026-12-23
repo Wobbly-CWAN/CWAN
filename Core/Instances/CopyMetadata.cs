@@ -6,14 +6,36 @@ using System.Linq;
 using log4net;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
 
 using CKAN.Extensions;
+using CKAN.Games.WobblyLife;
 
 namespace CKAN.Instances
 {
+    /// <summary>CWAN fork: what a folder's instance.json says it is</summary>
+    public enum FolderState
+    {
+        /// <summary>No instance.json</summary>
+        Missing,
+
+        /// <summary>The file is empty, isn't JSON, can't be read or has no GUID id</summary>
+        Damaged,
+
+        /// <summary>A game that was modded in place and has its mods removed again</summary>
+        Unmodded,
+
+        /// <summary>A game modded in its own folder</summary>
+        InPlace,
+
+        /// <summary>A modded copy</summary>
+        Copy,
+    }
+
     /// <summary>
-    /// CWAN fork: what the client knows about a modded copy, in &lt;copy&gt;/CWAN/instance.json.
-    /// ModdingToolkit reads the id from this file to give the copy its own save folder,
+    /// CWAN fork: what the client knows about a modded game (a copy, or a game modded
+    /// in its own folder), in &lt;game&gt;/CWAN/instance.json.
+    /// ModdingToolkit reads the id from this file to give it its own save folder,
     /// so the "id" property name and its GUID format must not change.
     /// </summary>
     [JsonObject(MemberSerialization.OptIn)]
@@ -21,8 +43,12 @@ namespace CKAN.Instances
     {
         public const string FileName = "instance.json";
 
-        /// <summary>Stable key of the copy, used for its save folder. Survives renames.</summary>
-        [JsonProperty("id")]
+        /// <summary>
+        /// Stable key of the copy, used for its save folder. Survives renames.
+        /// Must stay the first "id" in the file: ModdingToolkit takes the first one it finds,
+        /// so no object in this file may have another key of that name.
+        /// </summary>
+        [JsonProperty("id", Order = -2)]
         public Guid Id { get; set; } = Guid.NewGuid();
 
         /// <summary>Folder of the source the copy was made from</summary>
@@ -61,34 +87,97 @@ namespace CKAN.Instances
         [JsonProperty("shortcuts", NullValueHandling = NullValueHandling.Ignore)]
         public List<string>? Shortcuts { get; set; }
 
+        /// <summary>True for a game modded in its own folder instead of a copy</summary>
+        [JsonProperty("inPlace", DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool InPlace { get; set; }
+
+        /// <summary>True once the mods were removed from a game modded in place</summary>
+        [JsonProperty("unmodded", DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool Unmodded { get; set; }
+
+        /// <summary>Windows package family of an Xbox game</summary>
+        [JsonProperty("packageFamily", NullValueHandling = NullValueHandling.Ignore)]
+        public string? PackageFamily { get; set; }
+
+        /// <summary>"version|size of GameAssembly.dll|size of global-metadata.dat"</summary>
+        [JsonProperty("gameFingerprint", NullValueHandling = NullValueHandling.Ignore)]
+        public string? GameFingerprint { get; set; }
+
         public static string PathIn(string gameDir)
             => Path.Combine(gameDir, GameInstance.CkanDirName, FileName);
 
-        /// <summary>The copy's metadata, or null if the folder isn't a CWAN copy</summary>
-        public static CopyMetadata? Load(string gameDir)
+        /// <summary>What the folder's instance.json says, with its contents if readable</summary>
+        public static (FolderState State, CopyMetadata? Meta) Read(string gameDir)
         {
             var path = PathIn(gameDir);
             if (!File.Exists(path))
             {
-                return null;
+                return (FolderState.Missing, null);
             }
             try
             {
-                return JsonConvert.DeserializeObject<CopyMetadata>(File.ReadAllText(path));
+                var text = File.ReadAllText(path);
+                // Check the file itself: the C# default would invent a missing id
+                if (JObject.Parse(text)["id"] is JValue { Value: string id }
+                    && Guid.TryParse(id, out _)
+                    && JsonConvert.DeserializeObject<CopyMetadata>(text) is CopyMetadata meta)
+                {
+                    return (meta.Unmodded ? FolderState.Unmodded
+                            : meta.InPlace ? FolderState.InPlace
+                            : FolderState.Copy,
+                            meta);
+                }
+                log.WarnFormat("{0} has no id", path);
             }
             catch (Exception exc)
             {
                 log.Warn($"Could not read {path}", exc);
-                return null;
             }
+            return (FolderState.Damaged, null);
         }
+
+        /// <summary>
+        /// The metadata whatever the state, or null if there is none or it's damaged.
+        /// Most callers want <see cref="LoadActive"/>.
+        /// </summary>
+        public static CopyMetadata? Load(string gameDir)
+            => Read(gameDir).Meta;
+
+        /// <summary>The metadata of a folder that has mods now: a copy, or a game modded in place</summary>
+        public static CopyMetadata? LoadActive(string gameDir)
+            => Read(gameDir) is (FolderState.InPlace or FolderState.Copy, CopyMetadata meta)
+                   ? meta
+                   : null;
+
+        /// <summary>instance.json is damaged in the folder of an Xbox game</summary>
+        public static bool DamagedInXboxFolder(string gameDir)
+            => Read(gameDir).State == FolderState.Damaged
+               && WobblyLife.IsXboxFolder(gameDir);
+
+        /// <summary>
+        /// The folder is a game modded in place, going by its files: whether it is the game
+        /// itself or a hand copy of one, its files are left to the client's in-place code
+        /// </summary>
+        public static bool IsInPlaceGame(string gameDir)
+            => LoadActive(gameDir) is { InPlace: true }
+               || DamagedInXboxFolder(gameDir);
 
         public void Save(string gameDir)
         {
             var path = PathIn(gameDir);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            // Never truncate the old file first, a power cut could leave it empty
+            var tmp = path + ".tmp";
             JsonConvert.SerializeObject(this, Formatting.Indented)
-                       .WriteThroughTo(path);
+                       .WriteThroughTo(tmp);
+            if (File.Exists(path))
+            {
+                File.Replace(tmp, path, null);
+            }
+            else
+            {
+                File.Move(tmp, path);
+            }
         }
 
         private static readonly ILog log = LogManager.GetLogger(typeof(CopyMetadata));

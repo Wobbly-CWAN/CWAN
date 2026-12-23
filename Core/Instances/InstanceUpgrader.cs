@@ -218,8 +218,9 @@ namespace CKAN.Instances
                 throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderGameRunning,
                                                game.DisplayName, inst.Name));
             }
-            var meta = CopyMetadata.Load(inst.GameDir)
+            var meta = CopyMetadata.LoadActive(inst.GameDir)
                        ?? throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderNotACopy, inst.Name));
+            RefuseInPlace(meta);
             if (UpgradeJournal.Load(inst.GameDir) != null)
             {
                 throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderUnfinished, inst.Name));
@@ -285,8 +286,9 @@ namespace CKAN.Instances
                 throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderGameRunning,
                                                game.DisplayName, inst.Name));
             }
-            var meta = CopyMetadata.Load(inst.GameDir)
+            var meta = CopyMetadata.LoadActive(inst.GameDir)
                        ?? throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderNotACopy, inst.Name));
+            RefuseInPlace(meta);
             if (UpgradeJournal.Load(inst.GameDir) != null)
             {
                 throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderUnfinished, inst.Name));
@@ -344,8 +346,9 @@ namespace CKAN.Instances
                 throw new Kraken(string.Format(Properties.Resources.InstanceUpgraderGameRunning,
                                                game.DisplayName, inst.Name));
             }
+            var meta = CopyMetadata.LoadActive(inst.GameDir)!;
+            RefuseInPlace(meta);
             RegistryManager.DisposeInstance(inst);
-            var meta = CopyMetadata.Load(inst.GameDir)!;
             if (journal.Phase == UpgradePhase.Stashing)
             {
                 // Idempotent: moves what's still in place
@@ -472,7 +475,11 @@ namespace CKAN.Instances
             {
                 return false;
             }
-            var meta = CopyMetadata.Load(inst.GameDir);
+            var meta = CopyMetadata.LoadActive(inst.GameDir);
+            if (meta is { InPlace: true })
+            {
+                return false;
+            }
             var what = string.Format(journal.Operation == UpgradeOperation.Upgrade
                                          ? Properties.Resources.InstanceUpgraderUnfinishedUpgrade
                                          : Properties.Resources.InstanceUpgraderUnfinishedRollback,
@@ -495,6 +502,17 @@ namespace CKAN.Instances
         }
 
         #region Steps
+
+        /// <summary>
+        /// The Xbox app owns the version of a game modded in place, so its files never move
+        /// </summary>
+        private static void RefuseInPlace(CopyMetadata meta)
+        {
+            if (meta is { InPlace: true })
+            {
+                throw new Kraken(Properties.Resources.XboxVersionFixed);
+            }
+        }
 
         /// <summary>
         /// A new rollback folder for a version; never one that exists already, so stale files
@@ -618,7 +636,8 @@ namespace CKAN.Instances
                                            UpgradeJournal journal, GameFileList plan)
         {
             var game = (ICopyBasedGame)inst.Game;
-            var meta = CopyMetadata.Load(inst.GameDir)!;
+            var meta = CopyMetadata.LoadActive(inst.GameDir)!;
+            RefuseInPlace(meta);
             meta.Version       = journal.ToVersion;
             meta.BuildHash     = journal.ToBuildHash;
             meta.SteamManifest = journal.ToSteamManifest;

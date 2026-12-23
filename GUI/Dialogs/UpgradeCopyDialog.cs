@@ -34,7 +34,12 @@ namespace CKAN.GUI
             this.inst    = inst;
             this.source  = source;
             this.user    = user;
-            var meta     = CopyMetadata.Load(inst.GameDir);
+            var meta     = CopyMetadata.LoadActive(inst.GameDir);
+            if (meta is { InPlace: true })
+            {
+                // Never offered for these; a backstop
+                throw new Kraken(CKAN.Properties.Resources.XboxVersionFixed);
+            }
             rollback     = source == null ? InstanceUpgrader.LatestRollback(inst.GameDir) : null;
             var current  = GameSource.DescribeVersion(meta?.Version, meta?.BuildHash);
 

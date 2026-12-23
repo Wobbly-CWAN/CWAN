@@ -91,6 +91,7 @@ namespace CKAN.Instances
         private static GameVersion? WobblyVersion(ICopyBasedGame game, DirectoryInfo dir)
             => game is WobblyLife
                    ? WobblyLife.VersionFromVersionTxt(Path.Combine(dir.FullName, "version.txt"))
+                     ?? WobblyLife.VersionFromXboxConfig(dir.FullName)
                    : game.DetectVersion(dir);
 
         /// <summary>

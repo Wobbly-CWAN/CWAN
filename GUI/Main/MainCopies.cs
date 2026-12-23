@@ -27,7 +27,7 @@ namespace CKAN.GUI
         private void InstallToolkitIfPending()
         {
             if (CurrentInstance is not GameInstance inst
-                || CopyMetadata.Load(inst.GameDir) is not { PendingToolkitInstall: true })
+                || CopyMetadata.LoadActive(inst.GameDir) is not { PendingToolkitInstall: true })
             {
                 return;
             }
@@ -45,7 +45,7 @@ namespace CKAN.GUI
             else
             {
                 log.WarnFormat("No {0} release for {1} in the catalog yet",
-                               ((ICopyBasedGame)inst.Game).RequiredModIdentifier, inst.Name);
+                               ((ICopyBasedGame)inst.Game).RequiredMod(inst.GameDir).Identifier, inst.Name);
                 currentUser.RaiseMessage(Properties.Resources.MainToolkitNotInCatalog, inst.Name);
             }
         }

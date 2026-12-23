@@ -44,7 +44,7 @@ namespace CKAN.CmdLine
                     return Exit.ERROR;
                 }
                 if (inst.Game is not ICopyBasedGame game
-                    || CopyMetadata.Load(inst.GameDir) == null)
+                    || CopyMetadata.LoadActive(inst.GameDir) == null)
                 {
                     user.RaiseError(Properties.Resources.PlayNotACopy, inst.Name);
                     return Exit.ERROR;
@@ -114,12 +114,12 @@ namespace CKAN.CmdLine
                 return instances.FirstOrDefault(i => CKANPathUtils.NormalizePath(Path.GetFullPath(i.GameDir))
                                                                   .Equals(full, Platform.PathComparison))
                        // A copy CWAN doesn't list (e.g. its config was reset) still has its files
-                       ?? (CopyMetadata.Load(target) != null ? manager.InstanceAt(target) : null);
+                       ?? (CopyMetadata.LoadActive(target) != null ? manager.InstanceAt(target) : null);
             }
             return manager.Instances.TryGetValue(target, out CKAN.GameInstance? byName)
                        ? byName
                        : Guid.TryParse(target, out Guid id)
-                           ? instances.FirstOrDefault(i => CopyMetadata.Load(i.GameDir)?.Id == id)
+                           ? instances.FirstOrDefault(i => CopyMetadata.LoadActive(i.GameDir)?.Id == id)
                            : null;
         }
 
