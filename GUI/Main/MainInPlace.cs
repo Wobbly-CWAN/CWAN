@@ -153,5 +153,16 @@ namespace CKAN.GUI
                 Utilities.ProcessStartURL(keptDir);
             }
         }
+
+        /// <returns>
+        /// What to say if the current game is modded in place and its mods are off now
+        /// </returns>
+        private string? ModsOffText()
+            => CurrentInstance is GameInstance inst
+               && InPlaceHealth.Applies(inst)
+               && InPlaceHealth.ModsOff(inst, RegistryManager.Instance(inst, repoData).registry)
+                   is Problem problem
+                   ? problem.Text
+                   : null;
     }
 }

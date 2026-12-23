@@ -524,6 +524,15 @@ namespace CKAN.GUI
             if (e?.Error != null)
             {
                 playAfterInstall = null;
+                // CWAN fork: with the mods of a game modded in place off, only that is said.
+                // MainInstallFailedHelp would claim that all is as before.
+                if (e.Error is not InPlaceRefusedKraken && ModsOffText() is string off)
+                {
+                    currentUser.RaiseMessage("{0}", e.Error.Message);
+                    Wait.RetryEnabled = e.Error is not CancelledActionKraken;
+                    FailWaitDialog(Properties.Resources.MainFailedHeadline, off);
+                    return;
+                }
                 switch (e.Error)
                 {
                     case CancelledActionKraken:
@@ -566,6 +575,13 @@ namespace CKAN.GUI
                         currentUser.RaiseError("{0}", exc.ToString());
                         break;
 
+                    // CWAN fork: the text says it all, and nothing was changed or undone
+                    case InPlaceRefusedKraken refused:
+                        currentUser.RaiseMessage("{0}", refused.Message);
+                        Wait.RetryEnabled = true;
+                        FailWaitDialog(Properties.Resources.MainFailedHeadline, refused.Message);
+                        return;
+
                     case Kraken kraken:
                         // Show nice message for mod problems
                         currentUser.RaiseMessage("{0}", kraken.Message);
@@ -586,7 +602,15 @@ namespace CKAN.GUI
             // The Result property throws if InstallMods threw (!!!)
             else if (e?.Result is (bool, List<ModChange>))
             {
-                currentUser.RaiseMessage(Properties.Resources.MainInstallSuccess);
+                // CWAN fork: not a success if the mods are left off
+                if (ModsOffText() is string off)
+                {
+                    currentUser.RaiseError("{0}", off);
+                }
+                else
+                {
+                    currentUser.RaiseMessage(Properties.Resources.MainInstallSuccess);
+                }
                 // Rebuilds the list of GUIMods
                 RefreshModList(false);
             }

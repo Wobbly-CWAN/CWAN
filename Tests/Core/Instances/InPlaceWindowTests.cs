@@ -280,6 +280,21 @@ namespace Tests.Core.Instances
             CollectionAssert.DoesNotContain(look, open);
         }
 
+        /// <summary>After an install the window says when the mods are off, not success</summary>
+        [Test]
+        public void Window_SaysWhenTheModsAreOff()
+        {
+            var post = Window().Single(m => m.Name == "PostInstallMods");
+
+            // Once for a failed change and once for one that went through
+            Assert.AreEqual(2, CallsOf(post).Count(c => c == "Main.ModsOffText"));
+            Assert.IsTrue(post.Body.Instructions.Any(
+                i => i.OpCode.Code == Code.Isinst
+                     && i.Operand is TypeReference { Name: nameof(InPlaceRefusedKraken) }));
+            CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == "ModsOffText")),
+                                      "InPlaceHealth.ModsOff");
+        }
+
         /// <summary>
         /// After a game that couldn't be opened nothing is saved into it, and nothing in
         /// the window or tray opens it meanwhile
