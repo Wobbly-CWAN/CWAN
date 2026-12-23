@@ -122,11 +122,13 @@ namespace Tests.Core.Configuration
         /// <returns>
         /// Returns
         /// </returns>
-        public void SetRegistryToInstances(SortedList<string, GameInstance> instances)
+        public void SetRegistryToInstances(SortedList<string, GameInstance>            instances,
+                                           IEnumerable<Tuple<string, string, string>>? others = null)
         {
             Instances = instances.Select(kvpair => Tuple.Create(kvpair.Key,
                                                                 kvpair.Value.GameDir,
                                                                 kvpair.Value.Game.ShortName))
+                                 .Concat(others ?? Enumerable.Empty<Tuple<string, string, string>>())
                                  .ToList();
         }
 

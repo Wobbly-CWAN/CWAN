@@ -467,6 +467,12 @@ namespace CKAN.Instances
 
         private static readonly string[] loaderTopFolders = new string[] { "BepInEx", "dotnet" };
 
+        /// <summary>Whether anything of a mod loader is in the folder</summary>
+        internal static bool HasLoaderFiles(string gameDir)
+            => LoaderSwitch.IsInPlace(gameDir)
+               || File.Exists(Path.Combine(gameDir, LoaderSwitch.ParkedPath))
+               || LoaderFiles(gameDir).Any();
+
         /// <summary>The loader's files and hand added mods, without the proxy DLL</summary>
         private static IEnumerable<string> LoaderFiles(string gameDir)
             => loaderTopFiles.Where(f => File.Exists(Path.Combine(gameDir, f)))

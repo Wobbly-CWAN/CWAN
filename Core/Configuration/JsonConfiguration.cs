@@ -186,11 +186,17 @@ namespace CKAN.Configuration
                         instance.Game))
                 ?? Enumerable.Empty<Tuple<string, string, string>>();
 
-        public void SetRegistryToInstances(SortedList<string, GameInstance> instances)
+        public void SetRegistryToInstances(SortedList<string, GameInstance>            instances,
+                                           IEnumerable<Tuple<string, string, string>>? others = null)
         {
             config.GameInstances = instances.Select(inst => new GameInstanceEntry(inst.Key,
                                                                                   inst.Value.GameDir,
                                                                                   inst.Value.Game.ShortName))
+                                            // CWAN fork
+                                            .Concat(others?.Select(o => new GameInstanceEntry(o.Item1,
+                                                                                              o.Item2,
+                                                                                              o.Item3))
+                                                    ?? Enumerable.Empty<GameInstanceEntry>())
                                             .ToList();
             SaveConfig();
         }

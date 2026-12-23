@@ -172,6 +172,11 @@ namespace CKAN.Instances
 
         private bool Restore(string gameDir, string family)
         {
+            // Removing all mods is under way: bring nothing back
+            if (ChangeJournal.Read(gameDir) is { Operation: ChangeOperation.Unmod })
+            {
+                return false;
+            }
             var (folder, meta) = CopyMetadata.Read(gameDir);
             var instanceJson   = CopyMetadata.PathIn(gameDir);
             if (folder is FolderState.Unmodded or FolderState.Copy)
@@ -196,7 +201,7 @@ namespace CKAN.Instances
             }
             var wrote = false;
             var kept  = Path.Combine(DirFor(guid), "registry.json");
-            var mirrorsMods = state != null && File.Exists(kept);
+            var mirrorsMods = state != null && HasRegistry(guid);
             if (meta == null)
             {
                 // A missing one says nothing: only the mirror tells that the game was modded
@@ -253,7 +258,7 @@ namespace CKAN.Instances
         }
 
         /// <summary>Keep a damaged file under another name, someone may want to look</summary>
-        private static void SetAside(string path)
+        internal static void SetAside(string path)
         {
             var name = $"{path}_CORRUPTED_{DateTime.Now:yyyyMMddHHmmss}";
             var to   = name;
@@ -287,10 +292,24 @@ namespace CKAN.Instances
         /// <summary>The newest one of the package family, else of the folder</summary>
         public MirrorState? Find(string gameDir, string family)
             => FamilyStates(family).FirstOrDefault()
-               ?? States().Where(s => s.GameDir != null
-                                      && s.GameDir.Equals(gameDir, Platform.PathComparison))
-                          .OrderByDescending(s => s.Time)
-                          .FirstOrDefault();
+               ?? ForFolder(gameDir);
+
+        /// <summary>The newest one of this folder, or null</summary>
+        public MirrorState? ForFolder(string gameDir)
+            => States().Where(s => s.GameDir != null
+                                   && s.GameDir.Equals(gameDir, Platform.PathComparison))
+                       .OrderByDescending(s => s.Time)
+                       .FirstOrDefault();
+
+        /// <summary>Whether there is a registry here that can be restored</summary>
+        public bool HasRegistry(Guid id)
+        {
+            var path = Path.Combine(DirFor(id), "registry.json");
+            // A damaged copy would be restored over and over
+            return File.Exists(path)
+                   && Utilities.DefaultIfThrows(() => File.ReadAllText(path)) is string text
+                   && IsJson(text);
+        }
 
         /// <summary>Drop the registry and record, so removed mods can't come back</summary>
         public void Forget(Guid id)

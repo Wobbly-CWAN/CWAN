@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -52,10 +52,23 @@ namespace CKAN
         public GameInstanceManager(IUser          user,
                                    IConfiguration configuration,
                                    SteamLibrary?  steamLib = null)
+            : this(user, configuration, steamLib, null)
+        {
+        }
+
+        /// <summary>
+        /// CWAN fork: the instances are loaded right away, which looks for Xbox installs,
+        /// so tests have to give their computer here
+        /// </summary>
+        internal GameInstanceManager(IUser          user,
+                                     IConfiguration configuration,
+                                     SteamLibrary?  steamLib,
+                                     IXboxSystem?   xboxSystem)
         {
             User = user;
             Configuration = configuration;
             this.steamLib = steamLib;
+            this.xboxSystem = xboxSystem;
             // CWAN fork: the installer asks it
             InPlaceRules.FolderAt = InPlaceFolderAt;
             LoadInstances();
@@ -233,8 +246,7 @@ namespace CKAN
                 string name = instance.Name;
                 EnsureUniqueCopyId(instance, instances.Values);
                 instances.Add(name, instance);
-                Configuration.SetRegistryToInstances(instances);
-                LoaderSwitch.OnStep("config saved");
+                SaveInstances();
             }
             else
             {
@@ -1087,8 +1099,8 @@ namespace CKAN
         public void RemoveInstance(string name)
         {
             instances.Remove(name);
-            Configuration.SetRegistryToInstances(instances);
-            LoaderSwitch.OnStep("config saved");
+            unavailable.Remove(name);
+            SaveInstances();
         }
 
         /// <summary>
@@ -1098,15 +1110,23 @@ namespace CKAN
         {
             if (from != to)
             {
-                if (instances.ContainsKey(to))
+                if (HasInstance(to))
                 {
                     throw new InstanceNameTakenKraken(to);
                 }
-                var inst = instances[from];
-                instances.Remove(from);
-                inst.Name = to;
-                instances.Add(to, inst);
-                Configuration.SetRegistryToInstances(instances);
+                if (unavailable.TryGetValue(from, out var entry))
+                {
+                    unavailable.Remove(from);
+                    unavailable.Add(to, Tuple.Create(to, entry.Item2, entry.Item3));
+                }
+                else
+                {
+                    var inst = instances[from];
+                    instances.Remove(from);
+                    inst.Name = to;
+                    instances.Add(to, inst);
+                }
+                SaveInstances();
             }
         }
 
@@ -1191,7 +1211,7 @@ namespace CKAN
         }
 
         public bool HasInstance(string name)
-            => instances.ContainsKey(name);
+            => instances.ContainsKey(name) || unavailable.ContainsKey(name);
 
 
         public void ClearAutoStart()
@@ -1204,8 +1224,13 @@ namespace CKAN
             log.Info("Loading game instances");
 
             instances.Clear();
+            unavailable.Clear();
 
-            foreach (Tuple<string, string, string> instance in Configuration.GetInstances())
+            // CWAN fork: the folders looked at, and whether an entry has a new folder
+            var looked = new HashSet<string>(Platform.PathComparer);
+            var moved  = false;
+            var listed = Configuration.GetInstances().ToArray();
+            foreach (Tuple<string, string, string> instance in listed)
             {
                 var name = instance.Item1;
                 var path = instance.Item2;
@@ -1215,12 +1240,33 @@ namespace CKAN
                     var game = KnownGames.GameByShortName(gameName)
                                ?? KnownGames.knownGames.First();
                     log.DebugFormat("Loading {0} from {1}", name, Platform.FormatPath(path));
-                    // CWAN fork: a game whose mods were removed is a plain source again,
-                    // and leaves the config at the next save
-                    if (game is ICopyBasedGame && CopyMetadata.Read(path).State == FolderState.Unmodded)
+                    if (game is ICopyBasedGame)
                     {
-                        log.InfoFormat("{0} has no mods anymore, not listing it", name);
-                        continue;
+                        // CWAN fork: before the instance is made, which writes into the folder
+                        var (action, dir) = BeforeLoad(path);
+                        if (action != LoadAction.Unavailable)
+                        {
+                            looked.Add(NormalizedDir(dir));
+                        }
+                        // CWAN fork: a game whose mods were removed is a plain source again,
+                        // and leaves the config at the next save
+                        if (action == LoadAction.Drop)
+                        {
+                            log.InfoFormat("{0} has no mods anymore, not listing it", name);
+                            continue;
+                        }
+                        var newFolder = dir != path;
+                        // Never two entries for one folder
+                        if (action == LoadAction.Unavailable
+                            || newFolder && listed.Any(other => other != instance
+                                                                && NormalizedDir(other.Item2) == NormalizedDir(dir)))
+                        {
+                            log.InfoFormat("The folder of {0} is gone, keeping the entry", name);
+                            unavailable[name] = instance;
+                            continue;
+                        }
+                        moved |= newFolder;
+                        path = dir;
                     }
                     // Add unconditionally, sort out invalid instances downstream
                     instances.Add(name, new GameInstance(game, path, name));
@@ -1240,6 +1286,87 @@ namespace CKAN
             {
                 log.Error("Could not check copies for duplicate ids", exc);
             }
+            try
+            {
+                RegisterModdedXboxGames(looked);
+                if (moved)
+                {
+                    SaveInstances();
+                }
+            }
+            catch (Exception exc)
+            {
+                log.Error("Could not check the Xbox games", exc);
+            }
+        }
+
+        private static string NormalizedDir(string path)
+            => Utilities.DefaultIfThrows(() => CKANPathUtils.NormalizePath(Path.GetFullPath(path)))
+               ?? path;
+
+        /// <summary>CWAN fork: see <see cref="InPlaceHealth.BeforeLoad"/></summary>
+        private (LoadAction action, string dir) BeforeLoad(string path)
+        {
+            try
+            {
+                var (action, dir) = InPlaceHealth.BeforeLoad(this, path, InPlaceMirror.Default());
+                return (action, dir);
+            }
+            catch (Exception exc)
+            {
+                // Load it as it is: the games window must still show it
+                log.Error($"Could not check {path}", exc);
+                return (LoadAction.Load, path);
+            }
+        }
+
+        /// <summary>
+        /// CWAN fork: modding is on for everybody who uses the computer, so a game another
+        /// Windows user turned it on for is listed without a question
+        /// </summary>
+        private void RegisterModdedXboxGames(HashSet<string> looked)
+        {
+            var game = KnownGames.knownGames.OfType<WobblyLife>().First();
+            foreach (var install in XboxInstalls)
+            {
+                var dir = NormalizedDir(install.ContentDir);
+                try
+                {
+                    if (!looked.Contains(dir))
+                    {
+                        InPlaceHealth.Look(this, dir, InPlaceMirror.Default(), false);
+                    }
+                    if (CopyMetadata.Read(dir).State != FolderState.InPlace
+                        || instances.Values.Any(i => NormalizedDir(i.GameDir).Equals(dir, Platform.PathComparison)))
+                    {
+                        continue;
+                    }
+                    var name = Properties.Resources.XboxInstanceName;
+                    for (var i = 2; HasInstance(name); ++i)
+                    {
+                        name = $"{Properties.Resources.XboxInstanceName} {i}";
+                    }
+                    AddInstance(new GameInstance(game, dir, name));
+                }
+                catch (Exception exc)
+                {
+                    log.Error($"Could not list the game in {dir}", exc);
+                }
+            }
+        }
+
+        /// <summary>
+        /// CWAN fork: entries of the list whose folder is gone, e.g. on an unplugged drive,
+        /// as name, folder and game. They are kept, but aren't instances.
+        /// </summary>
+        public IReadOnlyCollection<Tuple<string, string, string>> Unavailable => unavailable.Values.ToArray();
+        private readonly SortedList<string, Tuple<string, string, string>> unavailable =
+            new SortedList<string, Tuple<string, string, string>>();
+
+        private void SaveInstances()
+        {
+            Configuration.SetRegistryToInstances(instances, unavailable.Values);
+            LoaderSwitch.OnStep("config saved");
         }
 
         private void LoadCacheSettings()

@@ -68,11 +68,11 @@ namespace Tests.Data
             var downloads = Path.Combine(root, "downloads");
             Directory.CreateDirectory(downloads);
             Config  = new FakeConfiguration(new List<Tuple<string, string, string>>(), null, downloads);
+            // Before the first manager: loading the list reads it, and never the real one
+            InPlaceMirror.DefaultOverride = Mirror;
             Manager = NewManager(root, Config);
             Catalog.FillCache(Manager.Cache!);
             LoaderGuard.RunningCheck = dir => Running;
-            // What the installer's guard uses
-            InPlaceMirror.DefaultOverride = Mirror;
             LoaderSwitch.RetryDelay  = TimeSpan.Zero;
         }
 
@@ -322,8 +322,8 @@ namespace Tests.Data
         /// <summary>A client on the fixture's folder or a copy of it</summary>
         public GameInstanceManager NewManager(string at, FakeConfiguration config)
         {
-            var manager = new GameInstanceManager(User, config);
-            manager.XboxSystem          = new FakeXboxSystem(Path.Combine(at, "drive"));
+            var manager = new GameInstanceManager(User, config, null,
+                                                  new FakeXboxSystem(Path.Combine(at, "drive")));
             manager.userDataDirOverride = g => UserDataIn(at);
             return manager;
         }

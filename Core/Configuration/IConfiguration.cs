@@ -62,7 +62,10 @@ namespace CKAN.Configuration
         /// </summary>
         string[] GameSources { get; set; }
 
-        void SetRegistryToInstances(SortedList<string, GameInstance> instances);
+        /// <param name="instances">The games</param>
+        /// <param name="others">CWAN fork: entries to keep as they are, as name, folder and game</param>
+        void SetRegistryToInstances(SortedList<string, GameInstance>            instances,
+                                    IEnumerable<Tuple<string, string, string>>? others = null);
         IEnumerable<Tuple<string, string, string>> GetInstances();
 
         /// <summary>
