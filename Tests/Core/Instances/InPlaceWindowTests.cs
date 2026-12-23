@@ -150,8 +150,8 @@ namespace Tests.Core.Instances
             var opened = OpenInWindow(manager, inst);
 
             Assert.IsNotNull(opened.RegMgr);
-            StringAssert.StartsWith(opened.Check.QuestionText!, f.User.Questions.Single());
-            StringAssert.EndsWith("?", f.User.Questions.Single());
+            // Its buttons say what yes does
+            Assert.AreEqual(opened.Check.QuestionText, f.User.Questions.Single());
             Assert.AreEqual("Done. Your mods work again.", told.Single().message);
             Assert.IsNull(told.Single().keptDir);
             Assert.IsEmpty(f.User.Errors);
@@ -200,8 +200,9 @@ namespace Tests.Core.Instances
             Assert.IsNotNull(opened.RegMgr);
             Assert.IsEmpty(told.Where(t => t.message.Contains("Done")
                                            || t.message.Contains("put everything right")));
-            StringAssert.StartsWith("Your mods are off right now. ", f.User.Errors.Single());
-            StringAssert.Contains("CWAN needs the internet", f.User.Errors.Single());
+            StringAssert.StartsWith("Your mods are off right now. ", f.User.Questions.Last());
+            StringAssert.Contains("CWAN needs the internet", f.User.Questions.Last());
+            Assert.IsEmpty(f.User.Errors, "the dialog says it");
             FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
         }
 
@@ -218,8 +219,8 @@ namespace Tests.Core.Instances
             Assert.IsNotNull(opened.RegMgr);
             var (message, keptDir) = told.Single();
             DirectoryAssert.Exists(keptDir);
-            StringAssert.Contains($"Files CWAN moved out of the way are in: {keptDir}", message);
-            StringAssert.StartsWith("Done. Your mods work again.", message);
+            // A button opens the folder: its path tells a child nothing
+            Assert.AreEqual("Done. Your mods work again.", message);
         }
 
         [Test]
@@ -537,7 +538,7 @@ namespace Tests.Core.Instances
 
         private InPlaceOpened OpenInWindow(GameInstanceManager manager, CKAN.GameInstance inst)
             => InPlaceHealth.OpenInWindow(manager, inst, f.RepoData, f.User,
-                                          (message, keptDir) => told.Add((message, keptDir)),
+                                          new RecordingAsker(f.User, (message, keptDir) => told.Add((message, keptDir))),
                                           f.Mirror, f.Repos);
 
         private          InPlaceFixture                           f         = null!;

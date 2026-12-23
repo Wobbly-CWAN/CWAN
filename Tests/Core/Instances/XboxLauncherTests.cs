@@ -212,7 +212,7 @@ namespace Tests.Core.Instances
 
             PlayAndQuit(inst);
 
-            Assert.AreEqual("The game started without mods, because the first start with mods needs the internet. Go online, then press Play again.",
+            Assert.AreEqual("The game started without mods. The first start with mods needs the internet and can take a few minutes. Go online, press Play again, and wait until you see the game's menu.",
                             f.User.Errors.Single());
         }
 

@@ -31,17 +31,15 @@ namespace CKAN.Instances
     {
         /// <summary>
         /// What a window does to open a game modded in place: look at it, say what was
-        /// found, ask the one question and repair on a yes. The registry is opened only
-        /// after the look, which may have to restore it first.
+        /// found, ask the one question and repair on a yes. While the mods stay off after
+        /// a failed repair, offer to try again or to remove them all. The registry is
+        /// opened only after the look, which may have to restore it first.
         /// </summary>
         /// <param name="manager">Knows the Xbox installs, and has the download cache</param>
         /// <param name="inst">The game</param>
         /// <param name="repoData">The catalogs</param>
-        /// <param name="user">Asks the question, shows problems and a repair's progress</param>
-        /// <param name="tell">
-        /// Shows news that isn't a problem. The second argument is the folder that files
-        /// were moved to, null if none were.
-        /// </param>
+        /// <param name="user">Shows problems and a repair's progress</param>
+        /// <param name="asker">Shows news and asks the questions</param>
         /// <param name="mirror">What was kept outside the game</param>
         /// <param name="repositories">The catalogs of a game whose list was lost</param>
         /// <param name="userAgent">For downloads</param>
@@ -51,7 +49,7 @@ namespace CKAN.Instances
                                                  GameInstance                     inst,
                                                  RepositoryDataManager            repoData,
                                                  IUser                            user,
-                                                 Action<string, string?>          tell,
+                                                 IInPlaceAsker                    asker,
                                                  InPlaceMirror?                   mirror       = null,
                                                  IReadOnlyCollection<Repository>? repositories = null,
                                                  string?                          userAgent    = null,
@@ -60,72 +58,47 @@ namespace CKAN.Instances
             mirror ??= InPlaceMirror.Default();
             var check = Check(manager, inst, repoData, user, true, mirror, repositories,
                               userAgent, cancelToken);
-            Say(user, tell, check.Messages, check.Problem?.Text, check.KeptDir);
+            var session = new Session(manager, inst, repoData, user, asker, check, mirror,
+                                      repositories, userAgent, cancelToken);
+            var off = check.Question == CheckQuestion.None
+                      && check.Problem?.Code == ProblemCode.T23;
+            Say(asker, check.Messages, check.KeptDir);
+            if (off)
+            {
+                session.ModsOff(check.Problem!, false);
+            }
+            else if (check.Problem != null)
+            {
+                user.RaiseError("{0}", check.Problem.Text);
+            }
             if (!SafeToOpen(inst, check, mirror))
             {
                 return new InPlaceOpened(null, check);
             }
             var regMgr = RegistryManager.Instance(inst, repoData, repositories);
-            AskAndRepair(manager, inst, regMgr, repoData, user, tell, check, mirror,
-                         userAgent, cancelToken);
-            return new InPlaceOpened(regMgr, check);
-        }
-
-        /// <summary>Ask the check's one question, and repair on a yes</summary>
-        /// <returns>false if the repair was refused or stopped, and why has been said</returns>
-        private static bool AskAndRepair(GameInstanceManager     manager,
-                                         GameInstance            inst,
-                                         RegistryManager         regMgr,
-                                         RepositoryDataManager   repoData,
-                                         IUser                   user,
-                                         Action<string, string?> tell,
-                                         CheckResult             check,
-                                         InPlaceMirror           mirror,
-                                         string?                 userAgent,
-                                         CancellationToken       cancelToken)
-        {
-            if (check.Question == CheckQuestion.None
-                || check.QuestionText == null
-                // The text says what is wrong; Yes and No need something to answer
-                || !user.RaiseYesNoDialog($"{check.QuestionText} {AskText(check.Question)}")
-                // The check asks only with a download cache
-                || manager.Cache is not NetModuleCache cache)
+            if (check.Question != CheckQuestion.None
+                && check.QuestionText != null
+                && manager.Cache != null
+                && asker.PutRight(check.Question, check.QuestionText))
             {
-                return true;
+                session.Repair(false);
             }
-            check.Repaired = true;
-            RepairResult repair;
-            try
-            {
-                repair = new InPlaceRecovery(inst, regMgr, cache, manager.Configuration, user,
-                                             repoData, mirror, userAgent, cancelToken)
-                             .Run();
-            }
-            catch (InPlaceRefusedKraken kraken)
-            {
-                user.RaiseError("{0}", kraken.Message);
-                return false;
-            }
-            // Success is only said when the repair says it
-            Say(user, tell,
-                repair.Ok ? new string[] { repair.Text } : Array.Empty<string>(),
-                repair.Ok ? null : repair.Text,
-                repair.KeptDir);
-            return repair.Ok || repair.Outcome == RepairOutcome.ModsFailed;
+            // The repair may have removed all mods
+            return new InPlaceOpened(check.Unmodded ? null : regMgr, check);
         }
 
         /// <summary>
         /// The first look when a window's Play button is used on a game modded in place,
-        /// which may repair it, and so belongs on a screen that shows the progress. News
-        /// and why the game can't start are said, and the one question is asked: always
-        /// while the mods are off, else once for the same missing files.
+        /// which may repair it, and so belongs on a screen that shows the progress. While
+        /// the mods are off the player is told and offered the repair, else asked once
+        /// about the same missing files.
         /// </summary>
         /// <returns>CanPlay says whether to go on to the start</returns>
         public static CheckResult PlayInWindow(GameInstanceManager              manager,
                                                GameInstance                     inst,
                                                RepositoryDataManager            repoData,
                                                IUser                            user,
-                                               Action<string, string?>          tell,
+                                               IInPlaceAsker                    asker,
                                                InPlaceMirror?                   mirror       = null,
                                                IReadOnlyCollection<Repository>? repositories = null,
                                                string?                          userAgent    = null,
@@ -134,33 +107,47 @@ namespace CKAN.Instances
             mirror ??= InPlaceMirror.Default();
             var check = BeforePlay(manager, inst, repoData, user, mirror, repositories,
                                    userAgent, cancelToken);
-            var ask = check.Question != CheckQuestion.None && !cancelToken.IsCancellationRequested;
-            Say(user, tell, check.Messages,
-                // The question says what is wrong
-                ask ? null : check.Problem?.Text,
-                check.KeptDir);
-            if (!ask)
+            var off = !check.CanPlay && !check.Unmodded && !cancelToken.IsCancellationRequested
+                      && check.Problem?.Code == ProblemCode.T23;
+            var ask = !off && check.Question != CheckQuestion.None
+                      && !cancelToken.IsCancellationRequested;
+            Say(asker, check.Messages, check.KeptDir);
+            // The question and the dialog say what is wrong
+            if (!off && !ask && check.Problem != null)
+            {
+                user.RaiseError("{0}", check.Problem.Text);
+            }
+            if (!off && !ask)
             {
                 asked.TryRemove(inst.GameDir, out _);
-            }
-            if (!ask && !check.CanPlay)
-            {
-                return check;
+                if (!check.CanPlay)
+                {
+                    return check;
+                }
             }
             // Neither a repair nor a start is possible, so no question before this
             if (LoaderGuard.InUse(inst.Game, inst.GameDir) is { Code: ProblemCode.T7 } running)
             {
                 return Refuse(user, check, running.Text);
             }
-            if (ask && (!check.CanPlay || FirstTimeAsked(inst, check)))
+            var session = new Session(manager, inst, repoData, user, asker, check, mirror,
+                                      repositories, userAgent, cancelToken);
+            if (off)
             {
-                var regMgr = RegistryManager.Instance(inst, repoData, repositories);
-                if (!AskAndRepair(manager, inst, regMgr, repoData, user, tell, check, mirror,
-                                  userAgent, cancelToken))
+                if (!session.ModsOff(check.Problem!, true))
                 {
                     check.CanPlay = false;
                     return check;
                 }
+            }
+            else if (ask && (!check.CanPlay || FirstTimeAsked(inst, check))
+                     && check.QuestionText != null
+                     && manager.Cache != null
+                     && asker.PutRight(check.Question, check.QuestionText)
+                     && !session.Repair(true))
+            {
+                check.CanPlay = false;
+                return check;
             }
             if (cancelToken.IsCancellationRequested)
             {
@@ -172,6 +159,170 @@ namespace CKAN.Instances
                        ? Refuse(user, check, why)
                        : Allow(check);
         }
+
+        /// <summary>
+        /// The repair and the removal that a window offers, for one look at one game
+        /// </summary>
+        private sealed class Session
+        {
+            public Session(GameInstanceManager              manager,
+                           GameInstance                     inst,
+                           RepositoryDataManager            repoData,
+                           IUser                            user,
+                           IInPlaceAsker                    asker,
+                           CheckResult                      check,
+                           InPlaceMirror                    mirror,
+                           IReadOnlyCollection<Repository>? repositories,
+                           string?                          userAgent,
+                           CancellationToken                cancelToken)
+            {
+                this.manager      = manager;
+                this.inst         = inst;
+                this.repoData     = repoData;
+                this.user         = user;
+                this.asker        = asker;
+                this.check        = check;
+                this.mirror       = mirror;
+                this.repositories = repositories;
+                this.userAgent    = userAgent;
+                this.cancelToken  = cancelToken;
+            }
+
+            /// <summary>
+            /// Say that the mods are off, as often as the player wants to try again
+            /// </summary>
+            /// <returns>Whether they are on again</returns>
+            public bool ModsOff(Problem problem, bool atPlay)
+            {
+                while (true)
+                {
+                    switch (asker.ModsOff(problem, check.Question, atPlay))
+                    {
+                        case ModsOffChoice.TryAgain:
+                            var (mended, still) = TryRepair();
+                            if (still == null)
+                            {
+                                if (mended)
+                                {
+                                    check.Problem = null;
+                                }
+                                return mended;
+                            }
+                            problem = still;
+                            break;
+
+                        case ModsOffChoice.RemoveAll:
+                            if (asker.RemoveAll())
+                            {
+                                Unmod();
+                                return false;
+                            }
+                            break;
+
+                        default:
+                            return false;
+                    }
+                }
+            }
+
+            /// <summary>The repair after a yes to the look's question</summary>
+            /// <returns>Whether the game can go on as far as the repair goes</returns>
+            public bool Repair(bool atPlay)
+            {
+                var (mended, still) = TryRepair();
+                return still == null ? mended : ModsOff(still, atPlay);
+            }
+
+            /// <returns>
+            /// Whether the mods are on, and if they were left off, why: that isn't said yet
+            /// </returns>
+            private (bool mended, Problem? still) TryRepair()
+            {
+                if (manager.Cache is not NetModuleCache cache)
+                {
+                    return (false, new Problem(ProblemCode.T23, reason: NoCache().Reason));
+                }
+                if (!SafeToOpen(inst, check, mirror))
+                {
+                    // Opening it would write an empty list where the real one belongs
+                    user.RaiseError("{0}", new Problem(ProblemCode.T12).Text);
+                    return (false, null);
+                }
+                check.Repaired = true;
+                RepairResult repair;
+                try
+                {
+                    var regMgr = RegistryManager.Instance(inst, repoData, repositories);
+                    repair = new InPlaceRecovery(inst, regMgr, cache, manager.Configuration, user,
+                                                 repoData, mirror, userAgent, cancelToken)
+                                 .Run();
+                }
+                catch (InPlaceRefusedKraken kraken)
+                {
+                    user.RaiseError("{0}", kraken.Message);
+                    return (false, null);
+                }
+                if (repair.Outcome == RepairOutcome.Off)
+                {
+                    Say(asker, Array.Empty<string>(), repair.KeptDir);
+                    if (repair.Reason?.Code == ProblemCode.T30)
+                    {
+                        user.RaiseError("{0}", repair.Text);
+                        return (false, null);
+                    }
+                    return (false, new Problem(ProblemCode.T23, reason: repair.Reason));
+                }
+                // Success is only said when the repair says it
+                if (!repair.Ok)
+                {
+                    user.RaiseError("{0}", repair.Text);
+                }
+                Say(asker, repair.Ok ? new string[] { repair.Text } : Array.Empty<string>(),
+                    repair.KeptDir);
+                return (repair.Ok || repair.Outcome == RepairOutcome.ModsFailed, null);
+            }
+
+            private void Unmod()
+            {
+                try
+                {
+                    var result = new InPlaceModding(manager, repoData, mirror, repositories)
+                                     .Unmod(inst, false);
+                    check.Unmodded = true;
+                    check.Problem  = null;
+                    check.CanPlay  = false;
+                    var lines = new List<string>() { Properties.Resources.XboxUnmodDone };
+                    if (result.Extras.Count > 0)
+                    {
+                        lines.Add(string.Format(Properties.Resources.XboxUnmodExtras,
+                                                result.Extras.Count));
+                    }
+                    // The extras stay where they are, in the game's folder
+                    Say(asker, lines, result.Extras.Count > 0 ? inst.GameDir : null);
+                }
+                catch (Exception exc) when (exc is Kraken or IOException or UnauthorizedAccessException)
+                {
+                    log.Warn($"Could not remove the mods from {inst.GameDir}", exc);
+                    user.RaiseError("{0}", exc.Message);
+                }
+            }
+
+            private readonly GameInstanceManager              manager;
+            private readonly GameInstance                     inst;
+            private readonly RepositoryDataManager            repoData;
+            private readonly IUser                            user;
+            private readonly IInPlaceAsker                    asker;
+            private readonly CheckResult                      check;
+            private readonly InPlaceMirror                    mirror;
+            private readonly IReadOnlyCollection<Repository>? repositories;
+            private readonly string?                          userAgent;
+            private readonly CancellationToken                cancelToken;
+        }
+
+        /// <summary>What the player reads while the mods are off</summary>
+        public static string ModsOffText(Problem problem, bool atPlay)
+            => atPlay ? $"{problem.Text} {Properties.Resources.XboxPlayFromXboxApp}"
+                      : problem.Text;
 
         private static CheckResult Refuse(IUser user, CheckResult check, string why)
         {
@@ -238,10 +389,6 @@ namespace CKAN.Instances
             return broken() ? LoaderSwitch.Off(dir, true) : null;
         }
 
-        private static string AskText(CheckQuestion question)
-            => question == CheckQuestion.UpdateToolkit ? Properties.Resources.XboxAskUpdateToolkit
-                                                       : Properties.Resources.XboxAskPutModsBack;
-
         /// <summary>
         /// Whether opening the registry is fine after <see cref="Check"/>: it is there to
         /// read, or there is none to restore and an empty one is right
@@ -273,24 +420,19 @@ namespace CKAN.Instances
             };
         }
 
-        private static void Say(IUser                   user,
-                                Action<string, string?> tell,
-                                IEnumerable<string>     messages,
-                                string?                 problem,
-                                string?                 keptDir)
+        private static void Say(IInPlaceAsker       asker,
+                                IEnumerable<string> messages,
+                                string?             keptDir)
         {
-            if (!string.IsNullOrEmpty(problem))
-            {
-                user.RaiseError("{0}", problem!);
-            }
             var lines = messages.Where(m => !string.IsNullOrEmpty(m)).ToList();
-            if (keptDir != null)
+            // The folder is only spelled out when there's nothing else to say about it
+            if (lines.Count == 0 && keptDir != null)
             {
                 lines.Add(string.Format(Properties.Resources.XboxKeptFiles, keptDir));
             }
             if (lines.Count > 0)
             {
-                tell(string.Join($"{Environment.NewLine}{Environment.NewLine}", lines), keptDir);
+                asker.Tell(string.Join($"{Environment.NewLine}{Environment.NewLine}", lines), keptDir);
             }
         }
     }

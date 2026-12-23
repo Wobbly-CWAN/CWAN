@@ -1,6 +1,9 @@
 using System;
 
+using System.Linq;
+
 using CKAN.ConsoleUI.Toolkit;
+using CKAN.Instances;
 
 namespace CKAN.ConsoleUI {
 
@@ -30,13 +33,19 @@ namespace CKAN.ConsoleUI {
             // If there's a default instance, try to get the lock for it.
             GameInstance? ksp = manager.CurrentInstance ?? manager.GetPreferredInstance();
             if (ksp != null
-                && !GameInstanceListScreen.TryGetInstance(theme, ksp, repoData,
+                && !GameInstanceListScreen.TryGetInstance(theme, manager, ksp, repoData,
                                                           th => Draw(th, false),
                                                           new ProgressImmediate<int>(p => drawProgressBar(theme, 22, 20, p)))) {
-                Console.ResetColor();
-                Console.Clear();
-                Console.CursorVisible = true;
-                return false;
+                // CWAN fork: a game modded in place that can't be opened, or whose mods
+                // were just removed, leaves the list of games to choose from
+                if (!CopyMetadata.IsInPlaceGame(ksp.GameDir)
+                    && manager.Instances.Values.Contains(ksp)) {
+                    Console.ResetColor();
+                    Console.Clear();
+                    Console.CursorVisible = true;
+                    return false;
+                }
+                manager.SetCurrentInstance((GameInstance?)null);
             }
             // Draw screen with press any key
             Draw(theme, true);

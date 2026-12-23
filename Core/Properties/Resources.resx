@@ -395,7 +395,7 @@ Free up space on that device or change your settings to use another location.
   <data name="XboxVersionFixed" xml:space="preserve"><value>The Xbox app updates this game, so CWAN can't change its version or copy it.</value></data>
   <data name="XboxCannotCopy" xml:space="preserve"><value>The Xbox version can't be copied. Add mods to the game itself instead.</value></data>
   <data name="XboxCopyOfGame" xml:space="preserve"><value>This is a copy of the Xbox game. Choose the one the Xbox app installed.</value></data>
-  <data name="XboxStillInstalling" xml:space="preserve"><value>Wobbly Life is still installing or updating. Wait until the Xbox app says it's done, then try again.</value></data>
+  <data name="XboxStillInstalling" xml:space="preserve"><value>Wobbly Life is still installing or updating. Wait until the Xbox app says it's done, then press Look again.</value></data>
   <data name="XboxOtherUser" xml:space="preserve"><value>Wobbly Life was installed by someone else who uses this computer. Open the Xbox app on your account, press Install for Wobbly Life, then come back.</value></data>
   <data name="XboxFolderGone" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in.</value></data>
   <data name="XboxNotAllowed" xml:space="preserve"><value>CWAN isn't allowed to change files in the Wobbly Life folder. Ask the person who looks after this computer. Nothing was changed.</value></data>
@@ -519,6 +519,22 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="XboxKeptFiles" xml:space="preserve"><value>Files CWAN moved out of the way are in: {0}</value></data>
   <data name="XboxGameStarting" xml:space="preserve"><value>Wobbly Life is starting. Close the game once it's open, then try again. If it doesn't open, wait two minutes and try again.</value></data>
   <data name="XboxDidNotStart" xml:space="preserve"><value>Wobbly Life didn't start. Try starting it from the Xbox app. If it asks you to sign in or update, do that first, then press Play here.</value></data>
-  <data name="XboxStartedWithoutMods" xml:space="preserve"><value>The game started without mods, because the first start with mods needs the internet. Go online, then press Play again.</value></data>
+  <data name="XboxStartedWithoutMods" xml:space="preserve"><value>The game started without mods. The first start with mods needs the internet and can take a few minutes. Go online, press Play again, and wait until you see the game's menu.</value></data>
   <data name="XboxSlowFirstStart" xml:space="preserve"><value>The first start with mods takes a minute or two, and you need to be online for it. The screen may stay black or look stuck. That's normal, so please don't close it. Later starts are faster.</value></data>
+  <data name="ManageGameInstancesSourceSteam" xml:space="preserve"><value>{0} (Steam)</value></data>
+  <data name="ManageGameInstancesSourceAdded" xml:space="preserve"><value>{0} (added)</value></data>
+  <data name="GameRowSourceXbox" xml:space="preserve"><value>{0} (Xbox app)</value></data>
+  <data name="ManageGameInstancesStatusSource" xml:space="preserve"><value>Original game, not modded</value></data>
+  <data name="ManageGameInstancesStatusNoToolkit" xml:space="preserve"><value>ModdingToolkit not installed yet</value></data>
+  <data name="ManageGameInstancesStatusSourceMissing" xml:space="preserve"><value>Original game not found</value></data>
+  <data name="ManageGameInstancesStatusUpdate" xml:space="preserve"><value>Update available: {0}</value></data>
+  <data name="ManageGameInstancesStatusUpToDate" xml:space="preserve"><value>Same version as the original</value></data>
+  <data name="GameRowMods" xml:space="preserve"><value>On: {0} mods, version {1}</value></data>
+  <data name="GameRowOneMod" xml:space="preserve"><value>On: 1 mod, version {0}</value></data>
+  <data name="GameRowNoMods" xml:space="preserve"><value>No mods, version {0}</value></data>
+  <data name="GameRowUnreadable" xml:space="preserve"><value>Windows is using a file CWAN needs.</value></data>
+  <data name="GameRowModsOffOpen" xml:space="preserve"><value>Mods are off. Open the game here to turn them back on.</value></data>
+  <data name="GameRowCannotSwitchOff" xml:space="preserve"><value>Please don't start the game yet. Open it here to see why.</value></data>
+  <data name="XboxModsGoToo" xml:space="preserve"><value>Without Modding Toolkit, these mods go too: {0}. The game goes back to normal, with your Xbox worlds. The worlds you made with mods are kept. Remove them?</value></data>
+  <data name="XboxPlayFromXboxApp" xml:space="preserve"><value>To play without mods now, start the game from the Xbox app.</value></data>
 </root>

@@ -418,4 +418,11 @@ If you have any problems using {0}, please send us an issue at
 {0} WAS CREATED BY THE {0} AUTHORS:
 {4}
 </value></data>
+  <data name="InPlaceChecking" xml:space="preserve"><value>Checking your game</value></data>
+  <data name="InPlacePutModsBack" xml:space="preserve"><value>Put mods back</value></data>
+  <data name="InPlaceUpdateToolkit" xml:space="preserve"><value>Update it</value></data>
+  <data name="InPlaceNotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="InPlaceTryAgain" xml:space="preserve"><value>Try again</value></data>
+  <data name="InPlaceRemoveAll" xml:space="preserve"><value>Remove all mods</value></data>
+  <data name="InPlaceGoBack" xml:space="preserve"><value>Go back</value></data>
 </root>

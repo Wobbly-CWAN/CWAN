@@ -237,8 +237,8 @@ namespace CKAN.GUI
             {
                 string.Format(src.Kind switch
                               {
-                                  GameSourceKind.Steam => Properties.Resources.ManageGameInstancesSourceSteam,
-                                  _                    => Properties.Resources.ManageGameInstancesSourceAdded,
+                                  GameSourceKind.Steam => CKAN.Properties.Resources.ManageGameInstancesSourceSteam,
+                                  _                    => CKAN.Properties.Resources.ManageGameInstancesSourceAdded,
                               },
                               DisplayName(src.Game)),
             };
@@ -247,7 +247,7 @@ namespace CKAN.GUI
                 list.Add(src.Game.ShortName);
             }
             list.Add(src.VersionDescription);
-            list.Add(Properties.Resources.ManageGameInstancesStatusSource);
+            list.Add(CKAN.Properties.Resources.ManageGameInstancesStatusSource);
             if (includePlayTime)
             {
                 list.Add("");
@@ -284,13 +284,13 @@ namespace CKAN.GUI
                                        new string?[]
                                        {
                                            row.Parent == null
-                                               ? Properties.Resources.ManageGameInstancesStatusSourceMissing
+                                               ? CKAN.Properties.Resources.ManageGameInstancesStatusSourceMissing
                                                : row.UpdateAvailable
-                                                   ? string.Format(Properties.Resources.ManageGameInstancesStatusUpdate,
+                                                   ? string.Format(CKAN.Properties.Resources.ManageGameInstancesStatusUpdate,
                                                                    row.Parent.VersionDescription)
-                                                   : Properties.Resources.ManageGameInstancesStatusUpToDate,
+                                                   : CKAN.Properties.Resources.ManageGameInstancesStatusUpToDate,
                                            row.Meta.PendingToolkitInstall
-                                               ? Properties.Resources.ManageGameInstancesStatusNoToolkit
+                                               ? CKAN.Properties.Resources.ManageGameInstancesStatusNoToolkit
                                                : null,
                                        }.OfType<string>()));
 

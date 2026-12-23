@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 
 using CKAN.Versioning;
+using CKAN.Instances;
 using CKAN.ConsoleUI.Toolkit;
 
 namespace CKAN.ConsoleUI {
@@ -30,8 +31,13 @@ namespace CKAN.ConsoleUI {
             instance = inst;
             try {
                 // If we can't parse the registry, just leave the repo list blank
-                regMgr   = RegistryManager.Instance(instance, repoData);
-                registry = regMgr.registry;
+                // CWAN fork: also if the look at a game modded in place has yet to put it
+                // back, as opening it would write an empty one
+                if (!(InPlaceHealth.Applies(instance) && InPlaceHealth.MayRewrite(instance)))
+                {
+                    regMgr   = RegistryManager.Instance(instance, repoData);
+                    registry = regMgr.registry;
+                }
             } catch { }
 
             // Show the repositories if we can

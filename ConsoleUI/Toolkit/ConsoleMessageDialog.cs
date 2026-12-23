@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CKAN.ConsoleUI.Toolkit {
 
@@ -33,7 +34,10 @@ namespace CKAN.ConsoleUI.Toolkit {
                 CenterHeader = hdr;
             }
 
-            int btnW = (btns.Count * buttonWidth) + ((btns.Count - 1) * buttonPadding);
+            // CWAN fork: wide enough for named buttons, e.g. "Remove all mods"
+            var width = btns.Count > 0 ? Math.Max(buttonWidth, btns.Max(b => b.Length) + 2)
+                                       : buttonWidth;
+            int btnW = (btns.Count * width) + ((btns.Count - 1) * buttonPadding);
             if (w < btnW + 4) {
                 // Widen the window to fit the buttons
                 // Buttons will NOT wrap - use ConsoleChoiceDialog
@@ -72,11 +76,11 @@ namespace CKAN.ConsoleUI.Toolkit {
             for (int i = 0; i < btns.Count; ++i) {
                 string cap = btns[i];
                 int j = i;
-                AddObject(new ConsoleButton(btnLeft, btnRow, btnLeft + buttonWidth - 1, cap, () => {
+                AddObject(new ConsoleButton(btnLeft, btnRow, btnLeft + width - 1, cap, () => {
                     selectedButton = j;
                     Quit();
                 }));
-                btnLeft += buttonWidth + buttonPadding;
+                btnLeft += width + buttonPadding;
             }
 
             var tb = new ConsoleTextBox(

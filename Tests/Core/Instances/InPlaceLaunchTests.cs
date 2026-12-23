@@ -205,9 +205,11 @@ namespace Tests.Core.Instances
 
             Assert.IsFalse(PlayInWindow(inst).CanPlay);
 
-            // It could be put back, so that is what the player is asked
-            StringAssert.Contains("files", f.User.Questions.Single());
-            StringAssert.StartsWith("Your mods are off right now.", f.User.Errors.Single());
+            // One dialog: why, and how to play anyway
+            StringAssert.StartsWith("Your mods are off right now.", f.User.Questions.Single());
+            StringAssert.EndsWith("To play without mods now, start the game from the Xbox app.",
+                                  f.User.Questions.Single());
+            Assert.IsEmpty(f.User.Errors);
             Assert.IsFalse(File.Exists(f.InGame("winhttp.dll")));
         }
 
@@ -275,7 +277,7 @@ namespace Tests.Core.Instances
             var inst = f.Modded();
 
             var check = InPlaceHealth.PlayInWindow(f.Manager, inst, f.RepoData, f.User,
-                                                   (message, kept) => told.Add(message),
+                                                   new RecordingAsker(f.User, (message, kept) => told.Add(message)),
                                                    f.Mirror, f.Repos,
                                                    cancelToken: new CancellationToken(true));
 
@@ -304,7 +306,7 @@ namespace Tests.Core.Instances
 
         private CheckResult PlayInWindow(GameInstance inst)
             => InPlaceHealth.PlayInWindow(f.Manager, inst, f.RepoData, f.User,
-                                          (message, kept) => told.Add(message),
+                                          new RecordingAsker(f.User, (message, kept) => told.Add(message)),
                                           f.Mirror, f.Repos);
 
         private bool MayLaunch(GameInstance inst)

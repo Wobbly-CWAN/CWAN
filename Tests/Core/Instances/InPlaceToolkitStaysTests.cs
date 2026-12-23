@@ -76,6 +76,55 @@ namespace Tests.Core.Instances
             CollectionAssert.AreEqual(before, f.GameFiles());
         }
 
+        /// <summary>The rule behind T8, and the question before removing the toolkit</summary>
+        [TestCase("toolkit alone", ToolkitEffect.ToolkitStays, ""),
+         TestCase("toolkit with everything", ToolkitEffect.RemovesAll, "LooseMod,TestMod"),
+         TestCase("toolkit and loader, no other mods", ToolkitEffect.RemovesAll, ""),
+         TestCase("only the loader would stay", ToolkitEffect.ToolkitStays, ""),
+         TestCase("toolkit swapped for a newer one", ToolkitEffect.Fine, ""),
+         TestCase("a mod that needs no toolkit stays", ToolkitEffect.ToolkitStays, ""),
+         TestCase("a mod goes", ToolkitEffect.Fine, "")]
+        public void Effect(string change, ToolkitEffect effect, string names)
+        {
+            var inst = f.Modded();
+            var reg  = f.Registry(inst);
+            if (change == "toolkit and loader, no other mods")
+            {
+                HashSet<string>? dirs = null;
+                Installer(inst).UninstallList(new[] { GamePassCatalog.TestMod }, ref dirs, reg, false);
+            }
+            else
+            {
+                f.Install(inst, (GamePassCatalog.LooseMod, "1.0"));
+            }
+            var installed = reg.registry.InstalledModules.Where(m => !m.Module.IsDLC)
+                                                         .ToDictionary(m => m.identifier,
+                                                                       m => m.Module.name);
+            var removing  = change switch
+            {
+                "toolkit alone" or "toolkit swapped for a newer one"
+                    => new[] { GamePassCatalog.Toolkit },
+                "toolkit with everything" or "toolkit and loader, no other mods"
+                    => installed.Keys.ToArray(),
+                "only the loader would stay"
+                    => installed.Keys.Where(m => m != GamePassCatalog.Loader).ToArray(),
+                "a mod that needs no toolkit stays"
+                    => installed.Keys.Where(m => m != GamePassCatalog.LooseMod).ToArray(),
+                _   => new[] { GamePassCatalog.TestMod },
+            };
+            var adding = change == "toolkit swapped for a newer one"
+                             ? new[] { f.Catalog.Module(GamePassCatalog.Toolkit, "0.4.10") }
+                             : Array.Empty<CkanModule>();
+
+            var result = InPlaceRules.Effect(inst, reg.registry, adding, removing);
+
+            Assert.AreEqual(effect, result.Effect);
+            CollectionAssert.AreEqual(names == ""
+                                          ? Array.Empty<string>()
+                                          : names.Split(',').Select(n => installed[$"{n}-IL2CPP"]),
+                                      result.OtherMods);
+        }
+
         [TestCase(GamePassCatalog.LooseMod), TestCase(GamePassCatalog.Loader)]
         public void PendingGame_WithoutToolkit_RefusedAndNothingChanged(string identifier)
         {

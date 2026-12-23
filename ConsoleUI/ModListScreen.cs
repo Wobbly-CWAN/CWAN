@@ -503,12 +503,29 @@ namespace CKAN.ConsoleUI {
             // CWAN fork: e.g. refuse to start a copy into a Proton prefix that's busy
             if (manager.CurrentInstance is GameInstance inst)
             {
-                // CWAN fork: ask only if it could start; if not, PrepareLaunch says why
-                if (InPlaceHealth.WhyNotStart(manager, inst, repoData) == null
-                    && InPlaceHealth.SlowStartNotice(inst) is string slow
-                    && !RaiseYesNoDialog(slow))
+                if (InPlaceHealth.Applies(inst))
                 {
-                    return true;
+                    var rewrites = InPlaceHealth.MayRewrite(inst);
+                    var check    = InPlaceConsole.Play(theme, manager, inst, repoData, userAgent);
+                    DrawBackground();
+                    Draw();
+                    if (check.Unmodded)
+                    {
+                        return LeaveRemovedGame();
+                    }
+                    if (rewrites || check.Repaired)
+                    {
+                        // The look may have opened it anew
+                        regMgr   = RegistryManager.Instance(inst, repoData);
+                        registry = regMgr.registry;
+                        UpdateRegistry(false);
+                    }
+                    if (!check.CanPlay
+                        || InPlaceHealth.SlowStartNotice(inst) is string slow
+                           && !RaiseYesNoDialog(slow))
+                    {
+                        return true;
+                    }
                 }
                 if (inst.PrepareLaunch(this))
                 {
@@ -636,6 +653,10 @@ namespace CKAN.ConsoleUI {
                 var prevRepos = new SortedDictionary<string, Repository>(registry.Repositories);
                 var prevVerCrit = prevInst.VersionCriteria();
                 LaunchSubScreen(new GameInstanceListScreen(theme, manager, repoData, userAgent));
+                // CWAN fork: all mods may have been removed from the game that was open
+                if (!manager.Instances.Values.Contains(manager.CurrentInstance)) {
+                    return LeaveRemovedGame();
+                }
                 if (!prevInst.Equals(manager.CurrentInstance)) {
                     // Game instance changed, reset everything
                     prevInst.StabilityToleranceConfig.Changed -= StabilityToleranceConfig_Changed;
@@ -653,6 +674,32 @@ namespace CKAN.ConsoleUI {
                     RefreshList();
                 }
             }
+            return true;
+        }
+
+        /// <summary>
+        /// CWAN fork: the open game is out of the list, as all its mods were removed. Go
+        /// back to the list of games.
+        /// </summary>
+        /// <returns>false to leave this screen, if no game was chosen</returns>
+        private bool LeaveRemovedGame()
+        {
+            if (manager.CurrentInstance is GameInstance gone)
+            {
+                gone.StabilityToleranceConfig.Changed -= StabilityToleranceConfig_Changed;
+                manager.SetCurrentInstance((GameInstance?)null);
+            }
+            LaunchSubScreen(new GameInstanceListScreen(theme, manager, repoData, userAgent));
+            if (manager.CurrentInstance is not GameInstance next
+                || !manager.Instances.Values.Contains(next))
+            {
+                return false;
+            }
+            next.StabilityToleranceConfig.Changed += StabilityToleranceConfig_Changed;
+            plan.Reset();
+            regMgr   = RegistryManager.Instance(next, repoData);
+            registry = regMgr.registry;
+            RefreshList();
             return true;
         }
 

@@ -48,7 +48,7 @@ namespace CKAN.GUI
                 var cancelTokenSrc = new CancellationTokenSource();
                 Wait.OnCancel += cancelTokenSrc.Cancel;
                 e.Result = InPlaceHealth.OpenInWindow(Manager, inst, repoData, currentUser,
-                                                      TellAboutMods, userAgent: userAgent,
+                                                      this, userAgent: userAgent,
                                                       cancelToken: cancelTokenSrc.Token);
             }
         }
@@ -145,7 +145,7 @@ namespace CKAN.GUI
                                       var cancelTokenSrc = new CancellationTokenSource();
                                       Wait.OnCancel += cancelTokenSrc.Cancel;
                                       e.Result = InPlaceHealth.PlayInWindow(
-                                          Manager, inst, repoData, currentUser, TellAboutMods,
+                                          Manager, inst, repoData, currentUser, this,
                                           userAgent: userAgent,
                                           cancelToken: cancelTokenSrc.Token);
                                   }
@@ -207,24 +207,6 @@ namespace CKAN.GUI
             Text = $"{Meta.ProductName} {Meta.GetVersion()}";
             minimizeNotifyIcon.Text = Meta.ProductName;
             StatusInstanceLabel.Text = "";
-        }
-
-        [ForbidGUICalls]
-        private void TellAboutMods(string message, string? keptDir)
-        {
-            currentUser.RaiseMessage("{0}", message);
-            if (keptDir == null)
-            {
-                Util.Invoke(this, () => MessageBox.Show(this, message, Meta.ProductName,
-                                                        MessageBoxButtons.OK,
-                                                        MessageBoxIcon.Information));
-            }
-            else if (YesNoDialog(message,
-                                 Properties.Resources.MainInPlaceShowFiles,
-                                 Properties.Resources.MainInPlaceOk))
-            {
-                Utilities.ProcessStartURL(keptDir);
-            }
         }
 
         /// <returns>Whether the current game's loader had to be switched off now</returns>

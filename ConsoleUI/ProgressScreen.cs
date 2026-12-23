@@ -54,6 +54,13 @@ namespace CKAN.ConsoleUI {
         protected override string CenterHeader()
             => taskDescription;
 
+        /// <summary>CWAN fork: put the screen back after a dialog of someone else's</summary>
+        public void Redraw()
+        {
+            DrawBackground();
+            Draw();
+        }
+
         // IUser stuff for managing the progress bar and message box
 
         /// <summary>

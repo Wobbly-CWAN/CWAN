@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 
 using CKAN.Versioning;
+using CKAN.Instances;
 using CKAN.ConsoleUI.Toolkit;
 
 namespace CKAN.ConsoleUI {
@@ -87,9 +88,9 @@ namespace CKAN.ConsoleUI {
                                                                    inst.Name),
                                                      new List<string>());
 
-                    if (TryGetInstance(theme, inst, repoData,
+                    if (TryGetInstance(theme, manager, inst, repoData,
                                        th => { d.Run(() => {}); },
-                                       null)) {
+                                       null, userAgent)) {
                         try {
                             manager.SetCurrentInstance(inst.Name);
                         } catch (Exception ex) {
@@ -99,6 +100,10 @@ namespace CKAN.ConsoleUI {
                         }
                         return false;
                     } else {
+                        // CWAN fork: the look drew over this screen, and its mods may
+                        // have been removed, which drops it
+                        DrawBackground();
+                        instanceList?.SetData(manager.Instances.Values);
                         return true;
                     }
                 }
@@ -152,12 +157,21 @@ namespace CKAN.ConsoleUI {
                         theme,
                         string.Format(Properties.Resources.InstanceListLoadingInstance, inst.Name),
                         new List<string>());
-                    TryGetInstance(theme, inst, repoData,
+                    TryGetInstance(theme, manager, inst, repoData,
                                    th => { d.Run(() => {}); },
-                                   null);
+                                   null, userAgent);
+                    DrawBackground();
                     // Still launch the screen even if the load fails,
                     // because you need to be able to fix the name/path.
-                    LaunchSubScreen(new GameInstanceEditScreen(theme, manager, repoData, instanceList.Selection, userAgent));
+                    // CWAN fork: unless the look removed all mods, and the game with them
+                    if (manager.Instances.Values.Contains(inst))
+                    {
+                        LaunchSubScreen(new GameInstanceEditScreen(theme, manager, repoData, inst, userAgent));
+                    }
+                    else
+                    {
+                        instanceList?.SetData(manager.Instances.Values);
+                    }
                 }
                 return true;
             });
@@ -212,18 +226,22 @@ namespace CKAN.ConsoleUI {
         /// Try to load the registry of an instance
         /// </summary>
         /// <param name="theme">The visual theme to use to draw the dialog</param>
+        /// <param name="manager">CWAN fork: knows the Xbox installs</param>
         /// <param name="inst">Game instance</param>
         /// <param name="repoData">Repository data manager providing info from repos</param>
         /// <param name="render">Function that shows a loading message</param>
         /// <param name="progress">Function to call with progress updates 0-100</param>
+        /// <param name="userAgent">CWAN fork: for the downloads of a repair</param>
         /// <returns>
         /// True if successfully loaded, false if it's locked or the registry was corrupted, etc.
         /// </returns>
         public static bool TryGetInstance(ConsoleTheme          theme,
+                                          GameInstanceManager   manager,
                                           GameInstance          inst,
                                           RepositoryDataManager repoData,
                                           Action<ConsoleTheme>  render,
-                                          IProgress<int>?       progress)
+                                          IProgress<int>?       progress,
+                                          string?               userAgent = null)
         {
             bool retry;
             do {
@@ -232,11 +250,37 @@ namespace CKAN.ConsoleUI {
                     retry = false;
                     // Show loading message
                     render(theme);
+                    // CWAN fork: before the registry, which the look may have to restore
+                    if (!InPlaceConsole.Look(theme, manager, inst, repoData, userAgent))
+                    {
+                        return false;
+                    }
                     // Try to get the lock; this will throw if another instance is in there
                     var regMgr = RegistryManager.Instance(inst, repoData);
                     repoData.Prepopulate(regMgr.registry.Repositories.Values.ToList(),
                                          progress);
                     var compat = regMgr.registry.CompatibleModules(inst.StabilityToleranceConfig, inst.VersionCriteria());
+
+                } catch (RegistryInUseKraken) when (InPlaceHealth.Applies(inst)) {
+
+                    // CWAN fork: no forcing. A lock whose process is gone clears itself.
+                    var busy = new ConsoleMessageDialog(
+                        theme,
+                        new Problem(ProblemCode.T25).Text,
+                        new List<string>() {
+                            Properties.Resources.InPlaceGoBack,
+                            Properties.Resources.InPlaceTryAgain
+                        }
+                    );
+                    busy.AddBinding(Keys.Escape, sender =>
+                    {
+                        busy.PressButton(0);
+                        return false;
+                    });
+                    if (busy.Run() != 1) {
+                        return false;
+                    }
+                    retry = true;
 
                 } catch (RegistryInUseKraken k) {
 
