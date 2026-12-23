@@ -407,4 +407,7 @@ It runs when you play. To remove it, run: cwan remove {1} --gamedir "{2}"</value
   <data name="InstanceUnmodDone" xml:space="preserve"><value>The mods are gone and the game is back to normal. The worlds you made with mods are kept.</value></data>
   <data name="InstanceUnmodExtras" xml:space="preserve"><value>CWAN left these files alone, because it didn't put them there ({0}):</value></data>
   <data name="InstanceRemoveAllModsHint" xml:space="preserve"><value>To remove all mods: cwan instance unmod</value></data>
+  <data name="InstanceRepairHint" xml:space="preserve"><value>Run: cwan instance repair</value></data>
+  <data name="InstanceRepairPickGame" xml:space="preserve"><value>Say which game to repair: cwan instance repair name</value></data>
+  <data name="InstanceRepairKept" xml:space="preserve"><value>The old files are in {0}.</value></data>
 </root>

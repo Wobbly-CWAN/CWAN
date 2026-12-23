@@ -65,6 +65,9 @@ namespace CKAN.CmdLine
         [VerbOption("unmod",   HelpText = "Remove all mods from a game modded in its own folder")]
         public UnmodOptions? UnmodOptions { get; set; }
 
+        [VerbOption("repair",  HelpText = "Put right the mods of a game modded in its own folder")]
+        public RepairOptions? RepairOptions { get; set; }
+
         [HelpVerbOption]
         public string GetUsage(string verb)
         {
@@ -108,6 +111,9 @@ namespace CKAN.CmdLine
                         break;
                     case "unmod":
                         yield return $"{Properties.Resources.Usage}: cwan instance {verb} name";
+                        break;
+                    case "repair":
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [name]";
                         break;
                     case "shortcuts":
                         yield return $"{Properties.Resources.Usage}: cwan instance {verb} name";
@@ -173,6 +179,11 @@ namespace CKAN.CmdLine
     internal class UnmodOptions : CommonOptions
     {
         [GameInstances]
+        [ValueOption(0)] public string? name { get; set; }
+    }
+
+    internal class RepairOptions : CommonOptions
+    {
         [ValueOption(0)] public string? name { get; set; }
     }
 
@@ -322,6 +333,7 @@ namespace CKAN.CmdLine
                             ShortcutsOptions opts => AddShortcuts(opts),
                             ModInPlaceOptions opts => ModInPlace(opts),
                             UnmodOptions   opts  => Unmod(opts),
+                            RepairOptions  opts  => Repair(opts),
                             // The parser makes this case impossible,
                             // but the compiler doesn't know that
                             _                    => UnknownCommand(option),
@@ -468,6 +480,86 @@ namespace CKAN.CmdLine
             catch (Kraken k)
             {
                 user.RaiseError("{0}", k.Message);
+                return Exit.ERROR;
+            }
+        }
+
+        private int Repair(RepairOptions options)
+        {
+            CKAN.GameInstance? inst;
+            if (options.name != null)
+            {
+                if (!Manager.Instances.TryGetValue(options.name, out inst))
+                {
+                    user.RaiseError(Properties.Resources.InstanceNotFound, options.name);
+                    PrintUsage("repair");
+                    return Exit.BADOPT;
+                }
+            }
+            else
+            {
+                var modded = Manager.Instances.Values
+                                    .Where(i => CopyMetadata.IsInPlaceGame(i.GameDir))
+                                    .ToArray();
+                if (modded.Length != 1)
+                {
+                    user.RaiseError("{0}", Properties.Resources.InstanceRepairPickGame);
+                    return Exit.BADOPT;
+                }
+                inst = modded[0];
+            }
+            return RepairInPlace(inst, ServiceLocator.Container.Resolve<RepositoryDataManager>(),
+                                 options.NetUserAgent);
+        }
+
+        internal int RepairInPlace(CKAN.GameInstance     inst,
+                                   RepositoryDataManager repoData,
+                                   string?               userAgent = null)
+        {
+            if (Manager.Cache == null)
+            {
+                return Exit.ERROR;
+            }
+            try
+            {
+                // Before the registry is opened, which writes into the folder
+                if (!CopyMetadata.IsInPlaceGame(inst.GameDir))
+                {
+                    throw new InPlaceRefusedKraken(new Problem(Directory.Exists(inst.GameDir)
+                                                                   ? ProblemCode.T34
+                                                                   : ProblemCode.T4));
+                }
+                var regMgr = RegistryManager.Instance(inst, repoData, headless: user.Headless);
+                var result = new InPlaceRecovery(inst, regMgr, Manager.Cache, Manager.Configuration,
+                                                 user, repoData, userAgent: userAgent)
+                                 .Run();
+                if (result.Ok)
+                {
+                    user.RaiseMessage("{0}", result.Text);
+                }
+                else
+                {
+                    user.RaiseError("{0}", result.Text);
+                }
+                if (result.KeptDir != null)
+                {
+                    user.RaiseMessage(Properties.Resources.InstanceRepairKept,
+                                      Platform.FormatPath(result.KeptDir));
+                }
+                if (result.Outcome is RepairOutcome.Off or RepairOutcome.NotFinished)
+                {
+                    user.RaiseError("{0}", Properties.Resources.InstanceRepairHint);
+                }
+                return result.Ok ? Exit.OK : Exit.ERROR;
+            }
+            catch (RegistryInUseKraken)
+            {
+                user.RaiseError("{0}", new Problem(ProblemCode.T25).Text);
+                return Exit.ERROR;
+            }
+            catch (Exception exc) when (exc is Kraken or IOException or UnauthorizedAccessException)
+            {
+                user.RaiseError("{0}", exc.Message);
                 return Exit.ERROR;
             }
         }
@@ -776,9 +868,10 @@ namespace CKAN.CmdLine
                 }
                 else if (LoaderSwitch.State(inst) != LoaderState.On)
                 {
-                    user.RaiseError("{0}", new Problem(ProblemCode.T23,
-                                                       reason: ChangeJournal.Read(inst.GameDir)?.LastProblem
-                                                               ?? new Problem(ProblemCode.R9)).Text);
+                    var problem = new Problem(ProblemCode.T23,
+                                              reason: InPlaceHealth.Reason(inst, regMgr.registry));
+                    user.RaiseError("{0}", problem.Text);
+                    InPlaceRefusal.Hint(user, problem);
                 }
                 else
                 {

@@ -498,4 +498,11 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="DelistedNeeded" xml:space="preserve"><value>This needs {0}, which is no longer on CWAN, so it can't be installed.</value></data>
   <data name="DelistedSuffixHarmfulNotInstalled" xml:space="preserve"><value> (harmful, don't install)</value></data>
   <data name="DelistedAlreadyInstalled" xml:space="preserve"><value>{0} is already installed. It's no longer on CWAN, so there's no newer version to install.</value></data>
+  <data name="XboxRowModsOff" xml:space="preserve"><value>Mods are off. Press Finish to turn them back on.</value></data>
+  <data name="XboxRowNotFinished" xml:space="preserve"><value>Almost ready: CWAN still has to download Modding Toolkit.</value></data>
+  <data name="XboxRowUnmodUnfinished" xml:space="preserve"><value>CWAN hasn't finished removing the mods. The game already works normally.</value></data>
+  <data name="XboxRecovered" xml:space="preserve"><value>CWAN was closed while it was changing your mods. It has put everything right again. Look at your mod list: if your last change isn't there, make it again.</value></data>
+  <data name="XboxRepaired" xml:space="preserve"><value>Done. Your mods work again.</value></data>
+  <data name="XboxListLost" xml:space="preserve"><value>CWAN lost its list of your mods, so it moved the old ones to a safe folder. Please pick your mods again.</value></data>
+  <data name="XboxModsNotPutBack" xml:space="preserve"><value>CWAN couldn't put these mods back: {0}. {1} Your other mods work, and your worlds are fine. You can try again later, or remove these mods from your list.</value></data>
 </root>

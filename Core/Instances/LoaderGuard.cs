@@ -194,29 +194,6 @@ namespace CKAN.Instances
         private string NewKeptDir()
             => (mirror ?? InPlaceMirror.Default()).NewKeptDir(CopyMetadata.LoadActive(inst.GameDir)!.Id);
 
-        /// <summary>The first of these that applies, for T23</summary>
-        private static Problem Reason(GameInstance inst, Registry reg)
-        {
-            var gameDir = inst.GameDir;
-            var journal = ChangeJournal.Read(gameDir);
-            if ((journal?.LastProblem ?? LoaderSwitch.Remembered(gameDir)) is Problem last)
-            {
-                return last;
-            }
-            if (LoaderSwitch.IsInPlace(gameDir) && !LoaderSwitch.LooksWhole(gameDir))
-            {
-                return new Problem(ProblemCode.R3);
-            }
-            var missing = ProtectionRecord.Read(gameDir)?.Protection
-                              .SelectMany(m => m.Files)
-                              .Select(f => f.Path)
-                              .FirstOrDefault(p => !File.Exists(LoaderSwitch.PathFor(inst, p))
-                                                   && LoaderSwitch.WrittenLately(reg, p));
-            return missing != null              ? new Problem(ProblemCode.R8, missing)
-                 : LoaderSwitch.ToolkitTooOld(gameDir) ? new Problem(ProblemCode.R10)
-                 : new Problem(ProblemCode.R9, journal != null ? Problem.Interrupted : null);
-        }
-
         private static void BeginChange(GameInstance inst, RegistryManager regMgr)
         {
             var gameDir = inst.GameDir;
@@ -226,7 +203,7 @@ namespace CKAN.Instances
                                                  or LoaderState.NotFinished))
             {
                 throw new InPlaceRefusedKraken(new Problem(ProblemCode.T23,
-                                                           reason: Reason(inst, regMgr.registry)));
+                                                           reason: InPlaceHealth.Reason(inst, regMgr.registry)));
             }
             var wasOn = LoaderSwitch.IsInPlace(gameDir);
             // The journal first, so a crash right after Off is seen as an interrupted change
@@ -276,7 +253,8 @@ namespace CKAN.Instances
                 ChangeJournal.Delete(gameDir);
                 throw new InPlaceRefusedKraken(
                     exc is UnauthorizedAccessException ? new Problem(ProblemCode.T5)
-                                                       : new Problem(ProblemCode.T12, Problem.NothingChanged));
+                    : DiskFull(exc)                    ? new Problem(ProblemCode.R2, "1 MiB")
+                    : new Problem(ProblemCode.T12, Problem.NothingChanged));
             }
         }
 
@@ -320,8 +298,10 @@ namespace CKAN.Instances
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {
                 log.Warn("Could not set the loader's settings aside", exc);
-                throw new InPlaceRefusedKraken(new Problem(exc is UnauthorizedAccessException ? ProblemCode.R4
-                                                                                             : ProblemCode.R3));
+                throw new InPlaceRefusedKraken(
+                    exc is UnauthorizedAccessException ? new Problem(ProblemCode.R4)
+                    : DiskFull(exc)                    ? new Problem(ProblemCode.R2, "1 MiB")
+                    : new Problem(ProblemCode.R3));
             }
         }
 

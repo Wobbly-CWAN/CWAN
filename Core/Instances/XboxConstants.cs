@@ -40,6 +40,11 @@ namespace CKAN.Instances
         public const string GameConfigFile = "MicrosoftGame.config";
 
         /// <summary>Lowest ModdingToolkit-IL2CPP that keeps the Xbox worlds safe (D102)</summary>
-        public static readonly ModuleVersion ToolkitMinVersion = new ModuleVersion("0.4.10");
+        public static ModuleVersion ToolkitMinVersion => ToolkitMinOverride ?? toolkitMin;
+
+        /// <summary>For tests: a later CWAN with a higher minimum</summary>
+        internal static ModuleVersion? ToolkitMinOverride;
+
+        private static readonly ModuleVersion toolkitMin = new ModuleVersion("0.4.10");
     }
 }

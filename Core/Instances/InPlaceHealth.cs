@@ -29,7 +29,7 @@ namespace CKAN.Instances
     /// CWAN fork: the look at a game modded in place before it is loaded. It never switches
     /// the mods on.
     /// </summary>
-    internal static class InPlaceHealth
+    public static class InPlaceHealth
     {
         /// <summary>
         /// Call before a GameInstance is made for a folder: that would create CWAN/, and
@@ -39,7 +39,7 @@ namespace CKAN.Instances
         /// <param name="gameDir">The folder in the list</param>
         /// <param name="mirror">What was kept outside the game</param>
         /// <returns>What to do, and the folder to load it from, which may be a new one</returns>
-        public static (LoadAction Action, string GameDir) BeforeLoad(GameInstanceManager manager,
+        internal static (LoadAction Action, string GameDir) BeforeLoad(GameInstanceManager manager,
                                                                     string              gameDir,
                                                                     InPlaceMirror       mirror)
         {
@@ -80,6 +80,37 @@ namespace CKAN.Instances
             return (Look(manager, dir, mirror, true), gameDir);
         }
 
+        /// <summary>
+        /// Why the mods are off, for T23: the first of these that applies
+        /// </summary>
+        /// <param name="inst">A game modded in place</param>
+        /// <param name="reg">Its registry</param>
+        public static Problem Reason(GameInstance inst, Registry reg)
+        {
+            var gameDir = inst.GameDir;
+            var journal = ChangeJournal.Read(gameDir);
+            if ((journal?.LastProblem ?? LoaderSwitch.Remembered(gameDir)) is Problem last)
+            {
+                return last;
+            }
+            if (CopyMetadata.LoadActive(gameDir) is { PendingToolkitInstall: true })
+            {
+                return new Problem(ProblemCode.T24);
+            }
+            if (LoaderSwitch.IsInPlace(gameDir) && !LoaderSwitch.LooksWhole(gameDir))
+            {
+                return new Problem(ProblemCode.R3);
+            }
+            var missing = LoaderSwitch.ProtectionModules(inst, reg)
+                                      .SelectMany(m => m.Files)
+                                      .FirstOrDefault(p => !p.StartsWith("BepInEx/config/", Platform.PathComparison)
+                                                           && !LoaderSwitch.FileThere(gameDir, p)
+                                                           && LoaderSwitch.WrittenLately(reg, p));
+            return missing != null                     ? new Problem(ProblemCode.R8, missing)
+                 : LoaderSwitch.ToolkitTooOld(gameDir) ? new Problem(ProblemCode.R10)
+                 : new Problem(ProblemCode.R9, journal != null ? Problem.Interrupted : null);
+        }
+
         /// <summary>Any of the game's own files, not only what CWAN or a mod loader put there</summary>
         private static bool HasGame(string dir)
             => Directory.Exists(dir)
@@ -97,7 +128,7 @@ namespace CKAN.Instances
         /// False for a game that isn't in this user's list: it takes something of CWAN's in
         /// the folder itself to restore anything
         /// </param>
-        public static LoadAction Look(GameInstanceManager manager,
+        internal static LoadAction Look(GameInstanceManager manager,
                                       string              dir,
                                       InPlaceMirror       mirror,
                                       bool                listed)
