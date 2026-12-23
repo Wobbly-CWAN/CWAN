@@ -48,6 +48,44 @@ namespace CKAN.Instances
         }
 
         /// <summary>
+        /// Whether there is nothing of the player's in the settings, before a change
+        /// </summary>
+        public static bool Unchanged(string gameDir, Registry reg)
+            => Loader(reg) != null
+               && !File.Exists(PlayerPath(gameDir))
+               && (!File.Exists(InGame(gameDir)) || !Changed(gameDir, InGame(gameDir)));
+
+        /// <summary>
+        /// Before the repair of a change that began with unchanged settings: a different file
+        /// is what the other loader version shipped, so it must not come back as the player's.
+        /// The player may have changed it since the crash all the same, so keep a copy.
+        /// </summary>
+        public static void KeepCopy(string gameDir, Func<string> newKeptDir)
+        {
+            var cfg = InGame(gameDir);
+            if (!File.Exists(PlayerPath(gameDir)) && File.Exists(cfg) && Changed(gameDir, cfg))
+            {
+                SafeFile.Write(Path.Combine(newKeptDir(), Cfg), File.ReadAllBytes(cfg));
+                LoaderSwitch.OnStep("settings copy kept");
+            }
+        }
+
+        /// <summary>
+        /// The registry was lost, so a new loader comes: if the settings are surely the
+        /// player's, set them aside for it
+        /// </summary>
+        public static void SetAsideUnowned(string gameDir)
+        {
+            var cfg = InGame(gameDir);
+            if (!File.Exists(PlayerPath(gameDir)) && File.Exists(ShippedPath(gameDir))
+                && File.Exists(cfg) && Changed(gameDir, cfg))
+            {
+                SafeFile.Write(PlayerPath(gameDir), File.ReadAllBytes(cfg));
+                LoaderSwitch.OnStep("settings set aside");
+            }
+        }
+
+        /// <summary>
         /// After a change: remember what a newly installed loader shipped, then put the
         /// player's file back
         /// </summary>

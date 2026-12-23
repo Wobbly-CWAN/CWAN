@@ -557,6 +557,10 @@ namespace CKAN.CmdLine
                 user.RaiseError("{0}", new Problem(ProblemCode.T25).Text);
                 return Exit.ERROR;
             }
+            catch (InPlaceRefusedKraken kraken)
+            {
+                return InPlaceRefusal.Report(user, kraken);
+            }
             catch (Exception exc) when (exc is Kraken or IOException or UnauthorizedAccessException)
             {
                 user.RaiseError("{0}", exc.Message);

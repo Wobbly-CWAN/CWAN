@@ -17,7 +17,8 @@ namespace CKAN.CmdLine
         public static int Report(IUser user, InPlaceRefusedKraken kraken)
         {
             user.RaiseError("{0}", kraken.Message);
-            if (kraken.Problem.Code == ProblemCode.T8)
+            if (kraken.Problem is { Code: ProblemCode.T8 }
+                               or { Code: ProblemCode.T24, Arg: Problem.Unmodding })
             {
                 user.RaiseError("{0}", Properties.Resources.InstanceRemoveAllModsHint);
             }

@@ -89,7 +89,7 @@ namespace CKAN.Instances
                     BeginChange(inst, regMgr!);
                     break;
                 case GuardOperation.Recover:
-                    BeginRecover(inst, regMgr!);
+                    BeginRecover(inst, regMgr!, mirror);
                     break;
                 case GuardOperation.Unmod:
                     BeginUnmod(inst, regMgr);
@@ -125,6 +125,12 @@ namespace CKAN.Instances
             completed = true;
         }
 
+        /// <summary>
+        /// While true, closing leaves the mods off and the journal in place, so the next
+        /// repair starts again: parts of an interrupted change may still be in the game
+        /// </summary>
+        internal bool StayOff { get; set; }
+
         public void Dispose()
         {
             if (key == null || disposed)
@@ -139,7 +145,8 @@ namespace CKAN.Instances
             }
             try
             {
-                LoaderSettings.PutRight(inst.GameDir, regMgr!.registry, loaderBefore, NewKeptDir);
+                LoaderSettings.PutRight(inst.GameDir, regMgr!.registry, loaderBefore,
+                                        () => NewKeptDir(inst, mirror));
             }
             catch (Exception exc)
             {
@@ -157,6 +164,11 @@ namespace CKAN.Instances
                 if (completed)
                 {
                     KeepToolkit(inst, regMgr!);
+                }
+                if (StayOff || (!completed && LeftBehind()))
+                {
+                    log.WarnFormat("The mods stay off in {0}: the change isn't undone", inst.GameDir);
+                    return;
                 }
                 var problem = LoaderSwitch.TryOn(inst, regMgr!.registry, !completed);
                 if (problem != null)
@@ -177,6 +189,17 @@ namespace CKAN.Instances
         }
 
         /// <summary>
+        /// Whether a change that failed left files in the mod folders, because undoing it
+        /// failed too. Nothing would find them once the journal is gone.
+        /// </summary>
+        private bool LeftBehind()
+            => operation == GuardOperation.Change
+               && ChangeJournal.Read(inst.GameDir) is { HandAdded: List<string> before }
+               && HandAdded(inst.GameDir, regMgr!.registry)
+                      .Except(before, Platform.PathComparer)
+                      .Any();
+
+        /// <summary>
         /// A toolkit that came along with a mod would be removed together with it, or
         /// block that, while other mods still need it
         /// </summary>
@@ -191,7 +214,7 @@ namespace CKAN.Instances
             }
         }
 
-        private string NewKeptDir()
+        private static string NewKeptDir(GameInstance inst, InPlaceMirror? mirror)
             => (mirror ?? InPlaceMirror.Default()).NewKeptDir(CopyMetadata.LoadActive(inst.GameDir)!.Id);
 
         private static void BeginChange(GameInstance inst, RegistryManager regMgr)
@@ -211,8 +234,9 @@ namespace CKAN.Instances
             {
                 new ChangeJournal()
                 {
-                    Operation = ChangeOperation.Change,
-                    HandAdded = HandAdded(gameDir, regMgr.registry),
+                    Operation         = ChangeOperation.Change,
+                    HandAdded         = HandAdded(gameDir, regMgr.registry),
+                    SettingsUnchanged = LoaderSettings.Unchanged(gameDir, regMgr.registry),
                 }.Save(gameDir);
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
@@ -262,13 +286,15 @@ namespace CKAN.Instances
         private static bool DiskFull(Exception exc)
             => (exc.HResult & 0xffff) is 0x70 or 0x27;
 
-        private static void BeginRecover(GameInstance inst, RegistryManager regMgr)
+        private static void BeginRecover(GameInstance inst, RegistryManager regMgr,
+                                         InPlaceMirror? mirror)
         {
             var gameDir = inst.GameDir;
             RefuseRunning(inst, new Problem(ProblemCode.R3));
             // Off first, a full disk must not stop it
             var off = LoaderSwitch.Off(gameDir, true);
             LoaderSwitch.Forget(gameDir);
+            var settingsUnchanged = ChangeJournal.Read(gameDir)?.SettingsUnchanged ?? false;
             try
             {
                 var journal = ChangeJournal.Read(gameDir)
@@ -293,7 +319,14 @@ namespace CKAN.Instances
             RefuseRunning(inst, new Problem(ProblemCode.R3));
             try
             {
-                LoaderSettings.SetAside(gameDir, regMgr.registry);
+                if (settingsUnchanged)
+                {
+                    LoaderSettings.KeepCopy(gameDir, () => NewKeptDir(inst, mirror));
+                }
+                else
+                {
+                    LoaderSettings.SetAside(gameDir, regMgr.registry);
+                }
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {

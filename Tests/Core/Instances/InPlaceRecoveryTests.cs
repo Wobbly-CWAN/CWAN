@@ -489,8 +489,8 @@ namespace Tests.Core.Instances
 
             var result = Repair(inst);
 
-            Assert.AreEqual(RepairOutcome.Off, result.Outcome);
-            Assert.AreEqual(ProblemCode.R3, result.Reason!.Code);
+            Assert.AreEqual(RepairOutcome.Stopped, result.Outcome);
+            Assert.AreEqual(ProblemCode.T7, result.Reason!.Code);
             CollectionAssert.AreEqual(before, f.GameFiles());
         }
 
@@ -699,6 +699,178 @@ namespace Tests.Core.Instances
             Assert.AreEqual(LoaderState.On, LoaderSwitch.State(enabled));
             InPlaceFixture.AssertInvariant(f.Root, null, "end");
         }
+
+        #region Findings of the review
+
+        /// <summary>What a repair can't move away must not run: off, and found again</summary>
+        [TestCase("leftover"),
+         TestCase("half a mod")]
+        public void LeftoversCantBeMoved_StaysOffUntilTheNextRepair(string what)
+        {
+            var inst = f.Modded();
+            LeaveHalf(what);
+
+            var result = Run(inst, NoKeptFolder());
+
+            Assert.AreEqual(RepairOutcome.Off, result.Outcome, result.Text);
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+            FileAssert.Exists(ChangeJournal.PathIn(f.Game));
+            Assert.IsNotNull(ChangeJournal.Read(f.Game)!.LastProblem);
+
+            Assert.AreEqual(RepairOutcome.PutRight, Repair(inst).Outcome);
+            AssertOn();
+            FileAssert.DoesNotExist(f.InGame("BepInEx/plugins/Half/Half.dll"));
+            Assert.AreNotEqual("half", File.ReadAllText(f.InGame(TestDll)));
+        }
+
+        [Test]
+        public void ListLostAndTheRepairStops_NotReportedAsDone()
+        {
+            f.Modded();
+            Damage("registry lost for good");
+            var open = Open(f.Root, false);
+
+            var result = Run(open.Inst!, NoKeptFolder(), open.Manager);
+
+            Assert.AreEqual(RepairOutcome.Off, result.Outcome, result.Text);
+            Assert.IsFalse(result.Ok);
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+        }
+
+        /// <summary>A change that failed, and undoing it failed too</summary>
+        [Test]
+        public void FailedChangeLeavesFiles_StaysOffUntilRepaired()
+        {
+            var inst = f.Modded();
+            InPlaceFixture.Write(f.InGame("BepInEx/plugins/Mine/Mine.dll"), "mine");
+            using (LoaderGuard.Begin(inst, f.Registry(inst), GuardOperation.Change))
+            {
+                InPlaceFixture.Write(f.InGame("BepInEx/plugins/Half/Half.dll"), "half");
+            }
+
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+            FileAssert.Exists(ChangeJournal.PathIn(f.Game));
+
+            Assert.AreEqual(RepairOutcome.PutRight, Repair(inst).Outcome);
+            AssertOn();
+            FileAssert.DoesNotExist(f.InGame("BepInEx/plugins/Half/Half.dll"));
+            FileAssert.Exists(f.InGame("BepInEx/plugins/Mine/Mine.dll"));
+        }
+
+        /// <summary>The settings always are those of the loader that is installed</summary>
+        [Test]
+        public void LoaderUpdateCutShort_SettingsOfTheInstalledLoader()
+        {
+            var (crashes, _) = CutShort("update toolkit and loader");
+            var was = File.ReadAllText(Path.Combine(InPlaceFixture.GameIn(crashes[0].root.Directory.FullName),
+                                                    LoaderSettings.Cfg));
+            var isNow = File.ReadAllText(f.InGame(LoaderSettings.Cfg));
+            Assert.AreNotEqual(was, isNow);
+            var seen = new HashSet<string>();
+            foreach (var (step, copy) in crashes)
+            {
+                var mark = toDispose.Count;
+                var root = Copied(copy.Directory.FullName);
+                var open = Open(root, false);
+                OpenAgain(open);
+                var version = RegistryManager.Instance(open.Inst!, f.RepoData, f.Repos).registry
+                                             .InstalledModule(GamePassCatalog.Loader)!.Module.version.ToString();
+                seen.Add(version);
+                Assert.AreEqual(version == "6.0.0-be.2" ? isNow : was,
+                                File.ReadAllText(Path.Combine(open.Inst!.GameDir, LoaderSettings.Cfg)),
+                                $"{step}: {version}");
+                Release(mark);
+            }
+            Assert.AreEqual(2, seen.Count);
+        }
+
+        [Test]
+        public void SettingsChangedAfterTheCrash_CopyKept()
+        {
+            var inst = f.Modded();
+            new ChangeJournal()
+            {
+                Operation         = ChangeOperation.Change,
+                HandAdded         = new List<string>(),
+                SettingsUnchanged = true,
+            }.Save(f.Game);
+            File.WriteAllText(f.InGame(LoaderSettings.Cfg), "[Mine]\nkey = mine\n");
+            File.Delete(f.InGame(Toolkit));
+
+            Repair(inst);
+
+            AssertOn();
+            Assert.IsTrue(Directory.EnumerateFiles(f.Root, "BepInEx.cfg", SearchOption.AllDirectories)
+                                   .Any(p => File.ReadAllText(p) == "[Mine]\nkey = mine\n"));
+        }
+
+        [Test]
+        public void RegistryLost_PlayersSettingsComeBack()
+        {
+            f.Modded();
+            var mine = File.ReadAllText(f.InGame(LoaderSettings.Cfg)) + "\n[Mine]\nkey = mine\n";
+            File.WriteAllText(f.InGame(LoaderSettings.Cfg), mine);
+            Damage("registry lost for good");
+
+            var result = Repair(Open(f.Root, false));
+
+            Assert.AreEqual(RepairOutcome.ListLost, result.Outcome, result.Text);
+            Assert.AreEqual(mine, File.ReadAllText(f.InGame(LoaderSettings.Cfg)));
+            AssertOn();
+        }
+
+        [Test]
+        public void RepairWhileTheGameRunsWithMods_DoesntSayTheyAreOff()
+        {
+            var inst = f.Modded();
+            new ChangeJournal() { Operation = ChangeOperation.Change }.Save(f.Game);
+            LoaderGuard.RunningCheck = dir => true;
+
+            var result = Repair(inst);
+
+            Assert.IsFalse(result.Ok);
+            Assert.AreEqual(new Problem(ProblemCode.T7).Text, result.Text);
+            FileAssert.Exists(f.InGame("winhttp.dll"));
+        }
+
+        [Test]
+        public void RepairOfAnUnfinishedUnmod_NamesTheCommand()
+        {
+            var inst = f.Modded();
+            new ChangeJournal() { Operation = ChangeOperation.Unmod }.Save(f.Game);
+
+            Assert.AreEqual(CKAN.CmdLine.Exit.ERROR,
+                            new CKAN.CmdLine.GameInstance(f.Manager, f.User).RepairInPlace(inst, f.RepoData));
+
+            Assert.IsTrue(f.User.Errors.Any(e => e.Contains("cwan instance unmod")));
+        }
+
+        private void LeaveHalf(string what)
+        {
+            new ChangeJournal() { Operation = ChangeOperation.Change, HandAdded = new List<string>() }
+                .Save(f.Game);
+            LoaderSwitch.Off(f.Game, false);
+            InPlaceFixture.Write(what == "leftover" ? f.InGame("BepInEx/plugins/Half/Half.dll")
+                                                    : f.InGame(TestDll),
+                                 "half");
+        }
+
+        /// <summary>A mirror whose folders can't be made</summary>
+        private InPlaceMirror NoKeptFolder()
+        {
+            var file = Path.Combine(f.Root, "a-file");
+            File.WriteAllText(file, "");
+            return new InPlaceMirror(Path.Combine(file, "appdata"), Path.Combine(file, "shared"));
+        }
+
+        private RepairResult Run(CKAN.GameInstance inst, InPlaceMirror mirror,
+                                 GameInstanceManager? manager = null)
+            => new InPlaceRecovery(inst, RegistryManager.Instance(inst, f.RepoData, f.Repos),
+                                   (manager ?? f.Manager).Cache!, (manager ?? f.Manager).Configuration,
+                                   f.User, f.RepoData, mirror)
+                   .Run();
+
+        #endregion
 
         [Test]
         public void UnfinishedUnmod_NeverRepaired()
@@ -1098,6 +1270,9 @@ namespace Tests.Core.Instances
             var game = CKANPathUtils.NormalizePath(InPlaceFixture.GameIn(root));
             config.Instances.Add(Tuple.Create("Wobbly Life (Xbox)", game, "WobblyLife"));
             var manager = Keep(f.NewManager(root, config));
+            // CKAN goes on without a cache if the system has no file watcher left, and then
+            // every download ends in a NullReferenceException
+            Assert.IsNotNull(manager.Cache, "Out of inotify instances?");
             return new Opened(root, manager,
                               manager.Instances.Values.FirstOrDefault(i => i.GameDir == game));
         }
@@ -1206,13 +1381,18 @@ namespace Tests.Core.Instances
             }
             finally
             {
-                RegistryManager.DisposeAll();
-                foreach (var disposable in Enumerable.Reverse(toDispose.Skip(mark).ToArray()))
-                {
-                    disposable.Dispose();
-                }
-                toDispose.RemoveRange(mark, toDispose.Count - mark);
+                Release(mark);
             }
+        }
+
+        private void Release(int mark)
+        {
+            RegistryManager.DisposeAll();
+            foreach (var disposable in Enumerable.Reverse(toDispose.Skip(mark).ToArray()))
+            {
+                disposable.Dispose();
+            }
+            toDispose.RemoveRange(mark, toDispose.Count - mark);
         }
 
         private void OpenedCopy(TemporaryDirectory copy, string step, string[]? states, bool offline)

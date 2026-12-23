@@ -155,7 +155,13 @@ namespace CKAN.Instances
             }
             catch (InPlaceRefusedKraken kraken)
             {
-                return new RepairResult(RepairOutcome.Off) { Reason = kraken.Problem };
+                // Before the first Off the mods may still be on, so don't say they're off
+                return kraken.Problem.Code == ProblemCode.R3
+                       && LoaderSwitch.State(inst) is LoaderState.On or LoaderState.Interrupted
+                       && LoaderSwitch.IsInPlace(gameDir)
+                       && LoaderGuard.GameRunning(inst.Game, gameDir)
+                           ? new RepairResult(RepairOutcome.Stopped) { Reason = new Problem(ProblemCode.T7) }
+                           : new RepairResult(RepairOutcome.Off)     { Reason = kraken.Problem };
             }
 
             var failed         = new List<(string name, Problem? reason)>();
@@ -174,11 +180,13 @@ namespace CKAN.Instances
                     var putBack = new List<string>();
                     try
                     {
-                        // Step 3
+                        // Step 3. Until step 4 is through, half a mod may be in the game
+                        guard.StayOff = true;
                         MoveLeftovers(current?.HandAdded, registryLost, kept, putBack);
                         // Step 4
                         var protectionBroken = LoaderSwitch.Verify(inst, regMgr.registry, true) != null;
                         var broken = BrokenMods(kept);
+                        guard.StayOff = false;
                         // Step 5
                         if (protectionBroken)
                         {
@@ -216,15 +224,15 @@ namespace CKAN.Instances
             }
             toolkitPending = state == LoaderState.NotFinished;
             var off = state is not (LoaderState.On or LoaderState.NoMods or LoaderState.NotFinished);
-            var result = registryLost
-                             ? new RepairResult(RepairOutcome.ListLost) { ToolkitPending = toolkitPending }
-                       : toolkitPending
-                             ? new RepairResult(RepairOutcome.NotFinished) { Reason = stopped }
-                       : off
+            var result = off
                              ? new RepairResult(RepairOutcome.Off)
                                {
                                    Reason = InPlaceHealth.Reason(inst, regMgr.registry),
                                }
+                       : registryLost
+                             ? new RepairResult(RepairOutcome.ListLost) { ToolkitPending = toolkitPending }
+                       : toolkitPending
+                             ? new RepairResult(RepairOutcome.NotFinished) { Reason = stopped }
                        : failed.Count > 0
                              ? new RepairResult(RepairOutcome.ModsFailed)
                                {
@@ -282,6 +290,10 @@ namespace CKAN.Instances
                 && File.Exists(Path.Combine(gameDir, LoaderSettings.Cfg))
                 && unowned(LoaderSettings.Cfg))
             {
+                if (registryLost)
+                {
+                    LoaderSettings.SetAsideUnowned(gameDir);
+                }
                 files.Add(LoaderSettings.Cfg);
             }
             if (files.Count > 0)

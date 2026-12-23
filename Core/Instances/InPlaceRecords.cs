@@ -204,6 +204,13 @@ namespace CKAN.Instances
         [JsonProperty("handAdded", NullValueHandling = NullValueHandling.Ignore)]
         public List<string>? HandAdded { get; set; }
 
+        /// <summary>
+        /// The loader's settings file wasn't changed by the player before the change, so a
+        /// different one after a crash is a loader's own
+        /// </summary>
+        [JsonProperty("settingsUnchanged", DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool SettingsUnchanged { get; set; }
+
         [JsonProperty("attempts")]
         public int Attempts { get; set; }
 
