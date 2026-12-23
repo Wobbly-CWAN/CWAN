@@ -79,8 +79,9 @@ namespace CKAN.Instances
         /// Whether a folder is one that <see cref="Check"/> looks at. Never the Steam game
         /// or a copy of it.
         /// </summary>
-        internal static bool Applies(GameInstance inst, InPlaceMirror mirror)
+        public static bool Applies(GameInstance inst, InPlaceMirror? mirror = null)
         {
+            mirror ??= InPlaceMirror.Default();
             var dir = inst.GameDir;
             return inst.Game is ICopyBasedGame
                    && CopyMetadata.Read(dir).State switch
@@ -217,19 +218,12 @@ namespace CKAN.Instances
             var now = LoaderSwitch.State(inst);
             // As long as the mods are off, say so and why
             if (result.Problem == null && result.Question == CheckQuestion.None
-                && !(LoaderSwitch.IsInPlace(dir) && LoaderSwitch.LooksWhole(dir)))
+                && ModsOff(inst, regMgr.registry) is Problem why
+                // The repair may have said it already
+                && !(why.Code == ProblemCode.T24
+                     && result.Messages.Contains(Properties.Resources.XboxRowNotFinished)))
             {
-                result.Problem = now switch
-                {
-                    LoaderState.On or LoaderState.NoMods => null,
-                    LoaderState.CannotSwitchOff          => new Problem(ProblemCode.T30),
-                    // The repair may have said it already
-                    LoaderState.NotFinished when result.Messages.Contains(Properties.Resources.XboxRowNotFinished)
-                                                         => null,
-                    LoaderState.NotFinished              => new Problem(ProblemCode.T24),
-                    _                                    => new Problem(ProblemCode.T23,
-                                                                        reason: Reason(inst, regMgr.registry)),
-                };
+                result.Problem = why;
             }
             result.CanPlay = now is LoaderState.On or LoaderState.NoMods;
             if (refreshMirror
@@ -246,6 +240,22 @@ namespace CKAN.Instances
             }
             return result;
         }
+
+        /// <summary>
+        /// Why the mods of a game modded in place are off right now, null if they are on or
+        /// there are none
+        /// </summary>
+        public static Problem? ModsOff(GameInstance inst, Registry reg)
+            => LoaderSwitch.IsInPlace(inst.GameDir) && LoaderSwitch.LooksWhole(inst.GameDir)
+                   ? null
+                   : LoaderSwitch.State(inst) switch
+                     {
+                         LoaderState.On or LoaderState.NoMods => null,
+                         LoaderState.CannotSwitchOff          => new Problem(ProblemCode.T30),
+                         LoaderState.NotFinished              => new Problem(ProblemCode.T24),
+                         _                                    => new Problem(ProblemCode.T23,
+                                                                             reason: Reason(inst, reg)),
+                     };
 
         /// <summary>
         /// <see cref="Check"/> for Play: takes the registry's lock only if something is

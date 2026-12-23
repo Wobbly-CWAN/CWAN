@@ -514,4 +514,5 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="XboxUnmodDone" xml:space="preserve"><value>The mods are gone and the game is back to normal.</value></data>
   <data name="XboxUnmodExtras" xml:space="preserve"><value>CWAN found {0} files it didn't put there and left them alone.</value></data>
   <data name="GameInstanceManagerNoCache" xml:space="preserve"><value>CWAN can't use its download folder. Restart the computer, then try again.</value></data>
+  <data name="XboxKeptFiles" xml:space="preserve"><value>Files CWAN moved out of the way are in: {0}</value></data>
 </root>
