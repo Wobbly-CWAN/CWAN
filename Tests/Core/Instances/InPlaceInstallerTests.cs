@@ -47,6 +47,21 @@ namespace Tests.Core.Instances
             }
         }
 
+        [Test]
+        public void InstallAndRemove_Il2CppLoader_DotnetFolderComesAndGoes()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Enable();
+
+                f.Install(inst, (GamePassCatalog.Toolkit, "0.4.10"));
+                FileAssert.Exists(f.InGame("dotnet/coreclr.dll"));
+                Do(f, inst, "remove everything");
+
+                DirectoryAssert.DoesNotExist(f.InGame("dotnet"));
+            }
+        }
+
         [TestCase("install"),
          TestCase("update a mod"),
          TestCase("update toolkit and loader"),

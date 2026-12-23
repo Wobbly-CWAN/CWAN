@@ -354,38 +354,6 @@ namespace Tests.Core.Instances
             }
         }
 
-        [Test]
-        public void InstallAndUninstall_Il2CppLoader_DotnetFolderComesAndGoes()
-        {
-            var user = new NullUser();
-            using (var catalog  = new GamePassCatalog())
-            using (var dir      = new TemporaryDirectory())
-            using (var cacheDir = new TemporaryDirectory())
-            using (var repo     = new TemporaryRepository(catalog.Json))
-            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
-            using (var config   = Config())
-            using (var cache    = new NetModuleCache(cacheDir))
-            {
-                catalog.FillCache(cache);
-                WobblyLifeDirs.MakeGamePass(dir);
-                Write(dir, $@"{{ ""id"": ""{SomeId}"", ""inPlace"": true }}");
-                var inst = new CKAN.GameInstance(new WobblyLife(), dir, "Xbox");
-                using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
-                                                             new Repository[] { repo.repo }))
-                {
-                    HashSet<string>? dirs = null;
-                    var installer = new ModuleInstaller(inst, cache, config, user);
-                    installer.InstallList(new[] { catalog.Module(GamePassCatalog.Loader, "6.0.0-be.2") },
-                                          new RelationshipResolverOptions(inst.StabilityToleranceConfig),
-                                          regMgr, ref dirs, ConfirmPrompt: false);
-                    FileAssert.Exists(Path.Combine(dir, "dotnet", "coreclr.dll"));
-
-                    installer.UninstallList(new[] { GamePassCatalog.Loader }, ref dirs, regMgr, false);
-                    DirectoryAssert.DoesNotExist(Path.Combine(dir, "dotnet"));
-                }
-            }
-        }
-
         [TestCase("0.4.9",  false),
          TestCase("0.4.10", true)]
         public void Installed_InPlace_NeedsTheIl2CppMinimum(string version, bool expected)
