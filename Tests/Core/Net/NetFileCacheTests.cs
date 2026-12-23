@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 
 using NUnit.Framework;
 
@@ -63,6 +64,39 @@ namespace Tests.Core
             // Check contents match.
             var cached_file = cache?.GetCachedFilename(url);
             FileAssert.AreEqual(file, cached_file);
+        }
+
+        [Test]
+        public void Store_FromManyThreads_AllCached()
+        {
+            // Downloads can finish at the same moment, each on its own thread
+            const int threads = 8;
+            const int rounds  = 200;
+            var file = TestData.DogeCoinFlagZip();
+
+            for (int round = 0; round < rounds; ++round)
+            {
+                // Start each round with an empty cache, like a new user's
+                cache!.RemoveAll();
+                var urls = Enumerable.Range(0, threads)
+                                     .Select(i => new Uri($"http://example.com/{round}/{i}"))
+                                     .ToArray();
+                using (var barrier = new Barrier(threads))
+                {
+                    // Dedicated threads, so they all really start together
+                    var tasks = urls.Select(url => Task.Factory.StartNew(
+                                                       () =>
+                                                       {
+                                                           barrier.SignalAndWait();
+                                                           cache.Store(url, file, "mod");
+                                                           Assert.IsTrue(cache.IsCached(url),
+                                                                         $"{url} not cached");
+                                                       },
+                                                       TaskCreationOptions.LongRunning))
+                                    .ToArray();
+                    Assert.DoesNotThrow(() => Task.WaitAll(tasks), $"Round {round}");
+                }
+            }
         }
 
         [Test, TestCase("cheesy.zip",        "cheesy.zip"),

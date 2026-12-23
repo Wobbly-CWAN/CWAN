@@ -36,6 +36,9 @@ namespace CKAN
         private readonly FileSystemWatcher watcher;
         // hash => full file path
         private Dictionary<string, string>? cachedFiles;
+        // Downloads finish on several threads at once, and the installer and
+        // the watcher have their own, so only touch cachedFiles inside this lock
+        private readonly object cachedFilesLock = new object();
         private readonly DirectoryInfo cachePath;
         // Files go here while they're downloading
         private readonly DirectoryInfo inProgressPath;
@@ -154,7 +157,10 @@ namespace CKAN
         public void OnCacheChanged()
         {
             log.Debug("Purging cache index");
-            cachedFiles = null;
+            lock (cachedFilesLock)
+            {
+                cachedFiles = null;
+            }
         }
 
         // returns true if a url is already in the cache
@@ -186,36 +192,35 @@ namespace CKAN
             string hash = CreateURLHash(url);
 
             // Use our existing list of files, or retrieve and
-            // store the list of files in our cache. Note that
-            // we copy cachedFiles into our own variable as it
-            // *may* get cleared by OnCacheChanged while we're
-            // using it.
+            // store the list of files in our cache. The lock makes sure
+            // that a file stored while we list them isn't left out.
 
-            var files = cachedFiles;
-
-            if (files == null)
+            string? file;
+            lock (cachedFilesLock)
             {
-                log.Debug("Rebuilding cache index");
-                cachedFiles = files = allFiles()
-                    .GroupBy(fi => fi.Name[..8])
-                    .ToDictionary(grp => grp.Key,
-                                  grp => grp.First().FullName);
+                if (cachedFiles == null)
+                {
+                    log.Debug("Rebuilding cache index");
+                    cachedFiles = allFiles()
+                        .GroupBy(fi => fi.Name[..8])
+                        .ToDictionary(grp => grp.Key,
+                                      grp => grp.First().FullName);
+                }
+                cachedFiles.TryGetValue(hash, out file);
             }
 
-            // Now that we have a list of files one way or another,
-            // check them to see if we can find the one we're looking
-            // for.
+            // Now that we know where the file should be one way or another,
+            // check whether it's there and new enough.
 
-            var found = scanDirectory(files, hash, remoteTimestamp);
+            var found = checkFile(file, hash, remoteTimestamp);
             return string.IsNullOrEmpty(found) ? null : found;
         }
 
-        private string? scanDirectory(Dictionary<string, string> files,
-                                      string                     findHash,
-                                      DateTime?                  remoteTimestamp = null)
+        private string? checkFile(string?   file,
+                                  string    findHash,
+                                  DateTime? remoteTimestamp = null)
         {
-            if (files.TryGetValue(findHash, out string? file)
-                && File.Exists(file))
+            if (file != null && File.Exists(file))
             {
                 log.DebugFormat("Found file {0}", file);
                 // Check local vs remote timestamps; if local is older, then it's invalid.
@@ -436,9 +441,12 @@ namespace CKAN
             }
 
             // We've changed our cache, so signal that immediately.
-            if (!cachedFiles?.ContainsKey(hash) ?? false)
+            lock (cachedFilesLock)
             {
-                cachedFiles?.Add(hash, targetPath);
+                if (!cachedFiles?.ContainsKey(hash) ?? false)
+                {
+                    cachedFiles?.Add(hash, targetPath);
+                }
             }
 
             return targetPath;
@@ -456,7 +464,10 @@ namespace CKAN
             {
                 File.Delete(file);
                 // We've changed our cache, so signal that immediately.
-                cachedFiles?.Remove(CreateURLHash(url));
+                lock (cachedFilesLock)
+                {
+                    cachedFiles?.Remove(CreateURLHash(url));
+                }
                 PurgeHashes(file);
                 return true;
             }
