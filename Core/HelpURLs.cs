@@ -7,30 +7,37 @@ namespace CKAN
     {
         #region CKAN documentation
 
-        public const string UserGuide = "https://github.com/KSP-CKAN/CKAN/wiki/User-guide";
-        public const string ManageInstances = "https://github.com/KSP-CKAN/CKAN/wiki/User-guide#adding-game-folders";
-        public const string CompatibleGameVersions = "https://github.com/KSP-CKAN/CKAN/wiki/User-guide#choosing-compatible-game-versions";
-        public const string ModPacks = "https://github.com/KSP-CKAN/CKAN/wiki/Sharing-a-modlist-%28metapackages%29";
+        /// <summary>
+        /// CWAN fork: all help is the README's Help section. This is the one place to change.
+        /// </summary>
+        public const string Help = "https://github.com/Wobbly-CWAN/CWAN#help";
+
+        public const string UserGuide = Help;
+        public const string ManageInstances = Help;
+        public const string CompatibleGameVersions = Help;
+        public const string ModPacks = Help;
+        // These two answer a specific technical error, and upstream's pages are what we have
         public const string AuthTokens = "https://github.com/KSP-CKAN/CKAN/wiki/Adding-a-GitHub-API-authtoken";
         public const string CertificateErrors = "https://github.com/KSP-CKAN/CKAN/wiki/SSL-certificate-errors";
 
-        public const string CloneFakeInstances = "https://github.com/KSP-CKAN/CKAN/pull/2627";
-        public const string DeleteDirectories = "https://github.com/KSP-CKAN/CKAN/pull/2962";
-        public const string PreferredHosts = "https://github.com/KSP-CKAN/CKAN/pull/3877";
-        public const string Filters = "https://github.com/KSP-CKAN/CKAN/pull/3458";
-        public const string Labels = "https://github.com/KSP-CKAN/CKAN/pull/2936";
-        public const string PlayTime = "https://github.com/KSP-CKAN/CKAN/pull/3543";
-        public const string DownloadsFailed = "https://github.com/KSP-CKAN/CKAN/pull/3635";
-        public const string UnmanagedFiles = "https://github.com/KSP-CKAN/CKAN/pull/3833";
-        public const string InstallationHistory = "https://github.com/KSP-CKAN/CKAN/pull/3834";
+        public const string CloneFakeInstances = Help;
+        public const string DeleteDirectories = Help;
+        public const string PreferredHosts = Help;
+        public const string Filters = Help;
+        public const string Labels = Help;
+        public const string PlayTime = Help;
+        public const string DownloadsFailed = Help;
+        public const string UnmanagedFiles = Help;
+        public const string InstallationHistory = Help;
 
         #endregion
 
         #region Support
 
         // See IGame.ModSupportURL for in-game support links
-        // CWAN fork: support for this client is the Wobbly-CWAN organization, not upstream CKAN's
-        public const string CKANDiscord = "https://github.com/Wobbly-CWAN";
+        // CWAN fork: support for this client is Wobbly-CWAN, not upstream CKAN.
+        // We have no Discord; empty hides the menu item
+        public static readonly string CKANDiscord = "";
         public const string CKANIssues = "https://github.com/Wobbly-CWAN/CWAN/issues/new";
 
         #endregion

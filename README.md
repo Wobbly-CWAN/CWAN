@@ -42,6 +42,18 @@ On the command line: `cwan instance sources`, `cwan instance copy <name>`, `cwan
 
 **Which version of the game?** Mods here are for the Steam version, which is a Mono build using BepInEx 5. The Xbox app / PC Game Pass version is an IL2CPP build that needs different mods. CWAN detects which build a folder holds and won't install Steam mods on the wrong one.
 
+## Help
+
+**My mods aren't in the game.** Start the game with CWAN's Play button or the "Wobbly Life (modded)" shortcut. Steam's own Play button starts the game without mods. In CWAN, ticking a mod isn't enough: press Apply to install it.
+
+**CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *New game instance → Add game source* and pick `Wobbly Life.exe`. The Xbox app and Game Pass version doesn't work with CWAN yet.
+
+**Something didn't install.** Check that you're online and try again. If it fails again, report it and paste the details CWAN shows.
+
+**My worlds are gone.** The modded game has its own worlds. It starts with a copy of the ones you had, and after that the two are separate. Your normal worlds are still there when you start the game from Steam.
+
+**Ask us.** [Report a problem with CWAN](https://github.com/Wobbly-CWAN/CWAN/issues/new) or [with a mod's listing](https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new). You need a free GitHub account, so younger players should ask a parent. Say what you did, what happened, and which version of CWAN you have (*Help → About*).
+
 ## For modders
 
 - Start from [mod-template](https://github.com/Wobbly-CWAN/mod-template) and build on [ModdingToolkit](https://github.com/Wobbly-CWAN/ModdingToolkit).

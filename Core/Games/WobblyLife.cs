@@ -544,9 +544,9 @@ namespace CKAN.Games.WobblyLife
 
         public Uri MetadataBugtrackerURL => new Uri("https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new");
 
-        public Uri DiscordURL => new Uri("https://github.com/Wobbly-CWAN");
+        public Uri DiscordURL => new Uri(HelpURLs.Help);
 
-        public Uri ModSupportURL => new Uri("https://github.com/Wobbly-CWAN");
+        public Uri ModSupportURL => new Uri(HelpURLs.Help);
 
         private const string DataDir    = "Wobbly Life_Data";
         private const string EosDataDir = "Wobbly Life_EOS_Data";

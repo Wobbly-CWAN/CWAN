@@ -16,6 +16,7 @@ using log4net;
 using Autofac;
 
 using CKAN.IO;
+using CKAN.Games;
 using CKAN.Instances;
 using CKAN.Versioning;
 using CKAN.GUI.Attributes;
@@ -492,6 +493,12 @@ namespace CKAN.GUI
 
             gameDiscordToolStripMenuItem.Text = string.Format("{0} Discord",
                                                               CurrentInstance.Game.ShortName);
+            // CWAN fork: we have no Discord yet, and one help page for everything
+            var ownHelp = CurrentInstance.Game is ICopyBasedGame;
+            gameDiscordToolStripMenuItem.Visible = modSupportToolStripMenuItem.Visible
+                                                 = HelpToolStripSeparator.Visible
+                                                 = !ownHelp;
+            discordToolStripMenuItem.Visible = HelpURLs.CKANDiscord.Length > 0;
 
             if (configuration.CheckForUpdatesOnLaunch && CheckForCKANUpdate())
             {

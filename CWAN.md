@@ -56,7 +56,8 @@ Fork-only commits, each prefixed `CWAN:`:
   update check, no first-run update prompt and no update button in Settings.
   `cwan upgrade cwan` prints the releases URL. Users update by downloading a new release.
 - **Links.** Issue, About and support links point at Wobbly-CWAN repos.
-  The user-guide wiki links and the contributors links still point at upstream.
+  Help links open the README's Help section (`HelpURLs.Help`); two technical pages
+  and the contributors links still point at upstream.
 - **Workflows.** `cwan-ci.yml` and `cwan-release.yml`, plus a guard in `build.yml`
   that skips Coveralls outside KSP-CKAN.
 - **This file and `cwan-build.Dockerfile`.**
