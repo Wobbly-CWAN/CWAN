@@ -156,6 +156,18 @@ namespace Tests.GUI
         }
 
         [Test]
+        public void Header_GameWithModsOnAGoneDrive_NotOneOfCopies()
+        {
+            f.Modded();
+            RegistryManager.DisposeAll();
+            Directory.Move(f.Drive, f.Drive + "-unplugged");
+
+            var header = Control<Label>(Open(Another()), "HeaderLabel");
+
+            Assert.AreEqual("Pick your game, then press the button below.", header.Text);
+        }
+
+        [Test]
         public void OneRowWithSomethingToDo_SelectedThoughCwanHasGames()
         {
             // An instance that isn't the current one, with nothing to do
@@ -272,6 +284,8 @@ namespace Tests.GUI
             Assert.IsFalse(Control<ListView>(dialog, "GameInstancesListView").Visible);
             Assert.IsFalse(Control<Button>(dialog, "SelectButton").Enabled);
             Assert.IsFalse(Control<Button>(dialog, "AddNewButton").Enabled);
+            // Made wider while looking
+            dialog.Width += 300;
 
             xbox.Go.Set();
             Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
@@ -279,6 +293,8 @@ namespace Tests.GUI
             Assert.AreEqual(GameRowKind.Source, Selected(dialog)?.Kind);
             Assert.IsTrue(Control<Button>(dialog, "SelectButton").Enabled);
             Assert.IsTrue(Control<Button>(dialog, "AddNewButton").Enabled);
+            var list = Control<ListView>(dialog, "GameInstancesListView");
+            Assert.AreEqual(dialog.ClientSize.Width - (2 * list.Left), list.Width);
         }
 
         [Test]

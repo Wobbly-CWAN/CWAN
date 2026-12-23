@@ -128,7 +128,9 @@ namespace CKAN.GUI
             var rows = GameListModel.Rows(manager, repoData);
             // CWAN fork: with mods in the game itself, no copy is made
             HeaderLabel.Text = rows.Any(r => r.Kind == GameRowKind.InPlace
-                                             || r.Source?.Kind == GameSourceKind.Xbox)
+                                             || r.Source?.Kind == GameSourceKind.Xbox
+                                             // A game with mods on, on a drive that is gone
+                                             || r.Status == CKAN.Properties.Resources.XboxFolderGoneRemoved)
                                    ? Properties.Resources.ManageGameInstancesHeaderPick
                                    : Properties.Resources.ManageGameInstancesHeader;
             var items   = new List<ListViewItem>();

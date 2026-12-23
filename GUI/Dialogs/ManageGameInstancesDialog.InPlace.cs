@@ -88,7 +88,9 @@ namespace CKAN.GUI
             arranging = true;
             var left   = GameInstancesListView.Left;
             var top    = GameInstancesListView.Top;
-            var width  = GameInstancesListView.Width;
+            // Not left to anchoring, which skips what is hidden while looking
+            var width  = ClientSize.Width - (2 * left);
+            GameInstancesListView.Width = HeaderLabel.Width = width;
             var bottom = Math.Min(ForgetButton.Top, SelectButton.Top) - 6;
             var font   = SelectedStatusLabel.Font;
             var text   = GameInstancesListView.Items.OfType<ListViewItem>()
