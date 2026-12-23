@@ -23,6 +23,9 @@ namespace Tests.Data
         public const string TestMod  = "TestMod-IL2CPP";
         public const string LooseMod = "LooseMod-IL2CPP";
 
+        /// <summary>Sorts before the loader, so it's uninstalled while winhttp.dll is still owned</summary>
+        public const string EarlyMod = "AEarlyMod-IL2CPP";
+
         public GamePassCatalog()
         {
             foreach (var v in new[] { "6.0.0-be.1", "6.0.0-be.2" })
@@ -53,6 +56,10 @@ namespace Tests.Data
             Add(LooseMod, "1.0", Loader,
                 new JArray(Stanza("find", "LooseMod", "BepInEx/plugins")),
                 ("LooseMod/LooseMod.dll", Assembly("LooseMod", "1.0.0")));
+
+            Add(EarlyMod, "1.0", Toolkit,
+                new JArray(Stanza("find", "EarlyMod", "BepInEx/plugins")),
+                ("EarlyMod/EarlyMod.dll", Assembly("EarlyMod", "1.0.0")));
 
             Add("BepInEx", "5.4.23", "WobblyLife-Mono",
                 new JArray(Stanza("file", "winhttp.dll",         "GameRoot"),

@@ -477,16 +477,23 @@ namespace CKAN.Games.WobblyLife
             }
             var (identifier, minVersion) = RequiredMod(gameDir);
             // The same folder and file name in both editions, whatever the identifier
+            return ToolkitDllVersion(gameDir) is not ModuleVersion version
+                   || version.CompareTo(minVersion) < 0
+                       ? string.Format(Properties.Resources.WobblyLifePlayNoToolkit,
+                                       identifier, minVersion)
+                       : null;
+        }
+
+        /// <summary>The version of the toolkit's DLL in the folder, or null if there's none</summary>
+        internal static ModuleVersion? ToolkitDllVersion(string gameDir)
+        {
+            // The same folder and file name in both editions, whatever the identifier
             var dll = Path.Combine(gameDir, "BepInEx", "plugins",
                                    ToolkitName, ToolkitName + ".dll");
             var version = File.Exists(dll)
                               ? Utilities.DefaultIfThrows(() => AssemblyName.GetAssemblyName(dll).Version)
                               : null;
-            return version == null
-                   || new ModuleVersion(version.ToString(3)).CompareTo(minVersion) < 0
-                       ? string.Format(Properties.Resources.WobblyLifePlayNoToolkit,
-                                       identifier, minVersion)
-                       : null;
+            return version == null ? null : new ModuleVersion(version.ToString(3));
         }
 
         /// <summary>

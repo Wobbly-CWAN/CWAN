@@ -399,4 +399,9 @@ It runs when you play. To remove it, run: cwan remove {1} --gamedir "{2}"</value
   <data name="PlayHarmfulGoBack" xml:space="preserve"><value>Go back without starting the game?</value></data>
   <data name="PlayHarmfulStarting" xml:space="preserve"><value>Starting the game anyway, because nobody can answer a question here.</value></data>
   <data name="PlayUnfinishedUpgrade" xml:space="preserve"><value>An upgrade or rollback of {0} isn't finished, so it can't start yet. Open CWAN first. It asks whether to finish or undo it.</value></data>
+  <data name="InstanceModInPlaceNoGame" xml:space="preserve"><value>CWAN found no Xbox app install of Wobbly Life there.</value></data>
+  <data name="InstanceModInPlacePickGame" xml:space="preserve"><value>CWAN found more than one Xbox app install of Wobbly Life. Pick one with --from.</value></data>
+  <data name="InstanceModInPlaceDone" xml:space="preserve"><value>Almost ready: CWAN still has to download Modding Toolkit.</value></data>
+  <data name="InstanceUnmodDone" xml:space="preserve"><value>The mods are gone and the game is back to normal.</value></data>
+  <data name="InstanceUnmodExtras" xml:space="preserve"><value>CWAN found {0} files it didn't put there and left them alone.</value></data>
 </root>

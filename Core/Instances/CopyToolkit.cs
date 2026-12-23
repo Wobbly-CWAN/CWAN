@@ -51,17 +51,22 @@ namespace CKAN.Instances
         /// the copy's game version, if it's new enough to keep saves apart
         /// </summary>
         public static CkanModule? Module(GameInstance inst, IRegistryQuerier registry)
+            => inst.Game is ICopyBasedGame game
+                   ? Module(game, inst.GameDir, registry,
+                            inst.StabilityToleranceConfig, inst.VersionCriteria())
+                   : null;
+
+        /// <summary>The same for a folder that isn't an instance yet</summary>
+        public static CkanModule? Module(ICopyBasedGame           game,
+                                         string                   gameDir,
+                                         IRegistryQuerier         registry,
+                                         StabilityToleranceConfig stabilityTolerance,
+                                         GameVersionCriteria      versionCriteria)
         {
-            if (inst.Game is not ICopyBasedGame game)
-            {
-                return null;
-            }
-            var (identifier, minVersion) = game.RequiredMod(inst.GameDir);
+            var (identifier, minVersion) = game.RequiredMod(gameDir);
             try
             {
-                return registry.LatestAvailable(identifier,
-                                                inst.StabilityToleranceConfig,
-                                                inst.VersionCriteria())
+                return registry.LatestAvailable(identifier, stabilityTolerance, versionCriteria)
                                is CkanModule mod
                        && mod.version.CompareTo(minVersion) >= 0
                            ? mod

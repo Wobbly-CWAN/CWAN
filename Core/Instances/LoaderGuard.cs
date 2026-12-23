@@ -1,0 +1,297 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+using log4net;
+
+using CKAN.Games;
+using CKAN.IO;
+
+namespace CKAN.Instances
+{
+    public enum GuardOperation
+    {
+        /// <summary>Install, update or remove mods</summary>
+        Change,
+
+        /// <summary>Repair after something went wrong</summary>
+        Recover,
+
+        /// <summary>Remove all mods from the game for good</summary>
+        Unmod,
+    }
+
+    /// <summary>CWAN fork: the game modded in place can't be changed right now</summary>
+    public class InPlaceRefusedKraken : Kraken
+    {
+        public InPlaceRefusedKraken(Problem problem)
+            : base(problem.Text)
+        {
+            Problem = problem;
+        }
+
+        public Problem Problem { get; }
+    }
+
+    /// <summary>
+    /// CWAN fork: every change to a game modded in place runs inside one of these.
+    /// <see cref="Begin"/> switches the mods off before anything is touched, and
+    /// <see cref="Dispose"/> switches them on again if the save protection is whole.
+    /// Nested guards for the same folder do nothing; only the outermost one works.
+    /// Does nothing for games that aren't modded in place.
+    /// </summary>
+    public sealed class LoaderGuard : IDisposable
+    {
+        /// <summary>For tests: whether the game runs</summary>
+        internal static Func<string, bool>? RunningCheck;
+
+        /// <summary>By folder: making a GameInstance would write into it</summary>
+        internal static bool GameRunning(IGame game, string gameDir)
+            => RunningCheck?.Invoke(gameDir)
+               ?? (game is ICopyBasedGame copyGame && copyGame.IsRunningFrom(gameDir));
+
+        /// <summary>
+        /// Start a change
+        /// </summary>
+        /// <param name="inst">The game</param>
+        /// <param name="regMgr">
+        /// Its registry, which holds the lock. Only <see cref="GuardOperation.Unmod"/>
+        /// works without one, when the registry can't be read.
+        /// </param>
+        /// <param name="operation">What the change is</param>
+        /// <param name="mirror">Where to keep a copy of the registry and the record</param>
+        /// <exception cref="InPlaceRefusedKraken">The change can't start; nothing to dispose</exception>
+        public static LoaderGuard Begin(GameInstance     inst,
+                                        RegistryManager? regMgr,
+                                        GuardOperation   operation,
+                                        InPlaceMirror?   mirror = null)
+        {
+            if (regMgr == null && operation != GuardOperation.Unmod)
+            {
+                throw new ArgumentNullException(nameof(regMgr));
+            }
+            var gameDir = inst.GameDir;
+            var key     = CKANPathUtils.NormalizePath(Path.GetFullPath(gameDir));
+            if (open.Contains(key) || !CopyMetadata.IsInPlaceGame(gameDir))
+            {
+                return new LoaderGuard(inst, regMgr, operation, mirror, null);
+            }
+            switch (operation)
+            {
+                case GuardOperation.Change:
+                    BeginChange(inst, regMgr!);
+                    break;
+                case GuardOperation.Recover:
+                    BeginRecover(inst, regMgr!);
+                    break;
+                case GuardOperation.Unmod:
+                    BeginUnmod(inst);
+                    break;
+            }
+            open.Add(key);
+            return new LoaderGuard(inst, regMgr, operation, mirror, key);
+        }
+
+        /// <summary>What is on disk is what this process meant to write</summary>
+        public void Complete()
+        {
+            completed = true;
+        }
+
+        public void Dispose()
+        {
+            if (key == null || !open.Remove(key) || operation == GuardOperation.Unmod)
+            {
+                return;
+            }
+            try
+            {
+                var problem = LoaderSwitch.TryOn(inst, regMgr!.registry, !completed);
+                if (problem != null)
+                {
+                    log.WarnFormat("The mods stay off in {0}: {1}", inst.GameDir, problem);
+                }
+                // Never a copy of what was there while the mods are off for a problem
+                if (LoaderSwitch.State(inst) is LoaderState.On or LoaderState.NoMods)
+                {
+                    (mirror ?? InPlaceMirror.Default()).Write(inst);
+                }
+            }
+            catch (Exception exc)
+            {
+                // Don't hide the error that ended the change
+                log.Error($"Could not finish the change to {inst.GameDir}", exc);
+            }
+        }
+
+        /// <summary>The first of these that applies, for T23</summary>
+        private static Problem Reason(GameInstance inst, Registry reg)
+        {
+            var gameDir = inst.GameDir;
+            var journal = ChangeJournal.Read(gameDir);
+            if ((journal?.LastProblem ?? LoaderSwitch.Remembered(gameDir)) is Problem last)
+            {
+                return last;
+            }
+            if (LoaderSwitch.IsInPlace(gameDir) && !LoaderSwitch.LooksWhole(gameDir))
+            {
+                return new Problem(ProblemCode.R3);
+            }
+            var missing = ProtectionRecord.Read(gameDir)?.Protection
+                              .SelectMany(m => m.Files)
+                              .Select(f => f.Path)
+                              .FirstOrDefault(p => !File.Exists(LoaderSwitch.PathFor(inst, p))
+                                                   && LoaderSwitch.WrittenLately(reg, p));
+            return missing != null              ? new Problem(ProblemCode.R8, missing)
+                 : LoaderSwitch.ToolkitTooOld(gameDir) ? new Problem(ProblemCode.R10)
+                 : new Problem(ProblemCode.R9, journal != null ? Problem.Interrupted : null);
+        }
+
+        private static void BeginChange(GameInstance inst, RegistryManager regMgr)
+        {
+            var gameDir = inst.GameDir;
+            RefuseRunning(inst, new Problem(ProblemCode.T7));
+            if (LoaderSwitch.State(inst) is not (LoaderState.On
+                                                 or LoaderState.NoMods
+                                                 or LoaderState.NotFinished))
+            {
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T23,
+                                                           reason: Reason(inst, regMgr.registry)));
+            }
+            var wasOn = LoaderSwitch.IsInPlace(gameDir);
+            // The journal first, so a crash right after Off is seen as an interrupted change
+            new ChangeJournal()
+            {
+                Operation = ChangeOperation.Change,
+                HandAdded = HandAdded(gameDir, regMgr.registry),
+            }.Save(gameDir);
+            if (LoaderSwitch.Off(gameDir, false) != OffResult.Parked)
+            {
+                ChangeJournal.Delete(gameDir);
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T12, Problem.NothingChanged));
+            }
+            if (GameRunning(inst.Game, gameDir))
+            {
+                // It was started in between
+                if (wasOn)
+                {
+                    LoaderSwitch.PutBack(gameDir);
+                }
+                ChangeJournal.Delete(gameDir);
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T7));
+            }
+        }
+
+        private static void BeginRecover(GameInstance inst, RegistryManager regMgr)
+        {
+            var gameDir = inst.GameDir;
+            RefuseRunning(inst, new Problem(ProblemCode.R3));
+            // Off first, a full disk must not stop it
+            var off = LoaderSwitch.Off(gameDir, true);
+            LoaderSwitch.Forget(gameDir);
+            try
+            {
+                var journal = ChangeJournal.Read(gameDir)
+                              ?? new ChangeJournal()
+                              {
+                                  Operation = ChangeOperation.Change,
+                                  HandAdded = HandAdded(gameDir, regMgr.registry),
+                              };
+                journal.Attempts++;
+                journal.LastProblem = null;
+                journal.Save(gameDir);
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn("Could not write the journal", exc);
+            }
+            if (off != OffResult.Parked)
+            {
+                throw new InPlaceRefusedKraken(new Problem(off == OffResult.Stuck ? ProblemCode.T30
+                                                                                  : ProblemCode.R3));
+            }
+            RefuseRunning(inst, new Problem(ProblemCode.R3));
+        }
+
+        private static void BeginUnmod(GameInstance inst)
+        {
+            var gameDir = inst.GameDir;
+            RefuseRunning(inst, new Problem(ProblemCode.T7));
+            // Off first, a full disk must not stop it
+            if (LoaderSwitch.Off(gameDir, false) != OffResult.Parked)
+            {
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T12, Problem.NothingChanged));
+            }
+            var journal = new ChangeJournal() { Operation = ChangeOperation.Unmod };
+            try
+            {
+                journal.Save(gameDir);
+            }
+            catch (IOException exc)
+            {
+                log.Warn("Could not write the journal, making room", exc);
+                try
+                {
+                    var dotnet = Path.Combine(gameDir, "dotnet");
+                    if (Directory.Exists(dotnet))
+                    {
+                        Directory.Delete(dotnet, true);
+                    }
+                    journal.Save(gameDir);
+                }
+                catch (IOException again)
+                {
+                    log.Error("Could not write the journal", again);
+                    throw new InPlaceRefusedKraken(new Problem(ProblemCode.R2, "1 MiB"));
+                }
+            }
+            // Unmod finishes at the next open then
+            RefuseRunning(inst, new Problem(ProblemCode.T7));
+        }
+
+        private static void RefuseRunning(GameInstance inst, Problem problem)
+        {
+            if (GameRunning(inst.Game, inst.GameDir))
+            {
+                throw new InPlaceRefusedKraken(problem);
+            }
+        }
+
+        /// <summary>The mods the player put in the game's mod folders by hand</summary>
+        private static List<string> HandAdded(string gameDir, Registry reg)
+            => new string[] { "BepInEx/plugins", "BepInEx/patchers" }
+                   .Select(dir => Path.Combine(gameDir, dir))
+                   .Where(Directory.Exists)
+                   .SelectMany(dir => Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                   .Select(path => CKANPathUtils.ToRelative(CKANPathUtils.NormalizePath(path),
+                                                            gameDir))
+                   .Where(rel => reg.FileOwner(rel) == null)
+                   .ToList();
+
+        private LoaderGuard(GameInstance     inst,
+                            RegistryManager? regMgr,
+                            GuardOperation   operation,
+                            InPlaceMirror?   mirror,
+                            string?          key)
+        {
+            this.inst      = inst;
+            this.regMgr    = regMgr;
+            this.operation = operation;
+            this.mirror    = mirror;
+            this.key       = key;
+        }
+
+        private readonly GameInstance     inst;
+        private readonly RegistryManager? regMgr;
+        private readonly GuardOperation   operation;
+        private readonly InPlaceMirror?   mirror;
+
+        /// <summary>The folder, for the outermost guard; null for one that does nothing</summary>
+        private readonly string?          key;
+        private bool completed;
+
+        private static readonly HashSet<string> open = new HashSet<string>(Platform.PathComparer);
+        private static readonly ILog log = LogManager.GetLogger(typeof(LoaderGuard));
+    }
+}

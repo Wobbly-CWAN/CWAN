@@ -1,0 +1,347 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
+
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+using CKAN;
+using CKAN.Games.WobblyLife;
+using CKAN.Instances;
+using CKAN.IO;
+
+using Tests.Core.Configuration;
+
+namespace Tests.Data
+{
+    /// <summary>A user who gives the answer set here</summary>
+    public sealed class AnsweringUser : IUser
+    {
+        public bool         Answer    = true;
+        public List<string> Questions = new List<string>();
+        public List<string> Messages  = new List<string>();
+
+        public bool Headless => true;
+
+        public bool RaiseYesNoDialog(string question)
+        {
+            Questions.Add(question);
+            return Answer;
+        }
+
+        public int RaiseSelectionDialog(string message, params object[] args) => 0;
+        public void RaiseError(string message, params object[] args) { }
+        public void RaiseProgress(string message, int percent) { }
+        public void RaiseProgress(ByteRateCounter rateCounter) { }
+
+        public void RaiseMessage(string message, params object[] args)
+        {
+            Messages.Add(string.Format(message, args));
+        }
+    }
+
+    /// <summary>
+    /// CWAN fork: a fake Xbox install of the game with a catalog, mirror and saves,
+    /// all below one temporary folder, so it can be copied as a crash would leave it
+    /// </summary>
+    public sealed class InPlaceFixture : IDisposable
+    {
+        public const string Family = "10192RubberBandGames.WobblyLife_cy31b6rjjkmkj";
+
+        public InPlaceFixture()
+        {
+            Drive   = Path.Combine(root, "drive");
+            Game    = CKANPathUtils.NormalizePath(FakeXboxSystem.Install(Drive));
+            Xbox    = new FakeXboxSystem(Drive);
+            repo     = new TemporaryRepository(Catalog.Json);
+            repoData = new TemporaryRepositoryData(User, repo.repo);
+            var downloads = Path.Combine(root, "downloads");
+            Directory.CreateDirectory(downloads);
+            Config  = new FakeConfiguration(new List<Tuple<string, string, string>>(), null, downloads);
+            Manager = NewManager(root, Config);
+            Catalog.FillCache(Manager.Cache!);
+            LoaderGuard.RunningCheck = dir => Running;
+            LoaderSwitch.RetryDelay  = TimeSpan.Zero;
+        }
+
+        public readonly string              Drive;
+        public readonly string              Game;
+        public readonly FakeXboxSystem      Xbox;
+        public readonly GamePassCatalog     Catalog = new GamePassCatalog();
+        public readonly AnsweringUser       User    = new AnsweringUser();
+        public readonly FakeConfiguration   Config;
+        public readonly GameInstanceManager Manager;
+        public bool Running;
+
+        public string Root => root.Directory.FullName;
+        public RepositoryDataManager RepoData => repoData.Manager;
+        public Repository[] Repos => new Repository[] { repo.repo };
+
+        public static string UserDataIn(string root) => Path.Combine(root, "LocalLow", "Wobbly Life");
+        public string UserData => UserDataIn(Root);
+
+        public InPlaceMirror Mirror => new InPlaceMirror(Path.Combine(Root, "appdata"),
+                                                         Path.Combine(Root, "shared"));
+
+        public InPlaceModding Modding => new InPlaceModding(Manager, RepoData, Mirror, Repos);
+
+        public GameSource Source => Manager.FindSources().Single();
+
+        public string InGame(string rel) => Path.Combine(Game, rel);
+
+        public Guid Id => CopyMetadata.Load(Game)!.Id;
+
+        public GameInstance Enable() => Modding.Enable(Source);
+
+        public RegistryManager Registry(GameInstance inst)
+            => RegistryManager.Instance(inst, RepoData, Repos);
+
+        /// <summary>Install without a guard, which the installer gets in the next slice</summary>
+        public void Install(GameInstance inst, params (string id, string version)[] mods)
+        {
+            HashSet<string>? dirs = null;
+            new ModuleInstaller(inst, Manager.Cache!, Config, User)
+                .InstallList(mods.Select(m => Catalog.Module(m.id, m.version)).ToArray(),
+                             new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                             Registry(inst), ref dirs, ConfirmPrompt: false);
+        }
+
+        public void Upgrade(GameInstance inst, string identifier, string version)
+        {
+            HashSet<string>? dirs = null;
+            new ModuleInstaller(inst, Manager.Cache!, Config, User)
+                .Upgrade(new CkanModule[] { Catalog.Module(identifier, version) },
+                         new NetAsyncModulesDownloader(User, Manager.Cache!), ref dirs,
+                         Registry(inst), ConfirmPrompt: false);
+        }
+
+        /// <summary>A game with mods on: the toolkit, TestMod and their record</summary>
+        public GameInstance Modded()
+        {
+            var inst = Enable();
+            Install(inst, (GamePassCatalog.Loader,  "6.0.0-be.2"),
+                          (GamePassCatalog.Toolkit, "0.4.10"),
+                          (GamePassCatalog.TestMod, "1.0"));
+            CopyToolkit.MarkDone(inst);
+            Assert.IsNull(LoaderSwitch.TryOn(inst, Registry(inst).registry, false));
+            return inst;
+        }
+
+        /// <summary>A loader and a mod the player put there without CWAN</summary>
+        public Dictionary<string, string> AddHandLoader()
+        {
+            var files = new Dictionary<string, string>
+            {
+                { "winhttp.dll",                           "hand proxy"  },
+                { "doorstop_config.ini",                   "hand config" },
+                { ".doorstop_version",                     "4.0"         },
+                { "BepInEx/core/BepInEx.Unity.IL2CPP.dll", "hand loader" },
+                { "BepInEx/plugins/Mine/Mine.dll",         "my mod"      },
+                { "BepInEx/config/mine.cfg",               "my settings" },
+                { "dotnet/coreclr.dll",                    "hand dotnet" },
+            };
+            foreach (var kvp in files)
+            {
+                Write(InGame(kvp.Key), kvp.Value);
+            }
+            return files;
+        }
+
+        public static void Write(string path, string contents)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, contents);
+        }
+
+        public static void AddWorld(string saveRoot, string name)
+            => Write(Path.Combine(saveRoot, "account", "GameSaves", "SaveSlot_0", "SlotInfo.sav"), name);
+
+        /// <summary>Every file below a folder, with a hash of its contents</summary>
+        public static SortedDictionary<string, string> Snapshot(string dir)
+        {
+            var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            if (Directory.Exists(dir))
+            {
+                foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)
+                                              .Where(f => Path.GetFileName(f) != "registry.locked"))
+                {
+                    result.Add(CKANPathUtils.NormalizePath(file.Substring(dir.Length + 1)), Hash(file));
+                }
+            }
+            return result;
+        }
+
+        public SortedDictionary<string, string> GameFiles() => Snapshot(Game);
+
+        private static string Hash(string file)
+        {
+            using (var sha = SHA256.Create())
+            {
+                return BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(file))).Replace("-", "");
+            }
+        }
+
+        /// <summary>
+        /// Run the action, copying everything after each change on disk: a copy is exactly
+        /// what a crash, or a start from the Xbox app, would find at that moment
+        /// </summary>
+        /// <returns>What happened before each copy, and its folder</returns>
+        public List<(string step, TemporaryDirectory root)> Crashes(Action action)
+        {
+            var copies = new List<(string, TemporaryDirectory)>();
+            LoaderSwitch.Step = step =>
+            {
+                var copy = new TemporaryDirectory();
+                Copy(Root, copy.Directory.FullName);
+                copies.Add(($"{copies.Count}: {step}", copy));
+            };
+            try
+            {
+                action();
+            }
+            finally
+            {
+                LoaderSwitch.Step = null;
+                snapshots.AddRange(copies.Select(c => c.Item2));
+            }
+            return copies;
+        }
+
+        /// <summary>Everything but the lock, which a crash leaves stale</summary>
+        public static void Copy(string from, string to)
+        {
+            Directory.CreateDirectory(to);
+            foreach (var dir in Directory.EnumerateDirectories(from, "*", SearchOption.AllDirectories))
+            {
+                Directory.CreateDirectory(Path.Combine(to, dir.Substring(from.Length + 1)));
+            }
+            foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories)
+                                          .Where(f => Path.GetFileName(f) != "registry.locked"))
+            {
+                File.Copy(file, Path.Combine(to, file.Substring(from.Length + 1)));
+            }
+        }
+
+        public static string GameIn(string root)
+            => Path.Combine(root, "drive", "XboxGames", "Wobbly Life", "Content");
+
+        /// <summary>
+        /// The rule: no winhttp.dll in place, or the whole save protection on disk.
+        /// Checked with the test's own code, not the client's.
+        /// </summary>
+        /// <param name="root">The fixture's folder, or a copy of it</param>
+        /// <param name="untouched">
+        /// For a loader installed by hand: how everything was before. With the same
+        /// loader, instance.json and Game Pass saves, nothing is CWAN's yet.
+        /// </param>
+        /// <param name="step">For the failure message</param>
+        public static void AssertInvariant(string                            root,
+                                           SortedDictionary<string, string>? untouched,
+                                           string                            step)
+        {
+            var game = GameIn(root);
+            if (!File.Exists(Path.Combine(game, "winhttp.dll"))
+                || (untouched != null && untouched.SequenceEqual(HandState(root))))
+            {
+                return;
+            }
+            var json = Path.Combine(game, "CWAN", "instance.json");
+            Assert.IsTrue(File.Exists(json), $"{step}: instance.json");
+            var meta = JObject.Parse(File.ReadAllText(json));
+            Assert.IsTrue((bool?)meta["inPlace"] == true && (bool?)meta["unmodded"] != true,
+                          $"{step}: in place");
+            Assert.IsTrue(Guid.TryParse((string?)meta["id"], out _), $"{step}: id");
+
+            var registry = Path.Combine(game, "CWAN", "registry.json");
+            Assert.IsTrue(File.Exists(registry), $"{step}: registry");
+            var installed = (JObject)JObject.Parse(File.ReadAllText(registry))["installed_modules"]!;
+            var toolkit = installed[GamePassCatalog.Toolkit];
+            Assert.IsNotNull(toolkit, $"{step}: toolkit installed");
+            Assert.GreaterOrEqual(Version.Parse((string)toolkit!["source_module"]!["version"]!),
+                                  new Version(0, 4, 10), $"{step}: toolkit version");
+            var loader = installed[GamePassCatalog.Loader];
+            Assert.IsNotNull(loader?["installed_files"]?["winhttp.dll"], $"{step}: owner of winhttp.dll");
+
+            var record = Path.Combine(game, "CWAN", "protection.json");
+            Assert.IsTrue(File.Exists(record), $"{step}: record");
+            var recorded = JObject.Parse(File.ReadAllText(record))["protection"]!
+                                  .SelectMany(m => m["files"]!)
+                                  .ToDictionary(f => (string)f["path"]!, f => f);
+            foreach (var module in new JToken[] { toolkit!, loader! })
+            {
+                foreach (var file in ((JObject)module["installed_files"]!).Properties().Select(p => p.Name))
+                {
+                    var path = Path.Combine(game, file);
+                    if (file.StartsWith("BepInEx/config/") || Directory.Exists(path))
+                    {
+                        continue;
+                    }
+                    Assert.IsTrue(File.Exists(path), $"{step}: {file}");
+                    Assert.IsTrue(recorded.ContainsKey(file), $"{step}: {file} in the record");
+                    Assert.AreEqual((string?)recorded[file]["sha256"], Hash(path), $"{step}: {file} hash");
+                }
+            }
+            var dll = Path.Combine(game, "BepInEx", "plugins", "ModdingToolkit", "ModdingToolkit.dll");
+            Assert.GreaterOrEqual(AssemblyName.GetAssemblyName(dll).Version!,
+                                  new Version(0, 4, 10), $"{step}: toolkit DLL");
+        }
+
+        /// <summary>The loader's files, instance.json and the Game Pass saves</summary>
+        public static SortedDictionary<string, string> HandState(string root)
+        {
+            var game   = GameIn(root);
+            var result = new SortedDictionary<string, string>(StringComparer.Ordinal);
+            foreach (var kvp in Snapshot(game))
+            {
+                if (kvp.Key.StartsWith("BepInEx/") || kvp.Key.StartsWith("dotnet/")
+                    || kvp.Key is "winhttp.dll" or "doorstop_config.ini" or ".doorstop_version"
+                               or "CWAN/instance.json")
+                {
+                    result.Add(kvp.Key, kvp.Value);
+                }
+            }
+            foreach (var kvp in Snapshot(Path.Combine(UserDataIn(root), "CWAN", "GamePass")))
+            {
+                result.Add($"GamePass/{kvp.Key}", kvp.Value);
+            }
+            return result;
+        }
+
+        /// <summary>A client on the fixture's folder or a copy of it</summary>
+        public GameInstanceManager NewManager(string at, FakeConfiguration config)
+        {
+            var manager = new GameInstanceManager(User, config);
+            manager.XboxSystem          = new FakeXboxSystem(Path.Combine(at, "drive"));
+            manager.userDataDirOverride = g => UserDataIn(at);
+            return manager;
+        }
+
+        public void Dispose()
+        {
+            LoaderGuard.RunningCheck  = null;
+            LoaderSwitch.Step         = null;
+            LoaderSwitch.RenameFails  = null;
+            LoaderSwitch.RetryDelay   = TimeSpan.FromSeconds(1);
+            InPlaceModding.SameVolume = null;
+            RegistryManager.DisposeAll();
+            Manager.Dispose();
+            Config.Dispose();
+            Catalog.Dispose();
+            repoData.Dispose();
+            repo.Dispose();
+            foreach (var copy in snapshots)
+            {
+                copy.Dispose();
+            }
+            root.Dispose();
+        }
+
+        private readonly TemporaryDirectory      root = new TemporaryDirectory();
+        private readonly TemporaryRepository     repo;
+        private readonly TemporaryRepositoryData repoData;
+        private readonly List<TemporaryDirectory> snapshots = new List<TemporaryDirectory>();
+    }
+}

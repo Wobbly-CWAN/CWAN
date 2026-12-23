@@ -59,6 +59,12 @@ namespace CKAN.CmdLine
         [VerbOption("shortcuts", HelpText = "Add desktop and menu shortcuts that start a modded copy")]
         public ShortcutsOptions? ShortcutsOptions { get; set; }
 
+        [VerbOption("mod-in-place", HelpText = "Turn mods on in the Xbox app's game itself")]
+        public ModInPlaceOptions? ModInPlaceOptions { get; set; }
+
+        [VerbOption("unmod",   HelpText = "Remove all mods from a game modded in its own folder")]
+        public UnmodOptions? UnmodOptions { get; set; }
+
         [HelpVerbOption]
         public string GetUsage(string verb)
         {
@@ -96,6 +102,12 @@ namespace CKAN.CmdLine
 
                     case "copy":
                         yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--from <source path> | --version <game version>] [--no-toolkit] [--no-shortcuts] name [path]";
+                        break;
+                    case "mod-in-place":
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} [--from <game folder>] [name]";
+                        break;
+                    case "unmod":
+                        yield return $"{Properties.Resources.Usage}: cwan instance {verb} name";
                         break;
                     case "shortcuts":
                         yield return $"{Properties.Resources.Usage}: cwan instance {verb} name";
@@ -146,6 +158,20 @@ namespace CKAN.CmdLine
         [Option("undo", DefaultValue = false, HelpText = "Undo an interrupted upgrade or rollback")]
         public bool undo { get; set; }
 
+        [GameInstances]
+        [ValueOption(0)] public string? name { get; set; }
+    }
+
+    internal class ModInPlaceOptions : CommonOptions
+    {
+        [Option("from", HelpText = "Folder of the Xbox game (default: the only one)")]
+        public string? from { get; set; }
+
+        [ValueOption(0)] public string? name { get; set; }
+    }
+
+    internal class UnmodOptions : CommonOptions
+    {
         [GameInstances]
         [ValueOption(0)] public string? name { get; set; }
     }
@@ -294,6 +320,8 @@ namespace CKAN.CmdLine
                             CopyUpgradeOptions opts => UpgradeCopy(opts),
                             RollbackOptions opts => RollbackCopy(opts),
                             ShortcutsOptions opts => AddShortcuts(opts),
+                            ModInPlaceOptions opts => ModInPlace(opts),
+                            UnmodOptions   opts  => Unmod(opts),
                             // The parser makes this case impossible,
                             // but the compiler doesn't know that
                             _                    => UnknownCommand(option),
@@ -345,6 +373,99 @@ namespace CKAN.CmdLine
                 }
             }
             return Exit.OK;
+        }
+
+        /// <summary>
+        /// CWAN fork: turn mods on in the game itself. The toolkit is left pending: it may
+        /// only be installed once the installer keeps the mods off while it writes.
+        /// </summary>
+        private int ModInPlace(ModInPlaceOptions options)
+        {
+            var sources = Manager.FindSources()
+                                 .Where(InPlaceModding.CanModInPlace)
+                                 .Where(s => options.from == null || s.IsAt(options.from))
+                                 .ToArray();
+            if (sources.Length != 1)
+            {
+                user.RaiseError("{0}", sources.Length == 0
+                                           ? Properties.Resources.InstanceModInPlaceNoGame
+                                           : Properties.Resources.InstanceModInPlacePickGame);
+                return Exit.BADOPT;
+            }
+            var source   = sources[0];
+            var repoData = ServiceLocator.Container.Resolve<RepositoryDataManager>();
+            var modding  = new InPlaceModding(Manager, repoData);
+            try
+            {
+                repoData.Update(modding.RepositoriesFor(source).ToArray(),
+                                source.Game, false,
+                                new NetAsyncDownloader(user, () => null, options.NetUserAgent),
+                                user, options.NetUserAgent);
+            }
+            catch (Kraken k)
+            {
+                // The list from last time may do
+                user.RaiseError("{0}", k.Message);
+            }
+            try
+            {
+                var inst = modding.Enable(source, options.name);
+                user.RaiseMessage("{0}: {1}", inst.Name, Properties.Resources.InstanceModInPlaceDone);
+                return Exit.OK;
+            }
+            catch (CancelledActionKraken)
+            {
+                return Exit.ERROR;
+            }
+            catch (Kraken k)
+            {
+                user.RaiseError("{0}", k.Message);
+                return Exit.ERROR;
+            }
+            catch (IOException exc)
+            {
+                user.RaiseError("{0}", exc.Message);
+                return Exit.ERROR;
+            }
+            catch (UnauthorizedAccessException exc)
+            {
+                user.RaiseError("{0}", exc.Message);
+                return Exit.ERROR;
+            }
+        }
+
+        private int Unmod(UnmodOptions options)
+        {
+            if (options.name == null || !Manager.Instances.TryGetValue(options.name, out CKAN.GameInstance? inst))
+            {
+                user.RaiseError(Properties.Resources.InstanceNotFound, options.name ?? "");
+                PrintUsage("unmod");
+                return Exit.BADOPT;
+            }
+            var repoData = ServiceLocator.Container.Resolve<RepositoryDataManager>();
+            try
+            {
+                var result = new InPlaceModding(Manager, repoData).Unmod(inst);
+                user.RaiseMessage("{0}", Properties.Resources.InstanceUnmodDone);
+                if (result.Extras.Count > 0)
+                {
+                    user.RaiseMessage(Properties.Resources.InstanceUnmodExtras, result.Extras.Count);
+                    foreach (var file in result.Extras)
+                    {
+                        user.RaiseMessage(" * {0}", file);
+                    }
+                }
+                return Exit.OK;
+            }
+            catch (CancelledActionKraken)
+            {
+                return Exit.ERROR;
+            }
+            catch (Kraken k)
+            {
+                user.RaiseError("{0}", k.Message);
+                return Exit.ERROR;
+            }
         }
 
         private int CopyFromSource(CopyOptions options)

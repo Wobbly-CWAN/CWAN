@@ -9,6 +9,21 @@ using CKAN.IO;
 
 namespace CKAN.Instances
 {
+    /// <summary>What <see cref="CopySaves.AdoptInPlace"/> did</summary>
+    public enum AdoptResult
+    {
+        Nothing,
+
+        /// <summary>The old modded worlds are the game's now</summary>
+        Moved,
+
+        /// <summary>Both sets have worlds, nothing was moved; said once</summary>
+        TwoSets,
+
+        /// <summary>A folder couldn't be moved; try again at the next open</summary>
+        Failed,
+    }
+
     /// <summary>
     /// CWAN fork: where a copy-based game keeps per-user data, and each copy's own saves (D29).
     /// A copy's saves live in &lt;user data&gt;/CWAN/&lt;copy id&gt;/Save, outside the folder
@@ -58,6 +73,82 @@ namespace CKAN.Instances
         /// </summary>
         public static int SeedFromCopy(string userDataDir, Guid fromId, Guid toId)
             => SeedFrom(SaveRoot(userDataDir, fromId), SaveRoot(userDataDir, toId));
+
+        /// <summary>
+        /// Give a game modded in place the modded worlds this user already has: from this
+        /// user's mirror with another id, else from the toolkit's folder for a game without
+        /// an instance.json. Only renames on one disk, so all data is kept.
+        /// </summary>
+        /// <param name="userDataDir">The game's per-user data folder</param>
+        /// <param name="id">The game's id</param>
+        /// <param name="mirror">This user's mirror</param>
+        /// <param name="family">The game's package family</param>
+        /// <param name="gameDir">The game's folder</param>
+        public static AdoptResult AdoptInPlace(string        userDataDir,
+                                               Guid          id,
+                                               InPlaceMirror mirror,
+                                               string        family,
+                                               string        gameDir)
+        {
+            var old  = mirror.FamilyStates(family).FirstOrDefault(s => s.Id != id);
+            var from = old != null
+                           ? SaveRoot(userDataDir, old.Id)
+                           : Path.Combine(userDataDir, GameInstance.CkanDirName, "GamePass", "Save");
+            if (!HasWorlds(from))
+            {
+                return AdoptResult.Nothing;
+            }
+            var to = SaveRoot(userDataDir, id);
+            try
+            {
+                if (HasWorlds(to))
+                {
+                    return mirror.RememberTwoWorldSets(id, family, gameDir)
+                               ? AdoptResult.TwoSets
+                               : AdoptResult.Nothing;
+                }
+                if (Directory.Exists(to))
+                {
+                    var before = $"{to}-before-{DateTime.Now:yyyyMMdd-HHmmss}";
+                    var aside  = before;
+                    for (var i = 2; Directory.Exists(aside); ++i)
+                    {
+                        aside = $"{before}-{i}";
+                    }
+                    Directory.Move(to, aside);
+                    LoaderSwitch.OnStep("target saves set aside");
+                }
+                Directory.CreateDirectory(CopyDataDir(userDataDir, id));
+                // Never copy and delete instead: it's tried again at the next open
+                Directory.Move(from, to);
+                LoaderSwitch.OnStep("saves moved");
+                log.InfoFormat("Moved the modded worlds from {0} to {1}", from, to);
+                if (old != null)
+                {
+                    // The worlds have moved, whether or not this works
+                    Utilities.DefaultIfThrows(() =>
+                    {
+                        mirror.DeleteState(old.Id);
+                        return old;
+                    });
+                }
+                return AdoptResult.Moved;
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn($"Could not move the modded worlds from {from} to {to}", exc);
+                return AdoptResult.Failed;
+            }
+        }
+
+        /// <summary>The toolkit's own test: a visit to the main menu writes other files</summary>
+        private static bool HasWorlds(string saveRoot)
+            => Directory.Exists(saveRoot)
+               && Directory.EnumerateDirectories(saveRoot)
+                           .Select(account => Path.Combine(account, "GameSaves"))
+                           .Where(Directory.Exists)
+                           .SelectMany(saves => Directory.EnumerateDirectories(saves, "SaveSlot_*"))
+                           .Any(slot => File.Exists(Path.Combine(slot, "SlotInfo.sav")));
 
         private static int SeedFrom(string from, string to)
         {
