@@ -250,6 +250,8 @@ namespace CKAN
         /// <exception cref="NotGameDirKraken">Thrown if the instance is not a valid game instance.</exception>
         public GameInstance? AddInstance(string path, string name, IUser user)
         {
+            // CWAN fork
+            path = XboxGameDirFor(path);
             var game = DetermineGame(new DirectoryInfo(path), user);
             RefuseSource(game, path);
             return game == null ? null : AddInstance(new GameInstance(game, path, name));
@@ -270,7 +272,54 @@ namespace CKAN
         /// Every game source the client knows: Steam installs and the ones the user added
         /// </summary>
         public IReadOnlyList<GameSource> FindSources()
-            => GameSource.FindAll(SteamLibrary, Configuration);
+            => GameSource.Combine(SteamLibrary, Configuration, XboxInstalls);
+
+        /// <summary>
+        /// The Xbox app's installs of the game. Looking scans every drive, so it's done
+        /// once, until <see cref="ForgetXboxInstalls"/>.
+        /// </summary>
+        public IReadOnlyList<XboxInstall> XboxInstalls
+            => xboxInstalls ??= XboxLibrary.Find(XboxSystem ?? new WindowsXboxSystem());
+        private IReadOnlyList<XboxInstall>? xboxInstalls;
+
+        /// <summary>For tests: the computer to look for Xbox installs on</summary>
+        internal IXboxSystem? XboxSystem
+        {
+            get => xboxSystem;
+            set
+            {
+                xboxSystem = value;
+                ForgetXboxInstalls();
+            }
+        }
+        private IXboxSystem? xboxSystem;
+
+        /// <summary>Look for Xbox installs again the next time they're needed</summary>
+        public void ForgetXboxInstalls()
+        {
+            xboxInstalls = null;
+        }
+
+        /// <summary>
+        /// Whether a folder whose instance.json says "in place" can be the game itself:
+        /// only one the Xbox app installed, or one that isn't there to look at.
+        /// Any other is a hand copy of a modded game.
+        /// </summary>
+        public bool CountsAsInPlace(string gameDir)
+        {
+            if (!Directory.Exists(gameDir))
+            {
+                return true;
+            }
+            var dir = CKANPathUtils.NormalizePath(Path.GetFullPath(gameDir));
+            return XboxInstalls.Any(i => i.ContentDir.Equals(dir, Platform.PathComparison));
+        }
+
+        /// <summary>
+        /// The game folder of the Xbox install a picked folder stands for, else the folder
+        /// </summary>
+        private string XboxGameDirFor(string path)
+            => XboxLibrary.Behind(path, XboxInstalls)?.ContentDir ?? path;
 
         /// <summary>
         /// True if the folder is a game source, which the client must never modify
@@ -280,6 +329,12 @@ namespace CKAN
 
         public GameSource AddSource(string path)
         {
+            // An Xbox install is listed already
+            if (XboxLibrary.Behind(path, XboxInstalls) is XboxInstall install)
+            {
+                return new GameSource(KnownGames.knownGames.OfType<WobblyLife>().First(),
+                                      install.ContentDir, GameSourceKind.Xbox, xbox: install);
+            }
             var game = KnownGames.knownGames.OfType<ICopyBasedGame>()
                                  .FirstOrDefault(g => Directory.Exists(path)
                                                       && g.GameInFolder(new DirectoryInfo(path)));
@@ -369,6 +424,7 @@ namespace CKAN
                                            IProgress<CopyProgress>? progress,
                                            CancellationToken        cancel)
         {
+            RefuseXboxCopy(source);
             if (HasInstance(newName))
             {
                 throw new InstanceNameTakenKraken(newName);
@@ -426,6 +482,22 @@ namespace CKAN
             {
                 RemoveUnfinishedCopy(source.Game, newPath, created, seededId);
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// Neither the Xbox game nor a hand copy of it can be copied: the mods would
+        /// go into the copy while Play starts the installed game
+        /// </summary>
+        private static void RefuseXboxCopy(GameSource source)
+        {
+            if (source.Kind == GameSourceKind.Xbox)
+            {
+                throw new Kraken(Properties.Resources.XboxCannotCopy);
+            }
+            if (WobblyLife.IsXboxFolder(source.GameDir))
+            {
+                throw new Kraken(Properties.Resources.XboxCopyOfGame);
             }
         }
 
@@ -500,6 +572,7 @@ namespace CKAN
                 throw new InstanceNameTakenKraken(newName);
             }
             var game = steamSource.Game;
+            RefuseXboxCopy(steamSource);
             if (steamSource.Kind != GameSourceKind.Steam)
             {
                 throw new NotGameDirKraken(steamSource.GameDir);

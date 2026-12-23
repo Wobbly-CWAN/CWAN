@@ -31,6 +31,8 @@ namespace Tests.Data
             Config  = new FakeConfiguration(new List<Tuple<string, string, string>>(), null, null);
             Manager = new GameInstanceManager(new NullUser(), Config, new SteamLibrary(steamDir));
             Manager.userDataDirOverride = g => userDataDir.Directory.FullName;
+            // No Xbox installs, whatever this computer has
+            Manager.XboxSystem = new FakeXboxSystem();
         }
 
         public readonly string              GameDir;
