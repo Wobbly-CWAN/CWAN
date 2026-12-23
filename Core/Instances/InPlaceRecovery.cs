@@ -137,6 +137,8 @@ namespace CKAN.Instances
                 throw new InPlaceRefusedKraken(new Problem(ProblemCode.T24, Problem.Unmodding));
             }
             InPlaceRules.CheckFolder(inst, GuardOperation.Recover);
+            // Also around step 1, which has no guard
+            using var turn = LoaderGuard.TakeTurn(gameDir);
 
             // Step 1: the crash may have come before Off, or after the switch went back on
             if (journal != null

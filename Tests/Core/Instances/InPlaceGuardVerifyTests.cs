@@ -265,6 +265,13 @@ namespace Tests.Core.Instances
                                 Assert.Throws<InPlaceRefusedKraken>(() => Change(inst, change))!.Problem.Code,
                                 change);
             }
+            if (what is "missing" or "damaged")
+            {
+                // Without its instance.json the protection isn't whole, so the mods are
+                // switched off, as at CWAN's next start. Nothing else changes.
+                before[LoaderSwitch.ParkedPath] = before["winhttp.dll"];
+                before.Remove("winhttp.dll");
+            }
             CollectionAssert.AreEqual(before, fix.GameFiles());
         }
 

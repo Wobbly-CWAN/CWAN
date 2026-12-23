@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
+using CKAN.Games.WobblyLife;
+
 namespace CKAN.Instances
 {
     /// <summary>CWAN fork: how a window's look at a game modded in place ended</summary>
@@ -65,7 +67,8 @@ namespace CKAN.Instances
             var regMgr = RegistryManager.Instance(inst, repoData, repositories);
             if (check.Question != CheckQuestion.None
                 && check.QuestionText != null
-                && user.RaiseYesNoDialog(check.QuestionText)
+                // The text says what is wrong; Yes and No need something to answer
+                && user.RaiseYesNoDialog($"{check.QuestionText} {AskText(check.Question)}")
                 // The check asks only with a download cache
                 && manager.Cache is NetModuleCache cache)
             {
@@ -91,21 +94,34 @@ namespace CKAN.Instances
         }
 
         /// <summary>
-        /// For a window after a change that failed or was refused. Files may have gone while
-        /// CWAN was open, and a refused change switches nothing off.
+        /// Switch the loader off if files of the protection have gone while CWAN was open.
+        /// <see cref="LoaderGuard.Begin"/> does it before it can refuse anything, and a
+        /// window after a change that failed earlier than that. Looks twice, because a
+        /// virus scanner may have the toolkit open for a moment.
         /// </summary>
-        /// <returns>Whether the loader was on without the whole protection</returns>
-        public static bool SwitchOffIfBroken(GameInstance inst)
+        /// <returns>
+        /// What came of it, null if the loader was off, the protection is whole, or this
+        /// isn't a folder CWAN may switch off
+        /// </returns>
+        public static OffResult? SwitchOffIfBroken(GameInstance inst, InPlaceMirror? mirror = null)
         {
             var dir = inst.GameDir;
-            if (!LoaderSwitch.IsInPlace(dir) || LoaderSwitch.LooksWhole(dir))
+            bool broken() => LoaderSwitch.IsInPlace(dir) && !LoaderSwitch.LooksWhole(dir);
+            if (!broken()
+                || !Applies(inst, mirror)
+                // Nothing switches a copy on again, so not for another store's IL2CPP build
+                || (CopyMetadata.Read(dir).State == FolderState.Copy && !WobblyLife.HasXboxConfig(dir)))
             {
-                return false;
+                return null;
             }
-            // If this can't move it, ModsOff says not to start the game
-            LoaderSwitch.Off(dir, true);
-            return true;
+            BeforeSecondLook?.Invoke();
+            Thread.Sleep(TimeSpan.FromMilliseconds(LoaderSwitch.RetryDelay.TotalMilliseconds / 4));
+            return broken() ? LoaderSwitch.Off(dir, true) : null;
         }
+
+        private static string AskText(CheckQuestion question)
+            => question == CheckQuestion.UpdateToolkit ? Properties.Resources.XboxAskUpdateToolkit
+                                                       : Properties.Resources.XboxAskPutModsBack;
 
         /// <summary>
         /// Whether opening the registry is fine after <see cref="Check"/>: it is there to

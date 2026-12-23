@@ -132,6 +132,36 @@ namespace CKAN.Instances
                 return result;
             }
             var dir = inst.GameDir;
+            IDisposable turn;
+            try
+            {
+                // An interrupted change may be one that this CWAN is still working on
+                turn = LoaderGuard.TakeTurn(dir);
+            }
+            catch (InPlaceRefusedKraken kraken)
+            {
+                result.Problem = kraken.Problem;
+                return result;
+            }
+            using (turn)
+            {
+                return LookThrough(manager, inst, repoData, user, refreshMirror, mirror, repositories,
+                                   userAgent, cancelToken, result);
+            }
+        }
+
+        private static CheckResult LookThrough(GameInstanceManager              manager,
+                                               GameInstance                     inst,
+                                               RepositoryDataManager            repoData,
+                                               IUser                            user,
+                                               bool                             refreshMirror,
+                                               InPlaceMirror                    mirror,
+                                               IReadOnlyCollection<Repository>? repositories,
+                                               string?                          userAgent,
+                                               CancellationToken                cancelToken,
+                                               CheckResult                      result)
+        {
+            var dir = inst.GameDir;
             if (!Directory.Exists(dir))
             {
                 result.Problem = new Problem(ProblemCode.T4,

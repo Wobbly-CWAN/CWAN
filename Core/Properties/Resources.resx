@@ -428,6 +428,8 @@ CWAN can move them to a safe folder and go on. Move them?</value></data>
   <data name="XboxReasonMissing" xml:space="preserve"><value>Some mod files are missing.</value></data>
   <data name="XboxReasonInterrupted" xml:space="preserve"><value>CWAN was closed before it finished changing your mods.</value></data>
   <data name="XboxReasonOldToolkit" xml:space="preserve"><value>Your mods need a newer Modding Toolkit.</value></data>
+  <data name="XboxAskPutModsBack" xml:space="preserve"><value>Put the missing files back now?</value></data>
+  <data name="XboxAskUpdateToolkit" xml:space="preserve"><value>Update it now?</value></data>
   <data name="XboxDontStart" xml:space="preserve"><value>Please don't start Wobbly Life yet. Some mod files are missing and CWAN can't switch the other mods off, so they could change your Xbox worlds. Restart the computer, then open CWAN again.</value></data>
   <data name="XboxTwoInstalls" xml:space="preserve"><value>CWAN found Wobbly Life in two places: {0} and {1}. The Xbox app uses only one of them. Ask the person who looks after this computer to remove the old one, then try again.</value></data>
   <data name="XboxInstanceName" xml:space="preserve"><value>Wobbly Life (Xbox)</value></data>

@@ -150,7 +150,8 @@ namespace Tests.Core.Instances
             var opened = OpenInWindow(manager, inst);
 
             Assert.IsNotNull(opened.RegMgr);
-            Assert.AreEqual(opened.Check.QuestionText, f.User.Questions.Single());
+            StringAssert.StartsWith(opened.Check.QuestionText!, f.User.Questions.Single());
+            StringAssert.EndsWith("?", f.User.Questions.Single());
             Assert.AreEqual("Done. Your mods work again.", told.Single().message);
             Assert.IsNull(told.Single().keptDir);
             Assert.IsEmpty(f.User.Errors);
@@ -256,21 +257,131 @@ namespace Tests.Core.Instances
         /// The rule: a file goes while CWAN is open, the next change is refused, and the
         /// loader mustn't stay on
         /// </summary>
-        [Test]
-        public void FileGoneWhileOpen_RefusedChange_LoaderSwitchedOff()
+        [TestCase(GuardOperation.Change,  false)]
+        [TestCase(GuardOperation.Change,  true)]
+        [TestCase(GuardOperation.Recover, true)]
+        [TestCase(GuardOperation.Unmod,   true)]
+        public void FileGoneWhileOpen_RefusedOrNot_LoaderOff(GuardOperation operation, bool running)
         {
             var inst = f.Modded();
-            Assert.IsFalse(InPlaceHealth.SwitchOffIfBroken(inst));
+            var reg  = f.Registry(inst);
+            Assert.IsNull(InPlaceHealth.SwitchOffIfBroken(inst));
             FileAssert.Exists(f.InGame("winhttp.dll"));
             File.Delete(f.InGame(Toolkit));
-            Assert.Throws<InPlaceRefusedKraken>(() => f.Install(inst, (GamePassCatalog.LooseMod, "1.0")));
+            f.Running = running;
 
-            Assert.IsTrue(InPlaceHealth.SwitchOffIfBroken(inst));
+            var refused = Assert.Throws<InPlaceRefusedKraken>(
+                () => LoaderGuard.Begin(inst, reg, operation, f.Mirror))!;
 
             FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
             InPlaceFixture.AssertInvariant(f.Root, null, "after the refusal");
-            Assert.AreEqual(ProblemCode.T23,
-                            InPlaceHealth.ModsOff(inst, f.Registry(inst).registry)?.Code);
+            if (!running)
+            {
+                // The reason is the one after switching off, not "a file is in use"
+                Assert.AreEqual(ProblemCode.T23, refused.Problem.Code);
+                StringAssert.DoesNotContain("Windows is using", refused.Message);
+            }
+            Assert.AreEqual(ProblemCode.T23, InPlaceHealth.ModsOff(inst, reg.registry)?.Code);
+        }
+
+        [Test]
+        public void JsonGoneWhileOpen_RefusedChange_LoaderOff()
+        {
+            var inst = f.Modded();
+            var reg  = f.Registry(inst);
+            File.WriteAllText(CopyMetadata.PathIn(f.Game), "{");
+
+            Assert.Throws<InPlaceRefusedKraken>(
+                () => LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror));
+
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+        }
+
+        [Test]
+        public void FileGoneWhileOpen_CannotSwitchOff_SaysDontStart()
+        {
+            var inst = f.Modded();
+            var reg  = f.Registry(inst);
+            File.Delete(f.InGame(Toolkit));
+            LoaderSwitch.RenameFails = _ => true;
+            try
+            {
+                Assert.AreEqual(ProblemCode.T30,
+                                Assert.Throws<InPlaceRefusedKraken>(
+                                    () => LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror))!
+                                      .Problem.Code);
+            }
+            finally
+            {
+                LoaderSwitch.RenameFails = null;
+            }
+        }
+
+        /// <summary>The window stays usable while Play repairs</summary>
+        [Test]
+        public void OtherThreadAtWork_ChangeRepairAndPlayRefused()
+        {
+            var inst = f.Modded();
+            var reg  = f.Registry(inst);
+            using (LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror))
+            {
+                var before = f.GameFiles();
+                var other  = System.Threading.Tasks.Task.Run(() =>
+                {
+                    Assert.AreEqual(ProblemCode.T25,
+                                    Assert.Throws<InPlaceRefusedKraken>(
+                                        () => LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror))!
+                                          .Problem.Code);
+                    var play = InPlaceHealth.BeforePlay(f.Manager, inst, f.RepoData, f.User, f.Mirror, f.Repos);
+                    Assert.AreEqual(ProblemCode.T25, play.Problem?.Code);
+                    Assert.IsFalse(play.CanPlay);
+                });
+                other.GetAwaiter().GetResult();
+                CollectionAssert.AreEqual(before, f.GameFiles());
+                // The same thread's inner guard is fine, and doesn't switch anything on
+                using (LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror)) { }
+                FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+            }
+            FileAssert.Exists(f.InGame("winhttp.dll"));
+            // Over: another thread may work on it now
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                using (LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror)) { }
+            }).GetAwaiter().GetResult();
+        }
+
+        [Test]
+        public void ToolkitBusyForAMoment_LoaderStaysOn()
+        {
+            var inst  = f.Modded();
+            var bytes = File.ReadAllBytes(f.InGame(Toolkit));
+            File.Delete(f.InGame(Toolkit));
+            InPlaceHealth.BeforeSecondLook = () => File.WriteAllBytes(f.InGame(Toolkit), bytes);
+            try
+            {
+                Assert.IsNull(InPlaceHealth.SwitchOffIfBroken(inst));
+            }
+            finally
+            {
+                InPlaceHealth.BeforeSecondLook = null;
+            }
+            FileAssert.Exists(f.InGame("winhttp.dll"));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SwitchOffIfBroken_Copy_OnlyWithTheXboxAppsFile(bool xboxConfig)
+        {
+            var inst = f.Modded();
+            var meta = CopyMetadata.LoadActive(f.Game)!;
+            meta.InPlace = false;
+            meta.Save(f.Game);
+            if (!xboxConfig)
+            {
+                File.Delete(f.InGame("MicrosoftGame.config"));
+            }
+            Assert.AreEqual(xboxConfig, InPlaceHealth.SwitchOffIfBroken(inst) != null);
+            Assert.AreEqual(!xboxConfig, File.Exists(f.InGame("winhttp.dll")));
         }
 
         [Test]

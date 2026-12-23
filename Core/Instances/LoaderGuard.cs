@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Transactions;
 
 using log4net;
@@ -74,6 +76,17 @@ namespace CKAN.Instances
             }
             var gameDir = inst.GameDir;
             var key     = Key(gameDir);
+            // A guard inside another one does nothing, so it has to be the same thread's
+            using var turn = open.ContainsKey(key) || CopyMetadata.IsInPlaceGame(gameDir)
+                                 ? TakeTurn(gameDir)
+                                 : null;
+            // Before anything below can refuse: files may have gone while CWAN was open, and
+            // a refusal must not leave the mods on without the protection
+            if (!open.ContainsKey(key)
+                && InPlaceHealth.SwitchOffIfBroken(inst, mirror) == OffResult.Stuck)
+            {
+                throw new InPlaceRefusedKraken(new Problem(ProblemCode.T30));
+            }
             if (!open.ContainsKey(key) && operation != GuardOperation.Unmod)
             {
                 InPlaceRules.CheckFolder(inst, operation);
@@ -95,8 +108,45 @@ namespace CKAN.Instances
                     BeginUnmod(inst, regMgr);
                     break;
             }
-            open.Add(key, operation);
-            return new LoaderGuard(inst, regMgr, operation, mirror, key) { loaderBefore = loader };
+            open[key] = operation;
+            return new LoaderGuard(inst, regMgr, operation, mirror, key)
+                   {
+                       loaderBefore = loader,
+                       turn         = TakeTurn(gameDir),
+                   };
+        }
+
+        /// <summary>
+        /// The registry's lock keeps other processes out. This keeps out the other threads
+        /// of this one: a repair started by Play and a change started in the window would
+        /// otherwise share one guard, and the first to end would switch the mods on under
+        /// the other. The same thread may take it again.
+        /// </summary>
+        /// <exception cref="InPlaceRefusedKraken">Another thread is at work, T25</exception>
+        internal static IDisposable TakeTurn(string gameDir)
+        {
+            var gate = gates.GetOrAdd(Key(gameDir), _ => new object());
+            return Monitor.TryEnter(gate) ? new Turn(gate)
+                                          : throw new InPlaceRefusedKraken(new Problem(ProblemCode.T25));
+        }
+
+        private sealed class Turn : IDisposable
+        {
+            public Turn(object gate)
+            {
+                this.gate = gate;
+            }
+
+            public void Dispose()
+            {
+                if (gate != null)
+                {
+                    Monitor.Exit(gate);
+                    gate = null;
+                }
+            }
+
+            private object? gate;
         }
 
         /// <summary>What the guard that is open for a folder is for, null if none is</summary>
@@ -138,7 +188,15 @@ namespace CKAN.Instances
                 return;
             }
             disposed = true;
-            open.Remove(key);
+            using (turn)
+            {
+                open.TryRemove(key, out _);
+                Close();
+            }
+        }
+
+        private void Close()
+        {
             if (operation == GuardOperation.Unmod)
             {
                 return;
@@ -426,14 +484,17 @@ namespace CKAN.Instances
         /// <summary>The folder, for the outermost guard; null for one that does nothing</summary>
         private readonly string?          key;
         private string? loaderBefore;
+        private IDisposable? turn;
         private bool completed;
         private bool disposed;
 
         private static string Key(string gameDir)
             => CKANPathUtils.NormalizePath(Path.GetFullPath(gameDir));
 
-        private static readonly Dictionary<string, GuardOperation> open
-            = new Dictionary<string, GuardOperation>(Platform.PathComparer);
+        private static readonly ConcurrentDictionary<string, GuardOperation> open
+            = new ConcurrentDictionary<string, GuardOperation>(Platform.PathComparer);
+        private static readonly ConcurrentDictionary<string, object> gates
+            = new ConcurrentDictionary<string, object>(Platform.PathComparer);
         private static readonly ILog log = LogManager.GetLogger(typeof(LoaderGuard));
     }
 }
