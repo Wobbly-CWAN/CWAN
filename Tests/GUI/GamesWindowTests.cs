@@ -1,6 +1,7 @@
 #if NETFRAMEWORK || WINDOWS
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -33,10 +34,15 @@ namespace Tests.GUI
         [SetUp]
         public void SetUp()
         {
-            // What comes after an await runs on this thread when DoEvents is called, as in the
-            // app. In the whole suite an earlier test leaves the thread with another context.
+            // What comes after an await runs on this thread when Pump runs it, as the app's
+            // message loop would. Mono's WinForms context can't do that here: it belongs to
+            // whichever thread of the whole suite used it first.
             before = SynchronizationContext.Current;
-            SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+            posted = new Queued();
+            // Or the next control made puts its own back
+            autoInstall = WindowsFormsSynchronizationContext.AutoInstall;
+            WindowsFormsSynchronizationContext.AutoInstall = false;
+            SynchronizationContext.SetSynchronizationContext(posted);
             f = new InPlaceFixture();
             answer = true;
             asked.Clear();
@@ -61,6 +67,7 @@ namespace Tests.GUI
             toDispose.Clear();
             f.Dispose();
             SynchronizationContext.SetSynchronizationContext(before);
+            WindowsFormsSynchronizationContext.AutoInstall = autoInstall;
         }
 
         #region Rows and the big button
@@ -836,23 +843,25 @@ namespace Tests.GUI
                                                                  .Cast<ListViewItem>()
                                                                  .FirstOrDefault()?.Tag as GameRow;
 
-        private static void Pump(Func<bool> until)
+        private void Pump(Func<bool> until)
         {
             var clock = Stopwatch.StartNew();
             while (!until())
             {
                 Assert.Less(clock.Elapsed, TimeSpan.FromSeconds(30), "gave up waiting");
                 Application.DoEvents();
+                posted.Run();
                 Thread.Sleep(10);
             }
         }
 
-        private static void PumpFor(TimeSpan time)
+        private void PumpFor(TimeSpan time)
         {
             var clock = Stopwatch.StartNew();
             while (clock.Elapsed < time)
             {
                 Application.DoEvents();
+                posted.Run();
                 Thread.Sleep(10);
             }
         }
@@ -861,6 +870,24 @@ namespace Tests.GUI
 
         private InPlaceFixture f = null!;
         private SynchronizationContext? before;
+        private Queued posted = null!;
+        private bool   autoInstall;
+
+        private sealed class Queued : SynchronizationContext
+        {
+            public override void Post(SendOrPostCallback d, object? state)
+                => queue.Enqueue(() => d(state));
+
+            public void Run()
+            {
+                while (queue.TryDequeue(out var action))
+                {
+                    action();
+                }
+            }
+
+            private readonly ConcurrentQueue<Action> queue = new ConcurrentQueue<Action>();
+        }
         private bool           answer;
         private readonly List<(string text, string yes, string no, bool defaultNo)> asked
             = new List<(string, string, string, bool)>();

@@ -78,7 +78,7 @@ namespace CKAN.GUI
                 UseMnemonic = false,
                 Visible     = false,
             };
-            progressBar = new ProgressBar()
+            progressBar = new LabeledProgressBar()
             {
                 Name    = "Progress",
                 Width   = TextWidth,
@@ -319,7 +319,7 @@ namespace CKAN.GUI
         private readonly CancellationTokenSource      cancel = new CancellationTokenSource();
         private readonly FlowLayoutPanel              texts;
         private readonly Label                        statusLabel;
-        private readonly ProgressBar                  progressBar;
+        private readonly LabeledProgressBar           progressBar;
         private readonly Button                       addButton;
         private readonly Button                       cancelButton;
 

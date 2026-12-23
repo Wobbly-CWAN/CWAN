@@ -407,12 +407,12 @@ namespace CKAN.GUI
         };
 
         private readonly Panel       scanPanel = new Panel() { Name = "ScanPanel", Visible = false };
-        private readonly ProgressBar scanBar   = new ProgressBar()
+        private readonly LabeledProgressBar scanBar = new LabeledProgressBar()
         {
             Style  = ProgressBarStyle.Marquee,
             Height = 18,
         };
-        private readonly ProgressBar RemovingBar = new ProgressBar()
+        private readonly LabeledProgressBar RemovingBar = new LabeledProgressBar()
         {
             Name    = "RemovingBar",
             Style   = ProgressBarStyle.Marquee,
