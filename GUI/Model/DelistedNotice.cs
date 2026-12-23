@@ -39,14 +39,44 @@ namespace CKAN.GUI
                         .ToArray();
 
         /// <summary>The text of the message when CWAN opens</summary>
-        public static string Message(bool                                                       harmful,
-                                     IReadOnlyList<(InstalledModule mod, DelistedMod why)> mods)
-            => harmful ? string.Format(Properties.Resources.DelistedDialogHarmful, Names(mods))
-               : mods.Count == 1 ? mods[0].why.Notice(mods[0].mod.Module.name)
-               : string.Format(mods.All(d => d.why.Reason == DelistReason.Author)
-                                   ? Properties.Resources.DelistedDialogAuthor
-                                   : Properties.Resources.DelistedDialogUnknown,
-                               Names(mods));
+        /// <param name="harmful">true for harmful mods, false for the others</param>
+        /// <param name="mods">The delisted mods</param>
+        /// <param name="neededBy">Names of the mods that go too if these are removed</param>
+        public static string Message(bool                                                  harmful,
+                                     IReadOnlyList<(InstalledModule mod, DelistedMod why)> mods,
+                                     IReadOnlyCollection<string>?                          neededBy = null)
+            => (harmful ? string.Format(Properties.Resources.DelistedDialogHarmful, Names(mods))
+                : mods.Count == 1 ? mods[0].why.Notice(mods[0].mod.Module.name)
+                : string.Format(mods.All(d => d.why.Reason == DelistReason.Author)
+                                    ? Properties.Resources.DelistedDialogAuthor
+                                    : Properties.Resources.DelistedDialogUnknown,
+                                Names(mods)))
+               + (neededBy is not { Count: > 0 }
+                      ? ""
+                      : Environment.NewLine + Environment.NewLine
+                        + string.Format(Properties.Resources.DelistedDialogNeededBy,
+                                        string.Join(", ", neededBy)));
+
+        /// <summary>The names of the other installed mods that can't stay without these</summary>
+        public static IReadOnlyCollection<string> NeededBy(
+                IReadOnlyList<(InstalledModule mod, DelistedMod why)> mods,
+                Registry                                              registry)
+        {
+            var idents = mods.Select(d => d.mod.identifier).ToArray();
+            return registry.FindReverseDependencies(idents)
+                           .Except(idents)
+                           .Select(ident => registry.InstalledModule(ident)?.Module.name ?? ident)
+                           .OrderBy(name => name)
+                           .ToArray();
+        }
+
+        /// <summary>Whether the rows were made with an older list of delisted mods</summary>
+        public static bool Changed(IEnumerable<GUIMod>     rows,
+                                   DelistedMods            delisted,
+                                   RepositoryDataManager   repoData,
+                                   IEnumerable<Repository> repos)
+            => rows.Any(row => row.Delisted?.Key
+                               != delisted.Find(row.Identifier, repoData, repos)?.Key);
 
         public static string Names(IEnumerable<(InstalledModule mod, DelistedMod why)> mods)
             => string.Join(Environment.NewLine, mods.Select(d => d.mod.Module.name));

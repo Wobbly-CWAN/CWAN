@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Threading;
 
 using ICSharpCode.SharpZipLib.GZip;
 using ICSharpCode.SharpZipLib.Tar;
@@ -140,6 +141,54 @@ namespace Tests.Core.Repositories
 
                 Assert.IsNotNull(FindIn(list, "AlphaMod"));
             }
+        }
+
+        [Test]
+        public void RefreshIfOld_TriedLately_NoDownload()
+        {
+            using (var tmp = new TemporaryDirectory())
+            {
+                int downloads = 0;
+                var list = new DelistedMods(Url, Path.Combine(tmp, "delisted.json"),
+                                            (u, a) => { ++downloads; throw new WebException("offline"); });
+                list.RefreshIfOld(null, TimeSpan.FromMinutes(15), TimeSpan.FromSeconds(30));
+                Assert.AreEqual(1, downloads);
+                list.RefreshIfOld(null, TimeSpan.FromMinutes(15), TimeSpan.FromSeconds(30));
+                Assert.AreEqual(1, downloads);
+                list.RefreshIfOld(null, TimeSpan.Zero, TimeSpan.FromSeconds(30));
+                Assert.AreEqual(2, downloads);
+            }
+        }
+
+        [Test]
+        public void RefreshIfOld_SlowDownload_DoesNotHoldUpTheCaller()
+        {
+            using (var tmp = new TemporaryDirectory())
+            using (var go  = new ManualResetEventSlim())
+            {
+                var list = new DelistedMods(Url, Path.Combine(tmp, "delisted.json"),
+                                            (u, a) =>
+                                            {
+                                                go.Wait();
+                                                return ListJson(Entry("AlphaMod", "harmful"));
+                                            });
+                list.RefreshIfOld(null, TimeSpan.Zero, TimeSpan.FromMilliseconds(50));
+                Assert.IsNull(FindIn(list, "AlphaMod"));
+
+                // It still arrives
+                go.Set();
+                Assert.IsTrue(SpinWait.SpinUntil(() => FindIn(list, "AlphaMod") != null,
+                                                 TimeSpan.FromSeconds(30)));
+            }
+        }
+
+        [Test]
+        public void Suffix_Harmful_DependsOnInstalled()
+        {
+            var harmful = new DelistedMod("AlphaMod", DelistReason.Harmful, null);
+
+            Assert.AreEqual(" (harmful, please remove)", harmful.Suffix());
+            Assert.AreEqual(" (harmful, don't install)", harmful.Suffix(false));
         }
 
         [Test]

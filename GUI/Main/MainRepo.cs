@@ -226,7 +226,8 @@ namespace CKAN.GUI
                     case RepositoryDataManager.UpdateResult.NoChanges:
                         currentUser.RaiseMessage(Properties.Resources.MainRepoUpToDate);
                         // Reload rows if user added a cached repo repo
-                        if (refreshWithoutChanges)
+                        // CWAN fork (D112): or if the list of delisted mods changed
+                        if (refreshWithoutChanges || DelistedChanged())
                         {
                             RefreshModList(false, oldModules);
                         }

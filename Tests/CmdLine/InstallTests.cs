@@ -92,6 +92,40 @@ namespace Tests.CmdLine
             }
         }
 
+        [TestCase("GoneMod")]
+        [TestCase("GoneMod=1.0")]
+        public void RunCommand_NotInTheCatalog_SaysSoAndFails(string arg)
+        {
+            // Arrange
+            var user = new CapturingUser(false, q => true, (msg, objs) => 0);
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository())
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager  = new GameInstanceManager(user, config))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            {
+                manager.SetCurrentInstance(inst.KSP);
+                // Installed, and since then taken out of the catalog
+                regMgr.registry.RegisterModule(
+                    CkanModule.FromJson(RelationshipResolverTests.MergeWithDefaults(
+                        @"{""identifier"": ""GoneMod"", ""version"": ""1.0""}")),
+                    Array.Empty<string>(), inst.KSP, false);
+                var opts = new InstallOptions() { modules = new List<string> { arg } };
+                ICommand cmd = new Install(manager, repoData.Manager, user);
+
+                // Act
+                var result = cmd.RunCommand(inst.KSP, opts);
+
+                // Assert
+                Assert.AreEqual(Exit.ERROR, result);
+                StringAssert.Contains("GoneMod", user.RaisedErrors.Single());
+                CollectionAssert.AreEqual(new string[] { "GoneMod" },
+                                          regMgr.registry.InstalledModules.Select(m => m.identifier));
+            }
+        }
+
         [Test]
         public void RunCommand_FromCkanFile_Works()
         {

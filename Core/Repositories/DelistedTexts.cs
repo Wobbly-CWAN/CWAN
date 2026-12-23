@@ -8,9 +8,10 @@ namespace CKAN
     public static class DelistedTexts
     {
         /// <summary>For after the mod's name in a list</summary>
-        public static string Suffix(this DelistedMod mod)
+        public static string Suffix(this DelistedMod mod, bool installed = true)
             => mod.Reason == DelistReason.Harmful
-                   ? Properties.Resources.DelistedSuffixHarmful
+                   ? installed ? Properties.Resources.DelistedSuffixHarmful
+                               : Properties.Resources.DelistedSuffixHarmfulNotInstalled
                    : Properties.Resources.DelistedSuffix;
 
         /// <param name="mod">The delisted mod</param>
@@ -29,6 +30,12 @@ namespace CKAN
             => mod.Reason == DelistReason.Harmful
                    ? string.Format(Properties.Resources.DelistedNoticeHarmfulCmd, name, mod.Identifier)
                    : mod.Notice(name);
+
+        /// <summary>For the command line, when asked to install a delisted mod that's already there</summary>
+        public static string AlreadyInstalled(this DelistedMod mod, string name)
+            => mod.Reason == DelistReason.Harmful
+                   ? mod.CommandLineNotice(name)
+                   : string.Format(Properties.Resources.DelistedAlreadyInstalled, name);
 
         public static string CantInstall(this DelistedMod mod)
             => string.Format(Properties.Resources.DelistedCantInstall, mod.Identifier)

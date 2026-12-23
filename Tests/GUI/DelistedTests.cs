@@ -157,6 +157,61 @@ namespace Tests.GUI
             });
         }
 
+        [Test]
+        public void Notice_ModWithDependent_NamesIt()
+        {
+            WithInstalledMods((inst, registry, repoData, cache) =>
+            {
+                var gone = new (InstalledModule, DelistedMod)[]
+                {
+                    (registry.InstalledModule("GoneMod")!, new DelistedMod("GoneMod", DelistReason.Author, null)),
+                };
+                var other = new (InstalledModule, DelistedMod)[]
+                {
+                    (registry.InstalledModule("OtherMod")!, new DelistedMod("OtherMod", DelistReason.Harmful, null)),
+                };
+
+                CollectionAssert.AreEqual(new string[] { "Dependent Mod" }, DelistedNotice.NeededBy(gone, registry));
+                CollectionAssert.IsEmpty(DelistedNotice.NeededBy(other, registry));
+                StringAssert.EndsWith("go too: Dependent Mod",
+                                      DelistedNotice.Message(false, gone, DelistedNotice.NeededBy(gone, registry)));
+                StringAssert.DoesNotContain("go too",
+                                            DelistedNotice.Message(true, other, DelistedNotice.NeededBy(other, registry)));
+            });
+        }
+
+        [Test]
+        public void Changed_ListArrivesAfterTheRows_True()
+        {
+            WithInstalledMods((inst, registry, repoData, cache) =>
+            {
+                using (var tmp = new TemporaryDirectory())
+                {
+                    var json     = @"{""spec"": 1, ""mods"": {}}";
+                    var delisted = new DelistedMods(new Uri("https://catalog.example/delisted.json"),
+                                                    System.IO.Path.Combine(tmp, "delisted.json"),
+                                                    (url, userAgent) => json);
+                    var rows  = ModList.GetGUIMods(registry, repoData, inst, ModuleLabelList.GetDefaultLabels(),
+                                                   cache, new GUIConfiguration())
+                                       .ToArray();
+                    bool Changed() => DelistedNotice.Changed(rows, delisted, repoData, registry.Repositories.Values);
+
+                    delisted.Refresh(null);
+                    Assert.IsFalse(Changed());
+
+                    json = @"{""spec"": 1, ""mods"": {
+                                 ""GoneMod"":   {""status"": ""delisted"", ""reason"": ""harmful""},
+                                 ""NotOurMod"": {""status"": ""delisted"", ""reason"": ""harmful""}}}";
+                    delisted.Refresh(null);
+                    Assert.IsTrue(Changed());
+
+                    rows.Single(m => m.Identifier == "GoneMod").Delisted
+                        = new DelistedMod("GoneMod", DelistReason.Harmful, null);
+                    Assert.IsFalse(Changed());
+                }
+            });
+        }
+
         private static IConfiguration Config => ServiceLocator.Container.Resolve<IConfiguration>();
 
         private static ModList ListOf(GameInstance inst, Registry registry,

@@ -750,6 +750,8 @@ namespace CKAN.GUI
 
             var installed = registry_manager.registry.InstalledModules.Select(inst => inst.Module).ToList();
             var toInstall = new List<CkanModule>();
+            // CWAN fork (D112): modpacks the player agreed to install without their delisted mods
+            var withoutDelisted = new HashSet<CkanModule>();
             bool? overrideVersions = null;
             foreach (string path in files)
             {
@@ -760,9 +762,14 @@ namespace CKAN.GUI
                     module = CkanModule.FromFile(path);
                     if (module.IsMetapackage && module.depends != null)
                     {
+                        var numDepends = module.depends.Count;
                         if (!ReadyToInstallModpack(module, registry_manager.registry))
                         {
                             continue;
+                        }
+                        if (module.depends.Count < numDepends)
+                        {
+                            withoutDelisted.Add(module);
                         }
                         if (module.depends.OfType<ModuleRelationshipDescriptor>()
                                   .Where(rel => rel.version != null)
@@ -812,6 +819,12 @@ namespace CKAN.GUI
                 }
             }
 
+            if (toInstall.Count == 0)
+            {
+                // CWAN fork: every file was skipped, so there are no changes to show
+                return;
+            }
+
             if (toInstall.Where(m => m.IsMetapackage).ToArray()
                 is { Length: > 0 } modpacks)
             {
@@ -849,7 +862,10 @@ namespace CKAN.GUI
                 .Select(mod => mod.identifier)
                 .ToHashSet();
             // Get incompatible mods we're installing
-            var myIncompat = toInstall.Where(mod => allIncompat.Contains(mod.identifier)).ToList();
+            var myIncompat = toInstall.Where(mod => allIncompat.Contains(mod.identifier)
+                                                    // The catalog's copy of these still needs the delisted mods
+                                                    && !(withoutDelisted.Contains(mod) && mod.IsCompatible(crit)))
+                                      .ToList();
             if (myIncompat.Count == 0
                 // Confirm installation of incompatible like the Versions tab does
                 || YesNoDialog(string.Format(Properties.Resources.ModpackInstallIncompatiblePrompt,

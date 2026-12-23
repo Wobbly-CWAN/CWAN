@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 
 using log4net;
 using Newtonsoft.Json;
@@ -73,7 +74,7 @@ namespace CKAN
         {
             this.url       = url;
             this.cachePath = cachePath;
-            this.download  = download ?? ((u, userAgent) => Net.DownloadText(u, userAgent));
+            this.download  = download ?? ((u, userAgent) => Net.DownloadText(u, userAgent, timeout: DownloadTimeoutMs));
         }
 
         /// <summary>
@@ -122,6 +123,10 @@ namespace CKAN
         /// </summary>
         public void Refresh(string? userAgent)
         {
+            lock (cacheLock)
+            {
+                lastTry = DateTime.UtcNow;
+            }
             try
             {
                 if (download(url, userAgent) is string json
@@ -139,6 +144,28 @@ namespace CKAN
                 // Expected offline; the last download stays in use
                 log.InfoFormat("Can't refresh the list of delisted mods from {0}: {1}", url, exc.Message);
             }
+        }
+
+        /// <summary>
+        /// Download the list if that wasn't tried lately, for a CWAN that has been open for a while.
+        /// Gives up waiting after a moment, so a bad connection can't hold up the caller;
+        /// the download then finishes in the background.
+        /// </summary>
+        /// <param name="userAgent">User agent for the download</param>
+        /// <param name="maxAge">Do nothing if the last try is younger than this</param>
+        /// <param name="maxWait">How long the caller can wait</param>
+        public void RefreshIfOld(string? userAgent, TimeSpan maxAge, TimeSpan maxWait)
+        {
+            lock (cacheLock)
+            {
+                if (DateTime.UtcNow - lastTry < maxAge)
+                {
+                    return;
+                }
+                lastTry = DateTime.UtcNow;
+            }
+            // Refresh doesn't throw
+            Task.Run(() => Refresh(userAgent)).Wait(maxWait);
         }
 
         /// <summary>
@@ -239,6 +266,9 @@ namespace CKAN
         private readonly object                      cacheLock = new object();
 
         private IReadOnlyDictionary<string, DelistedMod>? entries;
+        private DateTime                                  lastTry = DateTime.MinValue;
+
+        private const int DownloadTimeoutMs = 15000;
 
         // Keep "since" as written instead of turning it into a date
         private static readonly JsonSerializerSettings parseSettings = new JsonSerializerSettings()

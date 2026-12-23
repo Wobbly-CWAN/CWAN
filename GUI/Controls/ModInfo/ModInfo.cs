@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Forms;
@@ -129,8 +129,11 @@ namespace CKAN.GUI
 
         private int TextBoxStringHeight(TextBox tb)
             => tb.Padding.Vertical + tb.Margin.Vertical
-                + tb.CreateGraphics().StringHeight(tb.Text, tb.Font,
-                                                   tb.Width - tb.Padding.Horizontal - tb.Margin.Horizontal);
+                + Math.Max(tb.CreateGraphics().StringHeight(tb.Text, tb.Font,
+                                                            tb.Width - tb.Padding.Horizontal - tb.Margin.Horizontal),
+                           // CWAN fork (D112): measuring comes out short for longer texts,
+                           // so count the lines the text box really made
+                           (tb.GetLineFromCharIndex(tb.TextLength) + 1) * tb.Font.Height);
 
         private int DescriptionHeight => TextBoxStringHeight(MetadataModuleDescriptionTextBox);
 
@@ -181,7 +184,8 @@ namespace CKAN.GUI
             var notices = new List<string>();
             if (gmod.Delisted is { } why)
             {
-                notices.Add(why.Notice(gmod.IsInstalled ? module.name : module.identifier));
+                notices.Add(gmod.IsInstalled ? why.Notice(module.name)
+                                             : why.CantInstall());
             }
             else if (!gmod.IsInstalled
                      && manager?.CurrentInstance is GameInstance inst

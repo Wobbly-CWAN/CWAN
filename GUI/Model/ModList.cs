@@ -205,7 +205,7 @@ namespace CKAN.GUI
                     Value = "-"
                 };
 
-            var name           = new DataGridViewTextBoxCell { Value = ToGridText(mod.Name + mod.Delisted?.Suffix())         };
+            var name           = new DataGridViewTextBoxCell { Value = ToGridText(mod.Name + mod.Delisted?.Suffix(mod.IsInstalled)) };
             var author         = new DataGridViewTextBoxCell { Value = ToGridText(string.Join(", ", mod.Authors))            };
             var installVersion = new DataGridViewTextBoxCell { Value = mod.InstalledVersion ?? ""                            };
             var latestVersion  = new DataGridViewTextBoxCell { Value = mod.LatestVersion                                     };

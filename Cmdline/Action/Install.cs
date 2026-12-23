@@ -91,8 +91,9 @@ namespace CKAN.CmdLine
                 // CWAN fork (D112): say why, instead of failing to find it
                 if (DelistedMods.ForGame(instance.Game) is { } delisted)
                 {
-                    var gone = identifiers.Select(arg => delisted.Find(arg.Split('=')[0], repoData,
-                                                                       registry.Repositories.Values))
+                    DelistedMod? Find(string arg)
+                        => delisted.Find(arg.Split('=')[0], repoData, registry.Repositories.Values);
+                    var gone = identifiers.Select(Find)
                                           .OfType<DelistedMod>()
                                           .Where(why => registry.InstalledModule(why.Identifier) == null)
                                           .ToArray();
@@ -104,18 +105,42 @@ namespace CKAN.CmdLine
                         }
                         return Exit.ERROR;
                     }
+                    // The ones left are installed, and the catalog has nothing to install over them
+                    var stay = identifiers.Where(arg => Find(arg) != null).ToArray();
+                    foreach (var why in stay.Select(Find)
+                                            .OfType<DelistedMod>()
+                                            .Distinct())
+                    {
+                        user.RaiseMessage("{0}", why.AlreadyInstalled(
+                            registry.InstalledModule(why.Identifier)?.Module.name ?? why.Identifier));
+                    }
+                    identifiers = identifiers.Except(stay).ToList();
+                    if (stay.Length > 0 && identifiers.Count == 0)
+                    {
+                        return Exit.OK;
+                    }
                 }
-                modules = identifiers.Select(arg => CkanModule.FromIDandVersion(
-                                                        registry, arg,
-                                                        (options?.allow_incompatible ?? false)
-                                                            ? null
-                                                            : crit)
-                                                    ?? registry.LatestAvailable(arg,
-                                                                                instance.StabilityToleranceConfig,
-                                                                                crit, null, installed)
-                                                    ?? registry.InstalledModule(arg)?.Module)
-                                     .OfType<CkanModule>()
-                                     .ToList();
+                try
+                {
+                    modules = identifiers.Select(arg => CkanModule.FromIDandVersion(
+                                                            registry, arg,
+                                                            (options?.allow_incompatible ?? false)
+                                                                ? null
+                                                                : crit)
+                                                        ?? registry.LatestAvailable(arg,
+                                                                                    instance.StabilityToleranceConfig,
+                                                                                    crit, null, installed)
+                                                        ?? registry.InstalledModule(arg)?.Module)
+                                         .OfType<CkanModule>()
+                                         .ToList();
+                }
+                catch (ModuleNotFoundKraken kraken)
+                {
+                    // CWAN fork: a mod the catalog doesn't have, for example when delisted.json is missing
+                    user.RaiseError("{0}", kraken.Message);
+                    user.RaiseMessage("{0}", Properties.Resources.InstallTryAgain);
+                    return Exit.ERROR;
+                }
             }
 
             if (manager.Cache == null)

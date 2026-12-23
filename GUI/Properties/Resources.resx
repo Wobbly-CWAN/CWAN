@@ -664,4 +664,5 @@ It runs when you play. Go back and remove it first.</value></data>
 Do you want to install the rest without them? Some of the others may not work without them.</value></data>
   <data name="DelistedInstallRest" xml:space="preserve"><value>Install the rest</value></data>
   <data name="DelistedGoBack" xml:space="preserve"><value>Go back</value></data>
+  <data name="DelistedDialogNeededBy" xml:space="preserve"><value>If you click Remove, other mods that need it go too: {0}</value></data>
 </root>

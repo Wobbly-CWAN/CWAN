@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
@@ -27,9 +28,8 @@ namespace CKAN.GUI
                 return;
             }
             var seen = DelistedSeen.Load(inst);
-            var (harmful, mods) = DelistedNotice.ToTell(InstalledDelisted(RegistryManager.Instance(inst, repoData)
-                                                                                        .registry),
-                                                        seen);
+            var registry = RegistryManager.Instance(inst, repoData).registry;
+            var (harmful, mods) = DelistedNotice.ToTell(InstalledDelisted(registry), seen);
             if (mods.Count == 0)
             {
                 return;
@@ -41,7 +41,7 @@ namespace CKAN.GUI
             {
                 // The first button is the default: keep a calm one, remove a harmful one
                 answer = yesNoDialog.ShowYesNoDialog(this,
-                             DelistedNotice.Message(harmful, mods),
+                             DelistedNotice.Message(harmful, mods, DelistedNotice.NeededBy(mods, registry)),
                              harmful ? Properties.Resources.DelistedRemove
                                      : Properties.Resources.DelistedKeep,
                              harmful ? Properties.Resources.DelistedKeepAnyway
@@ -71,6 +71,15 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>Whether delisted.json has news that the mod list doesn't show yet</summary>
+        private bool DelistedChanged()
+            => CurrentInstance is GameInstance inst
+               && ManageMods.MainModList is ModList list
+               && DelistedMods.ForGame(inst.Game) is { } delisted
+               && DelistedNotice.Changed(list.Modules, delisted, repoData,
+                                         RegistryManager.Instance(inst, repoData).registry
+                                                        .Repositories.Values);
+
         /// <returns>true to go on and start the game</returns>
         private bool ReadyToPlayWithHarmful(Registry registry)
         {
@@ -78,19 +87,28 @@ namespace CKAN.GUI
             {
                 return true;
             }
+            // CWAN may have been open for days, and this is the last moment to warn
+            DelistedMods.ForGame(inst.Game)?.RefreshIfOld(userAgent, TimeSpan.FromMinutes(15),
+                                                                     TimeSpan.FromSeconds(3));
             var seen = DelistedSeen.Load(inst);
             var mods = DelistedNotice.ToAskBeforePlay(InstalledDelisted(registry), seen);
             if (mods.Count == 0)
             {
                 return true;
             }
+            // The safe answer is the default button, and closing the window counts as it
             var result = SuppressableYesNoDialog(
                 string.Format(Properties.Resources.DelistedPlayHarmful, DelistedNotice.Names(mods)),
                 Properties.Resources.DelistedPlayDontAsk,
-                Properties.Resources.DelistedPlayAnyway,
-                Properties.Resources.DelistedGoBack);
-            if (result.Item1 != DialogResult.Yes)
+                Properties.Resources.DelistedGoBack,
+                Properties.Resources.DelistedPlayAnyway);
+            if (result.Item1 != DialogResult.No)
             {
+                if (!Wait.Busy && DelistedChanged())
+                {
+                    // Mark it in the list and offer to remove it
+                    RefreshModList(false);
+                }
                 return false;
             }
             if (result.Item2)
@@ -114,7 +132,7 @@ namespace CKAN.GUI
                 return true;
             }
             if (!YesNoDialog(string.Format(Properties.Resources.DelistedInModpack,
-                                           string.Join(System.Environment.NewLine,
+                                           string.Join(Environment.NewLine,
                                                        missing.Select(m => m.relationship.name))),
                              Properties.Resources.DelistedInstallRest,
                              Properties.Resources.AllModVersionsInstallNo))
