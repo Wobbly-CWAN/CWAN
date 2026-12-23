@@ -416,8 +416,14 @@ namespace CKAN.Games.WobblyLife
             => new Uri("https://raw.githubusercontent.com/Wobbly-CWAN/CWAN-meta/main/delisted.json");
 
         public bool IsRunningFrom(string gameDir)
-            => Platform.IsWindows ? RunningFrom(gameDir)
-                                  : ProtonLauncher.ProcessesRunningFrom(gameDir).Any();
+            // CWAN fork: the Xbox app's game doesn't run from its own folder
+            => IsXboxGameFolder(gameDir) && XboxLauncher.IsRunning(gameDir)
+               || (Platform.IsWindows ? RunningFrom(gameDir)
+                                      : ProtonLauncher.ProcessesRunningFrom(gameDir).Any());
+
+        /// <summary>The Xbox app's game, also while it can't be told for certain</summary>
+        private static bool IsXboxGameFolder(string gameDir)
+            => CopyMetadata.IsInPlaceGame(gameDir) || HasXboxConfig(gameDir);
 
         public (string Identifier, ModuleVersion MinVersion) RequiredMod(string gameDir)
             => MayBeXbox(gameDir)
