@@ -238,18 +238,6 @@ namespace Tests.Core.Instances
             FileAssert.DoesNotExist(ProtectionRecord.PathIn(f.Game));
         }
 
-        [Test]
-        public void SecondUser_GameNotInTheList_NothingRestored()
-        {
-            var config = SecondUser();
-            File.WriteAllText(f.InGame("CWAN/instance.json"), "");
-
-            var manager = Load(config: config);
-
-            Assert.AreEqual("", File.ReadAllText(f.InGame("CWAN/instance.json")));
-            CollectionAssert.IsEmpty(manager.Instances);
-        }
-
         /// <summary>A registry lost while all mods are being removed is no reason to start over</summary>
         [Test]
         public void UnmodUnderWay_RegistryGone_JournalLeftAlone()

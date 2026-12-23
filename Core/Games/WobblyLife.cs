@@ -298,8 +298,14 @@ namespace CKAN.Games.WobblyLife
         /// some of its files are missing or can't be read. Steam's version has none of them.
         /// </summary>
         public static bool MayBeXbox(string gameDir)
-            => IsIl2Cpp(gameDir)
-               || !TryXboxIdentity(gameDir, out XElement? identity)
+            => IsIl2Cpp(gameDir) || HasXboxConfig(gameDir);
+
+        /// <summary>
+        /// The folder has the Xbox app's own file for the game, or one that can't be read.
+        /// Not true of another store's IL2CPP build.
+        /// </summary>
+        public static bool HasXboxConfig(string gameDir)
+            => !TryXboxIdentity(gameDir, out XElement? identity)
                || identity != null;
 
         /// <summary>Whether this is an IL2CPP build, which has no Game.dll</summary>

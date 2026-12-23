@@ -1,4 +1,4 @@
-﻿using CKAN.Instances;
+using CKAN.Instances;
 
 namespace CKAN.CmdLine
 {

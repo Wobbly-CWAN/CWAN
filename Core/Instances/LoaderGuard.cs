@@ -154,6 +154,10 @@ namespace CKAN.Instances
                 {
                     CopyToolkit.MarkDone(inst);
                 }
+                if (completed)
+                {
+                    KeepToolkit(inst, regMgr!);
+                }
                 var problem = LoaderSwitch.TryOn(inst, regMgr!.registry, !completed);
                 if (problem != null)
                 {
@@ -169,6 +173,21 @@ namespace CKAN.Instances
             {
                 // Don't hide the error that ended the change
                 log.Error($"Could not finish the change to {inst.GameDir}", exc);
+            }
+        }
+
+        /// <summary>
+        /// A toolkit that came along with a mod would be removed together with it, or
+        /// block that, while other mods still need it
+        /// </summary>
+        private static void KeepToolkit(GameInstance inst, RegistryManager regMgr)
+        {
+            if (inst.Game is ICopyBasedGame game
+                && regMgr.registry.InstalledModule(game.RequiredMod(inst.GameDir).Identifier)
+                   is InstalledModule { AutoInstalled: true } toolkit)
+            {
+                toolkit.AutoInstalled = false;
+                regMgr.Save();
             }
         }
 

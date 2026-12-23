@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -129,6 +129,9 @@ namespace CKAN
 
             // If we only know of a single instance, return that.
             if (instances.Count == 1
+                // CWAN fork: one whose folder is gone still counts, or commands would
+                // change another game than usual without asking
+                && unavailable.Count == 0
                 && instances.Values.Single() is { Valid: true } and var inst)
             {
                 return inst;
@@ -1203,6 +1206,11 @@ namespace CKAN
             {
                 throw new InvalidGameInstanceKraken(name);
             }
+            else if (unavailable.TryGetValue(name, out var gone))
+            {
+                // CWAN fork
+                throw new NotGameDirKraken(gone.Item2);
+            }
             else if (!instances[name].Valid)
             {
                 throw new NotGameDirKraken(instances[name].GameDir);
@@ -1257,9 +1265,17 @@ namespace CKAN
                         }
                         var newFolder = dir != path;
                         // Never two entries for one folder
-                        if (action == LoadAction.Unavailable
-                            || newFolder && listed.Any(other => other != instance
-                                                                && NormalizedDir(other.Item2) == NormalizedDir(dir)))
+                        if (newFolder
+                            && listed.Select(other => other.Item2)
+                                     .Concat(instances.Values.Select(i => i.GameDir))
+                                     .Any(other => NormalizedDir(other).Equals(NormalizedDir(dir),
+                                                                               Platform.PathComparison)))
+                        {
+                            log.InfoFormat("The game of {0} moved, and has another entry already", name);
+                            moved = true;
+                            continue;
+                        }
+                        if (action == LoadAction.Unavailable)
                         {
                             log.InfoFormat("The folder of {0} is gone, keeping the entry", name);
                             unavailable[name] = instance;
@@ -1276,6 +1292,13 @@ namespace CKAN
                     // Skip malformed instances (e.g. empty path)
                     log.Error($"Failed to load game instance with name=\"{name}\" path=\"{path}\" game=\"{gameName}\"",
                         exc);
+                    // CWAN fork: e.g. a copy on an unplugged drive. The list may be saved
+                    // without the player doing anything, so don't lose it.
+                    if (!string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(path)
+                        && !instances.ContainsKey(name))
+                    {
+                        unavailable[name] = instance;
+                    }
                 }
             }
             try
@@ -1326,6 +1349,11 @@ namespace CKAN
         /// </summary>
         private void RegisterModdedXboxGames(HashSet<string> looked)
         {
+            if (!MayHaveModdedXboxGame())
+            {
+                // Don't wake every drive at each start of a computer without the Xbox game
+                return;
+            }
             var game = KnownGames.knownGames.OfType<WobblyLife>().First();
             foreach (var install in XboxInstalls)
             {
@@ -1352,6 +1380,21 @@ namespace CKAN
                 {
                     log.Error($"Could not list the game in {dir}", exc);
                 }
+            }
+        }
+
+        private bool MayHaveModdedXboxGame()
+        {
+            try
+            {
+                return InPlaceMirror.Default().KnowsAnyGame()
+                       || (XboxSystem ?? new WindowsXboxSystem())
+                              .PackageRegisteredForUser(XboxConstants.PackageName, out _);
+            }
+            catch (Exception exc)
+            {
+                log.Warn("Could not check whether the Xbox game is installed", exc);
+                return true;
             }
         }
 

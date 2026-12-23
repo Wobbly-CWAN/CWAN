@@ -283,6 +283,47 @@ namespace CKAN.Instances
             }
         }
 
+        /// <summary>
+        /// Remember where a game modded in place is, for a user who hasn't changed its mods
+        /// yet, or after the game moved. Without this a missing folder looks like any other.
+        /// </summary>
+        public void Remember(string gameDir, CopyMetadata meta, string family)
+        {
+            var old = Read(StatePath(meta.Id));
+            if (old is { Unmodded: false, GameDir: string known }
+                && known.Equals(gameDir, Platform.PathComparison))
+            {
+                return;
+            }
+            var state = old ?? new MirrorState()
+            {
+                Id              = meta.Id,
+                Kind            = meta.SourceKind.ToString(),
+                Version         = meta.Version,
+                GameFingerprint = meta.GameFingerprint,
+            };
+            state.GameDir       = gameDir;
+            state.PackageFamily = family;
+            state.Unmodded      = false;
+            state.Time          = DateTime.UtcNow;
+            SafeFile.WriteJson(StatePath(meta.Id), state);
+            LoaderSwitch.OnStep("mirror state written");
+        }
+
+        /// <summary>Whether this user's mirror says that the game has mods</summary>
+        public bool SaysModded(Guid id)
+            => Read(StatePath(id)) is { Unmodded: false };
+
+        /// <summary>
+        /// Whether anybody on this computer ever modded an Xbox game, as far as this user can see
+        /// </summary>
+        public bool KnowsAnyGame()
+            => States().Any()
+               || Utilities.DefaultIfThrows(() => Directory.Exists(sharedRoot)
+                                                      ? Directory.GetFiles(sharedRoot, "*.id")
+                                                      : null)
+                  is { Length: > 0 };
+
         /// <summary>The games of this package family, newest first</summary>
         public IReadOnlyList<MirrorState> FamilyStates(string family)
             => States().Where(s => s.PackageFamily == family)
@@ -406,12 +447,20 @@ namespace CKAN.Instances
         private IEnumerable<MirrorState> States()
         {
             var root = Path.Combine(userRoot, "inplace");
-            return Directory.Exists(root)
-                       ? Directory.GetDirectories(root)
-                                  .Select(d => Read(Path.Combine(d, "state.json")))
-                                  .OfType<MirrorState>()
-                                  .ToArray()
-                       : Enumerable.Empty<MirrorState>();
+            try
+            {
+                return Directory.Exists(root)
+                           ? Directory.GetDirectories(root)
+                                      .Select(d => Read(Path.Combine(d, "state.json")))
+                                      .OfType<MirrorState>()
+                                      .ToArray()
+                           : Enumerable.Empty<MirrorState>();
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn($"Could not look in {root}", exc);
+                return Enumerable.Empty<MirrorState>();
+            }
         }
 
         private static MirrorState? Read(string path)
