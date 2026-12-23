@@ -42,6 +42,8 @@ namespace CKAN.GUI
             };
 
             ToolTip.SetToolTip(InstallAllCheckbox, Properties.Resources.ManageModsInstallAllCheckboxTooltip);
+            // CWAN fork: one click here would mark every mod for removal
+            InstallAllCheckbox.Visible = false;
             ToolTip.ScaleFonts();
             FilterCompatibleButton.ToolTipText      = Properties.Resources.FilterLinkToolTip;
             FilterInstalledButton.ToolTipText       = Properties.Resources.FilterLinkToolTip;
@@ -897,10 +899,6 @@ namespace CKAN.GUI
             {
                 col.Visible = !clickedItem.Checked;
                 guiConfig?.SetColumnVisibility(col.Name, !clickedItem.Checked);
-                if (col.Index == 0)
-                {
-                    InstallAllCheckbox.Visible = col.Visible;
-                }
             }
             else if (clickedItem?.Tag is ModuleTag tag)
             {

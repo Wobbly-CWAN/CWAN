@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -22,6 +23,10 @@ namespace CKAN.GUI
         public DeleteDirectories()
         {
             InitializeComponent();
+            // CWAN fork: keeping is the safe answer, so it's the one that stands out
+            ExplanationLabel.Text = Properties.Resources.DeleteDirectoriesExplanation;
+            DeleteButton.Font     = KeepAllButton.Font;
+            KeepAllButton.Font    = new Font(SystemFonts.DefaultFont, FontStyle.Bold);
         }
 
         /// <summary>
@@ -39,12 +44,13 @@ namespace CKAN.GUI
                 .Select(d => new ListViewItem(Platform.FormatPath(inst.ToRelativeGameDir(d)))
                     {
                         Tag     = d,
-                        Checked = true
+                        // CWAN fork: mod settings live here; delete only what the user ticks
+                        Checked = false
                     })
                 .ToArray();
             Util.Invoke(this, () =>
             {
-                DeleteButton.Focus();
+                KeepAllButton.Focus();
                 DirectoriesListView.Items.Clear();
                 DirectoriesListView.Items.AddRange(items);
                 DirectoriesListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);

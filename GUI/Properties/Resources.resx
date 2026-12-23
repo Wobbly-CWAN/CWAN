@@ -612,4 +612,10 @@ Make the changes before you play?</value></data>
 
 Play without the changes?</value></data>
   <data name="MainPlayPendingMore" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="MainRemoveToolkit" xml:space="preserve"><value>This also takes out {0}. Your other mods need it, and it keeps your modded worlds apart from your normal ones.
+
+Without it, CWAN can't start this game. Take it out anyway?</value></data>
+  <data name="MainRemoveToolkitKeep" xml:space="preserve"><value>Keep it</value></data>
+  <data name="MainRemoveToolkitRemove" xml:space="preserve"><value>Take it out</value></data>
+  <data name="DeleteDirectoriesExplanation" xml:space="preserve"><value>Some folders still have files in them, such as your mod settings. If you're not sure, keep them: they do no harm. To delete a folder, tick it first.</value></data>
 </root>

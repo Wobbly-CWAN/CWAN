@@ -1,8 +1,12 @@
+using System.Collections.Generic;
 using System.Windows.Forms;
 
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
 #endif
+
+using CKAN.Games;
+using CKAN.Instances;
 
 namespace CKAN.GUI
 {
@@ -54,6 +58,17 @@ namespace CKAN.GUI
                     return false;
             }
         }
+
+        /// <returns>false if the changes would take out the toolkit and the user wants to keep it</returns>
+        private bool ConfirmToolkitRemoval(GameInstance inst, List<ModChange> changes)
+            => !CopyToolkit.Applies(inst)
+               || inst.Game is not ICopyBasedGame game
+               || PendingChanges.Removes(changes, game.RequiredModIdentifier) is not CkanModule toolkit
+               // The safe answer is the default button, and closing the window counts as it
+               || yesNoDialog.ShowYesNoDialog(this,
+                      string.Format(Properties.Resources.MainRemoveToolkit, toolkit.name),
+                      Properties.Resources.MainRemoveToolkitKeep,
+                      Properties.Resources.MainRemoveToolkitRemove) == DialogResult.No;
 
         private void PlayIfPending()
         {

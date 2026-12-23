@@ -43,6 +43,12 @@ namespace CKAN.GUI
         {
             if (CurrentInstance != null)
             {
+                // CWAN fork: every mod in a copy needs the toolkit
+                if (!ConfirmToolkitRemoval(CurrentInstance, changeset))
+                {
+                    playAfterInstall = null;
+                    return;
+                }
                 DisableMainWindow();
                 try
                 {
