@@ -973,6 +973,16 @@ namespace CKAN.CmdLine
                     user.RaiseMessage(columnFormat, line.Item1, line.Item2, line.Item3, line.Item4, line.Item5);
                 }
 
+                // CWAN fork: entries whose folder is gone are kept, but aren't instances
+                foreach (var (name, folder, _) in Manager.Unavailable)
+                {
+                    user.RaiseMessage(Properties.Resources.InstanceUnavailableLine,
+                                      name, Platform.FormatPath(folder),
+                                      InPlaceMirror.Default().ForFolder(folder) == null
+                                          ? CKAN.Properties.Resources.XboxFolderGone
+                                          : CKAN.Properties.Resources.XboxFolderGoneRemoved);
+                }
+
                 return Exit.OK;
             }
             return Exit.ERROR;

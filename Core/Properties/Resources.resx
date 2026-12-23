@@ -505,4 +505,5 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="XboxRepaired" xml:space="preserve"><value>Done. Your mods work again.</value></data>
   <data name="XboxListLost" xml:space="preserve"><value>CWAN lost its list of your mods, so it moved the old ones to a safe folder. Please pick your mods again.</value></data>
   <data name="XboxModsNotPutBack" xml:space="preserve"><value>CWAN couldn't put these mods back: {0}. {1} Your other mods work, and your worlds are fine. You can try again later, or remove these mods from your list.</value></data>
+  <data name="XboxFolderGoneRemoved" xml:space="preserve"><value>CWAN can't find this game's folder. If it's on a drive you unplugged, plug it back in. If the game was removed, install it again in the Xbox app, then open CWAN again. The worlds you made with mods are still on this computer.</value></data>
 </root>

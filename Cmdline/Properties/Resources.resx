@@ -410,4 +410,5 @@ It runs when you play. To remove it, run: cwan remove {1} --gamedir "{2}"</value
   <data name="InstanceRepairHint" xml:space="preserve"><value>Run: cwan instance repair</value></data>
   <data name="InstanceRepairPickGame" xml:space="preserve"><value>Say which game to repair: cwan instance repair name</value></data>
   <data name="InstanceRepairKept" xml:space="preserve"><value>The old files are in {0}.</value></data>
+  <data name="InstanceUnavailableLine" xml:space="preserve"><value>{0}  {1}  {2}</value></data>
 </root>
