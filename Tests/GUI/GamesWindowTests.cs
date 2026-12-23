@@ -602,12 +602,30 @@ namespace Tests.GUI
             {
                 add.prepared = block;
             }
-            add.Show();
-            Control<Button>(add, "Add").PerformClick();
-            Pump(() => reached.IsSet);
-            Assert.AreEqual("Checking your game", Control<Label>(add, "Status").Text);
-
-            Control<Button>(add, "Cancel").PerformClick();
+            var status = "";
+            // Modal, as in the window: closing doesn't dispose it, so only Cancel stops the work
+            using (var player = new System.Windows.Forms.Timer() { Interval = 20 })
+            {
+                var clock   = Stopwatch.StartNew();
+                var pressed = false;
+                player.Tick += (s, e) =>
+                {
+                    if (!pressed)
+                    {
+                        pressed = true;
+                        Control<Button>(add, "Add").PerformClick();
+                    }
+                    else if (reached.IsSet || clock.Elapsed > TimeSpan.FromSeconds(30))
+                    {
+                        player.Stop();
+                        status = Control<Label>(add, "Status").Text;
+                        Control<Button>(add, "Cancel").PerformClick();
+                    }
+                };
+                player.Start();
+                add.ShowDialog();
+            }
+            Assert.AreEqual("Checking your game", status);
             Assert.IsFalse(add.Visible);
             go.Set();
             Pump(() => made.IsSet);
