@@ -191,6 +191,37 @@ namespace Tests.Core.Instances
             CollectionAssert.AreEqual(mods, Mods());
         }
 
+        /// <summary>H11: a toolkit that came along with something else stays</summary>
+        [TestCase(false), TestCase(true)]
+        public void GameUpdatedWithAnAutoInstalledToolkit_ItStays(bool filesMissing)
+        {
+            var enabled = f.Enable();
+            f.Install(enabled, (GamePassCatalog.Loader,  "6.0.0-be.2"),
+                               (GamePassCatalog.Toolkit, "0.4.10"));
+            RegistryManager.DisposeAll();
+            var path     = f.InGame("CWAN/registry.json");
+            var registry = JObject.Parse(File.ReadAllText(path));
+            registry["installed_modules"]![GamePassCatalog.Toolkit]!["auto_installed"] = true;
+            File.WriteAllText(path, registry.ToString());
+            var mods = Mods();
+            UpdateTheGame();
+            if (filesMissing)
+            {
+                File.Delete(f.InGame(Toolkit));
+            }
+            var (manager, inst) = Open();
+
+            var result = Check(manager, inst);
+
+            if (filesMissing)
+            {
+                Assert.AreEqual(CheckQuestion.PutModsBack, result.Question);
+                Repair(manager, inst);
+            }
+            CollectionAssert.AreEqual(mods, Mods());
+            AssertOn();
+        }
+
         [TestCase(false), TestCase(true)]
         public void GameUpdated_NotedOnceAndNotWhileItRuns(bool running)
         {
@@ -470,6 +501,37 @@ namespace Tests.Core.Instances
             Assert.IsEmpty(result.Messages);
             Assert.IsNull(result.Problem);
             AssertOn();
+        }
+
+        /// <summary>Antivirus, while CWAN is open: the loader goes off before anything else</summary>
+        [Test]
+        public void DamagedWhileOpen_SwitchedOff()
+        {
+            f.Modded();
+            var (manager, inst) = Open();
+            File.Delete(f.InGame(Toolkit));
+
+            var result = Check(manager, inst);
+
+            AssertOffAndSaid(result);
+            Assert.AreEqual(CheckQuestion.PutModsBack, result.Question);
+        }
+
+        /// <summary>Right size, wrong contents: only the hashes can tell</summary>
+        [Test]
+        public void ParkedWithWrongContents_NotSwitchedOn()
+        {
+            f.Modded();
+            LoaderSwitch.Off(f.Game, false);
+            var length = (int)new FileInfo(f.InGame(Toolkit)).Length;
+            var bytes  = File.ReadAllBytes(f.InGame(Toolkit));
+            bytes[length - 1] ^= 1;
+            File.WriteAllBytes(f.InGame(Toolkit), bytes);
+            var (manager, inst) = Open();
+
+            var result = Check(manager, inst);
+
+            AssertOffAndSaid(result);
         }
 
         [Test]
