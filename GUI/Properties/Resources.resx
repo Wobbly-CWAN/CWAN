@@ -679,6 +679,8 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="MainInPlaceRemoveAll" xml:space="preserve"><value>Remove all mods</value></data>
   <data name="MainInPlaceCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="MainInPlaceModsOffHeadline" xml:space="preserve"><value>Your mods are off right now.</value></data>
+  <data name="MainInPlaceNotReadyHeadline" xml:space="preserve"><value>Mods aren't ready yet.</value></data>
+  <data name="MainInPlaceInstallingToolkit" xml:space="preserve"><value>Installing {0}. It keeps your Xbox worlds safe.</value></data>
   <data name="MainInPlaceTurnOn" xml:space="preserve"><value>Turn on</value></data>
   <data name="MainInPlaceRemoveAllMenu" xml:space="preserve"><value>Remove all mods...</value></data>
   <data name="MainInPlaceRemoveAllInstead" xml:space="preserve"><value>Do you want to remove all mods instead?</value></data>

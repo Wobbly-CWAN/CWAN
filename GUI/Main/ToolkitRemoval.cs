@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+#if NET5_0_OR_GREATER
+using System.Runtime.Versioning;
+#endif
 
 using CKAN.Instances;
 
@@ -10,6 +13,9 @@ namespace CKAN.GUI
     /// CWAN fork: what is asked before changes take Modding Toolkit out of a game modded
     /// in place
     /// </summary>
+    #if NET5_0_OR_GREATER
+    [SupportedOSPlatform("windows")]
+    #endif
     public static class ToolkitRemoval
     {
         /// <summary>What becomes of the changes</summary>

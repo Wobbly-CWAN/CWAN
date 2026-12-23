@@ -6,6 +6,9 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+#if NET5_0_OR_GREATER
+using System.Runtime.Versioning;
+#endif
 using System.Threading;
 using System.Windows.Forms;
 
@@ -28,6 +31,9 @@ namespace Tests.GUI
     /// CWAN fork: what the main window shows for a game modded in place. The window itself
     /// can't be built in a test, so its parts are, and the rest is checked in its code.
     /// </summary>
+    #if NET5_0_OR_GREATER
+    [SupportedOSPlatform("windows")]
+    #endif
     [TestFixture, Apartment(ApartmentState.STA)]
     public class MainWindowInPlaceTests : MonoCecilAnalysisBase
     {
@@ -38,7 +44,7 @@ namespace Tests.GUI
         [Test]
         public void ModsOffDialog_ClosedByTheBox_IsNotNow()
         {
-            using (var dlg = new ModsOffDialog($"{Headline} Because.", "Try again"))
+            using (var dlg = new ModsOffDialog(Headline, "Because.", "Try again"))
             {
                 dlg.Show();
                 dlg.Close();
@@ -52,7 +58,7 @@ namespace Tests.GUI
          TestCase("NotNow",    ModsOffChoice.NotNow)]
         public void ModsOffDialog_EachButton_ItsChoice(string name, ModsOffChoice choice)
         {
-            using (var dlg = new ModsOffDialog($"{Headline} Because.", "Try again"))
+            using (var dlg = new ModsOffDialog(Headline, "Because.", "Try again"))
             {
                 dlg.Show();
 
@@ -63,12 +69,14 @@ namespace Tests.GUI
             }
         }
 
-        [TestCase("Your mods are off right now. Because of the weather.", "Because of the weather."),
-         TestCase("Almost ready: CWAN still has to download Modding Toolkit.",
-                  "Almost ready: CWAN still has to download Modding Toolkit.")]
-        public void ModsOffDialog_HeadlineThenTheReason(string text, string body)
+        [Test]
+        public void ModsOffDialog_HeadlineThenTheReason()
         {
-            using (var dlg = new ModsOffDialog(text, "Put mods back"))
+            var (headline, body) = ModsOffDialog.Words(new Problem(ProblemCode.T23,
+                                                                   reason: new Problem(ProblemCode.R1)),
+                                                       false);
+            StringAssert.StartsWith("CWAN needs the internet", body);
+            using (var dlg = new ModsOffDialog(headline, body, "Put mods back"))
             {
                 dlg.Show();
 
@@ -96,7 +104,37 @@ namespace Tests.GUI
          TestCase(CheckQuestion.None,          true,  "Put mods back"),
          TestCase(CheckQuestion.UpdateToolkit, true,  "Update it")]
         public void ModsOffDialog_FirstButton(CheckQuestion question, bool atPlay, string expected)
-            => Assert.AreEqual(expected, ModsOffDialog.FirstButton(question, atPlay));
+            => Assert.AreEqual(expected,
+                               ModsOffDialog.FirstButton(new Problem(ProblemCode.T23,
+                                                                     reason: new Problem(ProblemCode.R9)),
+                                                         question, atPlay));
+
+        /// <summary>
+        /// The first install failed or was cancelled: this player never had mods. The look
+        /// at Play wraps the same problem in T23.
+        /// </summary>
+        [TestCase(false, false), TestCase(false, true), TestCase(true, true)]
+        public void ModsOffDialog_FirstInstallNotDone_OwnWords(bool wrapped, bool atPlay)
+        {
+            var problem = new Problem(ProblemCode.T24);
+            if (wrapped)
+            {
+                problem = new Problem(ProblemCode.T23, reason: problem);
+            }
+
+            Assert.AreEqual(("Mods aren't ready yet.",
+                             "Almost ready: CWAN still has to download Modding Toolkit."
+                             + (atPlay ? " To play without mods now, start the game from the Xbox app." : "")),
+                            ModsOffDialog.Words(problem, atPlay));
+            Assert.AreEqual("Finish", ModsOffDialog.FirstButton(problem, CheckQuestion.None, atPlay));
+        }
+
+        [Test]
+        public void ModsOffDialog_RemovalNotDone_IsNoFirstInstall()
+            => Assert.AreEqual(Headline,
+                               ModsOffDialog.Words(new Problem(ProblemCode.T23,
+                                                               reason: new Problem(ProblemCode.T24, Problem.Unmodding)),
+                                                   false).headline);
 
         #endregion
 
@@ -204,6 +242,23 @@ namespace Tests.GUI
             });
         }
 
+        [TestCase(ProblemCode.T23, "Your mods are off right now.", "Turn on", false),
+         TestCase(ProblemCode.T24, "Almost ready: CWAN still has to download Modding Toolkit.", "Finish", false)]
+        public void Strip_SaysWhatIsTrue(ProblemCode code, string text, string button, bool serious)
+            => Assert.AreEqual((text, button, serious), ModsOffStrip.Words(new Problem(code)));
+
+        /// <summary>The mods may still run then, so nothing may say that they are off</summary>
+        [Test]
+        public void Strip_CannotSwitchOff_WarnsInstead()
+        {
+            var (text, button, serious) = ModsOffStrip.Words(new Problem(ProblemCode.T30));
+
+            StringAssert.StartsWith("Please don't start Wobbly Life yet.", text);
+            StringAssert.DoesNotContain(Headline, text);
+            Assert.AreEqual("Try again", button);
+            Assert.IsTrue(serious);
+        }
+
         [Test]
         public void Strip_OneButton()
         {
@@ -267,8 +322,8 @@ namespace Tests.GUI
                                                                         .Select(c => m.Name)),
                                       string.Join(", ", callers));
             var install = Method("PostInstallMods");
-            // Cleared on failure before the dialog; after success nothing starts the game
-            Assert.AreEqual(Code.Ldnull, PlayAfterInstall(install).First());
+            // Cleared before both dialogs: the list's refresh starts what is still waiting
+            CollectionAssert.AreEqual(new[] { Code.Ldnull, Code.Ldnull }, PlayAfterInstall(install));
             var success = Calls(install).LastIndexOf("Main.SayModsOff");
             CollectionAssert.DoesNotContain(Calls(install).Skip(success).ToList(), "Main.PlayIfPending");
             foreach (var name in new[] { "SayModsOff", "RepairOpenGame", "PostRepairInPlaceGame",
@@ -285,6 +340,52 @@ namespace Tests.GUI
 
             Assert.AreEqual(2, calls.Count(c => c == "Main.SayModsOff"));
             CollectionAssert.Contains(calls, "Main.SayModsAreOn");
+        }
+
+        /// <summary>
+        /// A refusal because the mods are off gets the dialog's buttons, any other its own text
+        /// </summary>
+        [Test]
+        public void Code_RefusedBecauseTheModsAreOff_TheDialogToo()
+        {
+            var code = Method("PostInstallMods").Body.Instructions;
+            var at   = code.Single(i => i.Operand is MethodReference { Name: "get_Problem",
+                                                                       DeclaringType: { Name: "InPlaceRefusedKraken" } });
+
+            Assert.AreEqual("get_Code", (at.Next.Operand as MethodReference)?.Name);
+            Assert.AreEqual((int)ProblemCode.T23, Number(at.Next.Next));
+            Assert.Less(at.Offset, code.First(i => i.Operand is MethodReference { Name: "SayModsOff" }).Offset);
+        }
+
+        /// <summary>
+        /// "Skip the first install once" is about one game and one refresh. Left over, it
+        /// would skip a new copy's first install.
+        /// </summary>
+        [Test]
+        public void Code_SkippingTheFirstInstallIsForgotten()
+        {
+            var pending = Method("InstallToolkitIfPending").Body.Instructions;
+            var reset   = pending.Single(i => i.OpCode.Code == Code.Stfld
+                                              && i.Operand is FieldReference { Name: "skipToolkitInstall" });
+            Assert.AreEqual(Code.Ldc_I4_0, reset.Previous.OpCode.Code);
+            Assert.Less(reset.Offset, pending.First(i => i.OpCode.FlowControl is FlowControl.Return
+                                                                              or FlowControl.Cond_Branch).Offset,
+                        "before anything can return");
+
+            var updated = Method("CurrentInstanceUpdated").Body.Instructions;
+            Assert.AreEqual(Code.Ldc_I4_0,
+                            updated.Single(i => i.OpCode.Code == Code.Stfld
+                                                && i.Operand is FieldReference { Name: "skipToolkitInstall" })
+                                   .Previous.OpCode.Code);
+        }
+
+        [Test]
+        public void Code_TheWindowInstallsTheToolkitItself()
+        {
+            var open = Methods().SelectMany(m => m.Body.Instructions)
+                                .Single(i => i.Operand is MethodReference { Name: "OpenInWindow" });
+
+            Assert.AreEqual(Code.Ldc_I4_1, open.Previous.OpCode.Code, "installsToolkit");
         }
 
         [Test]
@@ -476,6 +577,15 @@ namespace Tests.GUI
                              .Where(m => m.DeclaringType.Name == "Resources")
                              .Select(m => m.Name)
                              .ToList();
+
+        private static int? Number(Instruction i)
+            => i.OpCode.Code switch
+               {
+                   Code.Ldc_I4_S                                => (sbyte)i.Operand,
+                   Code.Ldc_I4                                  => (int)i.Operand,
+                   >= Code.Ldc_I4_0 and <= Code.Ldc_I4_8        => i.OpCode.Code - Code.Ldc_I4_0,
+                   _                                            => null,
+               };
 
         /// <summary>What each write of playAfterInstall puts there</summary>
         private static List<Code> PlayAfterInstall(MethodDefinition method)

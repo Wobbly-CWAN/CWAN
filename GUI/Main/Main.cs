@@ -457,6 +457,8 @@ namespace CKAN.GUI
                     }
                 }
             });
+            // CWAN fork: that was about the game before
+            skipToolkitInstall = false;
             // CWAN fork: there may be no mod list, after a game that couldn't be opened
             ManageMods.Enabled = true;
             // This will throw RegistryInUseKraken if locked by another process

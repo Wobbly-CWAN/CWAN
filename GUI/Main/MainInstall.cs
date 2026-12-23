@@ -526,11 +526,23 @@ namespace CKAN.GUI
                 playAfterInstall = null;
                 // CWAN fork: with the mods of a game modded in place off, only that is said.
                 // MainInstallFailedHelp would claim that all is as before.
-                // A refusal's own text is out of date if the loader only goes off now.
+                // A refusal's own text is out of date if the loader only goes off now, and a
+                // refusal because the mods are off needs the same buttons. Any other one
+                // (the game runs) says what to do itself.
                 var switched = SwitchedOffBrokenLoader();
-                if ((switched || e.Error is not InPlaceRefusedKraken) && ModsOffProblem() is Problem off)
+                var refusal  = e.Error as InPlaceRefusedKraken;
+                if ((switched || refusal == null || refusal.Problem.Code == ProblemCode.T23)
+                    && ModsOffProblem() is Problem off)
                 {
-                    currentUser.RaiseMessage("{0}", e.Error.Message);
+                    if (e.Error is CancelledActionKraken)
+                    {
+                        // Its message is only a type name
+                        ManageMods_ClearStatusBar();
+                    }
+                    else
+                    {
+                        currentUser.RaiseMessage("{0}", e.Error.Message);
+                    }
                     // T30 has no choices to offer
                     if (off.Code == ProblemCode.T30)
                     {
@@ -615,6 +627,8 @@ namespace CKAN.GUI
                 // CWAN fork: not a success if the mods are left off
                 if (ModsOffProblem() is Problem off)
                 {
+                    // The refresh below would start the game
+                    playAfterInstall = null;
                     if (off.Code == ProblemCode.T30)
                     {
                         currentUser.RaiseError("{0}", off.Text);

@@ -45,7 +45,12 @@ namespace CKAN.CmdLine
                 }
                 #if NETFRAMEWORK || WINDOWS
                 // CWAN fork: from a shortcut there is nowhere else to read them
+                #if NET5_0_OR_GREATER
+                if (OperatingSystem.IsWindowsVersionAtLeast(6, 1)
+                    && user is GUI.MessageBoxUser boxes && CopyMetadata.IsInPlaceGame(inst.GameDir))
+                #else
                 if (user is GUI.MessageBoxUser boxes && CopyMetadata.IsInPlaceGame(inst.GameDir))
+                #endif
                 {
                     boxes.ShowMessages = true;
                 }

@@ -94,6 +94,12 @@ namespace CKAN.Instances
         /// <summary>Arg of a T24 for an Unmod that didn't finish</summary>
         public const string Unmodding = "unmod";
 
+        /// <summary>Whether all that is wrong is that the toolkit's first install isn't done</summary>
+        [JsonIgnore]
+        public bool FirstInstall
+            => Code == ProblemCode.T24 ? Arg != Unmodding
+                                       : Code == ProblemCode.T23 && Reason is { FirstInstall: true };
+
         /// <summary>Arg of an R9 when there is a journal</summary>
         public const string Interrupted = "interrupted";
 

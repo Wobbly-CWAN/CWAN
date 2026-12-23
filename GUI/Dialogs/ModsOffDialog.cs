@@ -18,9 +18,10 @@ namespace CKAN.GUI
     #endif
     public sealed class ModsOffDialog : Form
     {
-        /// <param name="text">The whole message</param>
+        /// <param name="headline">The first line, in bold</param>
+        /// <param name="text">The rest of the message</param>
         /// <param name="first">What the button that repairs says</param>
-        public ModsOffDialog(string text, string first)
+        public ModsOffDialog(string headline, string text, string first)
         {
             Text            = Meta.ProductName;
             Icon            = EmbeddedImages.AppIcon;
@@ -57,12 +58,10 @@ namespace CKAN.GUI
             this.ScaleFonts();
 
             // Fonts first, then the texts: Mono keeps an auto-sized label's old height
-            var headline = Properties.Resources.MainInPlaceModsOffHeadline;
             foreach (var (label, words) in new (Label, string)[]
                      {
                          (heading, headline),
-                         (body,    text.StartsWith(headline) ? text.Substring(headline.Length).TrimStart()
-                                                             : text),
+                         (body,    text),
                      })
             {
                 label.AutoSize    = true;
@@ -88,19 +87,38 @@ namespace CKAN.GUI
 
         public ModsOffChoice Choice { get; private set; } = ModsOffChoice.NotNow;
 
+        /// <summary>
+        /// The first line and the rest. Somebody whose first install isn't done yet never
+        /// had mods that could be off.
+        /// </summary>
+        public static (string headline, string text) Words(Problem problem, bool atPlay)
+        {
+            if (problem.FirstInstall)
+            {
+                return (Properties.Resources.MainInPlaceNotReadyHeadline,
+                        InPlaceHealth.ModsOffText(new Problem(ProblemCode.T24), atPlay));
+            }
+            var headline = Properties.Resources.MainInPlaceModsOffHeadline;
+            var text     = InPlaceHealth.ModsOffText(problem, atPlay);
+            return (headline, text.StartsWith(headline) ? text.Substring(headline.Length).TrimStart()
+                                                        : text);
+        }
+
         /// <summary>The repairing button's name, which at Play says what it repairs</summary>
-        public static string FirstButton(CheckQuestion question, bool atPlay)
-            => !atPlay                                ? Properties.Resources.MainInPlaceTryAgain
+        public static string FirstButton(Problem problem, CheckQuestion question, bool atPlay)
+            => problem.FirstInstall                   ? Properties.Resources.ManageGameInstancesFinish
+               : !atPlay                                ? Properties.Resources.MainInPlaceTryAgain
                : question == CheckQuestion.UpdateToolkit ? Properties.Resources.MainInPlaceUpdateToolkit
                                                          : Properties.Resources.MainInPlacePutModsBack;
 
         [ForbidGUICalls]
-        public static ModsOffChoice Choose(Form parent, string text, CheckQuestion question, bool atPlay)
+        public static ModsOffChoice Choose(Form parent, Problem problem, CheckQuestion question, bool atPlay)
         {
             var choice = ModsOffChoice.NotNow;
             Util.Invoke(parent, () =>
             {
-                using (var dialog = new ModsOffDialog(text, FirstButton(question, atPlay)))
+                var (headline, text) = Words(problem, atPlay);
+                using (var dialog = new ModsOffDialog(headline, text, FirstButton(problem, question, atPlay)))
                 {
                     dialog.ShowDialog(parent);
                     choice = dialog.Choice;

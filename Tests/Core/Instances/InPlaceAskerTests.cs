@@ -258,6 +258,31 @@ namespace Tests.Core.Instances
             Assert.IsEmpty(f.User.Errors);
         }
 
+        /// <summary>
+        /// A healthy first setup: the window goes on to the install, so it isn't an error.
+        /// ConsoleUI doesn't, and has to say it.
+        /// </summary>
+        [TestCase(true), TestCase(false)]
+        public void Open_FirstInstallNotDone_NoErrorIfItComesNext(bool installsToolkit)
+        {
+            f.Enable();
+            var (manager, inst) = Load();
+
+            var opened = InPlaceHealth.OpenInWindow(manager, inst, f.RepoData, f.User, asker,
+                                                    f.Mirror, f.Repos, installsToolkit: installsToolkit);
+
+            Assert.IsNotNull(opened.RegMgr);
+            Assert.AreEqual(ProblemCode.T24, opened.Check.Problem?.Code);
+            Assert.IsFalse(opened.Check.CanPlay);
+            Assert.IsEmpty(asker.Calls);
+            const string text = "Almost ready: CWAN still has to download Modding Toolkit.";
+            CollectionAssert.AreEqual(installsToolkit ? Array.Empty<string>() : new[] { text },
+                                      f.User.Errors);
+            Assert.AreEqual(installsToolkit, f.User.Messages.Contains(text));
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+            InPlaceFixture.AssertInvariant(f.Root, null, "opened");
+        }
+
         [Test]
         public void Play_FirstInstallNotDone_ModsOff()
         {

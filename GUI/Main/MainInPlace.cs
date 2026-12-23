@@ -50,7 +50,8 @@ namespace CKAN.GUI
                 Wait.OnCancel += cancelTokenSrc.Cancel;
                 e.Result = InPlaceHealth.OpenInWindow(Manager, inst, repoData, currentUser,
                                                       this, userAgent: userAgent,
-                                                      cancelToken: cancelTokenSrc.Token);
+                                                      cancelToken: cancelTokenSrc.Token,
+                                                      installsToolkit: true);
             }
         }
 

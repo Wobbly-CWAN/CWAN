@@ -46,8 +46,7 @@ namespace CKAN.GUI
 
         [ForbidGUICalls]
         ModsOffChoice IInPlaceAsker.ModsOff(Problem problem, CheckQuestion question, bool atPlay)
-            => ModsOffDialog.Choose(this, InPlaceHealth.ModsOffText(problem, atPlay),
-                                    question, atPlay);
+            => ModsOffDialog.Choose(this, problem, question, atPlay);
 
         [ForbidGUICalls]
         bool IInPlaceAsker.RemoveAll()

@@ -26,6 +26,9 @@ namespace CKAN.GUI
         /// </summary>
         private void InstallToolkitIfPending()
         {
+            // For this refresh only, whatever comes of it
+            var skip = skipToolkitInstall;
+            skipToolkitInstall = false;
             if (CurrentInstance is not GameInstance inst
                 || CopyMetadata.LoadActive(inst.GameDir) is not { PendingToolkitInstall: true })
             {
@@ -37,15 +40,16 @@ namespace CKAN.GUI
                 CopyToolkit.MarkDone(inst);
                 return;
             }
-            var skip = skipToolkitInstall;
-            skipToolkitInstall = false;
             if (skip)
             {
                 return;
             }
             if (CopyToolkit.Module(inst, registry) is CkanModule mod)
             {
-                currentUser.RaiseMessage(Properties.Resources.MainInstallingToolkit, mod.name, inst.Name);
+                currentUser.RaiseMessage(CopyMetadata.IsInPlaceGame(inst.GameDir)
+                                             ? Properties.Resources.MainInPlaceInstallingToolkit
+                                             : Properties.Resources.MainInstallingToolkit,
+                                         mod.name, inst.Name);
                 firstInstall = InstallToolkit(mod);
             }
             else

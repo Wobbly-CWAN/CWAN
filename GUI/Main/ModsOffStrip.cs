@@ -15,5 +15,15 @@ namespace CKAN.GUI
                && RegistryManager.ReadOnlyRegistry(inst, repoData) is Registry registry
                    ? InPlaceHealth.ModsOff(inst, registry)
                    : null;
+
+        /// <summary>What the strip says, its button, and whether it warns</summary>
+        public static (string text, string button, bool serious) Words(Problem problem)
+            => problem.Code == ProblemCode.T30
+                   // The mods are not off, which is the trouble
+                   ? (problem.Text, Properties.Resources.MainInPlaceTryAgain, true)
+             : problem.FirstInstall
+                   ? (new Problem(ProblemCode.T24).Text, Properties.Resources.ManageGameInstancesFinish, false)
+                   : (Properties.Resources.MainInPlaceModsOffHeadline,
+                      Properties.Resources.MainInPlaceTurnOn, false);
     }
 }

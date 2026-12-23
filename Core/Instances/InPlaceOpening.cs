@@ -44,6 +44,10 @@ namespace CKAN.Instances
         /// <param name="repositories">The catalogs of a game whose list was lost</param>
         /// <param name="userAgent">For downloads</param>
         /// <param name="cancelToken">Cancels a repair</param>
+        /// <param name="installsToolkit">
+        /// Whether the window goes on to a first install that isn't done yet. Then that is
+        /// the next step and no error.
+        /// </param>
         /// <exception cref="RegistryInUseKraken">Another CWAN has the game</exception>
         public static InPlaceOpened OpenInWindow(GameInstanceManager              manager,
                                                  GameInstance                     inst,
@@ -53,7 +57,8 @@ namespace CKAN.Instances
                                                  InPlaceMirror?                   mirror       = null,
                                                  IReadOnlyCollection<Repository>? repositories = null,
                                                  string?                          userAgent    = null,
-                                                 CancellationToken                cancelToken  = default)
+                                                 CancellationToken                cancelToken  = default,
+                                                 bool                             installsToolkit = false)
         {
             mirror ??= InPlaceMirror.Default();
             var check = Check(manager, inst, repoData, user, true, mirror, repositories,
@@ -66,6 +71,10 @@ namespace CKAN.Instances
             if (off)
             {
                 session.ModsOff(check.Problem!, false);
+            }
+            else if (installsToolkit && check.Problem is { FirstInstall: true })
+            {
+                user.RaiseMessage("{0}", check.Problem.Text);
             }
             else if (check.Problem != null)
             {

@@ -7,6 +7,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+#if NET5_0_OR_GREATER
+using System.Runtime.Versioning;
+#endif
 using System.Threading;
 using System.Windows.Forms;
 
@@ -28,6 +31,9 @@ namespace Tests.GUI
     /// CWAN fork: the games window and "Add mods", built over a fake Xbox install.
     /// No box is ever shown: the answers are set here.
     /// </summary>
+    #if NET5_0_OR_GREATER
+    [SupportedOSPlatform("windows")]
+    #endif
     [TestFixture, Apartment(ApartmentState.STA)]
     public class GamesWindowTests : MonoCecilAnalysisBase
     {
@@ -126,7 +132,7 @@ namespace Tests.GUI
             var button = Control<Button>(dialog, "SelectButton");
             Assert.AreEqual(text,    button.Text);
             Assert.AreEqual(enabled, button.Enabled);
-            var row    = (GameRow)item.Tag;
+            var row    = (GameRow)item.Tag!;
             var status = Control<Label>(dialog, "SelectedStatusLabel");
             Assert.AreEqual(row.Status, status.Text);
             Assert.GreaterOrEqual(status.Height,

@@ -27,7 +27,7 @@ namespace CKAN.GUI
 
         private void UpdateModsOffStrip()
         {
-            if (Wait.Busy || ModsOffProblem() == null)
+            if (Wait.Busy || ModsOffProblem() is not Problem problem)
             {
                 HideModsOffStrip();
                 return;
@@ -43,9 +43,10 @@ namespace CKAN.GUI
                     modsOffBar.ScaleFonts();
                 }
             }
-            modsOffBar.Show(Properties.Resources.MainInPlaceModsOffHeadline,
-                            Properties.Resources.MainInPlaceTurnOn, RepairOpenGame,
-                            Color.FromArgb(255, 236, 140));
+            var (text, button, serious) = ModsOffStrip.Words(problem);
+            modsOffBar.Show(text, button, RepairOpenGame,
+                            serious ? Color.FromArgb(255, 214, 214)
+                                    : Color.FromArgb(255, 236, 140));
         }
 
         private void HideModsOffStrip()
@@ -59,8 +60,7 @@ namespace CKAN.GUI
         {
             while (true)
             {
-                switch (ModsOffDialog.Choose(this, InPlaceHealth.ModsOffText(problem, false),
-                                             CheckQuestion.None, false))
+                switch (ModsOffDialog.Choose(this, problem, CheckQuestion.None, false))
                 {
                     case ModsOffChoice.TryAgain:
                         RepairOpenGame();
