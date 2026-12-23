@@ -192,7 +192,7 @@ namespace CKAN.GUI
                             currentUser.RaiseMessage("{0}", inner.Message);
                         }
                         currentUser.RaiseMessage(Properties.Resources.MainRepoFailed);
-                        Wait.Finish();
+                        Wait.Fail(Properties.Resources.MainRepoFailed);
                         break;
 
                     case Kraken kraken:
@@ -201,7 +201,7 @@ namespace CKAN.GUI
                         EnableMainWindow();
                         currentUser.RaiseMessage("{0}", kraken.Message);
                         currentUser.RaiseMessage(Properties.Resources.MainRepoFailed);
-                        Wait.Finish();
+                        Wait.Fail(Properties.Resources.MainRepoFailed);
                         break;
 
                     case Exception exc:
@@ -210,7 +210,7 @@ namespace CKAN.GUI
                         EnableMainWindow();
                         currentUser.RaiseMessage("{0}", exc.ToString());
                         currentUser.RaiseMessage(Properties.Resources.MainRepoFailed);
-                        Wait.Finish();
+                        Wait.Fail(Properties.Resources.MainRepoFailed);
                         break;
                 }
             }

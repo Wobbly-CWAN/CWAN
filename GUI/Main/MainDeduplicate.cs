@@ -35,9 +35,12 @@ namespace CKAN.GUI
                             break;
                         case Exception exc:
                             currentUser.RaiseMessage("{0}", exc.Message);
+                            Wait.Fail(Properties.Resources.MainDeduplicateFailed);
+                            break;
+                        case null:
+                            Wait.Finish();
                             break;
                     }
-                    Wait.Finish();
                 },
                 false,
                 null);

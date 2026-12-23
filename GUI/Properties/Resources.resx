@@ -577,4 +577,7 @@ When it's done, CWAN installs BepInEx and ModdingToolkit into the copy.</value><
   <data name="ScreenshotViewerPrevious" xml:space="preserve"><value>&lt; Previous</value></data>
   <data name="ScreenshotViewerNext" xml:space="preserve"><value>Next &gt;</value></data>
   <data name="ScreenshotViewerClose" xml:space="preserve"><value>Close</value></data>
+  <data name="MainModListFailed" xml:space="preserve"><value>Couldn't load the mod list</value></data>
+  <data name="MainImportFailed" xml:space="preserve"><value>Import failed</value></data>
+  <data name="MainDeduplicateFailed" xml:space="preserve"><value>Deduplication failed</value></data>
 </root>

@@ -56,10 +56,9 @@ namespace CKAN.GUI
                 StatusProgress.Visible = false;
                 currentUser.RaiseMessage("{0}", statusMsg);
                 RecreateDialogs();
-                Wait.Finish();
+                Wait.Fail(description);
             });
             currentUser.RaiseMessage("{0}", logMsg);
-            Wait.SetDescription(description);
         }
 
         public void Wait_OnRetry()

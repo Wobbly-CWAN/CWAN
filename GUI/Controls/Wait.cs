@@ -292,6 +292,22 @@ namespace CKAN.GUI
             });
         }
 
+        /// <summary>
+        /// Stop waiting because something went wrong: say so, and leave the bar empty
+        /// </summary>
+        public void Fail(string message)
+        {
+            OnCancel = null;
+            Util.Invoke(this, () =>
+            {
+                DialogProgressBar.Text = message;
+                ProgressIndeterminate  = false;
+                ProgressValue          = DialogProgressBar.Minimum;
+                CancelCurrentActionButton.Enabled = false;
+                OkButton.Enabled = true;
+            });
+        }
+
         public void SetDescription(string message)
         {
             Util.Invoke(this, () => DialogProgressBar.Text = "(" + message + ")");

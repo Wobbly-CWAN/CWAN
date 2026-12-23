@@ -38,6 +38,7 @@ namespace CKAN.GUI
             {
                 base.Text = value;
                 textSize  = TextRenderer.MeasureText(Text, Font);
+                Invalidate();
             }
         }
 

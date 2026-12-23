@@ -397,7 +397,15 @@ namespace CKAN.GUI
                         }
                     }
                 }
-                HandlePossibleConfigOnlyDirs(registry, possibleConfigOnlyDirs);
+                // The mods are installed by now, so a problem here is not a failed install
+                try
+                {
+                    HandlePossibleConfigOnlyDirs(registry, possibleConfigOnlyDirs);
+                }
+                catch (Exception exc)
+                {
+                    log.Warn("Could not check for leftover folders", exc);
+                }
                 e.Result = new InstallResult(true, changes);
             }
         }
@@ -506,7 +514,8 @@ namespace CKAN.GUI
                         // User already knows they cancelled, get out
                         EnableMainWindow();
                         HideWaitDialog();
-                        break;
+                        ManageMods_ClearStatusBar();
+                        return;
 
                     case RequestThrottledKraken exc:
                         string msg = exc.Message;

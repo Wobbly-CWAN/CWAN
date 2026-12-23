@@ -64,18 +64,18 @@ namespace CKAN.GUI
                                 case { Error: Kraken k }:
                                     log.Error(k.Message, k);
                                     currentUser.RaiseMessage("{0}", k.Message);
-                                    Wait.Finish();
+                                    Wait.Fail(Properties.Resources.MainImportFailed);
                                     break;
 
                                 case { Error: Exception exc }:
                                     log.Error(exc.Message, exc);
                                     currentUser.RaiseMessage("{0}", exc.ToString());
-                                    Wait.Finish();
+                                    Wait.Fail(Properties.Resources.MainImportFailed);
                                     break;
 
                                 case { Result: (false, _) }:
                                     // Failed, error already shown by importer
-                                    Wait.Finish();
+                                    Wait.Fail(Properties.Resources.MainImportFailed);
                                     break;
 
                                 case { Result: (true, List<CkanModule> { Count: < 1 }) }:
