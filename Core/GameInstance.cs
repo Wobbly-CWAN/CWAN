@@ -401,12 +401,23 @@ namespace CKAN
             => Game is not ICopyBasedGame copyGame
                || copyGame.BeforeLaunch(this, user);
 
+        /// <summary>
+        /// CWAN fork: the start of the Xbox app's game. Ends once it has quit and all that
+        /// there is to say about it has been said.
+        /// </summary>
+        public Task? Launching { get; private set; }
+
         /// <returns>
         /// CWAN fork: true if the game (or its launcher) was started; onExit runs when it quits
         /// </returns>
         [ExcludeFromCodeCoverage]
         public bool PlayGame(string command, IUser user, Action? onExit = null)
         {
+            // CWAN fork: never Steam for the Xbox app's game
+            if (Game is Games.WobblyLife.WobblyLife)
+            {
+                command = Games.WobblyLife.WobblyLife.LaunchCommand(GameDir, command);
+            }
             if (Game.AdjustCommandLine(command.Split(' '), Version())
                 //is [string binary, ..] and string[] split
                 is string[] split
@@ -415,6 +426,16 @@ namespace CKAN
             {
                 try
                 {
+                    // CWAN fork: the Xbox app's game is started by Explorer and found afterwards
+                    if (XboxLauncher.IsXboxCommandLine(command))
+                    {
+                        Launching = XboxLauncher.Start(GameDir, binary,
+                                                       string.Join(" ", split.Skip(1)), user,
+                                                       () => playTime?.Start(),
+                                                       () => playTime?.Stop(CkanDir),
+                                                       onExit);
+                        return true;
+                    }
                     Directory.SetCurrentDirectory(GameDir);
                     if (Game is ICopyBasedGame copyGame
                         && copyGame.LaunchStartInfo(this, binary, string.Join(" ", split.Skip(1)))

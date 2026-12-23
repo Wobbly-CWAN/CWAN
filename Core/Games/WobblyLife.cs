@@ -116,6 +116,11 @@ namespace CKAN.Games.WobblyLife
         /// </summary>
         public string[] DefaultCommandLines(SteamLibrary steamLib, DirectoryInfo path)
         {
+            // CWAN fork: the Xbox app's game is started as its Start menu entry does
+            if (CopyMetadata.IsInPlaceGame(path.FullName))
+            {
+                return new string[] { XboxCommandLine(path.FullName) };
+            }
             var exes = Editions.Select(ed => ed.Exe)
                                .Where(exe => exe == InstanceAnchorFiles.First()
                                              || File.Exists(Path.Combine(path.FullName, exe)))
@@ -139,11 +144,28 @@ namespace CKAN.Games.WobblyLife
         /// Steam's name for the edition a command line starts, for the Play menu
         /// </summary>
         /// <param name="cmdLine">A command line from the instance's list</param>
-        /// <returns>"Crossplay", "Steam Workshop", or null if it names neither exe</returns>
+        /// <returns>"Crossplay", "Steam Workshop", "Xbox", or null if it names none</returns>
         public static string? EditionName(string cmdLine)
-            => Editions.Where(ed => cmdLine.Contains(ed.Exe))
-                       .Select(ed => (string?)ed.Name)
-                       .FirstOrDefault();
+            => XboxLauncher.IsGameCommandLine(cmdLine)
+                   ? "Xbox"
+                   : Editions.Where(ed => cmdLine.Contains(ed.Exe))
+                             .Select(ed => (string?)ed.Name)
+                             .FirstOrDefault();
+
+        private static string XboxCommandLine(string gameDir)
+            => XboxLauncher.CommandLine(CopyMetadata.Load(gameDir)?.PackageFamily
+                                        ?? XboxConstants.PackageFamily);
+
+        /// <summary>
+        /// CWAN fork: a game modded in place may have saved Steam's address or the exe as
+        /// its command line, from before. Either would start Steam or go past the Xbox app.
+        /// </summary>
+        public static string LaunchCommand(string gameDir, string command)
+            => CopyMetadata.IsInPlaceGame(gameDir)
+               && (SteamLibrary.IsSteamCmdLine(command)
+                   || Editions.Any(ed => command == ed.Exe || command == $"./{ed.Exe}"))
+                   ? XboxCommandLine(gameDir)
+                   : command;
 
         /// <summary>
         /// GameInstance.PlayGame splits the command line on spaces,
