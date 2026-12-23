@@ -91,6 +91,23 @@ namespace CKAN.Instances
         }
 
         /// <summary>
+        /// For a window after a change that failed or was refused. Files may have gone while
+        /// CWAN was open, and a refused change switches nothing off.
+        /// </summary>
+        /// <returns>Whether the loader was on without the whole protection</returns>
+        public static bool SwitchOffIfBroken(GameInstance inst)
+        {
+            var dir = inst.GameDir;
+            if (!LoaderSwitch.IsInPlace(dir) || LoaderSwitch.LooksWhole(dir))
+            {
+                return false;
+            }
+            // If this can't move it, ModsOff says not to start the game
+            LoaderSwitch.Off(dir, true);
+            return true;
+        }
+
+        /// <summary>
         /// Whether opening the registry is fine after <see cref="Check"/>: it is there to
         /// read, or there is none to restore and an empty one is right
         /// </summary>

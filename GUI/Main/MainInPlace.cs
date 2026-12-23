@@ -155,6 +155,12 @@ namespace CKAN.GUI
             }
         }
 
+        /// <returns>Whether the current game's loader had to be switched off now</returns>
+        private bool SwitchedOffBrokenLoader()
+            => CurrentInstance is GameInstance inst
+               && InPlaceHealth.Applies(inst)
+               && InPlaceHealth.SwitchOffIfBroken(inst);
+
         /// <returns>
         /// What to say if the current game is modded in place and its mods are off now
         /// </returns>

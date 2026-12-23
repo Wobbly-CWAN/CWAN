@@ -252,6 +252,27 @@ namespace Tests.Core.Instances
             Assert.AreEqual(before, File.ReadAllText(f.InGame("CWAN/registry.json")));
         }
 
+        /// <summary>
+        /// The rule: a file goes while CWAN is open, the next change is refused, and the
+        /// loader mustn't stay on
+        /// </summary>
+        [Test]
+        public void FileGoneWhileOpen_RefusedChange_LoaderSwitchedOff()
+        {
+            var inst = f.Modded();
+            Assert.IsFalse(InPlaceHealth.SwitchOffIfBroken(inst));
+            FileAssert.Exists(f.InGame("winhttp.dll"));
+            File.Delete(f.InGame(Toolkit));
+            Assert.Throws<InPlaceRefusedKraken>(() => f.Install(inst, (GamePassCatalog.LooseMod, "1.0")));
+
+            Assert.IsTrue(InPlaceHealth.SwitchOffIfBroken(inst));
+
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+            InPlaceFixture.AssertInvariant(f.Root, null, "after the refusal");
+            Assert.AreEqual(ProblemCode.T23,
+                            InPlaceHealth.ModsOff(inst, f.Registry(inst).registry)?.Code);
+        }
+
         [Test]
         public void ModsOff_OnlyWhileTheyAre()
         {
@@ -314,6 +335,9 @@ namespace Tests.Core.Instances
             Assert.AreEqual(2, post.Body.Instructions.Count(
                 i => i.OpCode.Code == Code.Isinst
                      && i.Operand is TypeReference { Name: nameof(InPlaceRefusedKraken) }));
+            CollectionAssert.Contains(CallsOf(post), "Main.SwitchedOffBrokenLoader");
+            CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == "SwitchedOffBrokenLoader")),
+                                      "InPlaceHealth.SwitchOffIfBroken");
             CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == "ModsOffText")),
                                       "InPlaceHealth.ModsOff");
         }

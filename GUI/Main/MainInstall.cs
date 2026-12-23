@@ -526,7 +526,9 @@ namespace CKAN.GUI
                 playAfterInstall = null;
                 // CWAN fork: with the mods of a game modded in place off, only that is said.
                 // MainInstallFailedHelp would claim that all is as before.
-                if (e.Error is not InPlaceRefusedKraken && ModsOffText() is string off)
+                // A refusal's own text is out of date if the loader only goes off now.
+                var switched = SwitchedOffBrokenLoader();
+                if ((switched || e.Error is not InPlaceRefusedKraken) && ModsOffText() is string off)
                 {
                     currentUser.RaiseMessage("{0}", e.Error.Message);
                     Wait.RetryEnabled = e.Error is not CancelledActionKraken;
