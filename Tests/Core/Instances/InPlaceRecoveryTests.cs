@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -1288,27 +1289,18 @@ namespace Tests.Core.Instances
             => new InPlaceRecovery(inst, f.Registry(inst), f.Manager.Cache!, f.Config, f.User, f.RepoData)
                    .Run();
 
-        /// <summary>What Check will do at open, until there is one</summary>
+        /// <summary>What opening the game does, and the player saying yes to what is offered</summary>
         private void OpenAgain(Opened open)
         {
-            var inst    = open.Inst!;
-            var gameDir = inst.GameDir;
-            var journal = ChangeJournal.Read(gameDir);
-            if (journal is { Operation: ChangeOperation.Unmod })
-            {
-                new InPlaceModding(open.Manager, f.RepoData, InPlaceMirror.Default(), f.Repos).Unmod(inst);
-            }
-            else if (journal != null)
-            {
-                Repair(open);
-            }
-            else if (!LoaderSwitch.IsInPlace(gameDir) && LoaderSwitch.LooksWhole(gameDir)
-                     && LoaderSwitch.TryOn(inst, RegistryManager.Instance(inst, f.RepoData, f.Repos).registry,
-                                           true) == null)
-            {
-                // On again
-            }
-            else if (LoaderSwitch.State(inst) is LoaderState.Broken or LoaderState.NotFinished)
+            var check = InPlaceHealth.Check(open.Manager, open.Inst!, f.RepoData, f.User, true,
+                                            InPlaceMirror.Default(), f.Repos);
+            last = $"check: {check.Problem} {check.Problem?.Reason} {check.Question} "
+                   + string.Join(" | ", check.Messages);
+            // Put mods back, Update it, Finish and Try again are the only buttons
+            if (!check.Unmodded
+                && (check.Question != CheckQuestion.None
+                    || check.Problem is { Code: ProblemCode.T23 }
+                                     or { Code: ProblemCode.T24, Arg: null }))
             {
                 Repair(open);
             }
@@ -1505,7 +1497,10 @@ namespace Tests.Core.Instances
                     break;
                 case "game updated":
                     var config = Path.Combine(game, "MicrosoftGame.config");
-                    File.WriteAllText(config, File.ReadAllText(config).Replace("Version=\"1.2", "Version=\"1.2.9"));
+                    // Still four numbers, or the game counts as half there
+                    File.WriteAllText(config, Regex.Replace(File.ReadAllText(config),
+                                                            "Version=\"1\\.2[^\"]*\"",
+                                                            "Version=\"1.2.9.0\""));
                     File.WriteAllText(Path.Combine(game, "GameAssembly.dll"), "a newer game, longer");
                     break;
                 case "toolkit wiped":
