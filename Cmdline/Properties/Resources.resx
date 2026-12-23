@@ -379,4 +379,11 @@ Use the `instance default` command to choose an instance.</value></data>
   <data name="InstanceCopyDepotNotice" xml:space="preserve"><value>Downloading the game, version {0}, from Steam with your Steam account into {1} (about {2}). Your mods go into this copy, the Steam install stays as it is, and the copy's saves are kept separate. CWAN never sees or keeps your Steam password: you log in by scanning a QR code with the Steam app.</value></data>
   <data name="InstanceCopyScanQr" xml:space="preserve"><value>Scan this QR code with the Steam app on your phone:</value></data>
   <data name="InstanceCopyLoggedIn" xml:space="preserve"><value>Logged in to Steam, downloading...</value></data>
+  <data name="VersionNewsNew" xml:space="preserve"><value>A new CWAN is out: {0}. {1}</value></data>
+  <data name="VersionNewsSerious" xml:space="preserve"><value>Please update CWAN to {0}. {1}</value></data>
+  <data name="VersionNewsGet" xml:space="preserve"><value>Get it here: {0}</value></data>
+  <data name="VersionNewsHowTo" xml:space="preserve"><value>CWAN can't update itself yet. Download {0} from that page and use it instead of the old file.</value></data>
+  <data name="VersionNewsLatest" xml:space="preserve"><value>You have the newest CWAN, {0}.</value></data>
+  <data name="VersionNewsFailed" xml:space="preserve"><value>Couldn't check for a new CWAN. Releases are here: {0}</value></data>
+  <data name="VersionNewsDevBuild" xml:space="preserve"><value>This is a development build, so it isn't compared with releases. Releases are here: {0}</value></data>
 </root>

@@ -98,6 +98,8 @@ namespace CKAN.CmdLine
                 return Exit.ERROR;
             }
 
+            // CWAN fork: say if there's a newer CWAN
+            VersionNews.AfterUpdate(VersionCheck.Default(options.NetUserAgent), user);
             return Exit.OK;
         }
 
