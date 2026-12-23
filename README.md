@@ -29,7 +29,7 @@ The built-in updater is turned off in this fork. To update, download the new rel
 
 1. Start CWAN. The first time, it opens *Manage game instances* and lists the Wobbly Life installs it found in your Steam libraries, on Windows and Linux, with their exact version. Flatpak Steam isn't searched; use *New game instance → Add game source* to add a game folder by hand.
 2. Pick the game and click *Make modded copy*. CWAN tells you what it's about to do: it copies the game (about 2.4 GB) into a folder of its own, copies your saves, and installs BepInEx and ModdingToolkit into the copy. Your Steam install stays as it is, so Steam can keep updating it and you can still play it without mods.
-3. Pick mods and click *Apply*. CWAN pulls in anything else a mod needs.
+3. Pick mods and click *Apply*, then *Apply* again on the page that shows what will change. CWAN pulls in anything else a mod needs.
 4. Start the modded game with CWAN's *Play* button. Steam's own Play button starts the unmodded game.
 
 **Saves.** A copy's saves are kept apart from the Steam game's: they live in `LocalLow\RubberBandGames\Wobbly Life\CWAN\<copy id>\Save` and Steam Cloud doesn't sync them. Saves you make in the unmodded game don't show up in the copy, and the other way round.
