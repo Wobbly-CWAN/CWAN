@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 using NUnit.Framework;
 
@@ -307,6 +308,134 @@ namespace Tests.Core.Net
                 CollectionAssert.AreEquivalent(badURLs,
                                                exc!.Exceptions.SelectMany(kvp => kvp.Key.download!));
             }
+        }
+
+        [Test]
+        public void ModulesAsTheyFinish_ErrorWhileStoring_ThrowsModuleDownloadErrorsKraken()
+        {
+            using (var dir   = new TemporaryDirectory())
+            using (var cache = new NetModuleCache(dir))
+            {
+                var module = ZipCopyModule(dir, "ModA");
+                cache.ModStored += _ => throw new InvalidOperationException("boom");
+                var downloader = new NetAsyncModulesDownloader(new NullUser(), cache);
+
+                var exc = Assert.Throws<ModuleDownloadErrorsKraken>(() =>
+                    downloader.ModulesAsTheyFinish(Array.Empty<CkanModule>(), new[] { module })
+                              .ToArray());
+
+                CollectionAssert.AreEqual(new[] { module },
+                                          exc!.Exceptions.Select(kvp => kvp.Key));
+            }
+        }
+
+        [Test]
+        public void ModulesAsTheyFinish_FileGoneBeforeCheck_SaysItDisappeared()
+        {
+            using (var dir   = new TemporaryDirectory())
+            using (var cache = new NetModuleCache(dir))
+            {
+                var module   = ZipCopyModule(dir, "ModA");
+                var inProgress = cache.GetInProgressFileName(module)!.FullName;
+                // Delete the downloaded file as it's about to be checked
+                var user = new CapturingUser(true, q => true, (m, a) => 0);
+                var downloader = new NetAsyncModulesDownloader(
+                    new ValidatingUser(user, () => File.Delete(inProgress)), cache);
+
+                var exc = Assert.Throws<ModuleDownloadErrorsKraken>(() =>
+                    downloader.ModulesAsTheyFinish(Array.Empty<CkanModule>(), new[] { module })
+                              .ToArray());
+
+                StringAssert.Contains("disappeared", exc!.Exceptions.Single().Value.Message);
+            }
+        }
+
+        [Test]
+        public void ModulesAsTheyFinish_SharedDownload_BothComeOut()
+        {
+            using (var dir   = new TemporaryDirectory())
+            using (var cache = new NetModuleCache(dir))
+            {
+                var modules = new[] { ZipCopyModule(dir, "ModA"), ZipCopyModule(dir, "ModB") };
+                var downloader = new NetAsyncModulesDownloader(new NullUser(), cache);
+
+                var got = downloader.ModulesAsTheyFinish(Array.Empty<CkanModule>(), modules)
+                                    .ToArray();
+
+                CollectionAssert.AreEquivalent(modules, got);
+            }
+        }
+
+        [Test]
+        public void ModulesAsTheyFinish_FinishedAfterCancel_ThrowsCancelledActionKraken()
+        {
+            using (var dir    = new TemporaryDirectory())
+            using (var cache  = new NetModuleCache(dir))
+            using (var cancel = new CancellationTokenSource())
+            {
+                var module = ZipCopyModule(dir, "ModA");
+                cache.ModStored += _ =>
+                {
+                    cancel.Cancel();
+                    throw new InvalidOperationException("nobody is waiting");
+                };
+                var downloader = new NetAsyncModulesDownloader(new NullUser(), cache,
+                                                               null, cancel.Token);
+
+                Assert.Throws<CancelledActionKraken>(() =>
+                    downloader.ModulesAsTheyFinish(Array.Empty<CkanModule>(), new[] { module })
+                              .ToArray());
+            }
+        }
+
+        /// <summary>A module downloading a copy of a test ZIP, never the original</summary>
+        private static CkanModule ZipCopyModule(string dir, string identifier)
+        {
+            var zip = Path.Combine(dir, "source.zip");
+            if (!File.Exists(zip))
+            {
+                File.Copy(TestData.DogeCoinFlagZip(), zip);
+            }
+            return CkanModule.FromJson($@"{{
+                ""identifier"": ""{identifier}"",
+                ""name"":       ""{identifier}"",
+                ""version"":    ""1.0"",
+                ""download"":   ""{new Uri(Path.GetFullPath(zip)).AbsoluteUri}""
+            }}");
+        }
+
+        /// <summary>Runs something when a finished download is about to be checked</summary>
+        private sealed class ValidatingUser : IUser
+        {
+            public ValidatingUser(IUser inner, Action validating)
+            {
+                this.inner      = inner;
+                this.validating = validating;
+            }
+
+            public bool Headless => inner.Headless;
+            public bool RaiseYesNoDialog(string question) => inner.RaiseYesNoDialog(question);
+            public int RaiseSelectionDialog(string message, params object[] args)
+                => inner.RaiseSelectionDialog(message, args);
+            public void RaiseError(string message, params object[] args)
+                => inner.RaiseError(message, args);
+            public void RaiseProgress(string message, int percent)
+                => inner.RaiseProgress(message, percent);
+            public void RaiseProgress(ByteRateCounter rateCounter)
+                => inner.RaiseProgress(rateCounter);
+
+            public void RaiseMessage(string message, params object[] args)
+            {
+                // The only message with a mod name while downloading that isn't about a URL
+                if (args.Length == 1 && args[0] is "ModA")
+                {
+                    validating();
+                }
+                inner.RaiseMessage(message, args);
+            }
+
+            private readonly IUser  inner;
+            private readonly Action validating;
         }
     }
 }

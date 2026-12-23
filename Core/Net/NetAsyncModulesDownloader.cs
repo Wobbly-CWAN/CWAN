@@ -237,7 +237,7 @@ namespace CKAN
                         // Tell downloader there is a problem with this file
                         throw;
                     }
-                    catch (OperationCanceledException exc)
+                    catch (OperationCanceledException exc) when (cancelToken.IsCancellationRequested)
                     {
                         log.WarnFormat("Cancellation token threw, validation incomplete: {0}", filename);
                         User.RaiseMessage("{0}", exc.Message);
@@ -248,13 +248,21 @@ namespace CKAN
                         }
                         // Don't delete because there might be nothing wrong
                     }
-                    catch (FileNotFoundException e)
+                    catch (Exception exc) when ((exc is FileNotFoundException || exc is FileNotFoundKraken)
+                                                && !File.Exists(filename))
                     {
-                        log.WarnFormat("cache.Store(): FileNotFoundException: {0}", e.Message);
+                        // CWAN fork: this used to be only logged, and the install went on without the mod
+                        log.Warn($"Download is gone: {filename}", exc);
+                        // No inner exception: DownloadModules reports the innermost one
+                        throw new FileNotFoundKraken(filename,
+                                                     string.Format(Properties.Resources.NetAsyncDownloaderFileGone,
+                                                                   module?.name ?? filename));
                     }
-                    catch (InvalidOperationException)
+                    catch (InvalidOperationException exc) when (cancelToken.IsCancellationRequested)
                     {
-                        log.WarnFormat("No module found for completed URL: {0}", url);
+                        // CWAN fork: finished just after the player cancelled, so nobody is waiting for it.
+                        // Any other error has to reach the downloader, or the mod is silently missing.
+                        log.InfoFormat("Finished after cancelling: {0}: {1}", url, exc.Message);
                     }
                 }
             }
