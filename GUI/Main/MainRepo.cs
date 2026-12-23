@@ -313,7 +313,8 @@ namespace CKAN.GUI
 
         private void OnRefreshTimer(object? sender, ElapsedEventArgs e)
         {
-            if (MainMenu.Enabled && configuration != null && !configuration.RefreshPaused)
+            // CWAN fork: there may be no instance, after a game that couldn't be opened
+            if (CurrentInstance != null && MainMenu.Enabled && configuration != null && !configuration.RefreshPaused)
             {
                 // Just a safety check
                 UpdateRepo();

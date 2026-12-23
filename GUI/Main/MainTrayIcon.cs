@@ -138,7 +138,8 @@ namespace CKAN.GUI
 
         private void openGameToolStripMenuItem_Click(object? sender, EventArgs? e)
         {
-            if (configuration != null)
+            // CWAN fork: not while the window is busy, e.g. looking at a game before opening it
+            if (configuration != null && MainMenu.Enabled)
             {
                 LaunchGame(configuration.CommandLines.First());
             }
@@ -147,7 +148,7 @@ namespace CKAN.GUI
         private void cKANSettingsToolStripMenuItem1_Click(object? sender, EventArgs? e)
         {
             OpenWindow();
-            if (configuration != null && CurrentInstance != null)
+            if (configuration != null && CurrentInstance != null && MainMenu.Enabled)
             {
                 new SettingsDialog(ServiceLocator.Container.Resolve<IConfiguration>(),
                                    configuration,

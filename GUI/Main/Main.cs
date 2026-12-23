@@ -266,7 +266,12 @@ namespace CKAN.GUI
                                     // CWAN fork: finish or undo an interrupted upgrade first (D14)
                                     InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
                                     // This will throw RegistryInUseKraken if locked by another process
-                                    regMgr = RegistryManager.Instance(CurrentInstance, repoData);
+                                    regMgr = OpenRegistryUnlessInPlace(CurrentInstance);
+                                    if (regMgr == null)
+                                    {
+                                        // CWAN fork: CurrentInstanceUpdated looks at it, then opens it
+                                        break;
+                                    }
                                     // Tell the user their registry was reset if it was corrupted
                                     if (regMgr.previousCorruptedMessage != null
                                         && regMgr.previousCorruptedPath != null)
@@ -445,8 +450,28 @@ namespace CKAN.GUI
                     }
                 }
             });
+            // CWAN fork: there may be no mod list, after a game that couldn't be opened
+            ManageMods.Enabled = true;
             // This will throw RegistryInUseKraken if locked by another process
-            var regMgr = RegistryManager.Instance(CurrentInstance, repoData);
+            if (OpenRegistryUnlessInPlace(CurrentInstance) is RegistryManager opened)
+            {
+                CurrentInstanceOpened(opened);
+            }
+            else
+            {
+                OpenInPlaceGame(CurrentInstance);
+            }
+        }
+
+        /// <summary>
+        /// CWAN fork: the rest of switching to an instance, once its registry is open
+        /// </summary>
+        private void CurrentInstanceOpened(RegistryManager regMgr)
+        {
+            if (CurrentInstance == null || configuration == null)
+            {
+                return;
+            }
             log.Debug("Current instance updated, scanning");
 
             Util.Invoke(this, () =>

@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 
+using Mono.Cecil;
+using Mono.Cecil.Cil;
 using NUnit.Framework;
 
 using CKAN;
@@ -18,7 +21,7 @@ namespace Tests.Core.Instances
     /// first and the registry last, and nothing claims success that didn't happen.
     /// </summary>
     [TestFixture]
-    public class InPlaceWindowTests
+    public class InPlaceWindowTests : MonoCecilAnalysisBase
     {
         private const string Toolkit = "BepInEx/plugins/ModdingToolkit/ModdingToolkit.dll";
         private const string TestDll = "BepInEx/plugins/TestMod/TestMod.dll";
@@ -243,6 +246,81 @@ namespace Tests.Core.Instances
             LoaderSwitch.Off(f.Game, false);
             Assert.AreEqual(ProblemCode.T24, InPlaceHealth.ModsOff(inst, reg)?.Code);
         }
+
+        #if NETFRAMEWORK || WINDOWS
+        /// <summary>
+        /// The window can't run in a test, so check in its code that switching to a game,
+        /// at the start or later, never opens a registry without asking whether to look first
+        /// </summary>
+        [Test]
+        public void Window_OpensNoRegistryBeforeTheLook()
+        {
+            var methods = Window();
+            const string open    = "RegistryManager.Instance";
+            const string unless  = "Main.OpenRegistryUnlessInPlace";
+
+            // OnShown's background work is a lambda of its own
+            var startup = methods.Where(m => m.Name.Contains("<OnShown>")
+                                             && CallsOf(m).Contains("InstanceUpgrader.ResolveUnfinished"))
+                                 .ToArray();
+            var switching = methods.Where(m => m.Name == "CurrentInstanceUpdated").ToArray();
+            Assert.AreEqual(1, startup.Length);
+            Assert.AreEqual(1, switching.Length);
+            foreach (var method in startup.Concat(switching))
+            {
+                CollectionAssert.Contains(CallsOf(method), unless, method.Name);
+                CollectionAssert.DoesNotContain(CallsOf(method), open, method.Name);
+            }
+
+            var helper = CallsOf(methods.Single(m => m.Name == "OpenRegistryUnlessInPlace"));
+            Assert.Less(Array.IndexOf(helper, "InPlaceHealth.Applies"), Array.IndexOf(helper, open));
+            CollectionAssert.Contains(helper, "InPlaceHealth.Applies");
+            var look = CallsOf(methods.Single(m => m.Name == "LookAtInPlaceGame"));
+            CollectionAssert.Contains(look, "InPlaceHealth.OpenInWindow");
+            CollectionAssert.DoesNotContain(look, open);
+        }
+
+        /// <summary>
+        /// After a game that couldn't be opened nothing is saved into it, and nothing in
+        /// the window or tray opens it meanwhile
+        /// </summary>
+        [Test]
+        public void Window_LeavesTheGameAlone()
+        {
+            var il    = Window().Single(m => m.Name == "LeaveGame").Body.Instructions.ToList();
+            var leave = il.FindIndex(i => i.Operand is MethodReference { Name: "SetCurrentInstance" });
+            foreach (var field in new[] { "configuration", "needRegistrySave" })
+            {
+                var cleared = il.FindIndex(i => i.OpCode.Code == Code.Stfld
+                                                && i.Operand is FieldReference f && f.Name == field);
+                Assert.That(cleared, Is.InRange(0, leave), field);
+            }
+            foreach (var name in new[] { "openGameToolStripMenuItem_Click",
+                                         "cKANSettingsToolStripMenuItem1_Click",
+                                         "OnRefreshTimer" })
+            {
+                CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == name)),
+                                          "Control.get_Enabled",
+                                          name);
+            }
+        }
+
+        private static MethodDefinition[] Window()
+            => ModuleDefinition.ReadModule(typeof(CKAN.GUI.Main).Assembly.Location)
+                               .Types
+                               .SelectMany(GetAllNestedTypes)
+                               .SelectMany(t => t.Methods)
+                               .Where(m => m.HasBody)
+                               .ToArray();
+
+        private static string[] CallsOf(MethodDefinition m)
+            => m.Body.Instructions
+                     .Where(i => i.OpCode.FlowControl == FlowControl.Call)
+                     .Select(i => i.Operand)
+                     .OfType<MethodReference>()
+                     .Select(c => $"{c.DeclaringType.Name}.{c.Name}")
+                     .ToArray();
+        #endif
 
         /// <summary>
         /// The test catalog's address doesn't survive the registry: it's saved as a path,
