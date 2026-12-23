@@ -198,13 +198,13 @@ namespace Tests.Data
         /// what a crash, or a start from the Xbox app, would find at that moment
         /// </summary>
         /// <returns>What happened before each copy, and its folder</returns>
-        public List<(string step, TemporaryDirectory root)> Crashes(Action action)
+        public List<(string step, TemporaryDirectory root)> Crashes(Action action, string? of = null)
         {
             var copies = new List<(string, TemporaryDirectory)>();
             LoaderSwitch.Step = step =>
             {
                 var copy = new TemporaryDirectory();
-                Copy(Root, copy.Directory.FullName);
+                Copy(of ?? Root, copy.Directory.FullName);
                 copies.Add(($"{copies.Count}: {step}", copy));
             };
             try
@@ -336,6 +336,7 @@ namespace Tests.Data
             LoaderSwitch.RenameFails  = null;
             LoaderSwitch.RetryDelay   = TimeSpan.FromSeconds(1);
             InPlaceModding.SameVolume = null;
+            XboxConstants.ToolkitMinOverride = null;
             RegistryManager.DisposeAll();
             Manager.Dispose();
             Config.Dispose();

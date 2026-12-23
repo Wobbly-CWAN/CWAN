@@ -120,6 +120,34 @@ namespace Tests.Data
             }
         }
 
+        /// <summary>No network: the downloads aren't there until this is disposed</summary>
+        public IDisposable Offline(params string[] identifiers)
+            => new Gone(entries.Where(e => identifiers.Length == 0 || identifiers.Contains(e.module.identifier))
+                               .Select(e => e.zip)
+                               .ToArray());
+
+        private sealed class Gone : IDisposable
+        {
+            public Gone(string[] zips)
+            {
+                this.zips = zips;
+                foreach (var zip in zips)
+                {
+                    File.Move(zip, zip + ".gone");
+                }
+            }
+
+            public void Dispose()
+            {
+                foreach (var zip in zips)
+                {
+                    File.Move(zip + ".gone", zip);
+                }
+            }
+
+            private readonly string[] zips;
+        }
+
         public void Dispose()
         {
             dir.Dispose();
