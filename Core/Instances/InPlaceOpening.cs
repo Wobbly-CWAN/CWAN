@@ -161,6 +161,48 @@ namespace CKAN.Instances
         }
 
         /// <summary>
+        /// A window's repair of the open game, after <i>Try again</i> or <i>Turn on</i>.
+        /// While the mods stay off it offers to try again or to remove them all.
+        /// </summary>
+        /// <returns>Unmodded says whether all mods were removed instead</returns>
+        public static CheckResult RepairInWindow(GameInstanceManager              manager,
+                                                 GameInstance                     inst,
+                                                 RepositoryDataManager            repoData,
+                                                 IUser                            user,
+                                                 IInPlaceAsker                    asker,
+                                                 InPlaceMirror?                   mirror       = null,
+                                                 IReadOnlyCollection<Repository>? repositories = null,
+                                                 string?                          userAgent    = null,
+                                                 CancellationToken                cancelToken  = default)
+        {
+            var check = new CheckResult();
+            new Session(manager, inst, repoData, user, asker, check, mirror ?? InPlaceMirror.Default(),
+                        repositories, userAgent, cancelToken)
+                .Repair(false);
+            return check;
+        }
+
+        /// <summary>
+        /// A window's "Remove all mods" on the open game, once the player has said yes.
+        /// Says how it ended, or why it couldn't be done.
+        /// </summary>
+        /// <returns>Unmodded says whether the mods are gone</returns>
+        public static CheckResult RemoveAllInWindow(GameInstanceManager              manager,
+                                                    GameInstance                     inst,
+                                                    RepositoryDataManager            repoData,
+                                                    IUser                            user,
+                                                    IInPlaceAsker                    asker,
+                                                    InPlaceMirror?                   mirror       = null,
+                                                    IReadOnlyCollection<Repository>? repositories = null)
+        {
+            var check = new CheckResult();
+            new Session(manager, inst, repoData, user, asker, check, mirror ?? InPlaceMirror.Default(),
+                        repositories, null, default)
+                .Unmod();
+            return check;
+        }
+
+        /// <summary>
         /// The repair and the removal that a window offers, for one look at one game
         /// </summary>
         private sealed class Session
@@ -282,7 +324,7 @@ namespace CKAN.Instances
                 return (repair.Ok || repair.Outcome == RepairOutcome.ModsFailed, null);
             }
 
-            private void Unmod()
+            public void Unmod()
             {
                 try
                 {

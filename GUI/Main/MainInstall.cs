@@ -528,11 +528,19 @@ namespace CKAN.GUI
                 // MainInstallFailedHelp would claim that all is as before.
                 // A refusal's own text is out of date if the loader only goes off now.
                 var switched = SwitchedOffBrokenLoader();
-                if ((switched || e.Error is not InPlaceRefusedKraken) && ModsOffText() is string off)
+                if ((switched || e.Error is not InPlaceRefusedKraken) && ModsOffProblem() is Problem off)
                 {
                     currentUser.RaiseMessage("{0}", e.Error.Message);
-                    Wait.RetryEnabled = e.Error is not CancelledActionKraken;
-                    FailWaitDialog(Properties.Resources.MainFailedHeadline, off);
+                    // T30 has no choices to offer
+                    if (off.Code == ProblemCode.T30)
+                    {
+                        Wait.RetryEnabled = e.Error is not CancelledActionKraken;
+                        FailWaitDialog(Properties.Resources.MainFailedHeadline, off.Text);
+                        return;
+                    }
+                    EnableMainWindow();
+                    HideWaitDialog();
+                    SayModsOff(off);
                     return;
                 }
                 switch (e.Error)
@@ -602,16 +610,34 @@ namespace CKAN.GUI
                                Properties.Resources.MainInstallFailedHelp);
             }
             // The Result property throws if InstallMods threw (!!!)
-            else if (e?.Result is (bool, List<ModChange>))
+            else if (e?.Result is (bool success, List<ModChange>))
             {
                 // CWAN fork: not a success if the mods are left off
-                if (ModsOffText() is string off)
+                if (ModsOffProblem() is Problem off)
                 {
-                    currentUser.RaiseError("{0}", off);
+                    if (off.Code == ProblemCode.T30)
+                    {
+                        currentUser.RaiseError("{0}", off.Text);
+                    }
+                    else
+                    {
+                        HideWaitDialog();
+                        EnableMainWindow();
+                        if (!SayModsOff(off))
+                        {
+                            return;
+                        }
+                        // The refresh below would only try a pending first install again
+                        skipToolkitInstall = true;
+                    }
                 }
                 else
                 {
                     currentUser.RaiseMessage(Properties.Resources.MainInstallSuccess);
+                    if (success)
+                    {
+                        SayModsAreOn();
+                    }
                 }
                 // Rebuilds the list of GUIMods
                 RefreshModList(false);

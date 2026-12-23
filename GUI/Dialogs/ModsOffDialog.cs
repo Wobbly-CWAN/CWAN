@@ -1,0 +1,133 @@
+using System.Drawing;
+using System.Windows.Forms;
+#if NET5_0_OR_GREATER
+using System.Runtime.Versioning;
+#endif
+
+using CKAN.GUI.Attributes;
+using CKAN.Instances;
+
+namespace CKAN.GUI
+{
+    /// <summary>
+    /// CWAN fork: "Your mods are off right now", with the reason and what can be done.
+    /// Closing it means <see cref="ModsOffChoice.NotNow"/>.
+    /// </summary>
+    #if NET5_0_OR_GREATER
+    [SupportedOSPlatform("windows")]
+    #endif
+    public sealed class ModsOffDialog : Form
+    {
+        /// <param name="text">The whole message</param>
+        /// <param name="first">What the button that repairs says</param>
+        public ModsOffDialog(string text, string first)
+        {
+            Text            = Meta.ProductName;
+            Icon            = EmbeddedImages.AppIcon;
+            StartPosition   = FormStartPosition.CenterParent;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MinimizeBox     = false;
+            MaximizeBox     = false;
+            ShowInTaskbar   = false;
+            AutoScaleMode   = AutoScaleMode.Dpi;
+            AutoSize        = true;
+            AutoSizeMode    = AutoSizeMode.GrowAndShrink;
+            Padding         = new Padding(12);
+
+            var layout = new TableLayoutPanel()
+            {
+                ColumnCount = 1,
+                AutoSize    = true,
+                Dock        = DockStyle.Fill,
+            };
+            var heading = new Label() { Name = "Heading" };
+            var body    = new Label() { Name = "Body" };
+            layout.Controls.Add(heading);
+            layout.Controls.Add(body);
+            var tryAgain  = AddButton(layout, "TryAgain", first, ModsOffChoice.TryAgain);
+            var removeAll = AddButton(layout, "RemoveAll", Properties.Resources.MainInPlaceRemoveAll,
+                                      ModsOffChoice.RemoveAll);
+            var notNow    = AddButton(layout, "NotNow", Properties.Resources.MainInPlaceNotNow,
+                                      ModsOffChoice.NotNow);
+            tryAgain.Margin = new Padding(3, 8, 3, 3);
+
+            Controls.Add(layout);
+            AcceptButton = tryAgain;
+            CancelButton = notNow;
+            this.ScaleFonts();
+
+            // Fonts first, then the texts: Mono keeps an auto-sized label's old height
+            var headline = Properties.Resources.MainInPlaceModsOffHeadline;
+            foreach (var (label, words) in new (Label, string)[]
+                     {
+                         (heading, headline),
+                         (body,    text.StartsWith(headline) ? text.Substring(headline.Length).TrimStart()
+                                                             : text),
+                     })
+            {
+                label.AutoSize    = true;
+                label.UseMnemonic = false;
+                label.MaximumSize = new Size(TextWidth, 0);
+                label.Margin      = new Padding(3, 0, 3, 8);
+                if (!Platform.IsMono)
+                {
+                    label.ScaleFonts();
+                }
+                if (label == heading)
+                {
+                    label.Font = new Font(label.Font, FontStyle.Bold);
+                }
+                label.Text = words;
+            }
+            foreach (var button in new Button[] { tryAgain, removeAll, notNow })
+            {
+                button.MinimumSize = new Size(TextWidth, 0);
+            }
+            ActiveControl = tryAgain;
+        }
+
+        public ModsOffChoice Choice { get; private set; } = ModsOffChoice.NotNow;
+
+        /// <summary>The repairing button's name, which at Play says what it repairs</summary>
+        public static string FirstButton(CheckQuestion question, bool atPlay)
+            => !atPlay                                ? Properties.Resources.MainInPlaceTryAgain
+               : question == CheckQuestion.UpdateToolkit ? Properties.Resources.MainInPlaceUpdateToolkit
+                                                         : Properties.Resources.MainInPlacePutModsBack;
+
+        [ForbidGUICalls]
+        public static ModsOffChoice Choose(Form parent, string text, CheckQuestion question, bool atPlay)
+        {
+            var choice = ModsOffChoice.NotNow;
+            Util.Invoke(parent, () =>
+            {
+                using (var dialog = new ModsOffDialog(text, FirstButton(question, atPlay)))
+                {
+                    dialog.ShowDialog(parent);
+                    choice = dialog.Choice;
+                }
+            });
+            return choice;
+        }
+
+        private Button AddButton(TableLayoutPanel layout, string name, string text, ModsOffChoice choice)
+        {
+            var button = new Button()
+            {
+                Name      = name,
+                Text      = text,
+                AutoSize  = true,
+                Dock      = DockStyle.Fill,
+                FlatStyle = FlatStyle.Flat,
+            };
+            button.Click += (s, e) =>
+            {
+                Choice = choice;
+                Close();
+            };
+            layout.Controls.Add(button);
+            return button;
+        }
+
+        private const int TextWidth = 420;
+    }
+}

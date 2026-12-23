@@ -117,6 +117,8 @@ namespace CKAN.GUI
             Application.AddMessageFilter(this);
 
             InitializeComponent();
+            // CWAN fork: before the menu gets its fonts
+            AddRemoveAllModsMenuItem();
             MainMenu.ScaleFonts();
             StatusLabel.ScaleFonts();
             StatusInstanceLabel.ScaleFonts();
@@ -1235,6 +1237,8 @@ namespace CKAN.GUI
                             }
                             // CWAN fork (D30): a new copy gets ModdingToolkit once the catalog is loaded
                             InstallToolkitIfPending();
+                            // CWAN fork: hidden again while that install runs
+                            UpdateModsOffStrip();
                             if (!ShowDelistedNotice())
                             {
                                 ShowVersionNotice();

@@ -37,28 +37,29 @@ namespace CKAN.GUI
 
         [ForbidGUICalls]
         bool IInPlaceAsker.PutRight(CheckQuestion question, string text)
-            => YesNoDialog(text,
-                           question == CheckQuestion.UpdateToolkit
-                               ? Properties.Resources.MainInPlaceUpdateToolkit
-                               : Properties.Resources.MainInPlacePutModsBack,
-                           Properties.Resources.MainInPlaceNotNow);
+            => yesNoDialog.ShowYesNoDialog(this, text,
+                                           question == CheckQuestion.UpdateToolkit
+                                               ? Properties.Resources.MainInPlaceUpdateToolkit
+                                               : Properties.Resources.MainInPlacePutModsBack,
+                                           Properties.Resources.MainInPlaceNotNow)
+               == DialogResult.Yes;
 
-        // Removing all mods isn't offered here yet
         [ForbidGUICalls]
         ModsOffChoice IInPlaceAsker.ModsOff(Problem problem, CheckQuestion question, bool atPlay)
-            => YesNoDialog(InPlaceHealth.ModsOffText(problem, atPlay),
-                           !atPlay ? Properties.Resources.MainInPlaceTryAgain
-                           : question == CheckQuestion.UpdateToolkit
-                               ? Properties.Resources.MainInPlaceUpdateToolkit
-                               : Properties.Resources.MainInPlacePutModsBack,
-                           Properties.Resources.MainInPlaceNotNow)
-                   ? ModsOffChoice.TryAgain
-                   : ModsOffChoice.NotNow;
+            => ModsOffDialog.Choose(this, InPlaceHealth.ModsOffText(problem, atPlay),
+                                    question, atPlay);
 
         [ForbidGUICalls]
         bool IInPlaceAsker.RemoveAll()
-            => YesNoDialog(CKAN.Properties.Resources.XboxUnmodConfirm,
-                           Properties.Resources.MainInPlaceRemoveAll,
-                           Properties.Resources.MainInPlaceCancel);
+            => ConfirmRemoveAll();
+
+        /// <summary>Removing is the answer that isn't taken by pressing Enter</summary>
+        [ForbidGUICalls]
+        private bool ConfirmRemoveAll()
+            => yesNoDialog.ShowYesNoDialog(this, CKAN.Properties.Resources.XboxUnmodConfirm,
+                                           Properties.Resources.MainInPlaceRemoveAll,
+                                           Properties.Resources.MainInPlaceCancel,
+                                           true)
+               == DialogResult.Yes;
     }
 }

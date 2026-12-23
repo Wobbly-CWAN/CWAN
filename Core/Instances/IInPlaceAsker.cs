@@ -34,4 +34,14 @@ namespace CKAN.Instances
         /// <summary>Ask whether to remove all mods</summary>
         bool RemoveAll();
     }
+
+    /// <summary>
+    /// CWAN fork: a user whose window has its own buttons for the question, in a game
+    /// modded in place, whether to move files of the player's out of a mod's way
+    /// </summary>
+    public interface IMoveFilesAsker
+    {
+        /// <returns>Whether to move them; closing the box is a no</returns>
+        bool MoveFiles(string question);
+    }
 }

@@ -442,7 +442,7 @@ namespace Tests.Core.Instances
             var post = Window().Single(m => m.Name == "PostInstallMods");
 
             // Once for a failed change and once for one that went through
-            Assert.AreEqual(2, CallsOf(post).Count(c => c == "Main.ModsOffText"));
+            Assert.AreEqual(2, CallsOf(post).Count(c => c == "Main.ModsOffProblem"));
             // Once to leave it to its own case, and once for that case
             Assert.AreEqual(2, post.Body.Instructions.Count(
                 i => i.OpCode.Code == Code.Isinst
@@ -450,8 +450,8 @@ namespace Tests.Core.Instances
             CollectionAssert.Contains(CallsOf(post), "Main.SwitchedOffBrokenLoader");
             CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == "SwitchedOffBrokenLoader")),
                                       "InPlaceHealth.SwitchOffIfBroken");
-            CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == "ModsOffText")),
-                                      "InPlaceHealth.ModsOff");
+            CollectionAssert.Contains(CallsOf(Window().Single(m => m.Name == "ModsOffProblem")),
+                                      "ModsOffStrip.Problem");
         }
 
         /// <summary>

@@ -169,6 +169,65 @@ namespace Tests.Core.Instances
             Assert.AreEqual(LoaderState.On, LoaderSwitch.State(inst));
         }
 
+        /// <summary>A window has its own buttons for this question (T35)</summary>
+        [TestCase(true), TestCase(false)]
+        public void OwnFileInTheWay_AWindowAsksWithItsButtons(bool move)
+        {
+            var inst = fix.Modded();
+            var mine = fix.InGame("BepInEx/plugins/LooseMod/LooseMod.dll");
+            InPlaceFixture.Write(mine, "mine");
+            var user = new Mover(move);
+            var installer = new ModuleInstaller(inst, fix.Manager.Cache!, fix.Config, user);
+            void install()
+            {
+                HashSet<string>? dirs = null;
+                installer.InstallList(new[] { fix.Catalog.Module(GamePassCatalog.LooseMod, "1.0") },
+                                      new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                                      fix.Registry(inst), ref dirs, ConfirmPrompt: false);
+            }
+
+            if (move)
+            {
+                install();
+            }
+            else
+            {
+                Assert.Throws<CancelledActionKraken>(install);
+                Assert.AreEqual("mine", File.ReadAllText(mine));
+            }
+
+            StringAssert.Contains("safe folder", user.Moves.Single());
+            Assert.IsEmpty(user.Plain, "not the plain yes/no question");
+        }
+
+        private sealed class Mover : IUser, IMoveFilesAsker
+        {
+            public Mover(bool answer) => this.answer = answer;
+
+            public readonly List<string> Moves = new List<string>();
+            public readonly List<string> Plain = new List<string>();
+
+            public bool MoveFiles(string question)
+            {
+                Moves.Add(question);
+                return answer;
+            }
+
+            public bool Headless => false;
+            public bool RaiseYesNoDialog(string question)
+            {
+                Plain.Add(question);
+                return false;
+            }
+            public int RaiseSelectionDialog(string message, params object[] args) => 0;
+            public void RaiseError(string message, params object[] args) { }
+            public void RaiseProgress(string message, int percent) { }
+            public void RaiseProgress(ByteRateCounter rateCounter) { }
+            public void RaiseMessage(string message, params object[] args) { }
+
+            private readonly bool answer;
+        }
+
         [Test]
         public void OwnFileInTheWay_Crashes_NeverGone()
         {

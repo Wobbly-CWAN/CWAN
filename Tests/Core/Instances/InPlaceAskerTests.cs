@@ -287,6 +287,78 @@ namespace Tests.Core.Instances
                                       asker.Calls.Where(c => c != "Tell"));
         }
 
+        #region The window's Turn on, Try again and Remove all mods
+
+        [Test]
+        public void RepairInWindow_PutsTheModsBack()
+        {
+            Broken(Toolkit);
+            var (manager, inst) = last;
+            LoaderSwitch.Off(f.Game, true);
+
+            var check = InPlaceHealth.RepairInWindow(manager, inst, f.RepoData, f.User, asker,
+                                                     f.Mirror, f.Repos);
+
+            Assert.IsFalse(check.Unmodded);
+            CollectionAssert.AreEqual(new[] { "Tell" }, asker.Calls);
+            FileAssert.Exists(f.InGame(Toolkit));
+            FileAssert.Exists(f.InGame("winhttp.dll"));
+            InPlaceFixture.AssertInvariant(f.Root, null, "turned on");
+        }
+
+        [Test]
+        public void RepairInWindow_Fails_SaysSoOnce()
+        {
+            Broken(Toolkit, offline: true);
+            var (manager, inst) = last;
+            LoaderSwitch.Off(f.Game, true);
+            f.User.Answer = false;
+
+            CheckResult check;
+            using (f.Catalog.Offline())
+            {
+                check = InPlaceHealth.RepairInWindow(manager, inst, f.RepoData, f.User, asker,
+                                                     f.Mirror, f.Repos);
+            }
+
+            CollectionAssert.AreEqual(new[] { "ModsOff R1 None open" }, asker.Calls);
+            Assert.IsFalse(check.Unmodded);
+            Assert.IsEmpty(f.User.Errors, "the dialog says it");
+            FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
+        }
+
+        [Test]
+        public void RemoveAllInWindow_RemovesWithoutAskingAgain()
+        {
+            f.Modded();
+            var (manager, inst) = Load();
+
+            var check = InPlaceHealth.RemoveAllInWindow(manager, inst, f.RepoData, f.User, asker,
+                                                        f.Mirror, f.Repos);
+
+            Assert.IsTrue(check.Unmodded, string.Join(" ", f.User.Errors));
+            CollectionAssert.AreEqual(new[] { "Tell" }, asker.Calls);
+            DirectoryAssert.DoesNotExist(f.InGame("BepInEx"));
+        }
+
+        [Test]
+        public void RemoveAllInWindow_GameRunning_Refused()
+        {
+            f.Modded();
+            var (manager, inst) = Load();
+            f.Running = true;
+
+            var check = InPlaceHealth.RemoveAllInWindow(manager, inst, f.RepoData, f.User, asker,
+                                                        f.Mirror, f.Repos);
+
+            Assert.IsFalse(check.Unmodded);
+            CollectionAssert.AreEqual(new[] { CKAN.Properties.Resources.XboxGameRunning },
+                                      f.User.Errors);
+            DirectoryAssert.Exists(f.InGame("BepInEx"));
+        }
+
+        #endregion
+
         /// <summary>A change cut short, and its repair fails twice offline</summary>
         private void TwiceFailed()
         {

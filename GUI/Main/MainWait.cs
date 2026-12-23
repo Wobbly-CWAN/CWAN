@@ -80,6 +80,8 @@ namespace CKAN.GUI
         {
             EnableMainWindow();
             HideWaitDialog();
+            // CWAN fork: the mods may be off after what was on this screen
+            UpdateModsOffStrip();
         }
     }
 }

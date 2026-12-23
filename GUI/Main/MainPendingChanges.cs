@@ -66,6 +66,11 @@ namespace CKAN.GUI
 
         /// <returns>false if the changes would take out the toolkit and the user wants to keep it</returns>
         private bool ConfirmToolkitRemoval(GameInstance inst, List<ModChange> changes)
+            => CopyMetadata.IsInPlaceGame(inst.GameDir)
+                   ? ConfirmInPlaceToolkitRemoval(inst, changes)
+                   : ConfirmCopyToolkitRemoval(inst, changes);
+
+        private bool ConfirmCopyToolkitRemoval(GameInstance inst, List<ModChange> changes)
             => !CopyToolkit.Applies(inst)
                || inst.Game is not ICopyBasedGame game
                || PendingChanges.Removes(changes, game.RequiredMod(inst.GameDir).Identifier) is not CkanModule toolkit
@@ -74,6 +79,40 @@ namespace CKAN.GUI
                       string.Format(Properties.Resources.MainRemoveToolkit, toolkit.name),
                       Properties.Resources.MainRemoveToolkitKeep,
                       Properties.Resources.MainRemoveToolkitRemove) == DialogResult.No;
+
+        /// <summary>
+        /// A game modded in place can't lose the toolkit while other mods stay, and losing
+        /// it with all of them is worth their names
+        /// </summary>
+        private bool ConfirmInPlaceToolkitRemoval(GameInstance inst, List<ModChange> changes)
+        {
+            if (!ToolkitRemoval.MayChange(inst))
+            {
+                return true;
+            }
+            var registry = RegistryManager.Instance(inst, repoData).registry;
+            switch (ToolkitRemoval.Ask(ToolkitRemoval.Effect(inst, registry, changes),
+                                       (text, yes, no, defaultNo)
+                                           => yesNoDialog.ShowYesNoDialog(this, text, yes, no, defaultNo)
+                                              == DialogResult.Yes,
+                                       ConfirmRemoveAll))
+            {
+                case ToolkitRemoval.Answer.RemoveAll:
+                    playAfterInstall = null;
+                    UnmodOpenGame();
+                    return false;
+
+                case ToolkitRemoval.Answer.GoOnForGood:
+                    playAfterInstall = null;
+                    return true;
+
+                case ToolkitRemoval.Answer.Stop:
+                    return false;
+
+                default:
+                    return true;
+            }
+        }
 
         private void PlayIfPending()
         {

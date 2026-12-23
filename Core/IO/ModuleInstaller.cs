@@ -463,10 +463,14 @@ namespace CKAN.IO
                             var fileMsg = string.Join(Environment.NewLine,
                                                       conflicting.OrderBy(tuple => tuple.same)
                                                                  .Select(tuple => $"- {tuple.file.destination}  ({(tuple.same ? Properties.Resources.ModuleInstallerFileSame : Properties.Resources.ModuleInstallerFileDifferent)})"));
-                            if (User.RaiseYesNoDialog(string.Format(CopyMetadata.IsInPlaceGame(instance.GameDir)
-                                                                        ? Properties.Resources.XboxMoveFilesQuestion
-                                                                        : Properties.Resources.ModuleInstallerOverwrite,
-                                                                    module.name, fileMsg)))
+                            var inPlace  = CopyMetadata.IsInPlaceGame(instance.GameDir);
+                            var question = string.Format(inPlace ? Properties.Resources.XboxMoveFilesQuestion
+                                                                 : Properties.Resources.ModuleInstallerOverwrite,
+                                                         module.name, fileMsg);
+                            // CWAN fork: a window has its own buttons for this one
+                            if (inPlace && User is IMoveFilesAsker mover
+                                    ? mover.MoveFiles(question)
+                                    : User.RaiseYesNoDialog(question))
                             {
                                 DeleteConflictingFiles(conflicting.Select(tuple => tuple.file));
                             }

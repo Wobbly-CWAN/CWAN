@@ -62,11 +62,22 @@ namespace CKAN.GUI
             this.mainButton.Text  = mainButton;
             this.onMain           = onMain;
             this.otherButton.Text = otherButton;
+            this.otherButton.Visible = true;
             this.onOther          = onOther;
             BackColor = serious ? Color.FromArgb(255, 214, 214) : SystemColors.Info;
             ForeColor = serious ? Color.Black                   : SystemColors.InfoText;
             Showing   = true;
             Visible   = true;
+            FitHeight();
+        }
+
+        /// <summary>The same strip with a single button</summary>
+        public void Show(string text, string mainButton, Action onMain, Color color)
+        {
+            Show(text, mainButton, onMain, "", () => { }, false);
+            otherButton.Visible = false;
+            BackColor = color;
+            ForeColor = Color.Black;
             FitHeight();
         }
 

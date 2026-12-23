@@ -16,7 +16,7 @@ namespace CKAN.GUI
     [SupportedOSPlatform("windows")]
     #endif
     [ExcludeFromCodeCoverage]
-    public class GUIUser : IUser
+    public class GUIUser : IUser, CKAN.Instances.IMoveFilesAsker
     {
         public GUIUser(Main main,
                        Wait wait,
@@ -49,6 +49,13 @@ namespace CKAN.GUI
         [ForbidGUICalls]
         public bool RaiseYesNoDialog(string question)
             => main.YesNoDialog(question);
+
+        /// <summary>CWAN fork: see <see cref="CKAN.Instances.IMoveFilesAsker"/></summary>
+        [ForbidGUICalls]
+        public bool MoveFiles(string question)
+            => main.YesNoDialog(question,
+                                Properties.Resources.MainInPlaceMoveFiles,
+                                Properties.Resources.MainInPlaceGoBack);
 
         /// <summary>
         /// Will show a small form with the message and a list to choose from.

@@ -37,10 +37,16 @@ namespace CKAN.GUI
                 CopyToolkit.MarkDone(inst);
                 return;
             }
+            var skip = skipToolkitInstall;
+            skipToolkitInstall = false;
+            if (skip)
+            {
+                return;
+            }
             if (CopyToolkit.Module(inst, registry) is CkanModule mod)
             {
                 currentUser.RaiseMessage(Properties.Resources.MainInstallingToolkit, mod.name, inst.Name);
-                InstallToolkit(mod);
+                firstInstall = InstallToolkit(mod);
             }
             else
             {
@@ -50,24 +56,45 @@ namespace CKAN.GUI
             }
         }
 
-        private void InstallToolkit(CkanModule mod)
+        /// <returns>What was handed to the install, null if there is no game</returns>
+        private InstallArgument? InstallToolkit(CkanModule mod)
         {
             if (CurrentInstance == null)
             {
-                return;
+                return null;
             }
             DisableMainWindow();
             ShowWaitDialog();
-            Wait.StartWaiting(InstallMods, PostInstallMods, true,
-                              new InstallArgument(new List<ModChange>
-                                                  {
-                                                      new ModChange(mod, GUIModChangeType.Install,
-                                                                    ServiceLocator.Container.Resolve<IConfiguration>()),
-                                                  },
-                                                  RelationshipResolverOptions.DependsOnlyOpts(CurrentInstance.StabilityToleranceConfig))
-                              {
-                                  SkipRecommendations = true,
-                              });
+            var install = new InstallArgument(new List<ModChange>
+                                              {
+                                                  new ModChange(mod, GUIModChangeType.Install,
+                                                                ServiceLocator.Container.Resolve<IConfiguration>()),
+                                              },
+                                              RelationshipResolverOptions.DependsOnlyOpts(CurrentInstance.StabilityToleranceConfig))
+            {
+                SkipRecommendations = true,
+            };
+            Wait.StartWaiting(InstallMods, PostInstallMods, true, install);
+            return install;
+        }
+
+        // The toolkit's first install, until it has worked
+        private InstallArgument? firstInstall;
+
+        /// <summary>After the first install of the toolkit into a game modded in place</summary>
+        private void SayModsAreOn()
+        {
+            if (firstInstall == null || lastInstall != firstInstall)
+            {
+                return;
+            }
+            firstInstall = null;
+            if (CurrentInstance is GameInstance inst
+                && CopyMetadata.IsInPlaceGame(inst.GameDir)
+                && LoaderSwitch.State(inst) == LoaderState.On)
+            {
+                ((IInPlaceAsker)this).Tell(Properties.Resources.MainInPlaceFirstModsOn, null);
+            }
         }
 
         /// <summary>

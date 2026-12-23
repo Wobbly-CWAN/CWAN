@@ -34,7 +34,8 @@ namespace CKAN.GUI
         private void OpenInPlaceGame(GameInstance inst)
         {
             ActiveModInfo = null;
-            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainLoadingGameInstance);
+            HideModsOffStrip();
+            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainInPlaceChecking);
             ShowWaitDialog();
             DisableMainWindow();
             Wait.StartWaiting(LookAtInPlaceGame, PostLookAtInPlaceGame, true, inst);
@@ -61,25 +62,19 @@ namespace CKAN.GUI
             }
             switch (e?.Error)
             {
-                case RegistryInUseKraken kraken:
-                    if (YesNoDialog(kraken.Message,
-                                    Properties.Resources.MainDeleteLockfileYes,
-                                    Properties.Resources.MainDeleteLockfileNo))
+                // Someone is at work on it, maybe on another account: no lock file question,
+                // as a lock whose process is gone clears itself
+                case RegistryInUseKraken:
+                    var busy = new Problem(ProblemCode.T25).Text;
+                    if (YesNoDialog(busy,
+                                    Properties.Resources.MainInPlaceTryAgain,
+                                    Properties.Resources.MainInPlaceGoBack))
                     {
-                        try
-                        {
-                            File.Delete(kraken.lockfilePath);
-                            OpenInPlaceGame(inst);
-                            return;
-                        }
-                        catch (System.Exception exc) when (exc is IOException or System.UnauthorizedAccessException)
-                        {
-                            // Still held
-                            log.Warn("Could not delete the lock file", exc);
-                        }
+                        OpenInPlaceGame(inst);
+                        return;
                     }
                     LeaveGame();
-                    FailWaitDialog(Properties.Resources.MainFailedHeadline, kraken.Message);
+                    FailWaitDialog(Properties.Resources.MainFailedHeadline, busy);
                     return;
 
                 case RegistryVersionNotSupportedKraken kraken:
@@ -105,6 +100,10 @@ namespace CKAN.GUI
             var opened = e?.Result as InPlaceOpened;
             if (opened?.RegMgr is RegistryManager regMgr)
             {
+                // The player has just heard that the mods are off; a pending first install
+                // would only fail again and say so again
+                skipToolkitInstall = opened.Check.Problem?.Code == ProblemCode.T23
+                                     || opened.Check.Repaired;
                 HideWaitDialog();
                 EnableMainWindow();
                 CurrentInstanceOpened(regMgr);
@@ -119,6 +118,10 @@ namespace CKAN.GUI
             {
                 HideWaitDialog();
                 EnableMainWindow();
+                if (opened?.Check.Unmodded ?? false)
+                {
+                    ShowGamesAfterRemoval();
+                }
             }
         }
 
@@ -135,7 +138,8 @@ namespace CKAN.GUI
             }
             var rewrites = InPlaceHealth.MayRewrite(inst);
             ActiveModInfo = null;
-            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainLoadingGameInstance);
+            HideModsOffStrip();
+            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainInPlaceChecking);
             ShowWaitDialog();
             DisableMainWindow();
             Wait.StartWaiting((sender, e) =>
@@ -166,6 +170,7 @@ namespace CKAN.GUI
                 log.Error($"Could not look at {inst.GameDir}", exc);
                 ManageMods.OnGameExit();
                 currentUser.RaiseError("{0}", exc.Message);
+                UpdateModsOffStrip();
                 return;
             }
             var check = e?.Result as CheckResult;
@@ -173,6 +178,7 @@ namespace CKAN.GUI
             {
                 ManageMods.OnGameExit();
                 LeaveGame();
+                ShowGamesAfterRemoval();
                 return;
             }
             if (rewrites || check is { Repaired: true })
@@ -183,9 +189,11 @@ namespace CKAN.GUI
                 {
                     playAfterInstall = command;
                 }
+                skipToolkitInstall = check?.Problem?.Code == ProblemCode.T23;
                 RefreshModList(false);
                 return;
             }
+            UpdateModsOffStrip();
             if (check is not { CanPlay: true })
             {
                 ManageMods.OnGameExit();
@@ -201,6 +209,7 @@ namespace CKAN.GUI
         {
             needRegistrySave = false;
             configuration    = null;
+            HideModsOffStrip();
             Manager.SetCurrentInstance((GameInstance?)null);
             ManageMods.ModGrid.Rows.Clear();
             ManageMods.Enabled = false;
@@ -215,14 +224,11 @@ namespace CKAN.GUI
                && InPlaceHealth.SwitchOffIfBroken(inst) != null;
 
         /// <returns>
-        /// What to say if the current game is modded in place and its mods are off now
+        /// Why the current game is modded in place and its mods are off now, null if not
         /// </returns>
-        private string? ModsOffText()
+        private Problem? ModsOffProblem()
             => CurrentInstance is GameInstance inst
-               && InPlaceHealth.Applies(inst)
-               && InPlaceHealth.ModsOff(inst, RegistryManager.Instance(inst, repoData).registry)
-                   is Problem problem
-                   ? problem.Text
+                   ? ModsOffStrip.Problem(inst, repoData)
                    : null;
     }
 }
