@@ -291,7 +291,9 @@ namespace CKAN.IO
                              IProgress<long>?                                   progress)
         {
             CheckKindInstallationKraken(module);
-            var version = registry.InstalledVersion(module.identifier);
+            // CWAN fork: a different mod that provides this one doesn't count. The player asked for
+            // this one, and skipping it would lose it in an upgrade.
+            var version = registry.InstalledVersion(module.identifier, with_provides: false);
 
             // TODO: This really should be handled by higher-up code.
             if (version is not null and not UnmanagedModuleVersion)

@@ -6,6 +6,8 @@ using NUnit.Framework;
 
 using CKAN;
 using CKAN.CmdLine;
+using CKAN.Games;
+using CKAN.Instances;
 using Tests.Data;
 
 namespace Tests.CmdLine
@@ -62,6 +64,24 @@ namespace Tests.CmdLine
                 CollectionAssert.AreEqual(inst.Game.DefaultCommandLines(steam.Manager.SteamLibrary,
                                                                         new DirectoryInfo(inst.GameDir)),
                                           Play.CommandLines(inst, steam.Manager.SteamLibrary));
+            }
+        }
+
+        [Test]
+        public void ProblemWith_InterruptedUpgrade_SaysOpenCwan()
+        {
+            using (var steam = new SteamFixture())
+            using (var target = new TemporaryDirectory())
+            {
+                var inst = MakeCopy(steam, target);
+                var game = (ICopyBasedGame)inst.Game;
+                Assert.AreEqual(game.PlayProblem(inst.GameDir), Play.ProblemWith(inst, game));
+
+                new UpgradeJournal() { Phase = UpgradePhase.Filling }.Save(inst.GameDir);
+
+                StringAssert.Contains("Open CWAN", Play.ProblemWith(inst, game));
+                UpgradeJournal.Delete(inst.GameDir);
+                Assert.AreEqual(game.PlayProblem(inst.GameDir), Play.ProblemWith(inst, game));
             }
         }
 

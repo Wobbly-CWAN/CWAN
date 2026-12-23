@@ -67,6 +67,8 @@ jobs:
             || { echo "::error::The build doesn't know its release tag, so it would never announce updates"; exit 1; }
       - name: Collect release assets
         shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           mkdir dist
@@ -74,6 +76,11 @@ jobs:
           cp _build/repack/Release/cwan-windows.exe dist/cwan-windows.exe
           cp _build/out/CKAN-NetKAN/Release/bin/net10.0/linux-x64/publish/CKAN-NetKAN dist/netkan-linux-x64
           ls -l dist
+          # The players' files themselves, not only the source they're built from
+          for exe in cwan-mono.exe cwan-windows.exe; do
+            grep -qaF "$TAG" "dist/$exe" \
+              || { echo "::error::$exe doesn't contain its release tag, so it would never announce updates"; exit 1; }
+          done
       - name: Upload release assets artifact
         uses: actions/upload-artifact@v7
         with:

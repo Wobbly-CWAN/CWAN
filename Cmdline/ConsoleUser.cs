@@ -34,6 +34,11 @@ namespace CKAN.CmdLine
         public bool Headless { get; }
 
         /// <summary>
+        /// CWAN fork: whether a yes or no question got no answer, because the input ended (Ctrl-D)
+        /// </summary>
+        public bool InputEnded { get; private set; }
+
+        /// <summary>
         /// Ask the user for a yes or no input
         /// </summary>
         /// <param name="question">Question</param>
@@ -52,6 +57,7 @@ namespace CKAN.CmdLine
                 if (input == null)
                 {
                     log.ErrorFormat("No console available for input, assuming no.");
+                    InputEnded = true;
                     return false;
                 }
 

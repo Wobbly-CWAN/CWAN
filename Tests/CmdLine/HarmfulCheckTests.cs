@@ -131,6 +131,29 @@ namespace Tests.CmdLine
             }
         }
 
+        [TestCase("",       false, Description = "Ctrl-D")]
+        [TestCase("\n",     false)]
+        [TestCase("y\n",    false)]
+        [TestCase("what\n", false, Description = "Ctrl-D after a typo")]
+        [TestCase("n\n",    true)]
+        [TestCase("no\n",   true)]
+        public void SaysPlay_InTerminal_OnlyNoStartsTheGame(string typed, bool play)
+        {
+            var (oldIn, oldOut) = (Console.In, Console.Out);
+            try
+            {
+                Console.SetIn(new StringReader(typed));
+                Console.SetOut(TextWriter.Null);
+
+                Assert.AreEqual(play, HarmfulCheck.SaysPlay(new ConsoleUser(false)));
+            }
+            finally
+            {
+                Console.SetIn(oldIn);
+                Console.SetOut(oldOut);
+            }
+        }
+
         private static bool MustNotAsk(IReadOnlyList<(InstalledModule mod, DelistedMod why)> mods)
         {
             Assert.Fail("Asked about " + string.Join(", ", mods.Select(d => d.mod.identifier)));

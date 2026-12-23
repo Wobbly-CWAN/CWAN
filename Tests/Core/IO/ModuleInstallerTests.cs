@@ -2571,6 +2571,127 @@ namespace Tests.Core.IO
             }
         }
 
+        [Test]
+        public void Upgrade_OneOfTwoNeverArrives_GameFolderAndRegistryAreAsBefore()
+        {
+            // Arrange
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, new RepositoryDataManager(),
+                                                           Array.Empty<Repository>()))
+            {
+                var user   = new CapturingUser(false, q => true, (m, a) => 0);
+                var sut    = new ModuleInstaller(inst.KSP, cache, config, user);
+                var flag   = TestData.DogeCoinFlag_101_module();
+                var plugin = TestData.DogeCoinPlugin_module();
+                cache.Store(flag,   TestData.DogeCoinFlagZip(),   null);
+                cache.Store(plugin, TestData.DogeCoinPluginZip(), null);
+                HashSet<string>? possibleConfigOnlyDirs = null;
+                sut.InstallList(new CkanModule[] { flag, plugin },
+                                new RelationshipResolverOptions(inst.KSP.StabilityToleranceConfig),
+                                regMgr, ref possibleConfigOnlyDirs, ConfirmPrompt: false);
+                // The new version of this one does arrive and get installed. It's a different zip,
+                // so the files it puts there aren't the old ones.
+                var newPlugin = CkanModule.FromJson(@"{
+                    ""spec_version"": 1,
+                    ""identifier"":   ""DogeCoinPlugin"",
+                    ""version"":      ""99.0"",
+                    ""download"":     ""https://example.com/DogeCoinPlugin-99.0.zip"",
+                    ""install"":      [ { ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData"" } ]
+                }");
+                var newFlag = CkanModule.FromJson(@"{
+                    ""spec_version"": 1,
+                    ""name"":         ""New Flag"",
+                    ""identifier"":   ""DogeCoinFlag"",
+                    ""version"":      ""99.0"",
+                    ""download"":     ""https://example.com/DogeCoinFlag-99.0.zip"",
+                    ""install"":      [ { ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData"" } ]
+                }");
+                // Something the player changed, so putting the old zip back wouldn't be enough
+                var changed = regMgr.registry.InstalledModule("DogeCoinFlag")!.Files
+                                             .Select(inst.KSP.ToAbsoluteGameDir)
+                                             .First(File.Exists);
+                File.AppendAllText(changed, "changed by the player");
+                Dictionary<string, string> Snapshot()
+                    => Directory.EnumerateFiles(inst.KSP.GameDir, "*", SearchOption.AllDirectories)
+                                .Where(p => !p.EndsWith("registry.locked"))
+                                .ToDictionary(p => p, p => Convert.ToBase64String(File.ReadAllBytes(p)));
+                var before = Snapshot();
+
+                // Act
+                var exc = Assert.Throws<Kraken>(() =>
+                    sut.Upgrade(new CkanModule[] { newPlugin, newFlag },
+                                new LosingDownloader(cache, "DogeCoinFlag",
+                                                     new Dictionary<string, string>()
+                                                     {
+                                                         { "DogeCoinPlugin", TestData.DogeCoinFlagZip() },
+                                                     }),
+                                ref possibleConfigOnlyDirs, regMgr, ConfirmPrompt: false));
+
+                // Assert
+                StringAssert.Contains("New Flag", exc!.Message);
+                CollectionAssert.AreEquivalent(before, Snapshot());
+                Assert.AreEqual(flag.version,
+                                regMgr.registry.InstalledModule("DogeCoinFlag")?.Module.version);
+                Assert.AreEqual(plugin.version,
+                                regMgr.registry.InstalledModule("DogeCoinPlugin")?.Module.version);
+            }
+        }
+
+        [Test]
+        public void InstallListAndUpgrade_AnotherModProvidesIt_InstalledAnyway()
+        {
+            // Arrange
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, new RepositoryDataManager(),
+                                                           Array.Empty<Repository>()))
+            {
+                var user = new CapturingUser(false, q => true, (m, a) => 0);
+                var sut  = new ModuleInstaller(inst.KSP, cache, config, user);
+                CkanModule Flag(string version) => CkanModule.FromJson($@"{{
+                    ""spec_version"": 1,
+                    ""identifier"":   ""DogeCoinFlag"",
+                    ""version"":      ""{version}"",
+                    ""download"":     ""https://example.com/DogeCoinFlag-{version}.zip"",
+                    ""install"":      [ {{ ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData"" }} ]
+                }}");
+                // Sorts first, so it's installed first
+                var pack = CkanModule.FromJson(@"{
+                    ""spec_version"": ""v1.6"",
+                    ""identifier"":   ""AllFlags"",
+                    ""version"":      ""1.0"",
+                    ""kind"":         ""metapackage"",
+                    ""provides"":     [ ""DogeCoinFlag"" ]
+                }");
+                foreach (var version in new[] { "1.0", "2.0" })
+                {
+                    cache.Store(Flag(version), TestData.DogeCoinFlagZip(), null);
+                }
+                HashSet<string>? possibleConfigOnlyDirs = null;
+
+                // Act / Assert
+                sut.InstallList(new CkanModule[] { pack, Flag("1.0") },
+                                new RelationshipResolverOptions(inst.KSP.StabilityToleranceConfig),
+                                regMgr, ref possibleConfigOnlyDirs, ConfirmPrompt: false);
+                Assert.IsNotNull(regMgr.registry.InstalledModule("AllFlags"));
+                Assert.AreEqual("1.0", regMgr.registry.InstalledModule("DogeCoinFlag")
+                                                     ?.Module.version.ToString());
+
+                sut.Upgrade(new CkanModule[] { Flag("2.0") },
+                            new LosingDownloader(cache, "", new Dictionary<string, string>()),
+                            ref possibleConfigOnlyDirs, regMgr, ConfirmPrompt: false);
+                Assert.AreEqual("2.0", regMgr.registry.InstalledModule("DogeCoinFlag")
+                                                     ?.Module.version.ToString());
+                Assert.IsTrue(Directory.Exists(Path.Combine(inst.KSP.GameDir,
+                                                            "GameData", "DogeCoinFlag")));
+            }
+        }
+
         /// <summary>A downloader that never delivers one of the mods, and doesn't say so</summary>
         private sealed class LosingDownloader : IDownloader
         {

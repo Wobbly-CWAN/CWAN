@@ -39,6 +39,20 @@ namespace CKAN.CmdLine
         [ExcludeFromCodeCoverage]
         public static int Main(string[] args)
         {
+            var exitCode = RunMain(args);
+            if (Platform.IsMono)
+            {
+                // CWAN fork: Mono waits for a download that's still running in the background,
+                // for ever if the server never answers. .NET doesn't, so leave the way it does.
+                // The registry, config and playtime have been written by now.
+                Environment.Exit(exitCode);
+            }
+            return exitCode;
+        }
+
+        [ExcludeFromCodeCoverage]
+        private static int RunMain(string[] args)
+        {
             // Launch debugger if the "--debugger" flag is present in the command line arguments.
             // We want to do this as early as possible so just check the flag manually, rather than doing the
             // more robust argument parsing.

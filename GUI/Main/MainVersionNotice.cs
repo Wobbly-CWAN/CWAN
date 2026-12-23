@@ -85,6 +85,11 @@ namespace CKAN.GUI
         private void CloseVersionNotice()
         {
             versionNoticeClosed = true;
+            // Otherwise the focus goes to the mod's title, which then looks selected
+            if (ManageMods.ModGrid.CanFocus)
+            {
+                ManageMods.ModGrid.Select();
+            }
             versionBar?.Dismiss();
         }
 

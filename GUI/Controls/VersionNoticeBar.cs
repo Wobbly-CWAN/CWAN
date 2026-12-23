@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 
 #if NET5_0_OR_GREATER
@@ -56,7 +58,7 @@ namespace CKAN.GUI
                          string otherButton, Action onOther,
                          bool   serious)
         {
-            label.Text            = text;
+            this.text             = text;
             this.mainButton.Text  = mainButton;
             this.onMain           = onMain;
             this.otherButton.Text = otherButton;
@@ -91,7 +93,12 @@ namespace CKAN.GUI
             var buttonsSize = buttons.PreferredSize;
             buttons.Width = buttonsSize.Width;
             var labelWidth = Math.Max(1, ClientSize.Width - Padding.Horizontal - buttonsSize.Width);
-            var textHeight = TextRenderer.MeasureText(label.Text, label.Font,
+            var shown = BreakLongWords(text, word => TextRenderer.MeasureText(word, label.Font).Width <= labelWidth);
+            if (label.Text != shown)
+            {
+                label.Text = shown;
+            }
+            var textHeight = TextRenderer.MeasureText(shown, label.Font,
                                                       new Size(labelWidth, 0),
                                                       TextFormatFlags.WordBreak
                                                       | TextFormatFlags.NoPrefix)
@@ -109,6 +116,35 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>
+        /// A label cuts off a word that's wider than itself, such as the path of a file.
+        /// Continue it on the next line, after a folder if possible.
+        /// </summary>
+        internal static string BreakLongWords(string text, Func<string, bool> fits)
+            => string.Join(" ", text.Split(' ')
+                                    .Select(word => string.Join(Environment.NewLine,
+                                                                Pieces(word, fits))));
+
+        private static IEnumerable<string> Pieces(string word, Func<string, bool> fits)
+        {
+            while (word.Length > 1 && !fits(word))
+            {
+                var length = word.Length - 1;
+                while (length > 1 && !fits(word.Substring(0, length)))
+                {
+                    --length;
+                }
+                var folder = word.LastIndexOfAny(new char[] { '/', '\\' }, length - 1) + 1;
+                if (folder > 1)
+                {
+                    length = folder;
+                }
+                yield return word.Substring(0, length);
+                word = word.Substring(length);
+            }
+            yield return word;
+        }
+
         private static Button NewButton(Action onClick)
         {
             var button = new Button()
@@ -124,6 +160,7 @@ namespace CKAN.GUI
         private readonly FlowLayoutPanel buttons;
         private readonly Button          mainButton;
         private readonly Button          otherButton;
+        private string                   text = "";
         private Action?                  onMain;
         private Action?                  onOther;
     }
