@@ -4,6 +4,8 @@
 using System.Runtime.Versioning;
 #endif
 
+using System.Drawing;
+
 using NUnit.Framework;
 
 using CKAN.GUI;
@@ -31,6 +33,24 @@ namespace Tests.GUI
         {
             Assert.AreEqual((height, scroll),
                             YesNoDialog.FitHeight(estimate, textHeight, chrome, 600));
+        }
+
+        // The real label of the incompatible mods question, at 100% and 150% text size
+        [Test]
+        public void CheckboxHeight_GrowsForLargerText()
+        {
+            var label = string.Format(CKAN.GUI.Properties.Resources.MainLaunchDontShow,
+                                      "WobblyLife", "1.2.0");
+            using (var small = new Font(SystemFonts.DefaultFont.FontFamily, 9f))
+            using (var large = new Font(SystemFonts.DefaultFont.FontFamily, 18.56f))
+            {
+                var height = YesNoDialog.CheckboxHeight(label, large, 313);
+                // Mono measures narrower than Windows, where the label takes three lines
+                Assert.GreaterOrEqual(height, (CKAN.Platform.IsMono ? 2 : 3) * large.Height);
+                // More than the designer's box holds
+                Assert.Greater(height, 50);
+                Assert.Greater(height, YesNoDialog.CheckboxHeight(label, small, 313));
+            }
         }
     }
 }

@@ -60,6 +60,9 @@ namespace CKAN.GUI
             RollbackLinkLabel.LinkClicked += (s, e) => RollbackMenuItem_Click(s, e);
             Controls.Add(UpgradeLinkLabel);
             Controls.Add(RollbackLinkLabel);
+            // Added to the form by now, so they have its back colour
+            UpgradeLinkLabel.KeepLinkReadable();
+            RollbackLinkLabel.KeepLinkReadable();
 
             instanceDialog.Filter = GameFolderFilter();
             instanceDialog.FileOk += InstanceFileOK;

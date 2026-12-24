@@ -31,7 +31,7 @@ namespace CKAN.GUI
             Util.Invoke(parentForm, () =>
             {
                 Setup(text, yesText, noText);
-                task.SetResult(new Tuple<DialogResult, bool>(ShowDialog(parentForm), SuppressCheckbox.Checked));
+                task.SetResult(new Tuple<DialogResult, bool>(ShowOver(parentForm), SuppressCheckbox.Checked));
             });
 
             return task.Task.Result.Item1;
@@ -45,7 +45,7 @@ namespace CKAN.GUI
             Util.Invoke(parentForm, () =>
             {
                 Setup(text, yesText, noText, suppressText);
-                task.SetResult(new Tuple<DialogResult, bool>(ShowDialog(parentForm), SuppressCheckbox.Checked));
+                task.SetResult(new Tuple<DialogResult, bool>(ShowOver(parentForm), SuppressCheckbox.Checked));
             });
 
             return task.Task.Result;
@@ -71,6 +71,24 @@ namespace CKAN.GUI
             return ShowDialog();
         }
 
+        /// <summary>CWAN fork: from the tray there's no window to centre on or to come to the front with</summary>
+        private DialogResult ShowOver(Form parentForm)
+        {
+            var hidden = !parentForm.Visible || parentForm.WindowState == FormWindowState.Minimized;
+            StartPosition = hidden ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
+            TopMost       = hidden;
+            return ShowDialog(parentForm);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            if (TopMost)
+            {
+                Activate();
+            }
+        }
+
         private void Setup(string text, string? yesText, string? noText, string? suppressText = null)
         {
             int estimate;
@@ -90,6 +108,13 @@ namespace CKAN.GUI
             {
                 SuppressCheckbox.Checked = false;
                 SuppressCheckbox.Text = suppressText;
+                // The box has a fixed size, and larger text needs more lines than fit in it
+                using (var g = CreateGraphics())
+                {
+                    SuppressCheckbox.Height = Math.Max(SuppressCheckbox.Height,
+                        CheckboxHeight(suppressText, SuppressCheckbox.Font,
+                                       SuppressCheckbox.Width - g.ScaledWidth(24)));
+                }
             }
             ClientSize = new Size(ClientSize.Width, Math.Min(maxHeight, estimate));
             PerformLayout();
@@ -140,6 +165,11 @@ namespace CKAN.GUI
             var height = Math.Min(maximum, Math.Max(estimate, needed));
             return (height, estimate >= maximum || needed > height);
         }
+
+        /// <summary>CWAN fork: how tall the checkbox must be to show its whole label</summary>
+        internal static int CheckboxHeight(string text, Font font, int textWidth)
+            => TextRenderer.MeasureText(text, font, new Size(textWidth, int.MaxValue),
+                                        TextFormatFlags.WordBreak).Height + 8;
 
         private static int maxHeight => (int)(Util.TextScaleFactor * 600);
         private TaskCompletionSource<Tuple<DialogResult, bool>>? task;

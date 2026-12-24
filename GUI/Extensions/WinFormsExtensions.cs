@@ -54,6 +54,25 @@ namespace CKAN.GUI
         public static Font Scale(this Font f, int dpi)
             => new Font(f.FontFamily, f.Size * dpi / 96, f.Style);
 
+        /// <summary>
+        /// CWAN fork: link colours that can be read on the back colour, in dark mode too,
+        /// now and whenever the back colour changes
+        /// </summary>
+        public static void KeepLinkReadable(this LinkLabel link)
+        {
+            void Colour()
+            {
+                link.LinkColor = link.BackColor.LinkColorForBackColor();
+                // The default purple can't be read on a dark back colour
+                if (!link.BackColor.IsLight())
+                {
+                    link.VisitedLinkColor = link.LinkColor;
+                }
+            }
+            Colour();
+            link.BackColorChanged += (s, e) => Colour();
+        }
+
         public static void ScaleFonts(this Control control)
         {
             if (Platform.IsMono
