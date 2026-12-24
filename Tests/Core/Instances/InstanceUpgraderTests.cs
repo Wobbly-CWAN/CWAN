@@ -256,22 +256,27 @@ namespace Tests.Core.Instances
                 // After the upgrade, which lets go of the registry
                 using var regMgr = AddCatalog(copy, repo, repoData);
                 var asked = "";
+                var risky = "";
                 var user  = new Mock<IUser>();
                 user.Setup(u => u.RaiseYesNoDialog(It.IsAny<string>()))
                     .Returns((string q) => { asked = q; return yes; });
 
                 Assert.IsTrue(InstanceUpgrader.ResolveUnfinished(steam.Manager, copy, user.Object,
-                                                                 passRepoData ? repoData.Manager : null));
+                                                                 passRepoData ? repoData.Manager : null,
+                                                                 q => { risky = q; return yes; }));
 
-                StringAssert.Contains("Yes: finish it now.", asked);
+                // One question only: the one where undoing is the default if it's a risk
                 if (toolkitMax == "1.2" && passRepoData)
                 {
-                    StringAssert.Contains("Undoing is safer", asked);
-                    StringAssert.Contains("1.3.0.0 yet", asked);
+                    Assert.AreEqual("", asked);
+                    StringAssert.Contains("safer to undo it", risky);
+                    StringAssert.Contains("1.3.0.0 yet", risky);
+                    StringAssert.Contains("back at 1.2.0.0", risky);
                 }
                 else
                 {
-                    StringAssert.DoesNotContain("Undoing is safer", asked);
+                    Assert.AreEqual("", risky);
+                    StringAssert.Contains("Yes: finish it now.", asked);
                 }
                 Assert.IsNull(UpgradeJournal.Load(copy.GameDir));
                 if (yes)
@@ -284,6 +289,29 @@ namespace Tests.Core.Instances
                     CollectionAssert.AreEquivalent(before,
                                                    Snapshot(copy.GameDir).Where(f => !f.Contains("registry.json")));
                 }
+            }
+        }
+
+        [TestCase("{ not json")]
+        [TestCase("")]
+        public void ResolveUnfinished_UnreadableJournal_SaysSoAndChangesNothing(string json)
+        {
+            using (var steam  = new SteamFixture())
+            using (var target = new TemporaryDirectory())
+            {
+                var copy = steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                                        Path.Combine(target, "copy"), null,
+                                                        CancellationToken.None);
+                File.WriteAllText(UpgradeJournal.PathIn(copy.GameDir), json);
+                var before = Snapshot(copy.GameDir);
+                var user   = new CapturingUser(false, q => true, (q, args) => 0);
+
+                Assert.IsTrue(InstanceUpgrader.ResolveUnfinished(steam.Manager, copy, user));
+
+                Assert.AreEqual(1, user.RaisedErrors.Count);
+                StringAssert.Contains("can't read", user.RaisedErrors[0]);
+                CollectionAssert.IsEmpty(user.RaisedYesNoDialogQuestions);
+                CollectionAssert.AreEquivalent(before, Snapshot(copy.GameDir));
             }
         }
 

@@ -547,8 +547,10 @@ namespace CKAN.CmdLine
                 if (options.finish
                     && Utilities.DefaultIfThrows(() => UpgradeJournal.Load(inst.GameDir))
                        is { Phase: not UpgradePhase.Finishing } journal
-                    && !GoOnWithVersion(inst, journal.ToVersion, options.allowUnsupported))
+                    && PlayGuard.FinishProblem(inst, ReadOnlyRegistry(inst), journal) is string problem
+                    && !GoOn(problem, Properties.Resources.UpgradeFinishGoBack, options.allowUnsupported))
                 {
+                    user.RaiseMessage(Properties.Resources.UpgradeUndoHint, inst.Name);
                     return Exit.ERROR;
                 }
                 if (options.finish || options.undo)
@@ -610,15 +612,18 @@ namespace CKAN.CmdLine
         /// </summary>
         /// <returns>false if the player, or nobody being there, stops it</returns>
         private bool GoOnWithVersion(CKAN.GameInstance inst, string? version, bool allowed)
-        {
-            var registry = RegistryManager.ReadOnlyRegistry(
-                               inst, ServiceLocator.Container.Resolve<RepositoryDataManager>());
-            return !GameVersion.TryParse(version, out GameVersion? target)
-                   || PlayGuard.UpgradeProblem(inst, registry, target) is not string text
-                   || UnsupportedCheck.GoOn(user, text, Properties.Resources.UpgradeGoBack, allowed,
-                                            !(user.Headless || Console.IsInputRedirected
-                                                            || Console.IsOutputRedirected));
-        }
+            => !GameVersion.TryParse(version, out GameVersion? target)
+               || PlayGuard.UpgradeProblem(inst, ReadOnlyRegistry(inst), target) is not string text
+               || GoOn(text, Properties.Resources.UpgradeGoBack, allowed);
+
+        private bool GoOn(string text, string goBackQuestion, bool allowed)
+            => UnsupportedCheck.GoOn(user, text, goBackQuestion, allowed,
+                                     !(user.Headless || Console.IsInputRedirected
+                                                     || Console.IsOutputRedirected));
+
+        private static Registry? ReadOnlyRegistry(CKAN.GameInstance inst)
+            => RegistryManager.ReadOnlyRegistry(
+                   inst, ServiceLocator.Container.Resolve<RepositoryDataManager>());
 
         private int RollbackCopy(RollbackOptions options)
         {

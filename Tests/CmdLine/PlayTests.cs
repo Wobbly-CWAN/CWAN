@@ -79,7 +79,7 @@ namespace Tests.CmdLine
 
                 new UpgradeJournal() { Phase = UpgradePhase.Filling }.Save(inst.GameDir);
 
-                StringAssert.Contains("Open CWAN", Play.ProblemWith(inst, game));
+                StringAssert.Contains("open it again", Play.ProblemWith(inst, game));
                 UpgradeJournal.Delete(inst.GameDir);
                 Assert.IsNull(Play.ProblemWith(inst, game));
             }

@@ -10,6 +10,7 @@ using Autofac;
 
 using CKAN.Configuration;
 using CKAN.Games;
+using CKAN.GUI.Attributes;
 using CKAN.Instances;
 
 namespace CKAN.GUI
@@ -86,9 +87,9 @@ namespace CKAN.GUI
             {
                 return true;
             }
-            if (PlayGuard.Refusal(inst) != null)
+            if (PlayGuard.Refusal(inst) is string refusal)
             {
-                currentUser.RaiseError(Properties.Resources.MainPlayUnfinished, inst.Name);
+                currentUser.RaiseError("{0}", refusal);
                 return false;
             }
             if (PlayGuard.Check(inst, registry) is not PlayWarning warning)
@@ -111,6 +112,16 @@ namespace CKAN.GUI
                     return false;
             }
         }
+
+        /// <summary>
+        /// Ask whether to finish an interrupted upgrade to a version the toolkit doesn't support.
+        /// Undoing is the default, and closing the window undoes too.
+        /// </summary>
+        [ForbidGUICalls]
+        private bool FinishAnyway(string question)
+            => yesNoDialog.ShowYesNoDialog(this, question,
+                                           Properties.Resources.MainUnfinishedUndo,
+                                           Properties.Resources.MainUnfinishedFinish) == DialogResult.No;
 
         private static string SaferButton(SaferStep step)
             => step switch

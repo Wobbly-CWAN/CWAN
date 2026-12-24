@@ -674,10 +674,9 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="VersionNoticeClose" xml:space="preserve"><value>Close</value></data>
   <data name="SettingsVersionOpenPage" xml:space="preserve"><value>Open download page</value></data>
   <data name="SettingsVersionCheckFailed" xml:space="preserve"><value>Couldn't check</value></data>
-  <data name="MainPlayUnfinished" xml:space="preserve"><value>An upgrade or rollback of {0} isn't finished. Its game files are only partly in place, so it can't start yet.
-
-Close CWAN and open it again. It asks whether to finish or undo it.</value></data>
+  <data name="MainUnfinishedUndo" xml:space="preserve"><value>Undo it</value></data>
+  <data name="MainUnfinishedFinish" xml:space="preserve"><value>Finish anyway</value></data>
   <data name="MainPlayReinstall" xml:space="preserve"><value>Reinstall them</value></data>
   <data name="MainPlayUpdate" xml:space="preserve"><value>Update it</value></data>
-  <data name="MainPlayShowCopies" xml:space="preserve"><value>Show my copies</value></data>
+  <data name="MainPlayShowCopies" xml:space="preserve"><value>Show copies</value></data>
 </root>

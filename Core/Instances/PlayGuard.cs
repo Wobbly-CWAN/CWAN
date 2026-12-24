@@ -43,11 +43,13 @@ namespace CKAN.Instances
             {
                 return null;
             }
-            // Every new file is in place then, and no worlds are touched later
-            return Utilities.DefaultIfThrows(() => UpgradeJournal.Load(inst.GameDir))
-                       is { Operation: UpgradeOperation.Upgrade, Phase: UpgradePhase.Finishing }
-                           ? null
-                           : string.Format(Properties.Resources.CopyUnfinishedUpgrade, inst.Name);
+            return Utilities.DefaultIfThrows(() => UpgradeJournal.Load(inst.GameDir)) switch
+            {
+                null => string.Format(Properties.Resources.CopyUnreadableUpgrade, inst.Name),
+                // Every new file is in place then, and no worlds are touched later
+                { Operation: UpgradeOperation.Upgrade, Phase: UpgradePhase.Finishing } => null,
+                _    => string.Format(Properties.Resources.CopyUnfinishedUpgrade, inst.Name),
+            };
         }
 
         /// <summary>
@@ -62,7 +64,7 @@ namespace CKAN.Instances
             var missing = game.PlayProblem(inst.GameDir);
             if (missing != null)
             {
-                log.Warn(missing);
+                log.Info(missing);
             }
             var installed = registry != null && CopyToolkit.Installed(inst, registry);
             // A toolkit put in by hand has its files and no registry entry
@@ -114,6 +116,19 @@ namespace CKAN.Instances
                        ? string.Format(Properties.Resources.CopyUpgradeNoToolkit, inst.Name, target, current)
                        : null;
         }
+
+        /// <summary>
+        /// What to say before finishing an interrupted upgrade or rollback, or null
+        /// </summary>
+        public static string? FinishProblem(GameInstance      inst,
+                                            IRegistryQuerier? registry,
+                                            UpgradeJournal    journal)
+            => journal.Phase != UpgradePhase.Finishing
+               && GameVersion.TryParse(journal.ToVersion, out GameVersion? target)
+               && UpgradeProblem(inst, registry, target) != null
+                   ? string.Format(Properties.Resources.CopyFinishNoToolkit,
+                                   inst.Name, target, CopyMetadata.Load(inst.GameDir)?.Version)
+                   : null;
 
         /// <summary>
         /// The kept version a copy could roll back to, if it's older than the current one

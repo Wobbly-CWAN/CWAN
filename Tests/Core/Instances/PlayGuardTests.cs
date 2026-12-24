@@ -202,7 +202,7 @@ namespace Tests.Core.Instances
 
                 var refusal = PlayGuard.Refusal(cat.Instance);
 
-                StringAssert.Contains("Open CWAN", refusal);
+                StringAssert.Contains("open it again", refusal);
                 StringAssert.Contains("Modded", refusal);
             }
         }
@@ -257,15 +257,16 @@ namespace Tests.Core.Instances
             => PlayGuard.UpgradeProblem(cat.Instance, cat.Registry,
                                         target == null ? null : GameVersion.Parse(target));
 
-        [Test]
-        public void Refusal_UnreadableJournal_CountsAsHalfDone()
+        [TestCase("{ not json")]
+        [TestCase("")]
+        public void Refusal_UnreadableJournal_SaysSo(string json)
         {
             using (var cat = Installed("1.2.0.0", ("0.2.0", "1.2", "1.2")))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(UpgradeJournal.PathIn(cat.Dir))!);
-                File.WriteAllText(UpgradeJournal.PathIn(cat.Dir), "{ not json");
+                File.WriteAllText(UpgradeJournal.PathIn(cat.Dir), json);
 
-                StringAssert.Contains("Open CWAN", PlayGuard.Refusal(cat.Instance));
+                StringAssert.Contains("can't read", PlayGuard.Refusal(cat.Instance));
             }
         }
 
