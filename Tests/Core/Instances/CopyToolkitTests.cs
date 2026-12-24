@@ -1,87 +1,131 @@
 using NUnit.Framework;
 
-using CKAN;
-using CKAN.Games.WobblyLife;
 using CKAN.Instances;
+using CKAN.Versioning;
 using Tests.Data;
 
 namespace Tests.Core.Instances
 {
     /// <summary>
-    /// CWAN fork: the file check every Play button runs on a copy, so it can't start
-    /// without the files that keep its worlds apart from the Steam worlds
+    /// CWAN fork: whether a copy's toolkit supports a game version
     /// </summary>
     [TestFixture]
     public class CopyToolkitTests
     {
-        [Test]
-        public void FileProblem_NotACopy_Null()
+        [TestCase("1.2.0.0")]
+        [TestCase("1.2.1.0")]
+        public void Fit_InstalledForTheVersionOrItsHotfix_Fits(string game)
         {
-            using (var dir = new TemporaryDirectory())
+            using (var cat = new ToolkitCatalog(game, ("0.2.0", "1.2", "1.2")))
             {
-                WobblyLifeDirs.Make(dir);
-                var inst = new GameInstance(new WobblyLife(), dir, "Modded");
+                cat.Install("0.2.0", "1.2", "1.2");
 
-                Assert.IsNull(CopyToolkit.FileProblem(inst));
+                Assert.AreEqual(ToolkitFit.Fits, Fit(cat, game));
             }
         }
 
         [Test]
-        public void FileProblem_InterruptedUpgrade_SaysOpenCwan()
+        public void Fit_CatalogWidenedTheStoredEntry_Fits()
         {
-            using (var dir = new TemporaryDirectory())
+            using (var cat = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.3")))
             {
-                var inst = MakeCopy(dir);
-                WobblyLifeDirs.AddToolkit(dir);
-                new UpgradeJournal() { Phase = UpgradePhase.Filling }.Save(dir);
+                cat.Install("0.2.0", "1.2", "1.2");
 
-                StringAssert.Contains("Open CWAN", CopyToolkit.FileProblem(inst));
-                StringAssert.Contains("Modded", CopyToolkit.FileProblem(inst));
+                Assert.AreEqual(ToolkitFit.Fits, Fit(cat, "1.3.0.0"));
             }
         }
 
         [Test]
-        public void FileProblem_NoModLoader_NamesTheMissingFile()
+        public void Fit_CatalogNarrowedTheStoredEntry_NotReady()
         {
-            using (var dir = new TemporaryDirectory())
+            using (var cat = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.2")))
             {
-                var inst = MakeCopy(dir);
-                WobblyLifeDirs.AddToolkit(dir);
-                System.IO.File.Delete(System.IO.Path.Combine(dir, "winhttp.dll"));
+                cat.Install("0.2.0", "1.2", "1.3");
 
-                StringAssert.Contains("winhttp.dll", CopyToolkit.FileProblem(inst));
+                Assert.AreEqual(ToolkitFit.NotReady, Fit(cat, "1.3.0.0"));
             }
         }
 
         [Test]
-        public void FileProblem_LoaderWithoutToolkit_NamesTheToolkit()
+        public void Fit_NewerReleaseInTheCatalog_UpdateFirstUntilItsInstalled()
         {
-            using (var dir = new TemporaryDirectory())
+            using (var cat = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.2"), ("0.3.0", "1.2", "1.3")))
             {
-                var inst = MakeCopy(dir);
+                cat.Install("0.2.0", "1.2", "1.2");
+                Assert.AreEqual(ToolkitFit.UpdateFirst, Fit(cat, "1.3.0.0"));
 
-                StringAssert.Contains("ModdingToolkit", CopyToolkit.FileProblem(inst));
+                cat.Registry.DeregisterModule(cat.Instance, "ModdingToolkit");
+                cat.Register("0.3.0", "1.2", "1.3");
+
+                Assert.AreEqual(ToolkitFit.Fits, Fit(cat, "1.3.0.0"));
             }
         }
 
         [Test]
-        public void FileProblem_CompleteCopy_Null()
+        public void Fit_OnlyTheSameVersionInTheCatalog_NotReadyNotUpdateFirst()
         {
-            using (var dir = new TemporaryDirectory())
+            using (var cat = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.2")))
             {
-                var inst = MakeCopy(dir);
-                WobblyLifeDirs.AddToolkit(dir);
+                cat.Install("0.2.0", "1.2", "1.2");
 
-                Assert.IsNull(CopyToolkit.FileProblem(inst));
+                Assert.AreEqual(ToolkitFit.NotReady, Fit(cat, "1.3.0.0"));
             }
         }
 
-        /// <summary>A copy with the loader but no toolkit yet</summary>
-        private static GameInstance MakeCopy(string dir)
+        [Test]
+        public void Fit_OnlyAnOlderReleaseFits_NotReadyNotUpdateFirst()
         {
-            WobblyLifeDirs.MakeLoader(dir);
-            new CopyMetadata().Save(dir);
-            return new GameInstance(new WobblyLife(), dir, "Modded");
+            using (var cat = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.3")))
+            {
+                cat.Install("0.3.0", "1.2", "1.2");
+
+                Assert.AreEqual(ToolkitFit.NotReady, Fit(cat, "1.3.0.0"));
+            }
         }
+
+        [Test]
+        public void Fit_EmptyCatalog_StoredEntryCounts()
+        {
+            using (var cat = new ToolkitCatalog("1.2.0.0"))
+            {
+                cat.Install("0.2.0", "1.2", "1.2");
+
+                Assert.AreEqual(ToolkitFit.Fits, Fit(cat, "1.2.0.0"));
+            }
+        }
+
+        [Test]
+        public void Fit_NotInstalled_JudgedByTheCatalog()
+        {
+            using (var empty = new ToolkitCatalog("1.3.0.0"))
+            {
+                Assert.AreEqual(ToolkitFit.Fits, Fit(empty, "1.3.0.0"));
+            }
+            using (var old = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.2")))
+            {
+                Assert.AreEqual(ToolkitFit.NotReady, Fit(old, "1.3.0.0"));
+            }
+            using (var has = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.3")))
+            {
+                Assert.AreEqual(ToolkitFit.Fits, Fit(has, "1.3.0.0"));
+            }
+        }
+
+        [Test]
+        public void Fit_NoRegistryOrNotACopy_Fits()
+        {
+            using (var cat = new ToolkitCatalog("1.3.0.0", ("0.2.0", "1.2", "1.2")))
+            {
+                Assert.AreEqual(ToolkitFit.Fits,
+                                CopyToolkit.Fit(cat.Instance, null, GameVersion.Parse("1.3.0.0")));
+
+                System.IO.File.Delete(CopyMetadata.PathIn(cat.Dir));
+
+                Assert.AreEqual(ToolkitFit.Fits, Fit(cat, "1.3.0.0"));
+            }
+        }
+
+        private static ToolkitFit Fit(ToolkitCatalog cat, string version)
+            => CopyToolkit.Fit(cat.Instance, cat.Registry, GameVersion.Parse(version));
     }
 }

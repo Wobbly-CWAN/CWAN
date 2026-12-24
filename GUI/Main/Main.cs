@@ -1045,7 +1045,7 @@ namespace CKAN.GUI
                     return;
                 }
                 var registry = RegistryManager.Instance(CurrentInstance, repoData).registry;
-                if (!ToolkitReadyToPlay(registry))
+                if (!ToolkitReadyToPlay(registry, out bool warned))
                 {
                     ManageMods.OnGameExit();
                     return;
@@ -1059,7 +1059,8 @@ namespace CKAN.GUI
                 var incomp = registry.IncompatibleInstalled(CurrentInstance.VersionCriteria())
                     .Where(m => !m.Module.IsDLC && !suppressedIdentifiers.Contains(m.identifier))
                     .ToList();
-                if (incomp.Count != 0 && CurrentInstance.Version() is GameVersion gv)
+                // CWAN fork: not asked again after the warning about the toolkit
+                if (!warned && incomp.Count != 0 && CurrentInstance.Version() is GameVersion gv)
                 {
                     // Warn that it might not be safe to run game with incompatible modules installed
                     string incompatDescrip = string.Join(Environment.NewLine,

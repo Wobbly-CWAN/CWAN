@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using System.IO;
+using System.Linq;
+using System.Windows.Forms;
 
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -72,45 +73,87 @@ namespace CKAN.GUI
         }
 
         /// <summary>
-        /// A modded copy without ModdingToolkit would write its saves into the Steam game's saves.
-        /// Refuse to start it, and offer to install the toolkit.
+        /// A modded copy whose toolkit may not load could write into the Steam game's worlds.
+        /// Warn and offer the safer step; the player decides (D130).
         /// </summary>
+        /// <param name="registry">The copy's installed mods</param>
+        /// <param name="warned">true if the player was warned and chose to play</param>
         /// <returns>true if the game can start</returns>
-        private bool ToolkitReadyToPlay(IRegistryQuerier registry)
+        private bool ToolkitReadyToPlay(IRegistryQuerier registry, out bool warned)
         {
-            if (CurrentInstance is not GameInstance inst
-                || !CopyToolkit.Applies(inst))
+            warned = false;
+            if (CurrentInstance is not GameInstance inst)
             {
                 return true;
             }
-            if (CopyToolkit.Installed(inst, registry))
+            if (PlayGuard.Refusal(inst) != null)
             {
-                // The registry can't tell whether the files are still there
-                if (CopyToolkit.FileProblem(inst) is not string problem)
-                {
-                    return true;
-                }
-                log.Warn(problem);
-                currentUser.RaiseError("{0}", File.Exists(UpgradeJournal.PathIn(inst.GameDir))
-                                                  ? problem
-                                                  : string.Format(Properties.Resources.MainPlayFilesMissing,
-                                                                  inst.Name));
+                currentUser.RaiseError(Properties.Resources.MainPlayUnfinished, inst.Name);
                 return false;
             }
-            if (CopyToolkit.Module(inst, registry) is CkanModule mod)
+            if (PlayGuard.Check(inst, registry) is not PlayWarning warning)
             {
-                if (YesNoDialog(string.Format(Properties.Resources.MainPlayNeedsToolkit, inst.Name, mod.name),
-                                Properties.Resources.MainPlayInstallToolkit,
-                                Properties.Resources.MainGoBack))
-                {
-                    InstallToolkit(mod);
-                }
+                return true;
             }
-            else
+            // Not YesNoDialog(): closing the window must not start the game
+            switch (yesNoDialog.ShowYesNoDialog(this,
+                        PlayGuard.Text(warning, inst, PlayGuard.Backup(inst), true),
+                        SaferButton(warning.Step),
+                        Properties.Resources.DelistedPlayAnyway))
             {
-                currentUser.RaiseError(Properties.Resources.MainPlayNeedsToolkitNoRelease, inst.Name);
+                case DialogResult.No:
+                    warned = true;
+                    return true;
+                case DialogResult.Yes when !Wait.Busy:
+                    TakeSaferStep(warning, inst, registry);
+                    return false;
+                default:
+                    return false;
             }
-            return false;
+        }
+
+        private static string SaferButton(SaferStep step)
+            => step switch
+            {
+                SaferStep.Install   => Properties.Resources.MainPlayInstallToolkit,
+                SaferStep.Reinstall => Properties.Resources.MainPlayReinstall,
+                SaferStep.Update    => Properties.Resources.MainPlayUpdate,
+                SaferStep.RollBack  => Properties.Resources.MainPlayShowCopies,
+                _                   => Properties.Resources.DelistedGoBack,
+            };
+
+        private void TakeSaferStep(PlayWarning warning, GameInstance inst, IRegistryQuerier registry)
+        {
+            if (warning.Step == SaferStep.GoBack)
+            {
+                return;
+            }
+            if (!Visible)
+            {
+                OpenWindow();
+            }
+            switch (warning.Step)
+            {
+                case SaferStep.Install:
+                    InstallToolkit(warning.Toolkit!);
+                    break;
+
+                case SaferStep.Reinstall:
+                case SaferStep.Update:
+                    // The player sees the changes and clicks Apply, as with "Reinstall" in the menu
+                    var config = ServiceLocator.Container.Resolve<IConfiguration>();
+                    ManageMods_StartChangeSet(PlayGuard.Repairs(warning, inst, registry)
+                                                       .Select(r => r.from.version.Equals(r.to.version)
+                                                                        ? new ModReinstall(r.to, true, false, true, config)
+                                                                        : (ModChange)new ModUpgrade(r.from, r.to, config))
+                                                       .ToList(),
+                                              null!);
+                    break;
+
+                case SaferStep.RollBack:
+                    ManageGameInstancesToolStripMenuItem_Click(null, null);
+                    break;
+            }
         }
     }
 }

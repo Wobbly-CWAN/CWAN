@@ -418,4 +418,6 @@ If you have any problems using {0}, please send us an issue at
 {0} WAS CREATED BY THE {0} AUTHORS:
 {4}
 </value></data>
+  <data name="PlayGuardGoBack" xml:space="preserve"><value>Go back</value></data>
+  <data name="PlayGuardPlay" xml:space="preserve"><value>Play</value></data>
 </root>

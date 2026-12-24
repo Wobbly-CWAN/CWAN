@@ -548,11 +548,7 @@ The current version is kept, so you can go forward again.</value></data>
   <data name="UpgradeCopyDialogRollback" xml:space="preserve"><value>Roll back</value></data>
   <data name="MainInstallingToolkit" xml:space="preserve"><value>Installing {0} into {1}. It keeps the copy's saves apart from the Steam game's.</value></data>
   <data name="MainToolkitNotInCatalog" xml:space="preserve"><value>ModdingToolkit isn't in the mod list yet. CWAN installs it into {0} after the next refresh.</value></data>
-  <data name="MainPlayNeedsToolkit" xml:space="preserve"><value>{0} is a modded copy without {1}. Without it, the game would save into your Steam game's saves.
-
-Install {1} now?</value></data>
   <data name="MainPlayInstallToolkit" xml:space="preserve"><value>Install it</value></data>
-  <data name="MainPlayNeedsToolkitNoRelease" xml:space="preserve"><value>{0} is a modded copy without ModdingToolkit, which keeps its saves apart from the Steam game's. Refresh the mod list and install ModdingToolkit before playing.</value></data>
   <data name="ManageGameInstancesUpdateLinkText" xml:space="preserve"><value>Update available: {0}.</value></data>
   <data name="ManageGameInstancesRollbackLinkText" xml:space="preserve"><value>Previous version kept: {0}.</value></data>
   <data name="MakeCopyDialogShortcutsWindows" xml:space="preserve"><value>Add a shortcut that starts the copy to the desktop and the Start menu</value></data>
@@ -614,7 +610,7 @@ Play without the changes?</value></data>
   <data name="MainPlayPendingMore" xml:space="preserve"><value>and {0} more</value></data>
   <data name="MainRemoveToolkit" xml:space="preserve"><value>This also takes out {0}. Your other mods need it, and it keeps your modded worlds apart from your normal ones.
 
-Without it, CWAN can't start this game. Take it out anyway?</value></data>
+Without it, this game could change your normal worlds. Take it out anyway?</value></data>
   <data name="MainRemoveToolkitKeep" xml:space="preserve"><value>Keep it</value></data>
   <data name="MainRemoveToolkitRemove" xml:space="preserve"><value>Take it out</value></data>
   <data name="DeleteDirectoriesExplanation" xml:space="preserve"><value>Some folders still have files in them, such as your mod settings. If you're not sure, keep them: they do no harm. To delete a folder, tick it first.</value></data>
@@ -675,7 +671,10 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="VersionNoticeClose" xml:space="preserve"><value>Close</value></data>
   <data name="SettingsVersionOpenPage" xml:space="preserve"><value>Open download page</value></data>
   <data name="SettingsVersionCheckFailed" xml:space="preserve"><value>Couldn't check</value></data>
-  <data name="MainPlayFilesMissing" xml:space="preserve"><value>{0} can't start: some files that load its mods are missing. Without them the game would start without mods and use your Steam worlds. An antivirus program may have removed them.
+  <data name="MainPlayUnfinished" xml:space="preserve"><value>An upgrade or rollback of {0} isn't finished. Its game files are only partly in place, so it can't start yet.
 
-In the mod list, right-click BepInEx and pick Reinstall. Do the same with Modding Toolkit, then play.</value></data>
+Close CWAN and open it again. It asks whether to finish or undo it.</value></data>
+  <data name="MainPlayReinstall" xml:space="preserve"><value>Reinstall them</value></data>
+  <data name="MainPlayUpdate" xml:space="preserve"><value>Update it</value></data>
+  <data name="MainPlayShowCopies" xml:space="preserve"><value>Show my copies</value></data>
 </root>

@@ -397,4 +397,5 @@ It runs when you play. Open CWAN first and untick the mod in the list. Click App
 It runs when you play. To remove it, run: cwan remove {1} --gamedir "{2}"</value></data>
   <data name="PlayHarmfulGoBack" xml:space="preserve"><value>Go back without starting the game?</value></data>
   <data name="PlayHarmfulStarting" xml:space="preserve"><value>Starting the game anyway, because nobody can answer a question here.</value></data>
+  <data name="UnsupportedNeedsFlag" xml:space="preserve"><value>Nobody can answer a question here, so CWAN stopped. To go on anyway, add {0}.</value></data>
 </root>

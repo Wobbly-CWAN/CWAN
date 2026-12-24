@@ -504,11 +504,35 @@ namespace CKAN.ConsoleUI {
             {
                 return true;
             }
-            // CWAN fork: a copy without its loader files would use the Steam worlds
-            if (CopyToolkit.FileProblem(inst) is string problem)
+            // CWAN fork (D130): a copy whose toolkit may not load would use the Steam worlds
+            if (PlayGuard.Refusal(inst) is string refusal)
             {
-                RaiseError("{0}", problem);
+                RaiseError("{0}", refusal);
                 return true;
+            }
+            if (PlayGuard.Check(inst, registry) is PlayWarning warning)
+            {
+                var dialog = new ConsoleMessageDialog(
+                    theme,
+                    PlayGuard.Text(warning, inst, PlayGuard.Backup(inst), false),
+                    new List<string>()
+                    {
+                        Properties.Resources.PlayGuardGoBack,
+                        Properties.Resources.PlayGuardPlay,
+                    });
+                // Leaving with Esc doesn't start the game
+                dialog.AddBinding(Keys.Escape, sender =>
+                {
+                    dialog.PressButton(0);
+                    return false;
+                });
+                var play = dialog.Run() == 1;
+                DrawBackground();
+                Draw();
+                if (!play)
+                {
+                    return true;
+                }
             }
             if (inst.PrepareLaunch(this))
             {

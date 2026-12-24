@@ -4,6 +4,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading;
+#if NETFRAMEWORK || WINDOWS
+using System.Windows.Forms;
+#endif
 
 using Autofac;
 using log4net;
@@ -54,6 +57,10 @@ namespace CKAN.CmdLine
                     user.RaiseError("{0}", problem);
                     return Exit.ERROR;
                 }
+                if (!UnsupportedReadyToPlay(inst, user, fromShortcut, args))
+                {
+                    return Exit.ERROR;
+                }
                 if (!HarmfulCheck.ReadyToPlay(inst, user, fromShortcut, args.Contains("--headless")))
                 {
                     // The player chose not to start it
@@ -91,7 +98,61 @@ namespace CKAN.CmdLine
 
         /// <returns>Why this copy can't be started, or null if it can</returns>
         internal static string? ProblemWith(CKAN.GameInstance inst, ICopyBasedGame game)
-            => CopyToolkit.FileProblem(inst);
+            => PlayGuard.Refusal(inst);
+
+        /// <summary>
+        /// Warn if the toolkit may not load, from the last downloaded catalog, with no
+        /// network and no registry lock (D130)
+        /// </summary>
+        /// <returns>false if the player, or nobody being there, stops the start</returns>
+        [ExcludeFromCodeCoverage]
+        private static bool UnsupportedReadyToPlay(CKAN.GameInstance inst, IUser user,
+                                                   bool fromShortcut, string[] args)
+        {
+            var registry = RegistryManager.ReadOnlyRegistry(
+                               inst, ServiceLocator.Container.Resolve<RepositoryDataManager>());
+            if (PlayGuard.Check(inst, registry) is not PlayWarning warning)
+            {
+                return true;
+            }
+            var text = PlayGuard.Text(warning, inst, PlayGuard.Backup(inst), false);
+            if (args.Contains(UnsupportedCheck.AllowOption))
+            {
+                #if NETFRAMEWORK || WINDOWS
+                // No box to click away when the player already said yes
+                if (user is GUI.MessageBoxUser)
+                {
+                    user.RaiseMessage("{0}", text);
+                    return true;
+                }
+                #endif
+                return UnsupportedCheck.GoOn(user, text, Properties.Resources.PlayHarmfulGoBack,
+                                             true, false);
+            }
+            #if NETFRAMEWORK || WINDOWS
+            #if NET5_0_OR_GREATER
+            if (fromShortcut && OperatingSystem.IsWindowsVersionAtLeast(6, 1))
+            #else
+            // Mono's WinForms shows these on Linux too
+            if (fromShortcut)
+            #endif
+            {
+                Application.EnableVisualStyles();
+                using (var dialog = new GUI.YesNoDialog())
+                {
+                    // Only the second button starts the game, closing the window doesn't
+                    return dialog.ShowAlone(text,
+                                            Properties.Resources.PlayHarmfulDontPlay,
+                                            Properties.Resources.PlayHarmfulAnyway)
+                           == DialogResult.No;
+                }
+            }
+            #endif
+            var canAsk = !(fromShortcut || args.Contains("--headless")
+                           || Console.IsInputRedirected || Console.IsOutputRedirected);
+            return UnsupportedCheck.GoOn(user, text, Properties.Resources.PlayHarmfulGoBack,
+                                         false, canAsk);
+        }
 
         /// <summary>
         /// The instance to start: a folder, an instance name, a copy's id, or the default instance
