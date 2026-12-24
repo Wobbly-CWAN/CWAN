@@ -91,8 +91,8 @@ namespace CKAN.GUI
                            LinkVisited  = false,
                            Text         = text,
                            TabStop      = true,
-                           LinkColor    = BackColor.LinkColorForBackColor(),
                        };
+            link.KeepLinkReadable();
             ToolTip.SetToolTip(link, tooltipText);
             link.LinkClicked += (sender, e) => Util.HandleLinkClicked(url, e);
             link.KeyDown     += (sender, e) =>

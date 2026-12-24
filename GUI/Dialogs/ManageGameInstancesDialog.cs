@@ -67,6 +67,10 @@ namespace CKAN.GUI
             Controls.Add(RollbackLinkLabel);
             // CWAN fork: the selected row's status, Remove all mods, and looking for the game
             BuildInPlaceControls();
+            // Added to the form by now, so they have its back colour
+            UpgradeLinkLabel.KeepLinkReadable();
+            RollbackLinkLabel.KeepLinkReadable();
+            RemoveAllLinkLabel.KeepLinkReadable();
 
             instanceDialog.Filter = GameFolderFilter();
             instanceDialog.FileOk += InstanceFileOK;

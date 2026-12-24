@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -66,6 +67,37 @@ namespace Tests.GUI
 
                 Assert.AreEqual(choice, dlg.Choice);
                 Assert.IsFalse(dlg.Visible);
+            }
+        }
+
+        /// <summary>
+        /// Also with a caption that wraps, and scaled as for 150% text size on Windows
+        /// </summary>
+        [TestCase("Try again", 1f),
+         TestCase("Try again", 1.5f),
+         TestCase("Put the mods back into the game now, and then start the game "
+                  + "with all the mods that were there before", 1f),
+         TestCase("Put the mods back into the game now, and then start the game "
+                  + "with all the mods that were there before", 1.5f)]
+        public void ModsOffDialog_ButtonsEquallyHigh(string first, float scale)
+        {
+            using (var dlg = new ModsOffDialog(Headline, "Because.", first))
+            {
+                dlg.Scale(new SizeF(scale, scale));
+                dlg.Show();
+
+                var buttons = new[] { "TryAgain", "RemoveAll", "NotNow" }
+                                  .Select(name => Find<Button>(dlg, name))
+                                  .ToArray();
+                var height = buttons[0].Height;
+                CollectionAssert.AreEqual(new[] { height, height, height },
+                                          buttons.Select(b => b.Height));
+                // Tall, and the whole caption fits
+                Assert.GreaterOrEqual(height, 2 * buttons[0].Font.Height);
+                var text = TextRenderer.MeasureText(first, buttons[0].Font,
+                                                    new Size(buttons[0].Width - 8, int.MaxValue),
+                                                    TextFormatFlags.WordBreak);
+                Assert.GreaterOrEqual(height, text.Height);
             }
         }
 

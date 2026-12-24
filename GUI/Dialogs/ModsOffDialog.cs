@@ -1,4 +1,6 @@
+using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -78,9 +80,17 @@ namespace CKAN.GUI
                 }
                 label.Text = words;
             }
-            foreach (var button in new Button[] { tryAgain, removeAll, notNow })
+            // One height for all, set here: left to the layout, Windows makes them differ
+            var buttons = new Button[] { tryAgain, removeAll, notNow };
+            var height  = Math.Max(3 * Font.Height,
+                                   buttons.Max(b => TextRenderer.MeasureText(
+                                                        b.Text, b.Font,
+                                                        new Size(TextWidth - (2 * ButtonPadding), int.MaxValue),
+                                                        TextFormatFlags.WordBreak).Height
+                                                    + (2 * ButtonPadding)));
+            foreach (var button in buttons)
             {
-                button.MinimumSize = new Size(TextWidth, 0);
+                button.Size = new Size(TextWidth, height);
             }
             ActiveControl = tryAgain;
         }
@@ -133,8 +143,7 @@ namespace CKAN.GUI
             {
                 Name      = name,
                 Text      = text,
-                AutoSize  = true,
-                Dock      = DockStyle.Fill,
+                Anchor    = AnchorStyles.Left | AnchorStyles.Right,
                 FlatStyle = FlatStyle.Flat,
             };
             button.Click += (s, e) =>
@@ -146,6 +155,7 @@ namespace CKAN.GUI
             return button;
         }
 
-        private const int TextWidth = 420;
+        private const int TextWidth     = 420;
+        private const int ButtonPadding = 8;
     }
 }

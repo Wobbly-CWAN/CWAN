@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -31,6 +32,25 @@ namespace Tests.GUI
     /// CWAN fork: the games window and "Add mods", built over a fake Xbox install.
     /// No box is ever shown: the answers are set here.
     /// </summary>
+    #if NET5_0_OR_GREATER
+    [SupportedOSPlatform("windows")]
+    #endif
+    internal static class LinkAssert
+    {
+        public static IEnumerable<LinkLabel> In(Control parent)
+            => parent.Controls.OfType<Control>()
+                              .SelectMany(c => c is LinkLabel link ? new[] { link } : In(c));
+
+        /// <summary>The WCAG contrast for text</summary>
+        public static void Readable(LinkLabel link)
+        {
+            var a = link.LinkColor.GetLuminance();
+            var b = link.BackColor.GetLuminance();
+            Assert.GreaterOrEqual((Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05), 4.5,
+                                  $"{link.Name}: {link.LinkColor} on {link.BackColor}");
+        }
+    }
+
     #if NET5_0_OR_GREATER
     [SupportedOSPlatform("windows")]
     #endif
@@ -238,6 +258,42 @@ namespace Tests.GUI
             Assert.AreEqual(removeAll, menu.Available);
             Assert.AreEqual(removeAll, Control<LinkLabel>(dialog, "RemoveAllLinkLabel").Visible);
             Assert.IsFalse(((ToolStripItem)Field(dialog, "CloneGameInstanceMenuItem")).Available, "clone");
+        }
+
+        [Test]
+        public void ActionLinks_ReadableOnADarkBackColour()
+        {
+            var dialog = Open(f.Manager);
+            var links  = new[] { "UpgradeLinkLabel", "RollbackLinkLabel", "RemoveAllLinkLabel" }
+                             .Select(name => (LinkLabel)Field(dialog, name))
+                             .ToArray();
+            foreach (var link in links)
+            {
+                Assert.AreEqual(dialog.BackColor.LinkColorForBackColor(), link.LinkColor, link.Name);
+            }
+
+            dialog.BackColor = Color.FromArgb(32, 32, 32);
+
+            foreach (var link in links)
+            {
+                LinkAssert.Readable(link);
+            }
+        }
+
+        [Test]
+        public void AboutDialog_LinksReadableOnADarkBackColour()
+        {
+            using (var dialog = new AboutDialog())
+            {
+                dialog.BackColor = Color.FromArgb(32, 32, 32);
+
+                var links = LinkAssert.In(dialog).ToArray();
+                Assert.AreEqual(6, links.Length);
+                foreach (var link in links)
+                {
+                    LinkAssert.Readable(link);
+                }
+            }
         }
 
         [Test]
