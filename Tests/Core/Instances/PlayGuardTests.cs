@@ -244,6 +244,9 @@ namespace Tests.Core.Instances
                 StringAssert.Contains(Platform.FormatPath(cat.Dir), text);
                 StringAssert.Contains("change your Steam worlds", text);
                 StringAssert.DoesNotContain("couldn't back up", text);
+                Assert.Less(text.IndexOf("It's safer", StringComparison.Ordinal),
+                            text.IndexOf(Platform.FormatPath(cat.Dir), StringComparison.Ordinal),
+                            "The advice comes before the backup's path");
             }
         }
 

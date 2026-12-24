@@ -173,11 +173,7 @@ namespace CKAN.Instances
                 backup.State == WorldsBackupState.NothingThere ? Properties.Resources.PlayGuardRiskNoWorlds
                                                                : Properties.Resources.PlayGuardRisk,
             };
-            if (backup is { State: WorldsBackupState.Made, Path: string path })
-            {
-                paragraphs.Add(string.Format(Properties.Resources.PlayGuardBackup, Platform.FormatPath(path)));
-            }
-            else if (backup.State != WorldsBackupState.NothingThere)
+            if (backup.State is not (WorldsBackupState.Made or WorldsBackupState.NothingThere))
             {
                 paragraphs.Add(Properties.Resources.PlayGuardNoBackup);
             }
@@ -198,6 +194,11 @@ namespace CKAN.Instances
                      : warning.Step == SaferStep.RollBack ? Properties.Resources.PlayGuardPick
                      : null;
             paragraphs.Add(last == null ? advice : $"{advice} {last}");
+            // The path goes last, so the advice is read first
+            if (backup is { State: WorldsBackupState.Made, Path: string path })
+            {
+                paragraphs.Add(string.Format(Properties.Resources.PlayGuardBackup, Platform.FormatPath(path)));
+            }
             return string.Join(Environment.NewLine + Environment.NewLine, paragraphs);
         }
 
