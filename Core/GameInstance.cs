@@ -17,6 +17,7 @@ using Newtonsoft.Json;
 using CKAN.IO;
 using CKAN.Configuration;
 using CKAN.Games;
+using CKAN.Instances;
 using CKAN.Versioning;
 using CKAN.Extensions;
 
@@ -398,8 +399,19 @@ namespace CKAN
         /// <returns>false to cancel the launch</returns>
         [ExcludeFromCodeCoverage]
         public bool PrepareLaunch(IUser user)
-            => Game is not ICopyBasedGame copyGame
-               || copyGame.BeforeLaunch(this, user);
+        {
+            if (Game is not ICopyBasedGame copyGame)
+            {
+                return true;
+            }
+            if (!copyGame.BeforeLaunch(this, user))
+            {
+                return false;
+            }
+            SteamWorldsBackup.BeforeFirstPlay(GameDir,
+                                              CopySaves.UserDataDir(copyGame, new SteamLibrary()));
+            return true;
+        }
 
         /// <returns>
         /// CWAN fork: true if the game (or its launcher) was started; onExit runs when it quits
