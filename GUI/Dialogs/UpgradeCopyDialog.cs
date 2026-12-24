@@ -70,6 +70,21 @@ namespace CKAN.GUI
                     MaximumSize = new System.Drawing.Size(556, 0),
                     Margin      = margin,
                 };
+            // CWAN fork (D130): going on is allowed, staying is the default
+            var warning = PlayGuard.UpgradeProblem(
+                              inst,
+                              RegistryManager.ReadOnlyRegistry(
+                                  inst, ServiceLocator.Container.Resolve<RepositoryDataManager>()),
+                              source != null ? source.Version
+                              : GameVersion.TryParse(rollback?.Version, out GameVersion? kept) ? kept
+                              : null);
+            void AddWarning()
+            {
+                if (warning != null)
+                {
+                    AddRow(TextLabel(warning, new Padding(0, 0, 0, 12)));
+                }
+            }
 
             if (source != null)
             {
@@ -77,6 +92,7 @@ namespace CKAN.GUI
                                                inst.Name, current, source.VersionDescription,
                                                Platform.FormatPath(source.GameDir)),
                                  new Padding(0, 0, 0, 12)));
+                AddWarning();
                 if (ModsReport(source) is { Length: > 0 } report)
                 {
                     AddRow(TextLabel(report, new Padding(0, 0, 0, 12)));
@@ -87,6 +103,7 @@ namespace CKAN.GUI
                 AddRow(TextLabel(string.Format(Properties.Resources.UpgradeCopyDialogRollbackNotice,
                                                inst.Name, current, rollback.Description),
                                  new Padding(0, 0, 0, 12)));
+                AddWarning();
                 preUpgradeSaves = new RadioButton()
                 {
                     Text     = string.Format(Properties.Resources.UpgradeCopyDialogPreUpgradeSaves,
@@ -143,6 +160,14 @@ namespace CKAN.GUI
             Controls.Add(layout);
             AcceptButton = okButton;
             CancelButton = cancelButton;
+            if (warning != null)
+            {
+                okButton.Text     = source != null ? Properties.Resources.UpgradeCopyDialogUpgradeAnyway
+                                                   : Properties.Resources.UpgradeCopyDialogRollbackAnyway;
+                cancelButton.Text = Properties.Resources.UpgradeCopyDialogStay;
+                AcceptButton      = cancelButton;
+                ActiveControl     = cancelButton;
+            }
             this.ScaleFonts();
         }
 

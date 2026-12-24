@@ -8,6 +8,7 @@ using CKAN;
 using CKAN.Games.WobblyLife;
 using CKAN.Instances;
 using CKAN.IO;
+using CKAN.Versioning;
 using Tests.Data;
 
 namespace Tests.Core.Instances
@@ -205,6 +206,56 @@ namespace Tests.Core.Instances
                 StringAssert.Contains("Modded", refusal);
             }
         }
+
+        [Test]
+        public void UpgradeProblem_ToAVersionTheToolkitDoesNotSupport_SaysBoth()
+        {
+            using (var cat = Installed("1.2.0.0", ("0.2.0", "1.2", "1.2")))
+            {
+                var text = Problem(cat, "1.3.0.0")!;
+
+                StringAssert.Contains("Wobbly Life 1.3.0.0 yet", text);
+                StringAssert.Contains("stay on 1.2.0.0", text);
+            }
+        }
+
+        [TestCase("1.2.0.0", "1.3")]
+        [TestCase("1.2.0.0", "1.2", "1.3")]
+        public void UpgradeProblem_TheCatalogHasSupport_Null(string copy, string max, string? newer = null)
+        {
+            var releases = newer == null
+                               ? new[] { ("0.2.0", "1.2", max) }
+                               : new[] { ("0.2.0", "1.2", max), ("0.3.0", newer, newer) };
+            using (var cat = Installed(copy, releases))
+            {
+                Assert.IsNull(Problem(cat, "1.3.0.0"));
+            }
+        }
+
+        [TestCase("1.2.0.0", "1.2.1.0")]
+        [TestCase("1.4.0.0", "1.3.0.0")]
+        [TestCase("1.3.0.0", "1.3.0.0")]
+        [TestCase("1.2.0.0", null)]
+        public void UpgradeProblem_CoveredOrNotNewerOrNoTarget_Null(string copy, string? target)
+        {
+            using (var cat = Installed(copy, ("0.2.0", "1.2", "1.2")))
+            {
+                Assert.IsNull(Problem(cat, target));
+            }
+        }
+
+        [Test]
+        public void UpgradeProblem_NoRegistry_Null()
+        {
+            using (var cat = Installed("1.2.0.0", ("0.2.0", "1.2", "1.2")))
+            {
+                Assert.IsNull(PlayGuard.UpgradeProblem(cat.Instance, null, new GameVersion(1, 3, 0, 0)));
+            }
+        }
+
+        private static string? Problem(ToolkitCatalog cat, string? target)
+            => PlayGuard.UpgradeProblem(cat.Instance, cat.Registry,
+                                        target == null ? null : GameVersion.Parse(target));
 
         [Test]
         public void Refusal_UnreadableJournal_CountsAsHalfDone()

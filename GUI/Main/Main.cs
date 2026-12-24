@@ -264,7 +264,7 @@ namespace CKAN.GUI
                                 try
                                 {
                                     // CWAN fork: finish or undo an interrupted upgrade first (D14)
-                                    InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
+                                    InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser, repoData);
                                     // This will throw RegistryInUseKraken if locked by another process
                                     regMgr = RegistryManager.Instance(CurrentInstance, repoData);
                                     // Tell the user their registry was reset if it was corrupted
@@ -428,7 +428,7 @@ namespace CKAN.GUI
             }
             CurrentInstance.StabilityToleranceConfig.Changed += StabilityToleranceConfig_Changed;
             // CWAN fork: finish or undo an interrupted upgrade first (D14)
-            InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
+            InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser, repoData);
             // CWAN fork (D35): copies' shortcuts start this CWAN, so follow it if it has moved
             var copies = Manager.Instances.Values.ToArray();
             Task.Run(() =>

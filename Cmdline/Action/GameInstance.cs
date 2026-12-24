@@ -146,6 +146,9 @@ namespace CKAN.CmdLine
         [Option("undo", DefaultValue = false, HelpText = "Undo an interrupted upgrade or rollback")]
         public bool undo { get; set; }
 
+        [Option("allow-unsupported", DefaultValue = false, HelpText = "Go on even if Modding Toolkit doesn't support the new game version yet")]
+        public bool allowUnsupported { get; set; }
+
         [GameInstances]
         [ValueOption(0)] public string? name { get; set; }
     }
@@ -160,6 +163,9 @@ namespace CKAN.CmdLine
     {
         [Option("saves", DefaultValue = "pre-upgrade", HelpText = "Saves to use: pre-upgrade (the default) or current")]
         public string? saves { get; set; }
+
+        [Option("allow-unsupported", DefaultValue = false, HelpText = "Go on even if Modding Toolkit doesn't support the new game version yet")]
+        public bool allowUnsupported { get; set; }
 
         [GameInstances]
         [ValueOption(0)] public string? name { get; set; }
@@ -538,6 +544,13 @@ namespace CKAN.CmdLine
             }
             try
             {
+                if (options.finish
+                    && Utilities.DefaultIfThrows(() => UpgradeJournal.Load(inst.GameDir))
+                       is { Phase: not UpgradePhase.Finishing } journal
+                    && !GoOnWithVersion(inst, journal.ToVersion, options.allowUnsupported))
+                {
+                    return Exit.ERROR;
+                }
                 if (options.finish || options.undo)
                 {
                     var done = options.finish ? InstanceUpgrader.Resume(Manager, inst)
@@ -559,6 +572,10 @@ namespace CKAN.CmdLine
                 {
                     user.RaiseMessage(Properties.Resources.InstanceUpgradeUpToDate, inst.Name, src.VersionDescription);
                     return Exit.OK;
+                }
+                if (!GoOnWithVersion(inst, src.Version?.ToString(), options.allowUnsupported))
+                {
+                    return Exit.ERROR;
                 }
                 int lastPercent = -1;
                 var upgraded = InstanceUpgrader.Upgrade(Manager, inst, src,
@@ -588,6 +605,21 @@ namespace CKAN.CmdLine
             }
         }
 
+        /// <summary>
+        /// Warn before a copy changes to a game version Modding Toolkit doesn't support (D130)
+        /// </summary>
+        /// <returns>false if the player, or nobody being there, stops it</returns>
+        private bool GoOnWithVersion(CKAN.GameInstance inst, string? version, bool allowed)
+        {
+            var registry = RegistryManager.ReadOnlyRegistry(
+                               inst, ServiceLocator.Container.Resolve<RepositoryDataManager>());
+            return !GameVersion.TryParse(version, out GameVersion? target)
+                   || PlayGuard.UpgradeProblem(inst, registry, target) is not string text
+                   || UnsupportedCheck.GoOn(user, text, Properties.Resources.UpgradeGoBack, allowed,
+                                            !(user.Headless || Console.IsInputRedirected
+                                                            || Console.IsOutputRedirected));
+        }
+
         private int RollbackCopy(RollbackOptions options)
         {
             if (options.name == null || !Manager.Instances.TryGetValue(options.name, out CKAN.GameInstance? inst))
@@ -603,6 +635,11 @@ namespace CKAN.CmdLine
             }
             try
             {
+                if (!GoOnWithVersion(inst, InstanceUpgrader.LatestRollback(inst.GameDir)?.Version,
+                                     options.allowUnsupported))
+                {
+                    return Exit.ERROR;
+                }
                 var back = InstanceUpgrader.Rollback(Manager, inst, options.saves == "pre-upgrade");
                 user.RaiseMessage(Properties.Resources.InstanceUpgradeNowAt, back.Name,
                                   back.Version()?.ToString() ?? "");

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
+using Moq;
 using NUnit.Framework;
 
 using CKAN;
@@ -205,6 +206,116 @@ namespace Tests.Core.Instances
             }
         }
 
+        [Test]
+        public void Upgrade_ToAVersionTheToolkitDoesNotSupport_StillUpgradesAndRollsBack()
+        {
+            using (var steam    = new SteamFixture())
+            using (var target   = new TemporaryDirectory())
+            using (var repo     = ToolkitUpTo("1.2"))
+            using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
+            {
+                var copy = steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                                        Path.Combine(target, "copy"), null,
+                                                        CancellationToken.None);
+                using var regMgr = AddCatalog(copy, repo, repoData);
+                BumpSource(steam.GameDir, "1.3.0.0");
+                Assert.IsNotNull(PlayGuard.UpgradeProblem(
+                                     copy, RegistryManager.ReadOnlyRegistry(copy, repoData.Manager),
+                                     new GameVersion(1, 3, 0, 0)));
+
+                var upgraded = InstanceUpgrader.Upgrade(steam.Manager, copy,
+                                                        steam.Manager.FindSources().Single(), null);
+                Assert.AreEqual(new GameVersion(1, 3, 0, 0), upgraded.Version());
+
+                var back = InstanceUpgrader.Rollback(steam.Manager, upgraded, true);
+                Assert.AreEqual(new GameVersion(1, 2, 0, 0), back.Version());
+            }
+        }
+
+        [TestCase("1.2", false, true)]
+        [TestCase("1.2", true,  true)]
+        [TestCase("1.3", true,  true)]
+        [TestCase("1.2", true,  false)]
+        public void ResolveUnfinished_Filling_WarnsOnlyIfUnsupportedAndTold(string toolkitMax,
+                                                                            bool   yes,
+                                                                            bool   passRepoData)
+        {
+            using (var steam    = new SteamFixture())
+            using (var target   = new TemporaryDirectory())
+            using (var repo     = ToolkitUpTo(toolkitMax))
+            using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
+            {
+                var copy = steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                                        Path.Combine(target, "copy"), null,
+                                                        CancellationToken.None);
+                var before = Snapshot(copy.GameDir);
+                BumpSource(steam.GameDir, "1.3.0.0");
+                Assert.Throws<IOException>(() =>
+                    InstanceUpgrader.Upgrade(steam.Manager, copy, steam.Manager.FindSources().Single(),
+                                             FailAfter(1)));
+                // After the upgrade, which lets go of the registry
+                using var regMgr = AddCatalog(copy, repo, repoData);
+                var asked = "";
+                var user  = new Mock<IUser>();
+                user.Setup(u => u.RaiseYesNoDialog(It.IsAny<string>()))
+                    .Returns((string q) => { asked = q; return yes; });
+
+                Assert.IsTrue(InstanceUpgrader.ResolveUnfinished(steam.Manager, copy, user.Object,
+                                                                 passRepoData ? repoData.Manager : null));
+
+                StringAssert.Contains("Yes: finish it now.", asked);
+                if (toolkitMax == "1.2" && passRepoData)
+                {
+                    StringAssert.Contains("Undoing is safer", asked);
+                    StringAssert.Contains("1.3.0.0 yet", asked);
+                }
+                else
+                {
+                    StringAssert.DoesNotContain("Undoing is safer", asked);
+                }
+                Assert.IsNull(UpgradeJournal.Load(copy.GameDir));
+                if (yes)
+                {
+                    Assert.AreEqual("1.3.0.0", CopyMetadata.Load(copy.GameDir)!.Version);
+                }
+                else
+                {
+                    // The registry was written by this test, so it isn't compared
+                    CollectionAssert.AreEquivalent(before,
+                                                   Snapshot(copy.GameDir).Where(f => !f.Contains("registry.json")));
+                }
+            }
+        }
+
+        [Test]
+        public void ResolveUnfinished_Finishing_FinishesWithoutAsking()
+        {
+            using (var steam    = new SteamFixture())
+            using (var target   = new TemporaryDirectory())
+            using (var repo     = ToolkitUpTo("1.2"))
+            using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
+            {
+                var copy = steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                                        Path.Combine(target, "copy"), null,
+                                                        CancellationToken.None);
+                using var regMgr = AddCatalog(copy, repo, repoData);
+                new UpgradeJournal()
+                {
+                    Operation = UpgradeOperation.Upgrade,
+                    Phase     = UpgradePhase.Finishing,
+                    ToVersion = "1.3.0.0",
+                    SourcePath = steam.GameDir,
+                }.Save(copy.GameDir);
+                var user = new Mock<IUser>(MockBehavior.Loose);
+
+                Assert.IsTrue(InstanceUpgrader.ResolveUnfinished(steam.Manager, copy, user.Object,
+                                                                 repoData.Manager));
+
+                user.Verify(u => u.RaiseYesNoDialog(It.IsAny<string>()), Times.Never);
+                Assert.IsNull(UpgradeJournal.Load(copy.GameDir));
+            }
+        }
+
         private static void AddMod(string dir, string name, string registry)
         {
             Directory.CreateDirectory(Path.Combine(dir, "BepInEx", "plugins", name));
@@ -213,9 +324,27 @@ namespace Tests.Core.Instances
             File.WriteAllText(Path.Combine(dir, "CWAN", "registry.json"), registry);
         }
 
-        private static void BumpSource(string gameDir)
+        /// <summary>Give a copy a catalog whose newest toolkit is for 1.2, or one that covers 1.3</summary>
+        /// <returns>The copy's registry, kept open: a test repository's address doesn't read back</returns>
+        private static RegistryManager AddCatalog(CKAN.GameInstance copy, TemporaryRepository repo,
+                                                  TemporaryRepositoryData repoData)
         {
-            File.WriteAllText(Path.Combine(gameDir, "version.txt"), "STANDALONEWINDOWS64_1.2.1.0-bbbbbbbbbbb\r\n");
+            var regMgr = RegistryManager.Instance(copy, repoData.Manager, new[] { repo.repo });
+            regMgr.registry.RepositoriesClear();
+            regMgr.registry.RepositoriesAdd(repo.repo);
+            regMgr.Save(false);
+            return regMgr;
+        }
+
+        private static TemporaryRepository ToolkitUpTo(string max)
+            => new TemporaryRepository(
+                   $@"{{""spec_version"": ""v1.4"", ""identifier"": ""ModdingToolkit"", ""version"": ""0.2.0"",
+                        ""ksp_version_min"": ""1.2"", ""ksp_version_max"": ""{max}"",
+                        ""download"": ""https://example.invalid/t.zip""}}");
+
+        private static void BumpSource(string gameDir, string version = "1.2.1.0")
+        {
+            File.WriteAllText(Path.Combine(gameDir, "version.txt"), $"STANDALONEWINDOWS64_{version}-bbbbbbbbbbb\r\n");
             File.WriteAllText(Path.Combine(gameDir, "Wobbly Life_Data", "Managed", "Game.dll"), "new game code");
             File.WriteAllText(Path.Combine(gameDir, "Wobbly Life_Data", "new.assets"), "new");
         }
@@ -232,7 +361,9 @@ namespace Tests.Core.Instances
         /// <summary>Every file below a folder with its content, except the client's own bookkeeping</summary>
         private static string[] Snapshot(string dir)
             => Directory.GetFiles(dir, "*", SearchOption.AllDirectories)
-                        .Where(f => !f.Contains("TxFileMgr") && !f.Contains(Path.Combine("CWAN", "history")))
+                        .Where(f => !f.Contains("TxFileMgr") && !f.Contains(Path.Combine("CWAN", "history"))
+                                    && !f.EndsWith("registry.locked")
+                                    && !f.Contains(Path.Combine("CWAN", "installed-")))
                         .Select(f => $"{f.Substring(dir.Length)}={Convert.ToBase64String(File.ReadAllBytes(f))}")
                         .ToArray();
 

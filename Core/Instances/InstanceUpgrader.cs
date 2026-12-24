@@ -11,6 +11,7 @@ using Newtonsoft.Json.Converters;
 using CKAN.Extensions;
 using CKAN.Games;
 using CKAN.IO;
+using CKAN.Versioning;
 
 namespace CKAN.Instances
 {
@@ -452,11 +453,18 @@ namespace CKAN.Instances
         /// and do that. Once all new files are in place it can only be finished.
         /// </summary>
         /// <returns>true if there was one to sort out</returns>
-        public static bool ResolveUnfinished(GameInstanceManager manager, GameInstance inst, IUser user)
+        /// <param name="manager">The instance manager</param>
+        /// <param name="inst">The copy</param>
+        /// <param name="user">Who to ask</param>
+        /// <param name="repoData">To warn if Modding Toolkit doesn't support the version being moved to</param>
+        public static bool ResolveUnfinished(GameInstanceManager    manager,
+                                             GameInstance           inst,
+                                             IUser                  user,
+                                             RepositoryDataManager? repoData = null)
         {
             try
             {
-                return ResolveUnfinishedOrThrow(manager, inst, user);
+                return ResolveUnfinishedOrThrow(manager, inst, user, repoData);
             }
             catch (Kraken k)
             {
@@ -466,7 +474,10 @@ namespace CKAN.Instances
             }
         }
 
-        private static bool ResolveUnfinishedOrThrow(GameInstanceManager manager, GameInstance inst, IUser user)
+        private static bool ResolveUnfinishedOrThrow(GameInstanceManager    manager,
+                                                     GameInstance           inst,
+                                                     IUser                  user,
+                                                     RepositoryDataManager? repoData)
         {
             if (inst.Game is not ICopyBasedGame || UpgradeJournal.Load(inst.GameDir) is not UpgradeJournal journal)
             {
@@ -478,10 +489,23 @@ namespace CKAN.Instances
                                          : Properties.Resources.InstanceUpgraderUnfinishedRollback,
                                      inst.Name,
                                      GameSource.DescribeVersion(journal.ToVersion, journal.ToBuildHash));
+            string Question()
+            {
+                var question = string.Format(Properties.Resources.InstanceUpgraderFinishOrUndo,
+                                             what,
+                                             GameSource.DescribeVersion(meta?.Version, meta?.BuildHash));
+                // CWAN fork (D130): finishing is allowed, with a warning
+                return repoData != null
+                       && GameVersion.TryParse(journal.ToVersion, out GameVersion? target)
+                       && PlayGuard.UpgradeProblem(inst, RegistryManager.ReadOnlyRegistry(inst, repoData),
+                                                   target) != null
+                           ? string.Join(Environment.NewLine + Environment.NewLine,
+                                         question,
+                                         string.Format(Properties.Resources.CopyFinishNoToolkit, target))
+                           : question;
+            }
             if (journal.Phase == UpgradePhase.Finishing
-                || user.RaiseYesNoDialog(string.Format(Properties.Resources.InstanceUpgraderFinishOrUndo,
-                                                       what,
-                                                       GameSource.DescribeVersion(meta?.Version, meta?.BuildHash))))
+                || user.RaiseYesNoDialog(Question()))
             {
                 user.RaiseMessage(Properties.Resources.InstanceUpgraderFinishing, inst.Name);
                 Resume(manager, inst);

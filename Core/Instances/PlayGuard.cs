@@ -94,6 +94,28 @@ namespace CKAN.Instances
         }
 
         /// <summary>
+        /// What to warn about before changing a copy to a game version, or null.
+        /// Going back to an older one never warns, and nor does a toolkit that only needs an update.
+        /// </summary>
+        public static string? UpgradeProblem(GameInstance      inst,
+                                             IRegistryQuerier? registry,
+                                             GameVersion?      target)
+        {
+            if (target == null)
+            {
+                return null;
+            }
+            var current = CopyMetadata.Load(inst.GameDir)?.Version;
+            if (GameVersion.TryParse(current, out GameVersion? mine) && target.CompareTo(mine) <= 0)
+            {
+                return null;
+            }
+            return CopyToolkit.Fit(inst, registry, target) == ToolkitFit.NotReady
+                       ? string.Format(Properties.Resources.CopyUpgradeNoToolkit, inst.Name, target, current)
+                       : null;
+        }
+
+        /// <summary>
         /// The kept version a copy could roll back to, if it's older than the current one
         /// </summary>
         public static RollbackInfo? WayBackFor(GameInstance inst)

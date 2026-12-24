@@ -546,6 +546,9 @@ The current version is kept, so you can go forward again.</value></data>
   <data name="UpgradeCopyDialogSavesKept" xml:space="preserve"><value>The saves you don't pick are kept in a snapshot, not deleted.</value></data>
   <data name="UpgradeCopyDialogUpgrade" xml:space="preserve"><value>Upgrade</value></data>
   <data name="UpgradeCopyDialogRollback" xml:space="preserve"><value>Roll back</value></data>
+  <data name="UpgradeCopyDialogUpgradeAnyway" xml:space="preserve"><value>Upgrade anyway</value></data>
+  <data name="UpgradeCopyDialogRollbackAnyway" xml:space="preserve"><value>Change anyway</value></data>
+  <data name="UpgradeCopyDialogStay" xml:space="preserve"><value>Stay on this version</value></data>
   <data name="MainInstallingToolkit" xml:space="preserve"><value>Installing {0} into {1}. It keeps the copy's saves apart from the Steam game's.</value></data>
   <data name="MainToolkitNotInCatalog" xml:space="preserve"><value>ModdingToolkit isn't in the mod list yet. CWAN installs it into {0} after the next refresh.</value></data>
   <data name="MainPlayInstallToolkit" xml:space="preserve"><value>Install it</value></data>

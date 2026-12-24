@@ -459,6 +459,10 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="DelistedSuffixHarmfulNotInstalled" xml:space="preserve"><value> (harmful, don't install)</value></data>
   <data name="DelistedAlreadyInstalled" xml:space="preserve"><value>{0} is already installed. It's no longer on CWAN, so there's no newer version to install.</value></data>
   <data name="CopyUnfinishedUpgrade" xml:space="preserve"><value>An upgrade or rollback of {0} isn't finished. Its game files are only partly in place, so it can't start yet. Open CWAN first. It asks whether to finish or undo it.</value></data>
+  <data name="CopyUpgradeNoToolkit" xml:space="preserve"><value>Modding Toolkit doesn't support Wobbly Life {1} yet. If you play {0} on {1}, your mods may not load, and this copy could then change your Steam worlds.
+
+It's safer to stay on {2} until Modding Toolkit has an update. If you go on, you can still come back to {2} later.</value></data>
+  <data name="CopyFinishNoToolkit" xml:space="preserve"><value>Modding Toolkit doesn't support Wobbly Life {0} yet. If you finish and play, your mods may not load, and this copy could then change your Steam worlds. Undoing is safer.</value></data>
   <data name="PlayGuardNotInstalled" xml:space="preserve"><value>Modding Toolkit isn't installed in {0}.</value></data>
   <data name="PlayGuardFilesMissing" xml:space="preserve"><value>Some files that load the mods in {0} are missing. An antivirus program may have removed them.</value></data>
   <data name="PlayGuardNeedsUpdate" xml:space="preserve"><value>Modding Toolkit needs an update for Wobbly Life {0}.</value></data>
