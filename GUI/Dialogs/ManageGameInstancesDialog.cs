@@ -50,12 +50,8 @@ namespace CKAN.GUI
             ImportFromSteamMenuItem.Visible = false;
             // Upgrade and roll back, as links under the list for the selected copy,
             // one per line (Mono draws a label with two links wrongly)
-            GameInstancesListView.Height -= UpgradeLinkLabel.Height + RollbackLinkLabel.Height + 4;
-            UpgradeLinkLabel.Location  = new Point(GameInstancesListView.Left,
-                                                   GameInstancesListView.Bottom + 4);
-            RollbackLinkLabel.Location = new Point(GameInstancesListView.Left,
-                                                   UpgradeLinkLabel.Bottom);
-            UpgradeLinkLabel.Width = RollbackLinkLabel.Width = GameInstancesListView.Width;
+            UpgradeLinkLabel.Name  = "UpgradeLinkLabel";
+            RollbackLinkLabel.Name = "RollbackLinkLabel";
             UpgradeLinkLabel.LinkClicked  += (s, e) => UpgradeMenuItem_Click(s, e);
             RollbackLinkLabel.LinkClicked += (s, e) => RollbackMenuItem_Click(s, e);
             Controls.Add(UpgradeLinkLabel);
@@ -81,6 +77,10 @@ namespace CKAN.GUI
             // Set the renderer for the AddNewMenu
             AddNewMenu.Renderer = new FlatToolStripRenderer();
             InstanceListContextMenuStrip.Renderer = new FlatToolStripRenderer();
+
+            // LayoutButtons sizes them
+            SelectButton.AutoSize = AddNewButton.AutoSize = RenameButton.AutoSize = ForgetButton.AutoSize = false;
+            layoutReady = true;
 
             UpdateInstancesList();
             if ((manager.Instances.Count == 0
@@ -686,6 +686,11 @@ namespace CKAN.GUI
             RollbackMenuItem.Visible = row is { Meta: not null, Instance: GameInstance i }
                                        && InstanceUpgrader.LatestRollback(i.GameDir) != null;
             UpdateCopyActionsLink(row);
+            LayoutUnderList();
+            if (Visible)
+            {
+                WidenForButtons();
+            }
         }
 
         private readonly GameInstanceManager manager;
