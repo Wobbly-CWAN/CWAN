@@ -130,15 +130,20 @@ namespace CKAN.Instances
         /// <summary>Copy the worlds; only a finished and checked copy gets the real name</summary>
         private static void Copy(string from, string target)
         {
-            // Only ever half copies of ours, from backups that were cut off
+            // Only ever half copies of ours, from backups that were cut off. One that can't be
+            // removed (a file in use) must not stop this backup.
             if (Path.GetDirectoryName(target) is string folder && Directory.Exists(folder))
             {
                 foreach (var old in Directory.GetDirectories(folder, "steam-worlds-*" + PartialSuffix))
                 {
-                    Directory.Delete(old, true);
+                    TryDelete(old);
                 }
             }
             var partial = target + PartialSuffix;
+            for (var i = 2; Directory.Exists(partial); ++i)
+            {
+                partial = $"{target}-{i}{PartialSuffix}";
+            }
             try
             {
                 var count = GameCopier.CopyTree(from, partial);
@@ -151,18 +156,23 @@ namespace CKAN.Instances
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {
-                try
-                {
-                    if (Directory.Exists(partial))
-                    {
-                        Directory.Delete(partial, true);
-                    }
-                }
-                catch (Exception exc2) when (exc2 is IOException or UnauthorizedAccessException)
-                {
-                    log.Warn($"Could not remove {partial}", exc2);
-                }
+                TryDelete(partial);
                 throw;
+            }
+        }
+
+        private static void TryDelete(string dir)
+        {
+            try
+            {
+                if (Directory.Exists(dir))
+                {
+                    Directory.Delete(dir, true);
+                }
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn($"Could not remove {dir}", exc);
             }
         }
 
@@ -186,8 +196,25 @@ namespace CKAN.Instances
             var other = Files(b);
             return files.Select(f => (f.name, f.length))
                         .SequenceEqual(other.Select(f => (f.name, f.length)))
-                   && files.All(f => File.ReadAllBytes(Path.Combine(a, f.name))
-                                         .SequenceEqual(File.ReadAllBytes(Path.Combine(b, f.name))));
+                   && files.All(f => SameBytes(File.ReadAllBytes(Path.Combine(a, f.name)),
+                                               File.ReadAllBytes(Path.Combine(b, f.name))));
+        }
+
+        /// <summary>SequenceEqual takes seconds for this under Mono</summary>
+        private static bool SameBytes(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length)
+            {
+                return false;
+            }
+            for (var i = 0; i < a.Length; ++i)
+            {
+                if (a[i] != b[i])
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private static List<(string name, long length)> Files(string dir)
@@ -215,7 +242,9 @@ namespace CKAN.Instances
                                         .Select(t => t.dir)
                                         .Where(d => d != justMade))
                 {
-                    Directory.Delete(dir, true);
+                    // Renamed first, so one that's only partly deleted never looks complete
+                    Directory.Move(dir, dir + PartialSuffix);
+                    TryDelete(dir + PartialSuffix);
                 }
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)

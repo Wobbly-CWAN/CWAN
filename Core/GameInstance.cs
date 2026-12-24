@@ -408,8 +408,16 @@ namespace CKAN
             {
                 return false;
             }
-            SteamWorldsBackup.BeforeFirstPlay(GameDir,
-                                              CopySaves.UserDataDir(copyGame, new SteamLibrary()));
+            try
+            {
+                SteamWorldsBackup.BeforeFirstPlay(GameDir,
+                                                  CopySaves.UserDataDir(copyGame, new SteamLibrary()));
+            }
+            catch (Exception exc)
+            {
+                // A backup never stops the game
+                log.Warn("Could not back up the Steam worlds", exc);
+            }
             return true;
         }
 

@@ -366,6 +366,51 @@ namespace Tests.Core.Instances
             }
         }
 
+        [Test]
+        public void BeforeRiskyPlay_LeftoverHalfCopyCannotBeRemoved_StillMade()
+        {
+            Assume.That(Platform.IsUnix, "Takes the write permission away with chmod");
+            MakeWorlds();
+            var stuck = Target("1.2.0.0-e212af2372d") + ".partial";
+            Directory.CreateDirectory(Path.Combine(stuck, "sub"));
+            File.WriteAllText(Path.Combine(stuck, "sub", "half.sav"), "half");
+            Chmod("500", Path.Combine(stuck, "sub"));
+            try
+            {
+                var result = Risky();
+
+                Assert.AreEqual(WorldsBackupState.Made, result.State);
+                CollectionAssert.AreEqual(Snapshot(Save), Snapshot(result.Path!));
+            }
+            finally
+            {
+                Chmod("700", Path.Combine(stuck, "sub"));
+            }
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_OldOneOnlyPartlyRemovable_DoesNotLookComplete()
+        {
+            Assume.That(Platform.IsUnix, "Takes the write permission away with chmod");
+            MakeWorlds();
+            Backup();
+            MakeDated(SteamWorldsBackup.KeepLater);
+            var oldest = Path.Combine(CopySaves.CopyDataDir(userData, meta.Id), DatedName(0));
+            Directory.CreateDirectory(Path.Combine(oldest, "sub"));
+            File.WriteAllText(Path.Combine(oldest, "sub", "stuck.sav"), "stuck");
+            Chmod("500", Path.Combine(oldest, "sub"));
+            try
+            {
+                File.WriteAllText(World, "changed since");
+                Assert.AreEqual(WorldsBackupState.Made, Risky().State);
+                Assert.IsFalse(Directory.Exists(oldest));
+            }
+            finally
+            {
+                Chmod("700", Path.Combine(Directory.Exists(oldest) ? oldest : oldest + ".partial", "sub"));
+            }
+        }
+
         private static readonly DateTime Time = new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
 
         private WorldsBackup Risky(DateTime? now = null)
