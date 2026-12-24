@@ -26,7 +26,7 @@ namespace CKAN.GUI
             BackColor     = SystemColors.Window;
             ForeColor     = SystemColors.WindowText;
 
-            Controls.Add(Paragraph(Properties.Resources.GameNotFoundTitle, width, FontStyle.Bold));
+            Controls.Add(Paragraph(Properties.Resources.GameNotFoundTitle, width, bold: true));
             Controls.Add(Paragraph(Properties.Resources.GameNotFoundSteam, width));
             Controls.Add(Paragraph(Properties.Resources.GameNotFoundOther, width));
             Controls.Add(Paragraph(Properties.Resources.GameNotFoundXbox,  width));
@@ -42,13 +42,16 @@ namespace CKAN.GUI
         }
 
         // Set the text once: Mono keeps the old height when an auto-sized label changes
-        private static Label Paragraph(string text, int width, FontStyle style = FontStyle.Regular)
+        // No FontStyle as an optional parameter: GitHub's Windows build can't measure
+        // the net481 tests' coverage then (AltCover fails on System.Drawing.Common)
+        private static Label Paragraph(string text, int width, bool bold = false)
             => new Label()
             {
                 AutoSize    = true,
                 MaximumSize = new Size(width - 48, 0),
                 Margin      = new Padding(3, 0, 3, 10),
-                Font        = new Font(SystemFonts.DefaultFont, style),
+                Font        = new Font(SystemFonts.DefaultFont,
+                                       bold ? FontStyle.Bold : FontStyle.Regular),
                 Text        = text,
             };
     }

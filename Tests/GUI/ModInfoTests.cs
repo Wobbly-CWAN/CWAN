@@ -52,8 +52,20 @@ namespace Tests.GUI
         {
             WithPanel(400, 9f, 60, null, (form, info, box, tabs, strip) =>
             {
+                // How much is left for both depends on the system's font. If it's too little,
+                // the description keeps its first four lines and the tabs get the rest.
+                Assert.AreEqual(ScrollBars.Vertical, box.ScrollBars);
+                Assert.IsTrue(tabs.Height >= 14 * box.Font.Height
+                              || box.Height <= 5 * box.Font.Height,
+                              $"The description takes {box.Height} and leaves the tabs {tabs.Height}");
+                AssertReachable(info, box, tabs);
+
+                // Room for both with any font
+                form.ClientSize = new Size(form.ClientSize.Width, 500);
+
                 Assert.AreEqual(ScrollBars.Vertical, box.ScrollBars);
                 Assert.GreaterOrEqual(tabs.Height, 14 * box.Font.Height);
+                AssertReachable(info, box, tabs);
             });
         }
 
