@@ -76,7 +76,11 @@ namespace CKAN.GUI
         {
             var hidden = !parentForm.Visible || parentForm.WindowState == FormWindowState.Minimized;
             StartPosition = hidden ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
-            TopMost       = hidden;
+            // Setting it on Windows activates the window while it's still hidden, so only if it changes
+            if (TopMost != hidden)
+            {
+                TopMost = hidden;
+            }
             return ShowDialog(parentForm);
         }
 
@@ -87,6 +91,8 @@ namespace CKAN.GUI
             {
                 Activate();
             }
+            // A window that was active before it was shown has nothing focused
+            ActiveControl?.Focus();
         }
 
         private void Setup(string text, string? yesText, string? noText, string? suppressText = null)
