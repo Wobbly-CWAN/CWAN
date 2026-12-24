@@ -178,6 +178,212 @@ namespace Tests.Core.Instances
             CollectionAssert.AreEqual(Snapshot(Save), Snapshot(Target("1.2.0.0-e212af2372d")));
         }
 
+        [Test]
+        public void BeforeRiskyPlay_NoBackupYet_MakesAnEqualOne_AndOnlyReadsTheWorlds()
+        {
+            MakeWorlds();
+            var before = Snapshot(Save);
+
+            var result = Risky();
+
+            Assert.AreEqual(WorldsBackupState.Made, result.State);
+            Assert.AreEqual(Target("1.2.0.0-e212af2372d"), result.Path);
+            CollectionAssert.AreEqual(before, Snapshot(result.Path!));
+            CollectionAssert.AreEqual(before, Snapshot(Save));
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_WorldsUnchanged_SameBackup()
+        {
+            MakeWorlds();
+            var first = Risky();
+
+            var again = Risky();
+
+            Assert.AreEqual(WorldsBackupState.Made, again.State);
+            Assert.AreEqual(first.Path, again.Path);
+            Assert.AreEqual(1, Backups().Length);
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_WorldsChanged_SecondDatedBackup()
+        {
+            MakeWorlds();
+            var first  = Risky();
+            var before = Snapshot(first.Path!);
+            File.WriteAllText(World, "changed since");
+
+            var second = Risky(Time);
+
+            Assert.AreEqual(Target("1.2.0.0-e212af2372d-20261224-120000"), second.Path);
+            CollectionAssert.AreEqual(Snapshot(Save), Snapshot(second.Path!));
+            CollectionAssert.AreEqual(before, Snapshot(first.Path!));
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_ChangedFileOfTheSameLength_CountsAsChanged()
+        {
+            MakeWorlds();
+            var first = Risky();
+            File.WriteAllText(World, "the Steam WORLD");
+
+            var second = Risky();
+
+            Assert.AreNotEqual(first.Path, second.Path);
+            Assert.AreEqual("the Steam WORLD",
+                            File.ReadAllText(Path.Combine(second.Path!, "76561190000000000",
+                                                          "SaveSlot_1", "PlayerData.sav")));
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_TwiceInOneSecond_BothKept()
+        {
+            MakeWorlds();
+            Risky();
+            File.WriteAllText(World, "one");
+            var one = Risky(Time);
+            File.WriteAllText(World, "two");
+
+            var two = Risky(Time);
+
+            Assert.AreEqual(one.Path + "-2", two.Path);
+            Assert.AreEqual(3, Backups().Length);
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_TooManyDated_OldestRemoved_PlainKept()
+        {
+            MakeWorlds();
+            meta.Version = "1.1.0.0";
+            meta.Save(game);
+            Risky();
+            meta.Version = "1.2.0.0";
+            meta.Save(game);
+            File.WriteAllText(World, "plain");
+            Risky();
+            MakeDated(21);
+            File.WriteAllText(World, "the newest");
+
+            var made = Risky(Time);
+
+            var left = Backups();
+            var dated = left.Where(n => n.Contains("-2026")).ToArray();
+            Assert.AreEqual(SteamWorldsBackup.KeepLater, dated.Length);
+            CollectionAssert.Contains(dated, Path.GetFileName(made.Path));
+            CollectionAssert.DoesNotContain(left, DatedName(0));
+            CollectionAssert.DoesNotContain(left, DatedName(1));
+            CollectionAssert.Contains(left, DatedName(2));
+            CollectionAssert.Contains(left, "steam-worlds-1.1.0.0-e212af2372d");
+            CollectionAssert.Contains(left, "steam-worlds-1.2.0.0-e212af2372d");
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_CopyFails_NothingRemoved_NoHalfCopy()
+        {
+            Assume.That(Platform.IsUnix, "Takes the read permission away with chmod");
+            MakeWorlds();
+            Risky();
+            MakeDated(21);
+            var before = Backups();
+            File.WriteAllText(World, "changed since");
+            Chmod("000", World);
+            try
+            {
+                var result = Risky(Time);
+
+                Assert.AreEqual(WorldsBackupState.Failed, result.State);
+                Assert.IsNull(result.Path);
+                CollectionAssert.AreEqual(before, Backups());
+            }
+            finally
+            {
+                Chmod("644", World);
+            }
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_WorldCannotBeRead_Failed_AndTriedAgain()
+        {
+            Assume.That(Platform.IsUnix, "Takes the read permission away with chmod");
+            MakeWorlds();
+            Chmod("000", World);
+            try
+            {
+                Assert.AreEqual(WorldsBackupState.Failed, Risky().State);
+            }
+            finally
+            {
+                Chmod("644", World);
+            }
+
+            Assert.AreEqual(WorldsBackupState.Made, Risky().State);
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_TargetCannotBeWritten_Failed()
+        {
+            MakeWorlds();
+            // A file where the backup's folder would go
+            File.WriteAllText(Path.Combine(userData, "CWAN"), "in the way");
+
+            Assert.AreEqual(WorldsBackupState.Failed, Risky().State);
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_NoWorlds_NothingThere()
+        {
+            Assert.AreEqual(WorldsBackupState.NothingThere, Risky().State);
+            Directory.CreateDirectory(Path.Combine(Save, "76561190000000000", "SaveSlot_1"));
+            Assert.AreEqual(WorldsBackupState.NothingThere, Risky().State);
+            Assert.IsFalse(Directory.Exists(Path.Combine(userData, "CWAN")));
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_NoUserDataFolder_Failed()
+        {
+            Assert.AreEqual(WorldsBackupState.Failed,
+                            SteamWorldsBackup.BeforeRiskyPlay(game, null).State);
+        }
+
+        [Test]
+        public void BeforeRiskyPlay_OldBackupUnreadable_NewOneMade()
+        {
+            Assume.That(Platform.IsUnix, "Takes the read permission away with chmod");
+            MakeWorlds();
+            var first = Risky();
+            var file  = Path.Combine(first.Path!, "Backups", "old.bak");
+            Chmod("000", file);
+            try
+            {
+                var second = Risky(Time);
+
+                Assert.AreEqual(WorldsBackupState.Made, second.State);
+                Assert.AreNotEqual(first.Path, second.Path);
+            }
+            finally
+            {
+                Chmod("644", file);
+            }
+        }
+
+        private static readonly DateTime Time = new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
+
+        private WorldsBackup Risky(DateTime? now = null)
+            => SteamWorldsBackup.BeforeRiskyPlay(game, userData, now);
+
+        private string DatedName(int i)
+            => $"steam-worlds-1.2.0.0-e212af2372d-202601{i + 1:00}-000000";
+
+        private void MakeDated(int count)
+        {
+            for (var i = 0; i < count; ++i)
+            {
+                var dir = Path.Combine(CopySaves.CopyDataDir(userData, meta.Id), DatedName(i));
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, "older.sav"), $"older {i}");
+            }
+        }
+
         private string Save => Path.Combine(userData, "Save");
 
         private string World => Path.Combine(Save, "76561190000000000", "SaveSlot_1", "PlayerData.sav");
