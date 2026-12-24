@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -78,10 +79,23 @@ namespace CKAN.GUI
         private bool ToolkitReadyToPlay(IRegistryQuerier registry)
         {
             if (CurrentInstance is not GameInstance inst
-                || !CopyToolkit.Applies(inst)
-                || CopyToolkit.Installed(inst, registry))
+                || !CopyToolkit.Applies(inst))
             {
                 return true;
+            }
+            if (CopyToolkit.Installed(inst, registry))
+            {
+                // The registry can't tell whether the files are still there
+                if (CopyToolkit.FileProblem(inst) is not string problem)
+                {
+                    return true;
+                }
+                log.Warn(problem);
+                currentUser.RaiseError("{0}", File.Exists(UpgradeJournal.PathIn(inst.GameDir))
+                                                  ? problem
+                                                  : string.Format(Properties.Resources.MainPlayFilesMissing,
+                                                                  inst.Name));
+                return false;
             }
             if (CopyToolkit.Module(inst, registry) is CkanModule mod)
             {

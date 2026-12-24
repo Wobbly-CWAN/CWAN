@@ -91,11 +91,7 @@ namespace CKAN.CmdLine
 
         /// <returns>Why this copy can't be started, or null if it can</returns>
         internal static string? ProblemWith(CKAN.GameInstance inst, ICopyBasedGame game)
-            // Halfway through, the folder has files of two game versions. Only CWAN's window
-            // asks what to do about it.
-            => File.Exists(UpgradeJournal.PathIn(inst.GameDir))
-                   ? string.Format(Properties.Resources.PlayUnfinishedUpgrade, inst.Name)
-                   : game.PlayProblem(inst.GameDir);
+            => CopyToolkit.FileProblem(inst);
 
         /// <summary>
         /// The instance to start: a folder, an instance name, a copy's id, or the default instance

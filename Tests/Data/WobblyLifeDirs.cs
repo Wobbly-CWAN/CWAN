@@ -1,5 +1,7 @@
 using System.IO;
 
+using NUnit.Framework;
+
 namespace Tests.Data
 {
     /// <summary>
@@ -39,6 +41,27 @@ namespace Tests.Data
             File.WriteAllText(Path.Combine(dir, "doorstop_config.ini"), "[General]");
             File.WriteAllText(Path.Combine(dir, ".doorstop_version"), "4.3.0");
         }
+
+        /// <summary>
+        /// A folder with BepInEx's loader files complete and room for the toolkit
+        /// </summary>
+        public static void MakeLoader(string dir)
+        {
+            Make(dir);
+            AddModLoader(dir);
+            Directory.CreateDirectory(Path.Combine(dir, "BepInEx", "core"));
+            File.WriteAllText(Path.Combine(dir, "BepInEx", "core", "BepInEx.Preloader.dll"), "preloader");
+            Directory.CreateDirectory(Path.GetDirectoryName(ToolkitDll(dir))!);
+        }
+
+        public static string ToolkitDll(string dir)
+            => Path.Combine(dir, "BepInEx", "plugins", "ModdingToolkit", "ModdingToolkit.dll");
+
+        /// <summary>
+        /// Any assembly versioned 0.2.0 or later will do
+        /// </summary>
+        public static void AddToolkit(string dir)
+            => File.Copy(typeof(Assert).Assembly.Location, ToolkitDll(dir));
 
         /// <summary>
         /// An appmanifest for the game like the one Steam writes

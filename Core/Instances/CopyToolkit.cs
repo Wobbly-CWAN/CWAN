@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 using log4net;
@@ -33,6 +34,18 @@ namespace CKAN.Instances
                || (registry.InstalledVersion(game.RequiredModIdentifier, false) is ModuleVersion v
                    && v is not UnmanagedModuleVersion
                    && v.CompareTo(game.RequiredModMinVersion) >= 0);
+
+        /// <summary>
+        /// Why a copy can't start, judged by its files, or null. Null for anything that isn't a copy.
+        /// </summary>
+        public static string? FileProblem(GameInstance inst)
+            => inst.Game is not ICopyBasedGame game || CopyMetadata.Load(inst.GameDir) == null
+                   ? null
+                   // Halfway through, the folder has files of two game versions. Only CWAN's
+                   // window asks what to do about it.
+                   : File.Exists(UpgradeJournal.PathIn(inst.GameDir))
+                       ? string.Format(Properties.Resources.CopyUnfinishedUpgrade, inst.Name)
+                       : game.PlayProblem(inst.GameDir);
 
         /// <summary>
         /// The toolkit release to install into a copy: the newest one compatible with

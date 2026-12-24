@@ -458,4 +458,5 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="DelistedNeeded" xml:space="preserve"><value>This needs {0}, which is no longer on CWAN, so it can't be installed.</value></data>
   <data name="DelistedSuffixHarmfulNotInstalled" xml:space="preserve"><value> (harmful, don't install)</value></data>
   <data name="DelistedAlreadyInstalled" xml:space="preserve"><value>{0} is already installed. It's no longer on CWAN, so there's no newer version to install.</value></data>
+  <data name="CopyUnfinishedUpgrade" xml:space="preserve"><value>An upgrade or rollback of {0} isn't finished, so it can't start yet. Open CWAN first. It asks whether to finish or undo it.</value></data>
 </root>

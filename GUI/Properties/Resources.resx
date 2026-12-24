@@ -675,4 +675,7 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="VersionNoticeClose" xml:space="preserve"><value>Close</value></data>
   <data name="SettingsVersionOpenPage" xml:space="preserve"><value>Open download page</value></data>
   <data name="SettingsVersionCheckFailed" xml:space="preserve"><value>Couldn't check</value></data>
+  <data name="MainPlayFilesMissing" xml:space="preserve"><value>{0} can't start: some files that load its mods are missing. Without them the game would start without mods and use your Steam worlds. An antivirus program may have removed them.
+
+In the mod list, right-click BepInEx and pick Reinstall. Do the same with Modding Toolkit, then play.</value></data>
 </root>

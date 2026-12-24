@@ -9,6 +9,7 @@ using Autofac;
 using CKAN.ConsoleUI.Toolkit;
 using CKAN.Extensions;
 using CKAN.Games;
+using CKAN.Instances;
 using CKAN.Configuration;
 using CKAN.Versioning;
 using CKAN.IO;
@@ -499,8 +500,17 @@ namespace CKAN.ConsoleUI {
         private bool PlayGame(string commandLine)
         {
             // CWAN fork: e.g. refuse to start a copy into a Proton prefix that's busy
-            if (manager.CurrentInstance is GameInstance inst
-                && inst.PrepareLaunch(this))
+            if (manager.CurrentInstance is not GameInstance inst)
+            {
+                return true;
+            }
+            // CWAN fork: a copy without its loader files would use the Steam worlds
+            if (CopyToolkit.FileProblem(inst) is string problem)
+            {
+                RaiseError("{0}", problem);
+                return true;
+            }
+            if (inst.PrepareLaunch(this))
             {
                 inst.PlayGame(commandLine, this);
             }
