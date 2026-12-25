@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -10,6 +11,8 @@ using CKAN.Versioning;
 
 namespace CKAN.Instances
 {
+    public enum ToolkitFit { Fits, UpdateFirst, NotReady }
+
     /// <summary>
     /// CWAN fork: every modded copy has the mod that keeps its saves apart (ModdingToolkit,
     /// which brings BepInEx). The client installs it right after making a copy (D30).
@@ -51,9 +54,16 @@ namespace CKAN.Instances
         /// the copy's game version, if it's new enough to keep saves apart
         /// </summary>
         public static CkanModule? Module(GameInstance inst, IRegistryQuerier registry)
+            => Module(inst, registry, inst.VersionCriteria());
+
+        /// <summary>
+        /// The newest toolkit release for a game version, if it's new enough to keep saves apart
+        /// </summary>
+        public static CkanModule? Module(GameInstance        inst,
+                                         IRegistryQuerier    registry,
+                                         GameVersionCriteria criteria)
             => inst.Game is ICopyBasedGame game
-                   ? Module(game, inst.GameDir, registry,
-                            inst.StabilityToleranceConfig, inst.VersionCriteria())
+                   ? Module(game, inst.GameDir, registry, inst.StabilityToleranceConfig, criteria)
                    : null;
 
         /// <summary>The same for a folder that isn't an instance yet</summary>
@@ -77,6 +87,48 @@ namespace CKAN.Instances
                 return null;
             }
         }
+
+        /// <summary>
+        /// Whether a copy's toolkit, or the one it would get, supports a game version.
+        /// Fits whenever that can't be told, and for anything that isn't a modded copy.
+        /// </summary>
+        public static ToolkitFit Fit(GameInstance inst, IRegistryQuerier? registry, GameVersion? target)
+        {
+            if (inst.Game is not ICopyBasedGame game || CopyMetadata.LoadActive(inst.GameDir) == null
+                || registry == null || target == null)
+            {
+                return ToolkitFit.Fits;
+            }
+            try
+            {
+                var id       = game.RequiredMod(inst.GameDir).Identifier;
+                var criteria = new GameVersionCriteria(target);
+                var release  = Module(inst, registry, criteria);
+                if (!Installed(inst, registry))
+                {
+                    // An empty catalog says nothing about the version
+                    return release != null || !InCatalog(registry, id) ? ToolkitFit.Fits
+                                                                       : ToolkitFit.NotReady;
+                }
+                if (registry.GetInstalledVersion(id) is not CkanModule mine
+                    // The catalog's entry wins, so a wider or narrower game_version_max counts at once
+                    || (registry.GetModuleByVersion(id, mine.version) ?? mine).IsCompatible(criteria))
+                {
+                    return ToolkitFit.Fits;
+                }
+                return release != null && release.version.IsGreaterThan(mine.version)
+                           ? ToolkitFit.UpdateFirst : ToolkitFit.NotReady;
+            }
+            catch (Exception exc)
+            {
+                log.Warn($"Can't tell whether the toolkit fits {inst.Name}", exc);
+                return ToolkitFit.Fits;
+            }
+        }
+
+        private static bool InCatalog(IRegistryQuerier registry, string identifier)
+            => Utilities.DefaultIfThrows(() => registry.AvailableByIdentifier(identifier).ToArray())
+                   is { Length: > 0 };
 
         /// <summary>
         /// Install the toolkit (and what it depends on, not what it recommends) into a copy,

@@ -124,9 +124,9 @@ namespace CKAN.CmdLine
         }
 
         /// <summary>Ask in the terminal. Only a real "no" to going back starts the game.</summary>
-        internal static bool SaysPlay(IUser user)
+        internal static bool SaysPlay(IUser user, string? question = null)
             // Enter means yes, so yes is the safe answer
-            => !user.RaiseYesNoDialog(Properties.Resources.PlayHarmfulGoBack)
+            => !user.RaiseYesNoDialog(question ?? Properties.Resources.PlayHarmfulGoBack)
                && user is not ConsoleUser { InputEnded: true };
 
         private static readonly ILog log = LogManager.GetLogger(typeof(HarmfulCheck));

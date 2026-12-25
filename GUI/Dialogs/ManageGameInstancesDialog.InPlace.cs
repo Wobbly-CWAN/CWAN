@@ -53,13 +53,6 @@ namespace CKAN.GUI
             scanPanel.Controls.Add(scanBar);
             Controls.Add(scanPanel);
 
-            if (!Platform.IsMono)
-            {
-                // Under Mono the labels take the form's scaled font
-                SelectedStatusLabel.ScaleFonts();
-                RemoveAllLinkLabel.ScaleFonts();
-                looking.ScaleFonts();
-            }
             scanBar.Location = new Point(0, looking.PreferredHeight + 12);
         }
 
@@ -72,13 +65,27 @@ namespace CKAN.GUI
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            // Large text needs a wider window for the buttons
-            var spare = ForgetButton.Left - SetAsDefaultCheckbox.Right - ButtonGap;
-            if (spare < 0)
-            {
-                MinimumSize = new Size(Width - spare, MinimumSize.Height);
-            }
+            FitScreen();
             LayoutUnderList();
+            WidenForButtons();
+        }
+
+        /// <summary>
+        /// Scaling can make the window larger than the screen, and then the buttons at the
+        /// bottom or the right are out of reach
+        /// </summary>
+        private void FitScreen()
+        {
+            var area = Screen.FromControl(this).WorkingArea;
+            if (Width > area.Width || Height > area.Height)
+            {
+                MinimumSize = new Size(Math.Min(MinimumSize.Width,  area.Width),
+                                       Math.Min(MinimumSize.Height, area.Height));
+                Size        = new Size(Math.Min(Width,  area.Width),
+                                       Math.Min(Height, area.Height));
+                Location    = new Point(Math.Max(area.Left, Math.Min(Left, area.Right  - Width)),
+                                        Math.Max(area.Top,  Math.Min(Top,  area.Bottom - Height)));
+            }
         }
 
         /// <summary>
@@ -92,13 +99,12 @@ namespace CKAN.GUI
                 return;
             }
             arranging = true;
-            LayoutButtons();
+            var bottom = LayoutButtons() - 6;
             var left   = GameInstancesListView.Left;
             var top    = GameInstancesListView.Top;
             // Not left to anchoring, which skips what is hidden while looking
             var width  = ClientSize.Width - (2 * left);
             GameInstancesListView.Width = HeaderLabel.Width = width;
-            var bottom = Math.Min(ForgetButton.Top, SelectButton.Top) - 6;
             var font   = SelectedStatusLabel.Font;
             var text   = GameInstancesListView.Items.OfType<ListViewItem>()
                                               .Select(lvi => lvi.Tag)
@@ -127,18 +133,70 @@ namespace CKAN.GUI
         }
 
         /// <summary>
-        /// Side by side from the right: the buttons grow with their texts and the text size,
-        /// and would cover each other where the Designer put them
+        /// Side by side from the right, each as wide as its text needs. What doesn't fit
+        /// goes on a row above, the checkbox too.
         /// </summary>
-        private void LayoutButtons()
+        /// <returns>The top of the highest row</returns>
+        private int LayoutButtons()
         {
-            var right = ClientSize.Width - GameInstancesListView.Left;
-            foreach (var button in new Control[] { SelectButton, AddNewButton, RenameButton, ForgetButton })
+            var margin = GameInstancesListView.Left;
+            var right  = ClientSize.Width - margin;
+            var bottom = ClientSize.Height - margin;
+            // One row unless the text needs more than the window has
+            var oneRow = RowWidth() <= ClientSize.Width;
+            foreach (var button in ButtonsFromRight)
             {
-                button.Left = right - button.Width;
-                right       = button.Left - ButtonGap;
+                var size = SizeFor(button);
+                if (!oneRow && right - size.Width < margin && right < ClientSize.Width - margin)
+                {
+                    right   = ClientSize.Width - margin;
+                    bottom -= size.Height + ButtonGap;
+                }
+                button.SetBounds(right - size.Width, bottom - size.Height, size.Width, size.Height);
+                right = button.Left - ButtonGap;
+            }
+            if (!oneRow && right < SetAsDefaultCheckbox.Right)
+            {
+                bottom -= ForgetButton.Height + ButtonGap;
+            }
+            SetAsDefaultCheckbox.Top = bottom - ((ForgetButton.Height + SetAsDefaultCheckbox.Height) / 2);
+            return Math.Min(ForgetButton.Top, SetAsDefaultCheckbox.Top);
+        }
+
+        private Size SizeFor(Button button)
+        {
+            // 12 in the Designer, so this is how much the form was scaled
+            var scale = GameInstancesListView.Left / 12f;
+            var (minWidth, padding) = button == SelectButton ? (140, 16)
+                                      // Room for the arrow
+                                    : button == AddNewButton ? (160, 32)
+                                                             : (80, 16);
+            var text = TextRenderer.MeasureText(button.Text, button.Font);
+            return new Size(Math.Max((int)(minWidth * scale), text.Width + (int)(padding * scale)),
+                            Math.Max((int)(23 * scale), text.Height + 11));
+        }
+
+        /// <summary>How wide the inside of the window must be for the checkbox and all buttons side by side</summary>
+        private int RowWidth()
+            => SetAsDefaultCheckbox.Right + GameInstancesListView.Left
+               + ButtonsFromRight.Sum(button => SizeFor(button).Width + ButtonGap);
+
+        /// <summary>Large text can need a wider window for the buttons</summary>
+        private void WidenForButtons()
+        {
+            var missing = RowWidth() - ClientSize.Width;
+            if (missing > 0)
+            {
+                var area  = Screen.FromControl(this).WorkingArea;
+                var width = Math.Max(Width, Math.Min(Width + missing, area.Width));
+                MinimumSize = new Size(width, MinimumSize.Height);
+                Width       = width;
+                Left        = Math.Max(area.Left, Math.Min(Left, area.Right - width));
             }
         }
+
+        private Button[] ButtonsFromRight
+            => new Button[] { SelectButton, AddNewButton, RenameButton, ForgetButton };
 
         private const int ButtonGap = 6;
 

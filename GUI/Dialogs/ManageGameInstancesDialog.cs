@@ -61,6 +61,8 @@ namespace CKAN.GUI
             ImportFromSteamMenuItem.Visible = false;
             // Upgrade and roll back, as links under the list for the selected copy,
             // one per line (Mono draws a label with two links wrongly)
+            UpgradeLinkLabel.Name  = "UpgradeLinkLabel";
+            RollbackLinkLabel.Name = "RollbackLinkLabel";
             UpgradeLinkLabel.LinkClicked  += (s, e) => UpgradeMenuItem_Click(s, e);
             RollbackLinkLabel.LinkClicked += (s, e) => RollbackMenuItem_Click(s, e);
             Controls.Add(UpgradeLinkLabel);
@@ -90,6 +92,8 @@ namespace CKAN.GUI
             AddNewMenu.Renderer = new FlatToolStripRenderer();
             InstanceListContextMenuStrip.Renderer = new FlatToolStripRenderer();
 
+            // LayoutButtons sizes them
+            SelectButton.AutoSize = AddNewButton.AutoSize = RenameButton.AutoSize = ForgetButton.AutoSize = false;
             layoutReady = true;
             if (manager.XboxScanned)
             {
@@ -657,6 +661,11 @@ namespace CKAN.GUI
             RollbackMenuItem.Available = row != null && CanRollBack(row);
             UpdateCopyActionsLink(row);
             UpdateInPlaceControls(row);
+            LayoutUnderList();
+            if (Visible)
+            {
+                WidenForButtons();
+            }
         }
 
         private readonly GameInstanceManager manager;

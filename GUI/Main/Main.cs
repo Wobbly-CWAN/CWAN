@@ -266,7 +266,7 @@ namespace CKAN.GUI
                                 try
                                 {
                                     // CWAN fork: finish or undo an interrupted upgrade first (D14)
-                                    InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
+                                    InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser, repoData, FinishAnyway);
                                     // This will throw RegistryInUseKraken if locked by another process
                                     regMgr = OpenRegistryUnlessInPlace(CurrentInstance);
                                     if (regMgr == null)
@@ -440,7 +440,7 @@ namespace CKAN.GUI
             }
             CurrentInstance.StabilityToleranceConfig.Changed += StabilityToleranceConfig_Changed;
             // CWAN fork: finish or undo an interrupted upgrade first (D14)
-            InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser);
+            InstanceUpgrader.ResolveUnfinished(Manager, CurrentInstance, currentUser, repoData, FinishAnyway);
             // CWAN fork (D35): copies' shortcuts start this CWAN, so follow it if it has moved
             var copies = Manager.Instances.Values.ToArray();
             Task.Run(() =>
@@ -1093,7 +1093,7 @@ namespace CKAN.GUI
             if (CurrentInstance != null)
             {
                 var registry = RegistryManager.Instance(CurrentInstance, repoData).registry;
-                if (!ToolkitReadyToPlay(registry))
+                if (!ToolkitReadyToPlay(registry, out bool warned))
                 {
                     ManageMods.OnGameExit();
                     return;
@@ -1107,7 +1107,8 @@ namespace CKAN.GUI
                 var incomp = registry.IncompatibleInstalled(CurrentInstance.VersionCriteria())
                     .Where(m => !m.Module.IsDLC && !suppressedIdentifiers.Contains(m.identifier))
                     .ToList();
-                if (incomp.Count != 0 && CurrentInstance.Version() is GameVersion gv)
+                // CWAN fork: not asked again after the warning about the toolkit
+                if (!warned && incomp.Count != 0 && CurrentInstance.Version() is GameVersion gv)
                 {
                     // Warn that it might not be safe to run game with incompatible modules installed
                     string incompatDescrip = string.Join(Environment.NewLine,

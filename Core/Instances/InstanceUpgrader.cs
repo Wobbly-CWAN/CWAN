@@ -124,8 +124,21 @@ namespace CKAN.Instances
                    : null;
 
         public void Save(string gameDir)
-            => JsonConvert.SerializeObject(this, Formatting.Indented)
-                          .WriteThroughTo(PathIn(gameDir));
+        {
+            // Replaced in one step: an empty or half written journal could be neither finished nor undone
+            var path = PathIn(gameDir);
+            var temp = path + ".tmp";
+            JsonConvert.SerializeObject(this, Formatting.Indented)
+                       .WriteThroughTo(temp);
+            if (File.Exists(path))
+            {
+                File.Replace(temp, path, null);
+            }
+            else
+            {
+                File.Move(temp, path);
+            }
+        }
 
         public static void Delete(string gameDir)
         {
@@ -456,11 +469,21 @@ namespace CKAN.Instances
         /// and do that. Once all new files are in place it can only be finished.
         /// </summary>
         /// <returns>true if there was one to sort out</returns>
-        public static bool ResolveUnfinished(GameInstanceManager manager, GameInstance inst, IUser user)
+        /// <param name="manager">The instance manager</param>
+        /// <param name="inst">The copy</param>
+        /// <param name="user">Who to ask</param>
+        /// <param name="repoData">To tell if Modding Toolkit supports the version being moved to</param>
+        /// <param name="finishAnyway">Asks instead of user if it doesn't: gets the question, returns
+        /// true to finish. Undoing must be its default, and what closing it does.</param>
+        public static bool ResolveUnfinished(GameInstanceManager    manager,
+                                             GameInstance           inst,
+                                             IUser                  user,
+                                             RepositoryDataManager? repoData     = null,
+                                             Func<string, bool>?    finishAnyway = null)
         {
             try
             {
-                return ResolveUnfinishedOrThrow(manager, inst, user);
+                return ResolveUnfinishedOrThrow(manager, inst, user, repoData, finishAnyway);
             }
             catch (Kraken k)
             {
@@ -470,9 +493,13 @@ namespace CKAN.Instances
             }
         }
 
-        private static bool ResolveUnfinishedOrThrow(GameInstanceManager manager, GameInstance inst, IUser user)
+        private static bool ResolveUnfinishedOrThrow(GameInstanceManager    manager,
+                                                     GameInstance           inst,
+                                                     IUser                  user,
+                                                     RepositoryDataManager? repoData,
+                                                     Func<string, bool>?    finishAnyway)
         {
-            if (inst.Game is not ICopyBasedGame || UpgradeJournal.Load(inst.GameDir) is not UpgradeJournal journal)
+            if (inst.Game is not ICopyBasedGame || !File.Exists(UpgradeJournal.PathIn(inst.GameDir)))
             {
                 return false;
             }
@@ -481,15 +508,26 @@ namespace CKAN.Instances
             {
                 return false;
             }
+            if (Utilities.DefaultIfThrows(() => UpgradeJournal.Load(inst.GameDir)) is not UpgradeJournal journal)
+            {
+                user.RaiseError(Properties.Resources.CopyUnreadableUpgrade, inst.Name);
+                return true;
+            }
             var what = string.Format(journal.Operation == UpgradeOperation.Upgrade
                                          ? Properties.Resources.InstanceUpgraderUnfinishedUpgrade
                                          : Properties.Resources.InstanceUpgraderUnfinishedRollback,
                                      inst.Name,
                                      GameSource.DescribeVersion(journal.ToVersion, journal.ToBuildHash));
-            if (journal.Phase == UpgradePhase.Finishing
-                || user.RaiseYesNoDialog(string.Format(Properties.Resources.InstanceUpgraderFinishOrUndo,
-                                                       what,
-                                                       GameSource.DescribeVersion(meta?.Version, meta?.BuildHash))))
+            // CWAN fork (D130): finishing is allowed, with a warning, and undoing is the default
+            bool AskToFinish()
+                => finishAnyway != null && repoData != null
+                   && PlayGuard.FinishProblem(inst, RegistryManager.ReadOnlyRegistry(inst, repoData),
+                                              journal) is string problem
+                       ? finishAnyway(problem)
+                       : user.RaiseYesNoDialog(string.Format(Properties.Resources.InstanceUpgraderFinishOrUndo,
+                                                             what,
+                                                             GameSource.DescribeVersion(meta?.Version, meta?.BuildHash)));
+            if (journal.Phase == UpgradePhase.Finishing || AskToFinish())
             {
                 user.RaiseMessage(Properties.Resources.InstanceUpgraderFinishing, inst.Name);
                 Resume(manager, inst);

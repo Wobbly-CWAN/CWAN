@@ -498,6 +498,41 @@ namespace CKAN.ConsoleUI {
                                                        new DirectoryInfo(manager.CurrentInstance.GameDir))
                                   .First());
 
+        /// <summary>
+        /// CWAN fork (D130): a copy whose toolkit may not load would use the Steam worlds
+        /// </summary>
+        /// <returns>true if the game can start</returns>
+        private bool ReadyToPlayCopy(GameInstance inst)
+        {
+            if (PlayGuard.Refusal(inst) is string refusal)
+            {
+                RaiseError("{0}", refusal);
+                return false;
+            }
+            if (PlayGuard.Check(inst, registry) is not PlayWarning warning)
+            {
+                return true;
+            }
+            var dialog = new ConsoleMessageDialog(
+                theme,
+                PlayGuard.Text(warning, inst, PlayGuard.Backup(inst), false),
+                new List<string>()
+                {
+                    Properties.Resources.PlayGuardGoBack,
+                    Properties.Resources.PlayGuardPlay,
+                });
+            // Leaving with Esc doesn't start the game
+            dialog.AddBinding(Keys.Escape, sender =>
+            {
+                dialog.PressButton(0);
+                return false;
+            });
+            var play = dialog.Run() == 1;
+            DrawBackground();
+            Draw();
+            return play;
+        }
+
         private bool PlayGame(string commandLine)
         {
             // CWAN fork: e.g. refuse to start a copy into a Proton prefix that's busy
@@ -526,6 +561,11 @@ namespace CKAN.ConsoleUI {
                     {
                         return true;
                     }
+                }
+                // Copies only: what's above refuses or repairs a game modded in place
+                else if (!ReadyToPlayCopy(inst))
+                {
+                    return true;
                 }
                 if (inst.PrepareLaunch(this))
                 {

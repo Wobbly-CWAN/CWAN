@@ -260,6 +260,35 @@ namespace Tests.GUI
             Assert.IsFalse(((ToolStripItem)Field(dialog, "CloneGameInstanceMenuItem")).Available, "clone");
         }
 
+        // Scaled as GamesWindowLayoutTests does, with the longest set of controls under the list
+        [TestCase(1.5f),
+         TestCase(2f)]
+        public void InPlaceRow_LargeText_NothingCoversAnother(float factor)
+        {
+            f.Modded();
+            RegistryManager.DisposeAll();
+            var dialog = Open(f.Manager, factor);
+            Items(dialog).Single(i => i.Tag is GameRow).Selected = true;
+            Application.DoEvents();
+
+            var link = Control<LinkLabel>(dialog, "RemoveAllLinkLabel");
+            Assert.IsTrue(link.Visible, "the link shows");
+            Assert.GreaterOrEqual(link.Height, link.Font.Height, "remove all link's line");
+            var controls = new string[] { "SelectedStatusLabel", "RemoveAllLinkLabel", "SelectButton",
+                                          "AddNewButton", "RenameButton", "ForgetButton" }
+                               .Select(name => Control<Control>(dialog, name))
+                               .ToArray();
+            foreach (var one in controls)
+            {
+                foreach (var other in controls.Where(c => c != one))
+                {
+                    Assert.IsFalse(one.Bounds.IntersectsWith(other.Bounds), $"{one.Name} covers {other.Name}");
+                }
+            }
+            var area = Screen.FromControl(dialog).WorkingArea;
+            Assert.LessOrEqual(dialog.Width, area.Width, "window no wider than the screen");
+        }
+
         [Test]
         public void ActionLinks_ReadableOnADarkBackColour()
         {
@@ -913,7 +942,7 @@ namespace Tests.GUI
         private InPlaceModding Modding(IUser? user)
             => new InPlaceModding(f.Manager, f.RepoData, f.Mirror, f.Repos, user);
 
-        private ManageGameInstancesDialog Show(GameInstanceManager manager)
+        private ManageGameInstancesDialog Show(GameInstanceManager manager, float scale = 1)
         {
             var dialog = new ManageGameInstancesDialog(manager, false, f.User, null, f.RepoData)
             {
@@ -927,14 +956,20 @@ namespace Tests.GUI
                 openFolder = opened.Add,
             };
             forms.Add(dialog);
+            if (scale > 1)
+            {
+                // Windows' text size scales the layout once and the font twice
+                dialog.Scale(new SizeF(scale, scale));
+                dialog.Font = new Font(dialog.Font.FontFamily, dialog.Font.Size * scale * scale);
+            }
             dialog.Show();
             return dialog;
         }
 
         /// <summary>Shown and filled, which takes a look off the UI thread for a new manager</summary>
-        private ManageGameInstancesDialog Open(GameInstanceManager manager)
+        private ManageGameInstancesDialog Open(GameInstanceManager manager, float scale = 1)
         {
-            var dialog = Show(manager);
+            var dialog = Show(manager, scale);
             Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
             Application.DoEvents();
             return dialog;

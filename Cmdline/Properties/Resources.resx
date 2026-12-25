@@ -398,7 +398,6 @@ It runs when you play. Open CWAN first and untick the mod in the list. Click App
 It runs when you play. To remove it, run: cwan remove {1} --gamedir "{2}"</value></data>
   <data name="PlayHarmfulGoBack" xml:space="preserve"><value>Go back without starting the game?</value></data>
   <data name="PlayHarmfulStarting" xml:space="preserve"><value>Starting the game anyway, because nobody can answer a question here.</value></data>
-  <data name="PlayUnfinishedUpgrade" xml:space="preserve"><value>An upgrade or rollback of {0} isn't finished, so it can't start yet. Open CWAN first. It asks whether to finish or undo it.</value></data>
   <data name="InstanceModInPlaceNoGame" xml:space="preserve"><value>CWAN couldn't find a Wobbly Life from the Xbox app. Install it there and start it once, then try again. If you used --from, check the folder.</value></data>
   <data name="InstanceModInPlaceConfirm" xml:space="preserve"><value>Add mods to Wobbly Life (Xbox)? Mods go into the game you already have, for everyone who plays it on this computer. Your Xbox worlds are safe, but they won't show up while mods are on: you start with an empty list and make new worlds. Your Xbox worlds come back when you remove the mods.</value></data>
   <data name="InstanceModInPlacePickGame" xml:space="preserve"><value>CWAN found more than one Xbox app install of Wobbly Life. Pick one with --from.</value></data>
@@ -411,4 +410,8 @@ It runs when you play. To remove it, run: cwan remove {1} --gamedir "{2}"</value
   <data name="InstanceRepairPickGame" xml:space="preserve"><value>Say which game to repair: cwan instance repair name</value></data>
   <data name="InstanceRepairKept" xml:space="preserve"><value>The old files are in {0}.</value></data>
   <data name="InstanceUnavailableLine" xml:space="preserve"><value>{0}  {1}  {2}</value></data>
+  <data name="UpgradeGoBack" xml:space="preserve"><value>Stop here, without changing the version?</value></data>
+  <data name="UpgradeFinishGoBack" xml:space="preserve"><value>Stop here, without finishing?</value></data>
+  <data name="UpgradeUndoHint" xml:space="preserve"><value>To undo it, run: cwan instance upgrade "{0}" --undo</value></data>
+  <data name="UnsupportedNeedsFlag" xml:space="preserve"><value>Nobody can answer a question here, so CWAN stopped. To go on anyway, add {0}.</value></data>
 </root>
