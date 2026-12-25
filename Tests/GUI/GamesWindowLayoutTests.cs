@@ -40,18 +40,56 @@ namespace Tests.GUI
                 Assert.GreaterOrEqual(rollback.Height, rollback.Font.Height, "roll back link's line");
                 Assert.GreaterOrEqual(upgrade.Top,  list.Bottom,    "upgrade link under the list");
                 Assert.GreaterOrEqual(rollback.Top, upgrade.Bottom, "roll back link under upgrade");
-                foreach (var button in Buttons(dialog))
-                {
-                    Assert.LessOrEqual(rollback.Bottom, button.Top, "links above " + button.Name);
-                }
                 AssertButtons(dialog);
-                // On a screen too narrow to widen, the checkbox is covered first
-                if (dialog.Width < Screen.FromControl(dialog).WorkingArea.Width)
+                AssertCheckbox(dialog);
+                var area = Screen.FromControl(dialog).WorkingArea;
+                Assert.IsTrue(area.Contains(dialog.Bounds), $"window {dialog.Bounds} inside the screen {area}");
+            });
+        }
+
+        [Test]
+        public void NormalText_OneRowInTheUsualPlaces()
+        {
+            WithDialog(1f, dialog =>
+            {
+                // The Designer's sizes, larger if the screen is scaled
+                var margin = Find<ListView>(dialog, "GameInstancesListView").Left;
+                var scale  = margin / 12f;
+                var height = (int)(23 * scale);
+                var right  = dialog.ClientSize.Width - margin;
+                foreach (var (name, designed) in new (string, int)[]
+                         {
+                             ("SelectButton", 140), ("AddNewButton", 160),
+                             ("RenameButton",  80), ("ForgetButton",  80),
+                         })
                 {
-                    Assert.GreaterOrEqual(Find<Button>(dialog, "ForgetButton").Left,
-                                          Find<CheckBox>(dialog, "SetAsDefaultCheckbox").Right,
-                                          "buttons right of the checkbox");
+                    var width = (int)(designed * scale);
+                    Assert.AreEqual(new Rectangle(right - width, dialog.ClientSize.Height - margin - height,
+                                                  width, height),
+                                    Find<Button>(dialog, name).Bounds, name);
+                    right -= width + 6;
                 }
+                AssertCheckbox(dialog);
+            });
+        }
+
+        // At 560 only the checkbox moves up
+        [TestCase(560, 1),
+         TestCase(400, 2),
+         TestCase(300, 3)]
+        public void NarrowWindow_RowsAboveEachOther(int width, int rows)
+        {
+            WithDialog(1f, dialog =>
+            {
+                var scaled = width * Find<ListView>(dialog, "GameInstancesListView").Left / 12;
+                dialog.MinimumSize = Size.Empty;
+                dialog.ClientSize  = new Size(scaled, dialog.ClientSize.Height);
+                Application.DoEvents();
+
+                Assert.AreEqual(scaled, dialog.ClientSize.Width, "the window took the size");
+                Assert.AreEqual(rows, Buttons(dialog).Select(b => b.Top).Distinct().Count(), "rows");
+                AssertButtons(dialog);
+                AssertCheckbox(dialog);
             });
         }
 
@@ -104,6 +142,20 @@ namespace Tests.GUI
                     Assert.IsFalse(button.Bounds.IntersectsWith(other.Bounds),
                                    $"{button.Name} covers {other.Name}");
                 }
+            }
+        }
+
+        private static void AssertCheckbox(ManageGameInstancesDialog dialog)
+        {
+            var checkbox = Find<CheckBox>(dialog, "SetAsDefaultCheckbox");
+            Assert.IsTrue(dialog.ClientRectangle.Contains(checkbox.Bounds), "checkbox inside the window");
+            Assert.GreaterOrEqual(checkbox.Top, Find<LinkLabel>(dialog, "RollbackLinkLabel").Bottom,
+                                  "links above the checkbox");
+            foreach (var button in Buttons(dialog))
+            {
+                Assert.IsFalse(button.Bounds.IntersectsWith(checkbox.Bounds), button.Name + " covers the checkbox");
+                Assert.GreaterOrEqual(button.Top, Find<LinkLabel>(dialog, "RollbackLinkLabel").Bottom,
+                                      "links above " + button.Name);
             }
         }
 
