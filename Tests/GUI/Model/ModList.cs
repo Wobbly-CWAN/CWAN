@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.ComponentModel;
 using System.Drawing;
@@ -296,6 +297,199 @@ namespace Tests.GUI
 
                 // Assert
                 Assert.IsFalse(result);
+            }
+        }
+
+        // CWAN fork: ticking a mod's update brings along the updates that it needs
+        [TestCase(new string[] { "Mod" },        false, false,
+                  new string[] { "Mod 1.0 -> 2.0, chosen", "Kit 1.0 -> 2.0, needed for Mod 2.0" },
+                  TestName = "ComputeUserChangeSet_UpdateNeedsNewerKit_BringsItAlong"),
+         TestCase(new string[] { "Mod", "Kit" }, false, false,
+                  new string[] { "Mod 1.0 -> 2.0, chosen", "Kit 1.0 -> 2.0, chosen" },
+                  TestName = "ComputeUserChangeSet_UpdateAll_OneRound"),
+         TestCase(new string[] { "Mod" },        true,  false,
+                  new string[] { },
+                  TestName = "ComputeUserChangeSet_KitHeld_KitStays"),
+         TestCase(new string[] { "Mod" },        true,  true,
+                  new string[] { "Mod 1.0 -> 2.0, chosen", "Kit 1.0 -> 2.0, needed for Mod 2.0" },
+                  TestName = "ComputeUserChangeSet_KitHeldAndPlayerAgreed_BringsItAlong")]
+        public void ComputeUserChangeSet_WithNeededUpdates_Works(string[] ticked,
+                                                                 bool     held,
+                                                                 bool     agreed,
+                                                                 string[] expected)
+        {
+            // Arrange
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(
+                                      RelationshipResolverTests.MergeWithDefaults(
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""1.0"" }",
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""2.0"" }",
+                                          @"{ ""identifier"": ""Mod"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.0"" } ] }",
+                                          @"{ ""identifier"": ""Mod"", ""version"": ""2.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }")
+                                      .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                var guiConfig = new GUIConfiguration();
+                var labels    = ModuleLabelList.GetDefaultLabels();
+                var registry  = regMgr.registry;
+                foreach (var module in repoData.Manager
+                                               .GetAllAvailableModules(Enumerable.Repeat(repo.repo, 1))
+                                               .Select(am => am.module_version.Values.First()))
+                {
+                    registry.RegisterModule(module, Array.Empty<string>(), inst.KSP, false);
+                }
+                if (held)
+                {
+                    labels.LabelsFor(inst.KSP.Name).First(l => l.HoldVersion).Add(inst.KSP.Game, "Kit");
+                }
+                var modules = ModList.GetGUIMods(registry, repoData.Manager,
+                                                 inst.KSP, labels, cache, guiConfig)
+                                     .ToArray();
+                var modlist = new ModList(modules, inst.KSP, labels, new ModuleTagList(),
+                                          guiConfig, graphics);
+                var grid    = new DataGridView();
+                grid.Columns.AddRange(StandardColumns);
+                grid.Rows.AddRange(modlist.full_list_of_mod_rows.Values.ToArray());
+
+                // Act
+                foreach (var ident in ticked)
+                {
+                    var gmod = modules.First(m => m.Identifier == ident);
+                    gmod.UpdateHeldToo = agreed;
+                    gmod.SelectedMod   = gmod.ChosenUpdate;
+                }
+                var changeset = modlist.ComputeUserChangeSet(registry, inst.KSP,
+                                                             grid.Columns[1], grid.Columns[2]);
+
+                // Assert
+                var mod = modules.First(m => m.Identifier == "Mod");
+                Assert.AreEqual("2.0", mod.LatestVersion);
+                Assert.AreEqual(!held, mod.HasUpdate);
+                Assert.AreEqual(held ? "2.0" : null, mod.HeldUpdate?.version.ToString());
+                CollectionAssert.AreEquivalent(
+                    expected,
+                    changeset.OfType<ModUpgrade>()
+                             .Select(ch => $"{ch.Mod} -> {ch.targetMod.version}, "
+                                           + (ch.IsUserRequested
+                                                  ? "chosen"
+                                                  : "needed for " + string.Join(", ", ch.Reasons
+                                                                                        .OfType<SelectionReason.Depends>()
+                                                                                        .Select(r => r.Parent)))));
+                Assert.AreEqual(expected.Length, changeset.Count, "Nothing but updates");
+            }
+        }
+
+        // CWAN fork: a needed mod that the player removes in the same change isn't brought along
+        [Test]
+        public void ComputeUserChangeSet_NeededModTickedForRemoval_NotBroughtAlong()
+        {
+            WithModAndKit(new string[] { }, (inst, registry, modlist, grid, modules) =>
+            {
+                var mod = modules.First(m => m.Identifier == "Mod");
+                var kit = modules.First(m => m.Identifier == "Kit");
+                mod.SelectedMod = mod.ChosenUpdate;
+                kit.SelectedMod = null;
+
+                var changeset = modlist.ComputeUserChangeSet(registry, inst,
+                                                             grid.Columns[1], grid.Columns[2]);
+
+                Assert.AreEqual(GUIModChangeType.Remove,
+                                changeset.Single(ch => ch.Mod.identifier == "Kit").ChangeType);
+                CollectionAssert.DoesNotContain(changeset.OfType<ModUpgrade>()
+                                                         .Select(ch => ch.Mod.identifier),
+                                                "Kit");
+            });
+        }
+
+        // CWAN fork: files that really are missing are still called that
+        [Test]
+        public void ComputeUserChangeSet_FilesMissing_SaysReinstall()
+        {
+            WithModAndKit(new string[] { "Gone" }, (inst, registry, modlist, grid, modules) =>
+            {
+                var gone = modules.First(m => m.Identifier == "Gone");
+                Assert.IsTrue(gone.HasUpdate);
+                gone.SelectedMod = gone.ChosenUpdate;
+                // What a tick in the Update column does when the version stays the same
+                var upgradeCol = grid.Columns[1];
+                upgradeCol.Visible = true;
+                var row = modlist.full_list_of_mod_rows["Gone"];
+                ((DataGridViewCheckBoxCell)row.Cells[upgradeCol.Index]).Value = true;
+
+                var change = modlist.ComputeUserChangeSet(registry, inst, upgradeCol, grid.Columns[2])
+                                    .Single();
+
+                Assert.AreEqual("Gone", change.Mod.identifier);
+                Assert.AreEqual(CKAN.GUI.Properties.Resources.MainChangesetReinstallMissing,
+                                change.Description);
+            });
+        }
+
+        /// <summary>
+        /// Kit 1.0 and Mod 1.0 installed, Mod 2.0 needs Kit 2.0. Mods named in missing are
+        /// installed too, with a file that isn't there.
+        /// </summary>
+        private void WithModAndKit(string[] missing,
+                                   Action<CKAN.GameInstance, CKAN.Registry, ModList,
+                                          DataGridView, GUIMod[]> test)
+        {
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(
+                                      RelationshipResolverTests.MergeWithDefaults(
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""1.0"" }",
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""2.0"" }",
+                                          @"{ ""identifier"": ""Gone"", ""version"": ""1.0"" }",
+                                          @"{ ""identifier"": ""Mod"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.0"" } ] }",
+                                          @"{ ""identifier"": ""Mod"", ""version"": ""2.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }")
+                                      .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                var guiConfig = new GUIConfiguration();
+                var labels    = ModuleLabelList.GetDefaultLabels();
+                var registry  = regMgr.registry;
+                var available = repoData.Manager
+                                        .GetAllAvailableModules(Enumerable.Repeat(repo.repo, 1))
+                                        .Select(am => am.module_version.Values.First())
+                                        .ToArray();
+                foreach (var module in available.Where(m => m.identifier != "Gone"))
+                {
+                    registry.RegisterModule(module, Array.Empty<string>(), inst.KSP, false);
+                }
+                foreach (var ident in missing)
+                {
+                    var file = inst.KSP.ToAbsoluteGameDir("GameData/missing.txt");
+                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                    File.WriteAllText(file, ident);
+                    registry.RegisterModule(available.First(m => m.identifier == ident),
+                                            new string[] { file }, inst.KSP, false);
+                    File.Delete(file);
+                }
+                var modules = ModList.GetGUIMods(registry, repoData.Manager,
+                                                 inst.KSP, labels, cache, guiConfig)
+                                     .ToArray();
+                var modlist = new ModList(modules, inst.KSP, labels, new ModuleTagList(),
+                                          guiConfig, graphics);
+                var grid    = new DataGridView();
+                grid.Columns.AddRange(StandardColumns);
+                grid.Rows.AddRange(modlist.full_list_of_mod_rows.Values.ToArray());
+
+                test(inst.KSP, registry, modlist, grid, modules);
             }
         }
 

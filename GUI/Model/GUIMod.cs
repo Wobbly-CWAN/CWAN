@@ -61,6 +61,55 @@ namespace CKAN.GUI
         public DelistedMod? Delisted { get; internal set; }
         public bool IsAutoInstalled => InstalledMod?.AutoInstalled ?? false;
         public bool HasUpdate { get; set; }
+
+        /// <summary>
+        /// CWAN fork: the version an update goes to, other updates that it needs included.
+        /// LatestCompatibleMod only looks at what's installed now.
+        /// </summary>
+        public CkanModule? UpdateTarget { get; private set; }
+
+        /// <summary>CWAN fork: a newer version that needs an update of a mod the player holds</summary>
+        public CkanModule? HeldUpdate { get; private set; }
+
+        /// <summary>CWAN fork: the updates of held mods that HeldUpdate needs</summary>
+        public IReadOnlyCollection<CkanModule> HeldNeeded { get; private set; } = Array.Empty<CkanModule>();
+
+        /// <summary>CWAN fork: the player agreed to update the held mods with this one</summary>
+        public bool UpdateHeldToo { get; set; }
+
+        /// <summary>CWAN fork: what a tick in the Update column asks for</summary>
+        public CkanModule? ChosenUpdate => UpdateHeldToo ? HeldUpdate
+                                                         : UpdateTarget ?? LatestCompatibleMod;
+
+        /// <summary>
+        /// CWAN fork: set what this installed mod can be updated to
+        /// </summary>
+        /// <returns>true if anything changed</returns>
+        internal bool SetUpdate(CkanModule?                     target,
+                                CkanModule?                     heldUpdate,
+                                IReadOnlyCollection<CkanModule> heldNeeded)
+        {
+            var changed = HasUpdate != (target != null)
+                          || !Equals(UpdateTarget, target)
+                          || !Equals(HeldUpdate, heldUpdate);
+            HasUpdate    = target != null;
+            UpdateTarget = target;
+            HeldUpdate   = heldUpdate;
+            HeldNeeded   = heldNeeded;
+            UpdateHeldToo &= heldUpdate != null;
+            if ((heldUpdate ?? target ?? LatestCompatibleMod)?.version is ModuleVersion latest)
+            {
+                LatestVersion = latest.ToString(hideEpochs, hideV);
+            }
+            return changed;
+        }
+
+        internal string InstalledVersionOf(string identifier)
+            => registry.InstalledModule(identifier)?.Module.version.ToString(hideEpochs, hideV) ?? "-";
+
+        private readonly bool hideEpochs;
+        private readonly bool hideV;
+
         public bool HasReplacement { get; private set; }
         public bool IsIncompatible { get; private set; }
         public bool IsAutodetected { get; private set; }
@@ -187,6 +236,8 @@ namespace CKAN.GUI
                       bool  hideV)
         {
             this.registry  = registry;
+            this.hideEpochs = hideEpochs;
+            this.hideV      = hideV;
             Identifier     = mod.identifier;
             // CWAN fork (D112)
             Delisted       = DelistedMods.ForGame(instance.Game)?.Find(Identifier, repoDataMgr,
@@ -342,7 +393,9 @@ namespace CKAN.GUI
             {
                 if (installed != null
                     && SelectedMod != null
-                    && SelectedMod == LatestAvailableMod
+                    && (SelectedMod == LatestAvailableMod
+                        // CWAN fork: LatestAvailableMod only looks at what's installed now
+                        || SelectedMod == ChosenUpdate)
                     && SelectedMod.version > installed.version)
                 {
                     yield return new ModUpgrade(Mod,

@@ -20,6 +20,7 @@ All notable changes to this project will be documented in this file.
 - [GUI] Avoid null values for auto-sized columns (#4657 by: HebaruSan)
 - [Multiple] Better partial upgrade checking (#4669, #4671, #4686, #4695 by: HebaruSan)
 - [GUI] Upgrading a mod together with a dependency it needs a newer version of no longer fails the dependency check when other mods are installed in the same changeset
+- [Multiple] Updating a mod whose new version needs a newer version of another installed mod updates both, instead of reinstalling the old version or saying it's already up to date
 
 ### Internal
 

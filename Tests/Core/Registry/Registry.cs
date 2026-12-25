@@ -404,6 +404,129 @@ namespace Tests.Core.Registry
             }
         }
 
+        // CWAN fork: an update brings along the updates that it needs
+        [TestCase(new string[] { "Mod" },          new string[] { },
+                  new string[] { "Mod 2.0 <- ", "Kit 3.0 <- Mod 2.0", "Loader 2.0 <- Kit 3.0" },
+                  TestName = "UpgradeableModulesWithNeeded_NeedsNewerKitAndLoader_BringsThemAlong"),
+         TestCase(new string[] { "Kit" },          new string[] { },
+                  new string[] { "Kit 3.0 <- ", "Loader 2.0 <- Kit 3.0" },
+                  TestName = "UpgradeableModulesWithNeeded_KitAlone_LeavesModsAlone"),
+         TestCase(new string[] { "Mod", "Kit" },   new string[] { },
+                  new string[] { "Mod 2.0 <- ", "Kit 3.0 <- ", "Loader 2.0 <- Kit 3.0" },
+                  TestName = "UpgradeableModulesWithNeeded_BothChosen_OnlyLoaderIsNeeded"),
+         TestCase(new string[] { "Other" },        new string[] { },
+                  new string[] { "Other 2.0 <- " },
+                  TestName = "UpgradeableModulesWithNeeded_NothingNeeded_OnlyChosen"),
+         TestCase(new string[] { "Mod" },          new string[] { "Kit" },
+                  new string[] { "Mod 1.5 <- " },
+                  TestName = "UpgradeableModulesWithNeeded_KitHeld_NewestThatFits"),
+         TestCase(new string[] { "Mod" },          new string[] { "Loader" },
+                  new string[] { "Mod 1.5 <- " },
+                  TestName = "UpgradeableModulesWithNeeded_LoaderHeld_NewestThatFits"),
+         TestCase(new string[] { "Lib" },          new string[] { },
+                  new string[] { "Lib 2.0 <- ", "User 2.0 <- Lib 2.0" },
+                  TestName = "UpgradeableModulesWithNeeded_OldDependerWouldBreak_BringsItAlong"),
+         TestCase(new string[] { "NotInstalled" }, new string[] { },
+                  new string[] { },
+                  TestName = "UpgradeableModulesWithNeeded_NotInstalled_Nothing")]
+        public void UpgradeableModulesWithNeeded_Works(string[] chosen, string[] held, string[] expected)
+        {
+            // Arrange
+            var installed = new string[]
+            {
+                @"{ ""identifier"": ""Loader"", ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Kit"",    ""version"": ""1.0"", ""depends"": [ { ""name"": ""Loader"" } ] }",
+                @"{ ""identifier"": ""Mod"",    ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.0"" } ] }",
+                @"{ ""identifier"": ""Other"",  ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.0"" } ] }",
+                @"{ ""identifier"": ""Lib"",    ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""User"",   ""version"": ""1.0"", ""depends"": [ { ""name"": ""Lib"", ""max_version"": ""1.0"" } ] }",
+            };
+            var available = installed.Concat(new string[]
+            {
+                @"{ ""identifier"": ""Loader"", ""version"": ""2.0"" }",
+                @"{ ""identifier"": ""Kit"",    ""version"": ""3.0"", ""depends"": [ { ""name"": ""Loader"", ""min_version"": ""2.0"" } ] }",
+                @"{ ""identifier"": ""Mod"",    ""version"": ""1.5"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.0"" } ] }",
+                @"{ ""identifier"": ""Mod"",    ""version"": ""2.0"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""3.0"" } ] }",
+                @"{ ""identifier"": ""Other"",  ""version"": ""2.0"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.0"" } ] }",
+                @"{ ""identifier"": ""Lib"",    ""version"": ""2.0"" }",
+                @"{ ""identifier"": ""User"",   ""version"": ""2.0"", ""depends"": [ { ""name"": ""Lib"" } ] }",
+            }).ToArray();
+            var user = new NullUser();
+            using (var gameInstWrapper = new DisposableKSP())
+            using (var repo = new TemporaryRepository(RelationshipResolverTests.MergeWithDefaults(available)
+                                                                               .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            {
+                var registry = new CKAN.Registry(repoData.Manager, repo.repo);
+                foreach (var m in RelationshipResolverTests.MergeWithDefaults(installed)
+                                                           .Select(CkanModule.FromJson))
+                {
+                    registry.RegisterModule(m, Array.Empty<string>(), gameInstWrapper.KSP, false);
+                }
+
+                // Act
+                var result = registry.UpgradeableModulesWithNeeded(gameInstWrapper.KSP, chosen,
+                                                                   held.ToHashSet(),
+                                                                   // The test mods have no files
+                                                                   registry.Installed(false).Keys.ToHashSet());
+
+                // Assert
+                CollectionAssert.AreEquivalent(
+                    expected,
+                    result.Select(tuple => $"{tuple.module} <- {string.Join(", ", tuple.neededBy.Select(m => m.ToString()))}"));
+            }
+        }
+
+        // CWAN fork: chosen updates that exclude each other are answered as without the needed ones
+        [TestCase(@"""conflicts"": [ { ""name"": ""Right"", ""min_version"": ""2.0"" } ]", @"""depends"": []",
+                  TestName = "UpgradeableModulesWithNeeded_ChosenConflict_SameAsChosenAlone"),
+         TestCase(@"""depends"": [ { ""name"": ""Lib"", ""min_version"": ""2.0"" } ]",
+                  @"""depends"": [ { ""name"": ""Lib"", ""max_version"": ""1.0"" } ]",
+                  TestName = "UpgradeableModulesWithNeeded_ChosenNeedDifferentLibs_SameAsChosenAlone")]
+        public void UpgradeableModulesWithNeeded_ChosenExcludeEachOther(string left, string right)
+        {
+            // Arrange
+            var installed = new string[]
+            {
+                @"{ ""identifier"": ""Lib"",   ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Left"",  ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Right"", ""version"": ""1.0"" }",
+            };
+            var available = installed.Concat(new string[]
+            {
+                @"{ ""identifier"": ""Lib"",   ""version"": ""2.0"" }",
+                @"{ ""identifier"": ""Left"",  ""version"": ""2.0"", " + left + " }",
+                @"{ ""identifier"": ""Right"", ""version"": ""2.0"", " + right + " }",
+            }).ToArray();
+            var user = new NullUser();
+            using (var gameInstWrapper = new DisposableKSP())
+            using (var repo = new TemporaryRepository(RelationshipResolverTests.MergeWithDefaults(available)
+                                                                               .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            {
+                var registry = new CKAN.Registry(repoData.Manager, repo.repo);
+                foreach (var m in RelationshipResolverTests.MergeWithDefaults(installed)
+                                                           .Select(CkanModule.FromJson))
+                {
+                    registry.RegisterModule(m, Array.Empty<string>(), gameInstWrapper.KSP, false);
+                }
+                var chosen = new string[] { "Left", "Right" };
+                // The test mods have no files
+                var noFiles = registry.Installed(false).Keys.ToHashSet();
+
+                // Act
+                var result = registry.UpgradeableModulesWithNeeded(gameInstWrapper.KSP, chosen,
+                                                                   new HashSet<string>(), noFiles);
+                var before = registry.UpgradeableModules(gameInstWrapper.KSP,
+                                                         new HashSet<string>() { "Lib" }, noFiles);
+
+                // Assert
+                CollectionAssert.AreEquivalent(before.Select(m => m.ToString()),
+                                               result.Select(tuple => tuple.module.ToString()));
+                CollectionAssert.IsEmpty(result.SelectMany(tuple => tuple.neededBy));
+            }
+        }
+
         [TestCase(new string[] { },
                   new string[] { },
                   new string[] { }),

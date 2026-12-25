@@ -114,6 +114,48 @@ namespace Tests.Core.Instances
             }
         }
 
+        // CWAN fork: a mod whose new version needs a newer loader brings it along
+        [Test]
+        public void Update_ModNeedsNewerLoader_BringsItAlong()
+        {
+            using (var f = new InPlaceFixture("6.0.0-be.2"))
+            {
+                var inst = f.Enable();
+                f.Install(inst, (GamePassCatalog.Loader,  "6.0.0-be.1"),
+                                (GamePassCatalog.Toolkit, "0.4.10"),
+                                (GamePassCatalog.TestMod, "1.0"));
+                var proxy  = File.ReadAllText(f.InGame("winhttp.dll"));
+                var regMgr = f.Registry(inst);
+
+                var updates = regMgr.registry.UpgradeableModulesWithNeeded(
+                                  inst, new[] { GamePassCatalog.TestMod }, new HashSet<string>());
+
+                // Toolkit 0.4.11 is there too, but nothing needs it
+                CollectionAssert.AreEquivalent(
+                    new[]
+                    {
+                        $"{GamePassCatalog.TestMod} 1.1 <- ",
+                        $"{GamePassCatalog.Loader} 6.0.0-be.2 <- {GamePassCatalog.TestMod} 1.1",
+                    },
+                    updates.Select(t => $"{t.module} <- {string.Join(", ", t.neededBy.Select(m => m.ToString()))}"));
+                HashSet<string>? dirs = null;
+                Installer(f, inst).Upgrade(updates.Select(t => t.module).ToArray(),
+                                           new NetAsyncModulesDownloader(f.User, f.Manager.Cache!),
+                                           ref dirs, regMgr, ConfirmPrompt: false);
+
+                AssertOn(f, inst);
+                Assert.AreNotEqual(proxy, File.ReadAllText(f.InGame("winhttp.dll")));
+                CollectionAssert.AreEquivalent(
+                    new[]
+                    {
+                        $"{GamePassCatalog.Loader} 6.0.0-be.2",
+                        $"{GamePassCatalog.Toolkit} 0.4.10",
+                        $"{GamePassCatalog.TestMod} 1.1",
+                    },
+                    Installed(f, inst));
+            }
+        }
+
         [Test]
         public void Cancelled_OnAgainWithTheOldFiles()
         {

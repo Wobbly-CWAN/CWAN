@@ -459,6 +459,68 @@ namespace Tests.CmdLine
                      },
                      null,
                      new string[] { "1.0.0", "1.0.0" }),
+            // CWAN fork: the update of the depender brings along the update of the dependency
+            TestCase("Upgrade-with-identifiers brings along a newer dependency",
+                     new string[] {
+                         @"{
+                             ""spec_version"": 1,
+                             ""identifier"":   ""Depender"",
+                             ""author"":       ""Modder"",
+                             ""version"":      ""1.0.0"",
+                             ""download"":     ""https://github.com/"",
+                             ""depends"": [ { ""name"": ""Dependency"", ""min_version"": ""1.0.0"" } ],
+                             ""install"": [
+                                 {
+                                     ""find"": ""DogeCoinFlag"",
+                                     ""install_to"": ""GameData/Depender""
+                                 }
+                             ]
+                         }",
+                         @"{
+                             ""spec_version"": 1,
+                             ""identifier"":   ""Dependency"",
+                             ""author"":       ""Modder"",
+                             ""version"":      ""1.0.0"",
+                             ""download"":     ""https://github.com/"",
+                             ""install"": [
+                                 {
+                                     ""find"": ""DogeCoinFlag"",
+                                     ""install_to"": ""GameData/Dependency""
+                                 }
+                             ]
+                         }",
+                     },
+                     new string[] {
+                         @"{
+                             ""spec_version"": 1,
+                             ""identifier"":   ""Depender"",
+                             ""author"":       ""Modder"",
+                             ""version"":      ""1.1.0"",
+                             ""download"":     ""https://github.com/"",
+                             ""depends"": [ { ""name"": ""Dependency"", ""min_version"": ""1.1.0"" } ],
+                             ""install"": [
+                                 {
+                                     ""find"": ""DogeCoinFlag"",
+                                     ""install_to"": ""GameData/Depender""
+                                 }
+                             ]
+                         }",
+                         @"{
+                             ""spec_version"": 1,
+                             ""identifier"":   ""Dependency"",
+                             ""author"":       ""Modder"",
+                             ""version"":      ""1.1.0"",
+                             ""download"":     ""https://github.com/"",
+                             ""install"": [
+                                 {
+                                     ""find"": ""DogeCoinFlag"",
+                                     ""install_to"": ""GameData/Dependency""
+                                 }
+                             ]
+                         }",
+                     },
+                     new string[] { "Depender" },
+                     new string[] { "1.1.0", "1.1.0" }),
             // Depender blocks latest dependency, but the latest available depender
             // doesn't have that limitation, and we upgrade both to latest
             // (could be broken by naive fix for lamont-granquist's use case)

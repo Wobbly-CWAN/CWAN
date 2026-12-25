@@ -336,6 +336,7 @@ Press tab to auto-complete commands and modules.
   <data name="UpgradeAlreadyHaveLatest" xml:space="preserve"><value>You already have the latest version</value></data>
   <data name="UpgradeAborted" xml:space="preserve"><value>Upgrade aborted: {0}</value></data>
   <data name="UpgradeFailed" xml:space="preserve"><value>Upgrade failed: {0}"</value></data>
+  <data name="UpgradeNeeded" xml:space="preserve"><value>{0} will be updated too, because it's needed for {1}</value></data>
   <data name="UpgradeAlreadyUpToDate" xml:space="preserve"><value>Module {0} is already up to date</value></data>
   <data name="UpgradeAllUpToDate" xml:space="preserve"><value>All modules are up to date</value></data>
   <data name="FilterListGlobalHeader" xml:space="preserve"><value>Global filters for {0}:</value></data>

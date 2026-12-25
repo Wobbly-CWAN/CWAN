@@ -242,6 +242,103 @@ namespace CKAN
                       .Where(tuple => tuple.upgradeable)
                       .Select(tuple => tuple.module);
 
+        /// <summary>
+        /// CWAN fork: the updates for the chosen mods, together with the updates of other
+        /// installed mods that they can't do without (a mod's new version needs a newer
+        /// Modding Toolkit than the installed one, say).
+        /// </summary>
+        /// <param name="querier">A registry</param>
+        /// <param name="instance">The registry's game instance</param>
+        /// <param name="chosen">Identifiers of the installed mods to update</param>
+        /// <param name="heldIdents">Identifiers of mods that must stay at their version</param>
+        /// <param name="ignoreMissingIdents">Identifiers of mods whose missing files don't matter</param>
+        /// <returns>
+        /// The modules to update to. neededBy is empty for the chosen mods. For the others
+        /// it holds the updates that need them.
+        /// </returns>
+        public static (CkanModule module, CkanModule[] neededBy)[] UpgradeableModulesWithNeeded(
+                this IRegistryQuerier       querier,
+                GameInstance                instance,
+                IReadOnlyCollection<string> chosen,
+                HashSet<string>             heldIdents,
+                HashSet<string>?            ignoreMissingIdents = null)
+        {
+            var installed = querier.InstalledModules.Select(im => im.Module)
+                                                    .Where(m => !m.IsDLC)
+                                                    .ToDictionary(m => m.identifier, m => m);
+
+            Dictionary<string, CkanModule> UpdatesOf(ICollection<string> idents)
+                => querier.UpgradeableModules(instance,
+                                              querier.Installed(false).Keys
+                                                                      .Except(idents)
+                                                                      .ToHashSet(),
+                                              ignoreMissingIdents)
+                          .ToDictionary(m => m.identifier, m => m);
+
+            // First without touching any other mod
+            var alone = UpdatesOf(chosen.ToHashSet());
+            // Then with every update that's allowed
+            var all   = querier.UpgradeableModules(instance,
+                                                   heldIdents.Except(chosen).ToHashSet(),
+                                                   ignoreMissingIdents)
+                               .ToDictionary(m => m.identifier, m => m);
+
+            bool Newer(Dictionary<string, CkanModule> a, Dictionary<string, CkanModule> b, string ident)
+                => a.TryGetValue(ident, out CkanModule? mod)
+                   && (!b.TryGetValue(ident, out CkanModule? other)
+                       || mod.version > other.version);
+
+            if (chosen.Any(ident => Newer(all, alone, ident)))
+            {
+                // Find the other updates that the chosen ones need, and the ones those need
+                var after  = new Dictionary<string, CkanModule>(installed);
+                var taken  = new HashSet<string>(chosen);
+                var queue  = new Queue<CkanModule>(chosen.Where(all.ContainsKey)
+                                                         .Select(ident => all[ident]));
+                foreach (var module in queue)
+                {
+                    after[module.identifier] = module;
+                }
+                int Problems(CkanModule module, CkanModule other)
+                    => module.BadRelationships(after.Values.Where(m => m.identifier != other.identifier)
+                                                           .Append(other)
+                                                           .ToArray())
+                             .Count();
+                while (queue.Count > 0)
+                {
+                    var module = queue.Dequeue();
+                    while (Problems(module, module) is > 0 and int before
+                           && all.Values.FirstOrDefault(other => !taken.Contains(other.identifier)
+                                                                 && Problems(module, other) < before)
+                              is CkanModule needed)
+                    {
+                        taken.Add(needed.identifier);
+                        after[needed.identifier] = needed;
+                        queue.Enqueue(needed);
+                    }
+                }
+                var together = UpdatesOf(taken);
+                if (!chosen.Any(ident => Newer(alone, together, ident)))
+                {
+                    return together.Values
+                                   .Select(m => (module:   m,
+                                                 neededBy: chosen.Contains(m.identifier)
+                                                           || !installed.TryGetValue(m.identifier, out CkanModule? old)
+                                                               ? Array.Empty<CkanModule>()
+                                                               : together.Values
+                                                                         .Where(other => other.identifier != m.identifier
+                                                                                         && Problems(other, old) > Problems(other, m))
+                                                                         .OrderBy(other => other.identifier)
+                                                                         .ToArray()))
+                                   .Where(tuple => tuple.neededBy.Length > 0
+                                                   || chosen.Contains(tuple.module.identifier))
+                                   .ToArray();
+                }
+            }
+            return alone.Values.Select(m => (m, Array.Empty<CkanModule>()))
+                               .ToArray();
+        }
+
         public static IEnumerable<CkanModule> UpgradeableModulesWithConstraints(
                 this IRegistryQuerier           querier,
                 GameInstance                    instance,

@@ -130,12 +130,10 @@ namespace CKAN.ConsoleUI {
                                 plan.Install.Clear();
                             }
                             if (plan.Upgrade.Count > 0) {
-                                var upgradeable = registry.UpgradeableModules(manager.CurrentInstance,
-                                                                              // Hold identifiers not chosen for upgrading
-                                                                              registry.Installed(false)
-                                                                                      .Keys
-                                                                                      .Except(plan.Upgrade)
-                                                                                      .ToHashSet())
+                                var upgradeable = registry.UpgradeableModulesWithNeeded(manager.CurrentInstance,
+                                                                                        plan.Upgrade,
+                                                                                        new HashSet<string>())
+                                                          .Select(tuple => tuple.module)
                                                           .ToArray();
                                 inst.Upgrade(upgradeable, dl, ref possibleConfigOnlyDirs, regMgr, deduper, autoInstalled);
                                 plan.Upgrade.Clear();

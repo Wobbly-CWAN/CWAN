@@ -286,3 +286,8 @@ Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
   target was retargeted by `ModList.ComputeUserChangeSet`, and `MainInstall` then runs
   `InstallList` before `Upgrade`, so the install resolves against the old dependency.
   The fix is a PR candidate on its own.
+- **An update that needs another update isn't done** (`UpgradeableModulesWithNeeded`).
+  An upstream bug: the newest version is looked up against the mods installed now, and
+  every mod that wasn't ticked is held. Ticking only the depender then re-installs it
+  ("missing folders or files") and `ckan upgrade <mod>` says it's already up to date.
+  The fix is a PR candidate, without the question about held mods.

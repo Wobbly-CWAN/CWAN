@@ -246,6 +246,22 @@ namespace CKAN.CmdLine
                                                             m => m);
                     // Substitute back in the ident=ver requested versions
                     var to_upgrade = new List<CkanModule>();
+                    // CWAN fork: bring along the updates that the requested ones need
+                    if (!identsAndVersions.Any(req => req.Contains('=')))
+                    {
+                        foreach (var (module, neededBy) in registry.UpgradeableModulesWithNeeded(
+                                                               instance, identsAndVersions, new HashSet<string>()))
+                        {
+                            upgradeable[module.identifier] = module;
+                            if (neededBy.Length > 0)
+                            {
+                                user.RaiseMessage(Properties.Resources.UpgradeNeeded,
+                                                  $"{module.name} {module.version}",
+                                                  string.Join(", ", neededBy.Select(m => $"{m.name} {m.version}")));
+                                to_upgrade.Add(module);
+                            }
+                        }
+                    }
                     foreach (var request in identsAndVersions)
                     {
                         var module = CkanModule.FromIDandVersion(registry, request, crit)

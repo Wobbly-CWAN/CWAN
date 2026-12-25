@@ -32,7 +32,10 @@ namespace Tests.Data
         /// <summary>Comes with a settings file</summary>
         public const string SettingsMod = "SettingsMod-IL2CPP";
 
-        public GamePassCatalog()
+        /// <param name="testModNeedsLoader">
+        /// The oldest loader that TestMod 1.1 accepts, null for any
+        /// </param>
+        public GamePassCatalog(string? testModNeedsLoader = null)
         {
             foreach (var v in new[] { "6.0.0-be.1", "6.0.0-be.2" })
             {
@@ -63,6 +66,10 @@ namespace Tests.Data
                 new JArray(Stanza("find", "TestMod", "BepInEx/plugins")),
                 ("TestMod/TestMod.dll",  Assembly("TestMod", "1.1.0")),
                 ("TestMod/new.assets",   Text("new in 1.1")));
+            if (testModNeedsLoader != null)
+            {
+                AlsoNeeds(TestMod, "1.1", Loader, testModNeedsLoader);
+            }
             Add(LooseMod, "1.0", Loader,
                 new JArray(Stanza("find", "LooseMod", "BepInEx/plugins")),
                 ("LooseMod/LooseMod.dll", Assembly("LooseMod", "1.0.0")));
@@ -182,6 +189,18 @@ namespace Tests.Data
             }.ToString(Formatting.Indented);
             File.WriteAllText(Path.Combine(dir, $"{identifier}-{version}.ckan"), json);
             entries.Add((json, CkanModule.FromJson(json), zip));
+        }
+
+        private void AlsoNeeds(string identifier, string version, string needed, string minVersion)
+        {
+            var i    = entries.FindIndex(e => e.module.identifier == identifier
+                                              && e.module.version.ToString() == version);
+            var json = JObject.Parse(entries[i].json);
+            ((JArray)json["depends"]!).Add(new JObject() { { "name",        needed },
+                                                           { "min_version", minVersion } });
+            var text = json.ToString(Formatting.Indented);
+            File.WriteAllText(Path.Combine(dir, $"{identifier}-{version}.ckan"), text);
+            entries[i] = (text, CkanModule.FromJson(text), entries[i].zip);
         }
 
         private static JObject Stanza(string kind, string what, string installTo)

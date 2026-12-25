@@ -58,8 +58,10 @@ namespace Tests.Data
     {
         public const string Family = "10192RubberBandGames.WobblyLife_cy31b6rjjkmkj";
 
-        public InPlaceFixture()
+        /// <param name="testModNeedsLoader">See <see cref="GamePassCatalog"/></param>
+        public InPlaceFixture(string? testModNeedsLoader = null)
         {
+            Catalog = new GamePassCatalog(testModNeedsLoader);
             Drive   = Path.Combine(root, "drive");
             Game    = CKANPathUtils.NormalizePath(FakeXboxSystem.Install(Drive));
             Xbox    = new FakeXboxSystem(Drive);
@@ -79,7 +81,7 @@ namespace Tests.Data
         public readonly string              Drive;
         public readonly string              Game;
         public readonly FakeXboxSystem      Xbox;
-        public readonly GamePassCatalog     Catalog = new GamePassCatalog();
+        public readonly GamePassCatalog     Catalog;
         public readonly AnsweringUser       User    = new AnsweringUser();
         public readonly FakeConfiguration   Config;
         public readonly GameInstanceManager Manager;

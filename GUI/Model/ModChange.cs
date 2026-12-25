@@ -147,12 +147,30 @@ namespace CKAN.GUI
             this.targetMod = targetMod;
         }
 
+        /// <summary>
+        /// CWAN fork: an update that the player didn't choose, but that chosen updates need
+        /// </summary>
+        public ModUpgrade(CkanModule                      mod,
+                          CkanModule                      targetMod,
+                          IReadOnlyCollection<CkanModule> neededBy,
+                          IConfiguration                  config)
+            : base(mod, GUIModChangeType.Update,
+                   neededBy.Select(m => new SelectionReason.Depends(m)), config)
+        {
+            this.targetMod = targetMod;
+        }
+
         public override string NameAndStatus(NetModuleCache cache)
             => cache.DescribeAvailability(config, targetMod);
 
         public override string Description
-            => string.Format(Properties.Resources.MainChangesetUpdateSelected,
-                             targetMod.version);
+            => IsUserRequested
+                ? string.Format(Properties.Resources.MainChangesetUpdateSelected,
+                                targetMod.version)
+                : string.Format(Properties.Resources.MainChangesetUpdateNeeded,
+                                targetMod.version,
+                                string.Join(", ", Reasons.OfType<SelectionReason.RelationshipReason>()
+                                                         .Select(r => $"{r.Parent.name} {r.Parent.version}")));
 
         /// <summary>
         /// The target version for upgrading

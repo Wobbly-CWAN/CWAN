@@ -463,8 +463,9 @@ namespace CKAN.GUI
                                                   currentInstance, registry);
                     }
                     UpdateHiddenTagsAndLabels();
-                    UpdateCol.Visible = UpdateAllToolButton.Enabled =
+                    UpdateAllToolButton.Enabled =
                         MainModList.ResetHasUpdate(currentInstance, registry, ChangeSet, ModGrid.Rows);
+                    UpdateCol.Visible = UpdateAllToolButton.Enabled || AnyHeldUpdate;
                 }
             }
         }
@@ -639,7 +640,7 @@ namespace CKAN.GUI
                 {
                     var checkboxes = MainModList.full_list_of_mod_rows
                                                 .Values
-                                                .Where(row => row.Tag is GUIMod { Identifier: string ident}
+                                                .Where(row => row.Tag is GUIMod { Identifier: string ident, HasUpdate: true }
                                                               && (!Main.Instance?.LabelsHeld(ident) ?? false))
                                                 .SelectWithCatch(row => row.Cells[UpdateCol.Index],
                                                                  (row, exc) => null)
@@ -665,7 +666,36 @@ namespace CKAN.GUI
                         }
                     }
                 });
+                // CWAN fork: say which updates a held mod is in the way of
+                if (MainModList.Modules.Where(mod => mod.HeldUpdate != null && !mod.UpdateHeldToo)
+                                       .Select(mod => string.Format(Properties.Resources.ManageModsNotUpdatedHeld,
+                                                                    $"{mod.HeldUpdate?.name} {mod.HeldUpdate?.version}",
+                                                                    string.Join(", ", mod.HeldNeeded.Select(m => $"{m.name} {m.version}"))))
+                                       .ToArray()
+                    is { Length: > 0 } leftOut)
+                {
+                    SetStatusBar?.Invoke(string.Join("; ", leftOut));
+                }
             }
+        }
+
+        /// <summary>CWAN fork: true if a mod has an update that only a held mod is in the way of</summary>
+        private bool AnyHeldUpdate => MainModList?.Modules.Any(mod => mod.HeldUpdate != null) ?? false;
+
+        /// <summary>
+        /// CWAN fork: a ticked update needs an update of a mod that the player holds. Ask what to do.
+        /// </summary>
+        /// <returns>true to go on with an update, false if there's nothing to update</returns>
+        private static bool AskHeldUpdate(GUIMod gmod)
+        {
+            gmod.UpdateHeldToo = Main.Instance?.YesNoDialog(
+                string.Format(Properties.Resources.ManageModsUpdateNeedsHeld,
+                              $"{gmod.HeldUpdate?.name} {gmod.HeldUpdate?.version}",
+                              string.Join(", ", gmod.HeldNeeded.Select(m => $"{m.name} {m.version}")),
+                              string.Join(", ", gmod.HeldNeeded.Select(m => $"{m.name} {gmod.InstalledVersionOf(m.identifier)}"))),
+                Properties.Resources.ManageModsUpdateNeedsHeldYes,
+                Properties.Resources.ManageModsUpdateNeedsHeldNo) ?? false;
+            return gmod.UpdateHeldToo || gmod.HasUpdate;
         }
 
         private void UpdateAllToolButton_Click(object? sender, EventArgs? e)
@@ -1112,15 +1142,34 @@ namespace CKAN.GUI
                                                                   : null;
                                     break;
                                 case "UpdateCol":
+                                    if (!nowChecked)
+                                    {
+                                        gmod.UpdateHeldToo = false;
+                                    }
+                                    else if (!freezeChangeSet
+                                             && gmod is { HeldUpdate: not null, UpdateHeldToo: false }
+                                             // Not if a version was picked in the Versions tab
+                                             && (gmod.SelectedMod?.Equals(gmod.InstalledMod?.Module) ?? true)
+                                             && !AskHeldUpdate(gmod))
+                                    {
+                                        checkCell.Value = false;
+                                        if (Platform.IsWindows)
+                                        {
+                                            // The box can look ticked without this, see guiModule_PropertyChanged
+                                            ModGrid.RefreshEdit();
+                                        }
+                                        break;
+                                    }
                                     gmod.SelectedMod = nowChecked
                                         ? gmod.SelectedMod != null
                                           && (gmod.InstalledMod == null
                                               || gmod.InstalledMod.Module.version < gmod.SelectedMod.version)
                                             ? gmod.SelectedMod
-                                            : gmod.LatestCompatibleMod
+                                            : gmod.ChosenUpdate
                                         : gmod.InstalledMod?.Module;
 
-                                    if (gmod.SelectedMod == gmod.LatestCompatibleMod)
+                                    if (gmod.SelectedMod == gmod.LatestCompatibleMod
+                                        || gmod.SelectedMod == gmod.ChosenUpdate)
                                     {
                                         // Reinstall, force update without change
                                         UpdateChangeSetAndConflicts(currentInstance,
@@ -1815,7 +1864,7 @@ namespace CKAN.GUI
                 // Hide update and replacement columns if not needed.
                 // Write it to the configuration, else they are hidden again after a filter change.
                 // After the update / replacement, they are hidden again.
-                UpdateCol.Visible  = has_unheld_updates;
+                UpdateCol.Visible  = has_unheld_updates || AnyHeldUpdate;
                 ReplaceCol.Visible = MainModList.Modules.Any(mod => mod.IsInstalled && mod.HasReplacement);
             });
 
@@ -2171,8 +2220,9 @@ namespace CKAN.GUI
             UpdateHiddenTagsAndLabels();
             if (label.HoldVersion || label.IgnoreMissingFiles)
             {
-                UpdateCol.Visible = UpdateAllToolButton.Enabled =
+                UpdateAllToolButton.Enabled =
                     MainModList?.ResetHasUpdate(instance, registry, ChangeSet, ModGrid.Rows) ?? false;
+                UpdateCol.Visible = UpdateAllToolButton.Enabled || AnyHeldUpdate;
             }
         }
 
@@ -2324,7 +2374,9 @@ namespace CKAN.GUI
             try
             {
                 // Set the target versions of upgrading mods based on what's actually allowed
-                foreach (var ch in user_change_set.OfType<ModUpgrade>())
+                // CWAN fork: only the chosen ones. The updates they need come and go with them.
+                foreach (var ch in user_change_set.OfType<ModUpgrade>()
+                                                  .Where(ch => ch.IsUserRequested))
                 {
                     if (MainModList.full_list_of_mod_rows[ch.Mod.identifier].Tag is GUIMod gmod)
                     {

@@ -100,12 +100,14 @@ namespace CKAN.GUI
                                                       NetModuleCache        cache,
                                                       bool                  hideEpochs,
                                                       bool                  hideV)
-            => registry.InstalledModulesByUpgradeability(inst,
+        {
+            var upgradeability = registry.InstalledModulesByUpgradeability(inst,
                                                          allLabels.HeldIdentifiers(inst)
                                                                   .ToHashSet(),
                                                          allLabels.IgnoreMissingIdentifiers(inst)
-                                                                  .ToHashSet())
-                       .Select(tuple => registry.IsAutodetected(tuple.module.identifier)
+                                                                  .ToHashSet());
+            return WithUpdates(registry, inst, allLabels, upgradeability,
+                       upgradeability.Select(tuple => registry.IsAutodetected(tuple.module.identifier)
                                             ? new GUIMod(tuple.module, repoData, registry,
                                                          inst.StabilityToleranceConfig,
                                                          inst, cache, null,
@@ -124,6 +126,7 @@ namespace CKAN.GUI
                                                     }
                                                   : null)
                        .OfType<GUIMod>()
+                       .ToArray())
                        .Concat(registry.CompatibleModules(inst.StabilityToleranceConfig, inst.VersionCriteria())
                                        .Where(m => !installedIdents.Contains(m.identifier))
                                        .AsParallel()
@@ -140,6 +143,70 @@ namespace CKAN.GUI
                                                                inst.StabilityToleranceConfig,
                                                                inst, cache, true,
                                                                hideEpochs, hideV)));
+        }
+
+        /// <summary>
+        /// CWAN fork: set what the installed mods can be updated to
+        /// </summary>
+        private static IReadOnlyCollection<GUIMod> WithUpdates(IRegistryQuerier            registry,
+                                                               GameInstance                inst,
+                                                               ModuleLabelList             allLabels,
+                                                               (bool upgradeable, CkanModule module)[] upgradeability,
+                                                               IReadOnlyCollection<GUIMod> mods)
+        {
+            var updates = FindUpdates(registry, inst, allLabels, upgradeability);
+            foreach (var mod in mods)
+            {
+                SetUpdate(mod, updates);
+            }
+            return mods;
+        }
+
+        private static bool SetUpdate(GUIMod                                                       mod,
+                                      Dictionary<string, (CkanModule?, CkanModule?, CkanModule[])> updates)
+            => updates.TryGetValue(mod.Identifier, out var update)
+                   ? mod.SetUpdate(update.Item1, update.Item2, update.Item3)
+                   : mod.SetUpdate(null, null, Array.Empty<CkanModule>());
+
+        /// <summary>
+        /// CWAN fork: find the updates of the installed mods, and the ones that only a held mod is in the way of
+        /// upgradeability is the registry's answer with the held mods left alone.
+        /// </summary>
+        private static Dictionary<string, (CkanModule?, CkanModule?, CkanModule[])> FindUpdates(
+            IRegistryQuerier                        registry,
+            GameInstance                            inst,
+            ModuleLabelList                         allLabels,
+            (bool upgradeable, CkanModule module)[] upgradeability)
+        {
+            var held          = allLabels.HeldIdentifiers(inst).ToHashSet();
+            var ignoreMissing = allLabels.IgnoreMissingIdentifiers(inst).ToHashSet();
+            var updates       = upgradeability.Where(tuple => tuple.upgradeable)
+                                              .Select(tuple => tuple.module)
+                                              .ToDictionary(m => m.identifier, m => m);
+            var result        = updates.ToDictionary(
+                                    kvp => kvp.Key,
+                                    kvp => ((CkanModule?)kvp.Value, (CkanModule?)null, Array.Empty<CkanModule>()));
+            if (registry.Installed(false).Keys.Any(held.Contains))
+            {
+                foreach (var module in registry.UpgradeableModules(inst, new HashSet<string>(), ignoreMissing)
+                                               .Where(m => !held.Contains(m.identifier)))
+                {
+                    var target = updates.GetValueOrDefault(module.identifier);
+                    var now    = target ?? registry.InstalledModule(module.identifier)?.Module;
+                    if (now != null && now.version < module.version
+                        && registry.UpgradeableModulesWithNeeded(inst, new string[] { module.identifier },
+                                                                 new HashSet<string>(), ignoreMissing)
+                                   .Where(tuple => held.Contains(tuple.module.identifier))
+                                   .Select(tuple => tuple.module)
+                                   .ToArray()
+                           is { Length: > 0 } heldNeeded)
+                    {
+                        result[module.identifier] = (target, module, heldNeeded);
+                    }
+                }
+            }
+            return result;
+        }
 
         private DataGridViewRow MakeRow(GUIMod           mod,
                                         List<ModChange>? changes,
@@ -185,7 +252,7 @@ namespace CKAN.GUI
                     Value = "-"
                 };
 
-            var updating = mod.IsInstallable() && mod.HasUpdate
+            var updating = mod.IsInstallable() && (mod.HasUpdate || mod.HeldUpdate != null)
                 ? (DataGridViewCell) new DataGridViewCheckBoxCell()
                 {
                     Value = myChange?.ChangeType == GUIModChangeType.Update
@@ -412,16 +479,25 @@ namespace CKAN.GUI
                           .ToArray()
                 is { Length: > 0 } upgrades)
             {
-                var upgradeable = registry.UpgradeableModules(instance,
-                                                              // Hold identifiers not chosen for upgrading
-                                                              registry.Installed(false)
-                                                                      .Select(kvp => kvp.Key)
-                                                                      .Except(upgrades.Select(ch => ch.Mod.identifier))
-                                                                      .ToHashSet(),
-                                                              allLabels.IgnoreMissingIdentifiers(instance)
-                                                                       .ToHashSet())
-                                          .ToDictionary(m => m.identifier,
-                                                        m => m);
+                // CWAN fork: mods that weren't chosen are updated only if a chosen update needs it
+                var chosen     = upgrades.Select(ch => ch.Mod.identifier).ToHashSet();
+                var withNeeded = registry.UpgradeableModulesWithNeeded(
+                                              instance, chosen,
+                                              // Leave the held mods alone, unless the player agreed to update them too
+                                              allLabels.HeldIdentifiers(instance)
+                                                       .Except(chosen.Select(ident => full_list_of_mod_rows[ident].Tag)
+                                                                     .OfType<GUIMod>()
+                                                                     .Where(gmod => gmod.UpdateHeldToo)
+                                                                     .SelectMany(gmod => gmod.HeldNeeded)
+                                                                     .Select(m => m.identifier))
+                                                       // Same for mods the player is changing in another way
+                                                       .Concat(modChanges.Select(ch => ch.Mod.identifier)
+                                                                         .Except(chosen))
+                                                       .ToHashSet(),
+                                              allLabels.IgnoreMissingIdentifiers(instance)
+                                                       .ToHashSet());
+                var upgradeable = withNeeded.ToDictionary(tuple => tuple.module.identifier,
+                                                          tuple => tuple.module);
                 foreach (var change in upgrades)
                 {
                     change.targetMod = upgradeable.TryGetValue(change.Mod.identifier,
@@ -434,6 +510,15 @@ namespace CKAN.GUI
                     {
                         // This upgrade was voided by dependencies or conflicts
                         modChanges.Remove(change);
+                    }
+                }
+                foreach (var (module, neededBy) in withNeeded)
+                {
+                    if (neededBy.Length > 0
+                        && registry.InstalledModule(module.identifier)?.Module is CkanModule old)
+                    {
+                        modChanges.Add(new ModUpgrade(old, module, neededBy,
+                                                      ServiceLocator.Container.Resolve<IConfiguration>()));
                     }
                 }
             }
@@ -643,21 +728,24 @@ namespace CKAN.GUI
         {
             var dlls = registry.InstalledDlls.ToList();
             bool hasUpgradeable = false;
-            foreach (var (upgradeable, module) in registry.InstalledModulesByUpgradeability(
-                                                      inst,
-                                                      allLabels.HeldIdentifiers(inst)
-                                                               .ToHashSet(),
-                                                      allLabels.IgnoreMissingIdentifiers(inst)
-                                                               .ToHashSet()))
+            var upgradeability = registry.InstalledModulesByUpgradeability(
+                                     inst,
+                                     allLabels.HeldIdentifiers(inst)
+                                              .ToHashSet(),
+                                     allLabels.IgnoreMissingIdentifiers(inst)
+                                              .ToHashSet());
+            // CWAN fork
+            var updates = FindUpdates(registry, inst, allLabels, upgradeability);
+            foreach (var (upgradeable, module) in upgradeability)
             {
                 hasUpgradeable = hasUpgradeable || upgradeable;
                 dlls.Remove(module.identifier);
-                CheckRowUpgradeable(inst, ChangeSet, rows, module.identifier, upgradeable);
+                CheckRowUpgradeable(inst, ChangeSet, rows, module.identifier, updates);
             }
             // AD mods don't have CkanModules in the return value of CheckUpgradeable
             foreach (var ident in dlls)
             {
-                CheckRowUpgradeable(inst, ChangeSet, rows, ident, false);
+                CheckRowUpgradeable(inst, ChangeSet, rows, ident, updates);
             }
             return hasUpgradeable;
         }
@@ -666,13 +754,12 @@ namespace CKAN.GUI
                                          List<ModChange>?          ChangeSet,
                                          DataGridViewRowCollection rows,
                                          string                    ident,
-                                         bool                      upgradeable)
+                                         Dictionary<string, (CkanModule?, CkanModule?, CkanModule[])> updates)
         {
             if (full_list_of_mod_rows.TryGetValue(ident, out DataGridViewRow? row)
                 && row.Tag is GUIMod gmod
-                && gmod.HasUpdate != upgradeable)
+                && SetUpdate(gmod, updates))
             {
-                gmod.HasUpdate = upgradeable;
                 if (row.Visible)
                 {
                     // Swap whether the row has an upgrade checkbox
