@@ -213,11 +213,15 @@ namespace CKAN.IO
                                                                      ISet<CkanModule>                done,
                                                                      IReadOnlyCollection<CkanModule> toDownload,
                                                                      IDownloader?                    downloader)
-
-            => ModsInDependencyOrder(resolver, cached, done,
-                                     downloader != null && toDownload.Count > 0
-                                         ? downloader.ModulesAsTheyFinish(cached, toDownload)
-                                         : null);
+        {
+            // CWAN fork: treat what isn't installed in this go as done, also when something is
+            // downloaded. An auto-installed mod that stays would be waited for forever.
+            done.UnionWith(resolver.ModList().Except(cached).Except(toDownload));
+            return ModsInDependencyOrder(resolver, cached, done,
+                                         downloader != null && toDownload.Count > 0
+                                             ? downloader.ModulesAsTheyFinish(cached, toDownload)
+                                             : null);
+        }
 
         private static IEnumerable<CkanModule> ModsInDependencyOrder(RelationshipResolver            resolver,
                                                                      IReadOnlyCollection<CkanModule> cached,
@@ -1389,8 +1393,10 @@ namespace CKAN.IO
                 modules.Select(m => registry.InstalledModule(m.identifier)?.Module)
                        .OfType<CkanModule>()
                        .Concat(autoRemoving.Select(im => im.Module)),
-                // CWAN fork: only new mods bring their recommendations, updated ones don't
-                options?.WithoutRecommendationsOf(removingIdents)
+                // CWAN fork: only new mods bring their recommendations. Not updated ones, and not
+                // auto-installed ones that stay (the resolver sees those as new, see keepIdents).
+                options?.WithoutRecommendationsOf(removingIdents.Concat(autoRemoving.Select(im => im.identifier))
+                                                                .ToHashSet())
                     ?? RelationshipResolverOptions.DependsOnlyOpts(instance.StabilityToleranceConfig),
                 registry,
                 instance.Game, instance.VersionCriteria());
@@ -1662,6 +1668,19 @@ namespace CKAN.IO
                    ?? Enumerable.Empty<string>();
 
         #region Recommendations
+
+        /// <summary>
+        /// CWAN fork: what to pass to Upgrade when new mods and updates go together. Leaves out
+        /// new mods that are there already in this version, like InstallList does, and the ones
+        /// that are updated anyway. Another version of an installed mod stays in, to replace it.
+        /// </summary>
+        public static CkanModule[] WithUpgrades(IRegistryQuerier                registry,
+                                                IEnumerable<CkanModule>         toInstall,
+                                                IReadOnlyCollection<CkanModule> toUpgrade)
+            => toInstall.Where(m => registry.InstalledModule(m.identifier)?.Module != m
+                                    && !toUpgrade.Any(u => u.identifier == m.identifier))
+                        .Concat(toUpgrade)
+                        .ToArray();
 
         /// <summary>
         /// Turn "remove version A + install version B" of the same installed mod into an upgrade to B,

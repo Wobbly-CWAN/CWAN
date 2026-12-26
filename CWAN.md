@@ -302,3 +302,7 @@ Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
   `Upgrade` gets from the caller. After a failed download is rolled back, the window's
   next attempt treats those mods as done: a new mod is left out and an update is written
   down without its files. `Upgrade` now passes a copy. PR candidate.
+- **An auto-installed mod that stays blocks a download** (`ModsInDependencyOrder`). Upstream's
+  code as far as the fork shows: with something to download, a mod that isn't installed in this
+  go is waited for forever ("Mods should have been installed but were not", all rolled back)
+  when there's a newer version of it. PR candidate.

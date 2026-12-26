@@ -186,6 +186,38 @@ namespace Tests.Core.Instances
             }
         }
 
+        // CWAN fork: the installed loader is good enough and stays, although there's a newer one
+        [TestCase(false), TestCase(true)]
+        public void Upgrade_AutoInstalledLoaderStays_DownloadedModInstalled(bool cached)
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Enable();
+                f.Install(inst, (GamePassCatalog.Loader,  "6.0.0-be.1"),
+                                (GamePassCatalog.Toolkit, "0.4.10"));
+                var regMgr  = f.Registry(inst);
+                var toolkit = f.Catalog.Module(GamePassCatalog.Toolkit, "0.4.11");
+                regMgr.registry.InstalledModule(GamePassCatalog.Loader)!.AutoInstalled = true;
+                if (!cached)
+                {
+                    f.Manager.Cache!.Purge(toolkit);
+                }
+                HashSet<string>? dirs = null;
+
+                Installer(f, inst).Upgrade(new[] { toolkit },
+                                           new NetAsyncModulesDownloader(f.User, f.Manager.Cache!),
+                                           ref dirs, regMgr, ConfirmPrompt: false);
+
+                AssertOn(f, inst);
+                CollectionAssert.AreEquivalent(new[]
+                                               {
+                                                   $"{GamePassCatalog.Loader} 6.0.0-be.1",
+                                                   $"{GamePassCatalog.Toolkit} 0.4.11",
+                                               },
+                                               Installed(f, inst));
+            }
+        }
+
         // CWAN fork: a mod whose new version needs a newer loader brings it along
         [Test]
         public void Update_ModNeedsNewerLoader_BringsItAlong()

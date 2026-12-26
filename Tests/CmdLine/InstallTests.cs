@@ -184,7 +184,8 @@ namespace Tests.CmdLine
             }
         }
 
-        // CWAN fork: a new mod brings what it recommends, the update it needs doesn't
+        // CWAN fork: a new mod brings what it recommends. The update it needs doesn't, and neither
+        // does an auto-installed mod that stays although there's a newer one.
         [Test]
         public void RunCommand_NeededUpdateRecommendsMod_NotInstalled()
         {
@@ -194,15 +195,19 @@ namespace Tests.CmdLine
                          ""download"": ""https://github.com/"", {relationships}
                          ""install"": [ {{ ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData/{ident}"" }} ] }}";
             const string kitRecommends = @"""recommends"": [ { ""name"": ""KitExtra"" } ],";
+            const string kitDepends    = @"""depends"": [ { ""name"": ""Loader"" } ],";
             var user = new CapturingUser(false, q => true, (msg, objs) => 0);
             using (var inst     = new DisposableKSP())
             using (var repo     = new TemporaryRepository(
-                                      Mod("Kit",      "1.0", kitRecommends),
-                                      Mod("Kit",      "2.0", kitRecommends),
+                                      Mod("Loader",   "1.0", kitRecommends),
+                                      Mod("Loader",   "2.0", kitRecommends),
+                                      Mod("Kit",      "1.0", kitDepends + kitRecommends),
+                                      Mod("Kit",      "2.0", kitDepends + kitRecommends),
                                       Mod("KitExtra", "1.0", ""),
                                       Mod("NewExtra", "1.0", ""),
                                       Mod("New",      "1.0",
-                                          @"""depends"":    [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ],
+                                          @"""depends"":    [ { ""name"": ""Loader"" },
+                                                              { ""name"": ""Kit"", ""min_version"": ""2.0"" } ],
                                             ""recommends"": [ { ""name"": ""NewExtra"" } ],")))
             using (var repoData = new TemporaryRepositoryData(user, repo.repo))
             using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
@@ -211,7 +216,7 @@ namespace Tests.CmdLine
                                                            new Repository[] { repo.repo }))
             {
                 manager.SetCurrentInstance(inst.KSP);
-                foreach (var module in new string[] { "Kit", "KitExtra", "New", "NewExtra" }
+                foreach (var module in new string[] { "Loader", "Kit", "KitExtra", "New", "NewExtra" }
                                            .SelectMany(regMgr.registry.AvailableByIdentifier))
                 {
                     manager.Cache?.Store(module, TestData.DogeCoinFlagZip(), null);
@@ -219,9 +224,10 @@ namespace Tests.CmdLine
                 ICommand cmd = new Install(manager, repoData.Manager, user);
                 Assert.AreEqual(Exit.OK, cmd.RunCommand(inst.KSP, new InstallOptions()
                 {
-                    modules       = new List<string> { "Kit=1.0" },
+                    modules       = new List<string> { "Loader=1.0", "Kit=1.0" },
                     no_recommends = true,
                 }));
+                regMgr.registry.InstalledModule("Loader")!.AutoInstalled = true;
 
                 // Act
                 var result = cmd.RunCommand(inst.KSP, new InstallOptions()
@@ -231,7 +237,7 @@ namespace Tests.CmdLine
 
                 // Assert
                 Assert.AreEqual(Exit.OK, result, string.Join("; ", user.RaisedErrors));
-                CollectionAssert.AreEquivalent(new string[] { "Kit 2.0", "New 1.0", "NewExtra 1.0" },
+                CollectionAssert.AreEquivalent(new string[] { "Loader 1.0", "Kit 2.0", "New 1.0", "NewExtra 1.0" },
                                                regMgr.registry.InstalledModules.Select(m => m.Module.ToString()));
             }
         }

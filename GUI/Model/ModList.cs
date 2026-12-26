@@ -640,6 +640,13 @@ namespace CKAN.GUI
                                                                       grp.Select(repl => new SelectionReason.Replacement(repl.ToReplace)),
                                                                       coreConfig)));
 
+            // CWAN fork: a modpack can ask for the version that an installed mod is updated to anyway
+            var updating = changeSet.OfType<ModUpgrade>()
+                                    .Select(ch => ch.targetMod.identifier)
+                                    .ToHashSet();
+            changeSet.RemoveWhere(ch => ch.ChangeType == GUIModChangeType.Install
+                                        && updating.Contains(ch.Mod.identifier));
+
             var toInstall     = new List<CkanModule>();
             var toRemove      = new HashSet<CkanModule>();
             var extraInstalls = new HashSet<CkanModule>();

@@ -1068,6 +1068,42 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: a modpack that asks for the version an installed mod is updated to for it
+        [Test]
+        public void ComputeFullChangeSetFromUserChangeSet_InstallAndUpdateSameMod_UpdatedOnce()
+        {
+            // Arrange
+            static string Mod(string version)
+                => $@"{{ ""spec_version"": 1, ""identifier"": ""Kit"", ""version"": ""{version}"",
+                         ""download"": ""https://github.com/"" }}";
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(Mod("1.0"), Mod("2.0")))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            {
+                var registry = regMgr.registry;
+                var old      = CkanModule.FromJson(Mod("1.0"));
+                var updated  = CkanModule.FromJson(Mod("2.0"));
+                registry.RegisterModule(old, new List<string>(), inst.KSP, false);
+
+                // Act
+                var full = ModList.ComputeFullChangeSetFromUserChangeSet(
+                               registry,
+                               new HashSet<ModChange>
+                               {
+                                   new ModChange(updated, GUIModChangeType.Install, config),
+                                   new ModUpgrade(old, updated, config),
+                               },
+                               config, inst.KSP);
+
+                // Assert
+                Assert.AreEqual(GUIModChangeType.Update, full.Item1.Single().ChangeType);
+            }
+        }
+
         [Test]
         public void ComputeFullChangeSetFromUserChangeSet_WithAutoRemovable_Removes()
         {

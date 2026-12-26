@@ -132,6 +132,21 @@ namespace Tests.Core.IO
             });
         }
 
+        // CWAN fork: new mods and updates in one Upgrade
+        [Test]
+        public void WithUpgrades_InstalledMods_OnlyOtherVersionsReplaced()
+        {
+            WithSetup((inst, installer, regMgr, downloader) =>
+            {
+                CollectionAssert.AreEqual(
+                    // MH 1.0.1 is there already, MT is updated anyway
+                    new[] { "CM 0.5.1", "EB 1.0.2", "MT 0.4.8" },
+                    Names(ModuleInstaller.WithUpgrades(regMgr.registry,
+                                                       new[] { M(EB), M(MH101), M(CM051), M(MT048) },
+                                                       new[] { M(MT048) })));
+            });
+        }
+
         [Test]
         public void GuiChangeset_UpgradeAllPlusInstall_DependencyUpgradedTogether()
         {

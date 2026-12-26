@@ -24,6 +24,7 @@ All notable changes to this project will be documented in this file.
 - [Multiple] Game Pass: CWAN downloads and checks the Unity libraries the mod loader needs, and replaces a broken download that left the game stuck or without mods
 - [Multiple] A new mod that needs a newer version of an installed one can be installed, and updates it too; a mod that can't be installed says why
 - [GUI] Retrying after a failed download no longer skips mods that the first try had already installed
+- [Core] Updating a mod works again when an auto-installed mod it needs has a newer version too
 
 ### Internal
 

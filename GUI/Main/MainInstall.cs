@@ -317,11 +317,7 @@ namespace CKAN.GUI
                                 }
                                 if (!canceled && toUpgrade.Count > 0)
                                 {
-                                    // Leave out new mods that are there already, like InstallList does
-                                    installer.Upgrade(toInstall.Where(m => registry.InstalledModule(m.identifier) == null)
-                                                               .Concat(toUpgrade)
-                                                               .ToArray(),
-                                                      downloader,
+                                    installer.Upgrade(ModuleInstaller.WithUpgrades(registry, toInstall, toUpgrade), downloader,
                                                       ref possibleConfigOnlyDirs, registry_manager,
                                                       deduper, autoInstalled, skipFiles, true, false, options);
                                 }
