@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 - [Multiple] Better partial upgrade checking (#4669, #4671, #4686, #4695 by: HebaruSan)
 - [GUI] Upgrading a mod together with a dependency it needs a newer version of no longer fails the dependency check when other mods are installed in the same changeset
 - [Multiple] Updating a mod whose new version needs a newer version of another installed mod updates both, instead of reinstalling the old version or saying it's already up to date
+- [Multiple] Game Pass: CWAN downloads and checks the Unity libraries the mod loader needs, and replaces a broken download that left the game stuck or without mods
 
 ### Internal
 

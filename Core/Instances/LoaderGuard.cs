@@ -73,11 +73,13 @@ namespace CKAN.Instances
         /// </param>
         /// <param name="operation">What the change is</param>
         /// <param name="mirror">Where to keep a copy of the registry and the record</param>
+        /// <param name="user">Told what the first start needs if it couldn't be downloaded</param>
         /// <exception cref="InPlaceRefusedKraken">The change can't start; nothing to dispose</exception>
         public static LoaderGuard Begin(GameInstance     inst,
                                         RegistryManager? regMgr,
                                         GuardOperation   operation,
-                                        InPlaceMirror?   mirror = null)
+                                        InPlaceMirror?   mirror = null,
+                                        IUser?           user   = null)
         {
             if (regMgr == null && operation != GuardOperation.Unmod)
             {
@@ -121,6 +123,7 @@ namespace CKAN.Instances
             return new LoaderGuard(inst, regMgr, operation, mirror, key)
                    {
                        loaderBefore = loader,
+                       user         = user,
                        turn         = TakeTurn(gameDir),
                    };
         }
@@ -247,11 +250,30 @@ namespace CKAN.Instances
                 {
                     (mirror ?? InPlaceMirror.Default()).Write(inst);
                 }
+                if (completed)
+                {
+                    GetUnityLibs();
+                }
             }
             catch (Exception exc)
             {
                 // Don't hide the error that ended the change
                 log.Error($"Could not finish the change to {inst.GameDir}", exc);
+            }
+        }
+
+        /// <summary>
+        /// What BepInEx would download at the first start. Last, with the mods on and the
+        /// change over: a cut from here on leaves a game that is whole.
+        /// </summary>
+        private void GetUnityLibs()
+        {
+            if (UnityLibs.Ensure(inst.GameDir, user ?? new NullUser()) == UnityLibsResult.Failed
+                // Not after every change until the first start, which says it too
+                && (operation == GuardOperation.Recover
+                    || LoaderSettings.Loader(regMgr!.registry) != loaderBefore))
+            {
+                user?.RaiseError("{0}", Properties.Resources.XboxFirstStartOnline);
             }
         }
 
@@ -495,6 +517,7 @@ namespace CKAN.Instances
         /// <summary>The folder, for the outermost guard; null for one that does nothing</summary>
         private readonly string?          key;
         private string? loaderBefore;
+        private IUser? user;
         private IDisposable? turn;
         private bool completed;
         private bool disposed;

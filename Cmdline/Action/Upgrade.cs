@@ -315,7 +315,7 @@ namespace CKAN.CmdLine
         {
             // CWAN fork: around the transaction, which can still roll back after the installer
             using var guard = LoaderGuard.Begin(instance, RegistryManager.Instance(instance, repoData),
-                                                GuardOperation.Change);
+                                                GuardOperation.Change, user: user);
             using (TransactionScope transact = CkanTransaction.CreateTransactionScope()) {
                 var installer  = new ModuleInstaller(instance, cache,
                                                      manager.Configuration, user);

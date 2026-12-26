@@ -142,7 +142,11 @@ namespace CKAN.IO
                     // BepInEx makes these at its first start, after downloading what it needs
                     if (modded && InPlaceHealth.InteropEmpty(gameDir))
                     {
-                        news = Properties.Resources.XboxStartedWithoutMods;
+                        // BepInEx would take a broken download again and again
+                        UnityLibs.RemoveBroken(gameDir);
+                        news = UnityLibs.State(gameDir) == UnityLibsState.Ready
+                                   ? Properties.Resources.XboxStartedClosedEarly
+                                   : Properties.Resources.XboxStartedWithoutMods;
                     }
                 }
             }

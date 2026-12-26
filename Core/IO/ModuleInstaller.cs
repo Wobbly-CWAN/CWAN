@@ -146,7 +146,7 @@ namespace CKAN.IO
             // until the transaction has committed or rolled back
             LoaderGuard.RefuseForgottenGuard(instance);
             InPlaceRules.Before(instance, registry_manager.registry, modsToInstall, Array.Empty<string>());
-            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
+            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change, user: User);
 
             // We're about to install all our mods; so begin our transaction.
             using (var transaction = CkanTransaction.CreateTransactionScope())
@@ -901,7 +901,7 @@ namespace CKAN.IO
             // CWAN fork
             LoaderGuard.RefuseForgottenGuard(instance);
             InPlaceRules.Before(instance, registry_manager.registry, installing, goners);
-            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
+            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change, user: User);
 
             using (var transaction = CkanTransaction.CreateTransactionScope())
             {
@@ -1267,7 +1267,7 @@ namespace CKAN.IO
             // CWAN fork
             LoaderGuard.RefuseForgottenGuard(instance);
             InPlaceRules.Before(instance, registry_manager.registry, add, remove.Select(im => im.Module.identifier));
-            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change);
+            using var guard = LoaderGuard.Begin(instance, registry_manager, GuardOperation.Change, user: User);
 
             using (var tx = CkanTransaction.CreateTransactionScope())
             {

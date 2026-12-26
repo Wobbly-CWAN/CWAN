@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 
 using Newtonsoft.Json.Linq;
+using ICSharpCode.SharpZipLib.Zip;
 using NUnit.Framework;
 
 using CKAN;
@@ -214,6 +215,51 @@ namespace Tests.Core.Instances
 
             Assert.AreEqual("The game started without mods. The first start with mods needs the internet and can take a few minutes. Go online, press Play again, and wait until you see the game's menu.",
                             f.User.Errors.Single());
+        }
+
+        /// <summary>BepInEx had the file it needs, so the internet wasn't what was missing</summary>
+        [Test]
+        public void Play_InteropEmptyWithAGoodZip_DoesntBlameTheInternet()
+        {
+            var inst = f.Modded();
+            var zip  = UnityLibsFile();
+            using (var output = new ZipOutputStream(File.Create(zip)))
+            {
+                output.PutNextEntry(new ZipEntry("UnityEngine.dll"));
+                output.WriteByte(1);
+                output.CloseEntry();
+            }
+            // Left by an update of the game that failed halfway
+            InPlaceFixture.Write(f.InGame("BepInEx/interop/assembly-hash.txt"), "1234");
+
+            PlayAndQuit(inst);
+
+            Assert.AreEqual("The game started without mods. The first start with mods can take a few minutes, and the game may have been closed too early. Press Play again, and wait until you see the game's menu. If this keeps happening, ask the person who looks after this computer.",
+                            f.User.Errors.Single());
+            FileAssert.Exists(zip);
+        }
+
+        /// <summary>T26 says to go online and press Play again, which only helps without this file</summary>
+        [Test]
+        public void Play_InteropEmptyWithABrokenZip_ZipRemoved()
+        {
+            var inst = f.Modded();
+            var zip  = UnityLibsFile();
+            File.WriteAllText(zip, "<html>");
+
+            PlayAndQuit(inst);
+
+            FileAssert.DoesNotExist(zip);
+            StringAssert.Contains("Go online", f.User.Errors.Single());
+        }
+
+        private string UnityLibsFile()
+        {
+            File.WriteAllBytes(f.InGame("Wobbly Life_Data/globalgamemanagers"),
+                               new byte[0x30].Concat(System.Text.Encoding.ASCII.GetBytes("2099.2.0f1"))
+                                             .Concat(new byte[8]).ToArray());
+            Directory.CreateDirectory(f.InGame("BepInEx/unity-libs"));
+            return f.InGame("BepInEx/unity-libs/2099.2.0.zip");
         }
 
         /// <summary>Without mods it is the normal game, with nothing for BepInEx to make</summary>

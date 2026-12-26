@@ -41,7 +41,8 @@ namespace CKAN.Instances
                 }
                 return true;
             }
-            var check = BeforePlay(manager, inst, repoData, user, mirror);
+            // The download has had its chance when whoever asked first looked
+            var check = BeforePlay(manager, inst, repoData, user, mirror, fetch: false);
             if (!check.CanPlay)
             {
                 check.Show(user, true);
@@ -123,7 +124,9 @@ namespace CKAN.Instances
                    && (!File.Exists(Path.Combine(dir, "BepInEx", "interop", "Game.dll"))
                        || LastStarted(dir) is not string last
                        || meta.GameFingerprint != last)
-                       ? Properties.Resources.XboxSlowFirstStart
+                       ? UnityLibs.State(dir) == UnityLibsState.Ready
+                             ? Properties.Resources.XboxSlowFirstStartReady
+                             : Properties.Resources.XboxSlowFirstStart
                        : null;
         }
 
@@ -191,11 +194,14 @@ namespace CKAN.Instances
             return age > TimeSpan.FromSeconds(-5) && age < XboxLauncher.StartTimeout;
         }
 
-        /// <returns>Whether BepInEx has made nothing yet</returns>
+        /// <returns>
+        /// Whether BepInEx has made nothing yet, or cleared it away for a game update and
+        /// then failed: that leaves its hash file
+        /// </returns>
         internal static bool InteropEmpty(string gameDir)
         {
             var dir = Path.Combine(gameDir, "BepInEx", "interop");
-            return !Directory.Exists(dir) || !Directory.EnumerateFileSystemEntries(dir).Any();
+            return !Directory.Exists(dir) || !Directory.EnumerateFiles(dir, "*.dll").Any();
         }
     }
 }

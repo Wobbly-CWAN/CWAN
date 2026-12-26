@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
 
@@ -76,6 +77,8 @@ namespace Tests.Data
             Catalog.FillCache(Manager.Cache!);
             LoaderGuard.RunningCheck = dir => Running;
             LoaderSwitch.RetryDelay  = TimeSpan.Zero;
+            // Never the real server
+            UnityLibs.Download       = (url, size, cancel) => throw new WebException("offline");
         }
 
         public readonly string              Drive;
@@ -339,6 +342,7 @@ namespace Tests.Data
             LoaderSwitch.RenameFails  = null;
             LoaderSwitch.RetryDelay   = TimeSpan.FromSeconds(1);
             InPlaceModding.SameVolume = null;
+            UnityLibs.Download        = UnityLibs.Fetch;
             XboxConstants.ToolkitMinOverride = null;
             RegistryManager.DisposeAll();
             Manager.Dispose();

@@ -153,7 +153,7 @@ namespace CKAN.Instances
             LoaderGuard guard;
             try
             {
-                guard = LoaderGuard.Begin(inst, regMgr, GuardOperation.Recover, mirror);
+                guard = LoaderGuard.Begin(inst, regMgr, GuardOperation.Recover, mirror, user);
             }
             catch (InPlaceRefusedKraken kraken)
             {

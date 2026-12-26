@@ -61,7 +61,7 @@ namespace CKAN.ConsoleUI {
                 {
                     loaderGuard = LoaderGuard.Begin(manager.CurrentInstance,
                                                     RegistryManager.Instance(manager.CurrentInstance, repoData),
-                                                    GuardOperation.Change);
+                                                    GuardOperation.Change, user: this);
                 }
                 catch (InPlaceRefusedKraken kraken)
                 {

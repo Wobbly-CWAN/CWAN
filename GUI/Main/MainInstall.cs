@@ -269,7 +269,7 @@ namespace CKAN.GUI
                 // CWAN fork: a game modded in place has its mods switched off until the
                 // transactions below have committed or rolled back
                 using var guard = LoaderGuard.Begin(CurrentInstance, registry_manager,
-                                                    GuardOperation.Change);
+                                                    GuardOperation.Change, user: currentUser);
 
                 // Checks if all actions were successful
                 // Uninstall/installs/upgrades until every list is empty

@@ -192,6 +192,8 @@ namespace CKAN.Instances
                 // BepInEx compares only this hash, so it would never make a deleted DLL again
                 Try("delete the interop hash", () => File.Delete(InteropHash(dir)));
             }
+            // For a start from the Xbox app, which nobody looks at first
+            UnityLibs.RemoveBroken(dir);
             // Lost while CWAN was open
             if (CopyMetadata.Read(dir).State != FolderState.InPlace || RegistryReadable(dir) != true)
             {
@@ -299,6 +301,15 @@ namespace CKAN.Instances
         /// <see cref="Check"/> for Play: takes the registry's lock only if something is
         /// wrong, and refuses to start a game with mods while they are off
         /// </summary>
+        /// <param name="manager">Knows the Xbox installs, and has the download cache</param>
+        /// <param name="inst">The game</param>
+        /// <param name="repoData">The catalogs</param>
+        /// <param name="user">For the progress of a repair or a download only</param>
+        /// <param name="mirror">What was kept outside the game</param>
+        /// <param name="repositories">The catalogs of a game whose list was lost</param>
+        /// <param name="userAgent">For downloads</param>
+        /// <param name="cancelToken">Cancels a repair or a download</param>
+        /// <param name="fetch">Whether to download what BepInEx needs for its first start</param>
         /// <returns>What to show; CanPlay says whether to go on</returns>
         public static CheckResult BeforePlay(GameInstanceManager              manager,
                                                GameInstance                     inst,
@@ -307,7 +318,27 @@ namespace CKAN.Instances
                                                InPlaceMirror?                   mirror       = null,
                                                IReadOnlyCollection<Repository>? repositories = null,
                                                string?                          userAgent    = null,
-                                               CancellationToken                cancelToken  = default)
+                                               CancellationToken                cancelToken  = default,
+                                               bool                             fetch        = true)
+        {
+            var result = LookBeforePlay(manager, inst, repoData, user, mirror, repositories,
+                                        userAgent, cancelToken);
+            if (result.CanPlay && fetch)
+            {
+                // Without it the game still starts, and SlowStartNotice says what that needs
+                UnityLibs.Ensure(inst.GameDir, user, cancelToken);
+            }
+            return result;
+        }
+
+        private static CheckResult LookBeforePlay(GameInstanceManager              manager,
+                                                  GameInstance                     inst,
+                                                  RepositoryDataManager            repoData,
+                                                  IUser                            user,
+                                                  InPlaceMirror?                   mirror,
+                                                  IReadOnlyCollection<Repository>? repositories,
+                                                  string?                          userAgent,
+                                                  CancellationToken                cancelToken)
         {
             mirror ??= InPlaceMirror.Default();
             if (!Applies(inst, mirror) || !SomethingWrong(manager, inst, repoData))
