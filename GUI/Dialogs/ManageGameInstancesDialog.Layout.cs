@@ -34,7 +34,8 @@ namespace CKAN.GUI
 
         /// <summary>
         /// Scaling can make the window larger than the screen, and then the buttons at the
-        /// bottom or the right are out of reach
+        /// bottom or the right are out of reach. A window that fits can still open partly
+        /// off the screen, so it's moved onto it either way.
         /// </summary>
         private void FitScreen()
         {
@@ -45,9 +46,9 @@ namespace CKAN.GUI
                                        Math.Min(MinimumSize.Height, area.Height));
                 Size        = new Size(Math.Min(Width,  area.Width),
                                        Math.Min(Height, area.Height));
-                Location    = new Point(Math.Max(area.Left, Math.Min(Left, area.Right  - Width)),
-                                        Math.Max(area.Top,  Math.Min(Top,  area.Bottom - Height)));
             }
+            Location = new Point(Math.Max(area.Left, Math.Min(Left, area.Right  - Width)),
+                                 Math.Max(area.Top,  Math.Min(Top,  area.Bottom - Height)));
         }
 
         private void LayoutUnderList()

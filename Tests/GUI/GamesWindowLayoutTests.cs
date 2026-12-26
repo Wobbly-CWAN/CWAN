@@ -105,7 +105,26 @@ namespace Tests.GUI
             });
         }
 
-        private static void WithDialog(float factor, System.Action<ManageGameInstancesDialog> assert)
+        [Test]
+        public void OpenedNearTheBottomRight_MovedOntoTheScreen()
+        {
+            WithDialog(1f,
+                       dialog =>
+                       {
+                           var area = Screen.FromControl(dialog).WorkingArea;
+                           Assert.IsTrue(area.Contains(dialog.Bounds),
+                                         $"window {dialog.Bounds} inside the screen {area}");
+                       },
+                       dialog =>
+                       {
+                           var area = Screen.PrimaryScreen!.WorkingArea;
+                           dialog.StartPosition = FormStartPosition.Manual;
+                           dialog.Location      = new Point(area.Right - 100, area.Bottom - 100);
+                       });
+        }
+
+        private static void WithDialog(float factor, System.Action<ManageGameInstancesDialog> assert,
+                                       System.Action<ManageGameInstancesDialog>? beforeShow = null)
         {
             using (var steam  = new SteamFixture())
             using (var target = new TemporaryDirectory())
@@ -121,6 +140,7 @@ namespace Tests.GUI
                         dialog.Scale(new SizeF(factor, factor));
                         dialog.Font = new Font(dialog.Font.FontFamily, dialog.Font.Size * factor * factor);
                     }
+                    beforeShow?.Invoke(dialog);
                     dialog.Show();
                     Application.DoEvents();
 
