@@ -1389,7 +1389,9 @@ namespace CKAN.IO
                 modules.Select(m => registry.InstalledModule(m.identifier)?.Module)
                        .OfType<CkanModule>()
                        .Concat(autoRemoving.Select(im => im.Module)),
-                options ?? RelationshipResolverOptions.DependsOnlyOpts(instance.StabilityToleranceConfig),
+                // CWAN fork: only new mods bring their recommendations, updated ones don't
+                options?.WithoutRecommendationsOf(removingIdents)
+                    ?? RelationshipResolverOptions.DependsOnlyOpts(instance.StabilityToleranceConfig),
                 registry,
                 instance.Game, instance.VersionCriteria());
             var fullChangeset = resolver.ModList()
@@ -1501,7 +1503,9 @@ namespace CKAN.IO
                       toInstall,
                       autoInstalled,
                       toRemove,
-                      skipFiles ?? new HashSet<CkanModule>(),
+                      // CWAN fork: a copy, because what gets installed is added to it. After a failed
+                      // download the window tries again with its own set, and would skip those mods.
+                      skipFiles?.ToHashSet() ?? new HashSet<CkanModule>(),
                       downloader,
                       enforceConsistency,
                       deduper);

@@ -184,6 +184,58 @@ namespace Tests.CmdLine
             }
         }
 
+        // CWAN fork: a new mod brings what it recommends, the update it needs doesn't
+        [Test]
+        public void RunCommand_NeededUpdateRecommendsMod_NotInstalled()
+        {
+            // Arrange
+            static string Mod(string ident, string version, string relationships)
+                => $@"{{ ""spec_version"": 1, ""identifier"": ""{ident}"", ""version"": ""{version}"",
+                         ""download"": ""https://github.com/"", {relationships}
+                         ""install"": [ {{ ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData/{ident}"" }} ] }}";
+            const string kitRecommends = @"""recommends"": [ { ""name"": ""KitExtra"" } ],";
+            var user = new CapturingUser(false, q => true, (msg, objs) => 0);
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository(
+                                      Mod("Kit",      "1.0", kitRecommends),
+                                      Mod("Kit",      "2.0", kitRecommends),
+                                      Mod("KitExtra", "1.0", ""),
+                                      Mod("NewExtra", "1.0", ""),
+                                      Mod("New",      "1.0",
+                                          @"""depends"":    [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ],
+                                            ""recommends"": [ { ""name"": ""NewExtra"" } ],")))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager  = new GameInstanceManager(user, config))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            {
+                manager.SetCurrentInstance(inst.KSP);
+                foreach (var module in new string[] { "Kit", "KitExtra", "New", "NewExtra" }
+                                           .SelectMany(regMgr.registry.AvailableByIdentifier))
+                {
+                    manager.Cache?.Store(module, TestData.DogeCoinFlagZip(), null);
+                }
+                ICommand cmd = new Install(manager, repoData.Manager, user);
+                Assert.AreEqual(Exit.OK, cmd.RunCommand(inst.KSP, new InstallOptions()
+                {
+                    modules       = new List<string> { "Kit=1.0" },
+                    no_recommends = true,
+                }));
+
+                // Act
+                var result = cmd.RunCommand(inst.KSP, new InstallOptions()
+                {
+                    modules = new List<string> { "New" },
+                });
+
+                // Assert
+                Assert.AreEqual(Exit.OK, result, string.Join("; ", user.RaisedErrors));
+                CollectionAssert.AreEquivalent(new string[] { "Kit 2.0", "New 1.0", "NewExtra 1.0" },
+                                               regMgr.registry.InstalledModules.Select(m => m.Module.ToString()));
+            }
+        }
+
         [Test]
         public void RunCommand_FromCkanFile_Works()
         {

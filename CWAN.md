@@ -297,3 +297,8 @@ Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
   that fits the mods installed now, so the window shows no box and the command says
   "Nothing to install". The filter stays as the first choice; only when it finds nothing are
   the needed updates looked up too. PR candidate, without the question about held mods.
+- **Retrying a failed download skips mods** (`ModuleInstaller.Upgrade`, db076982 and
+  a0c8c433). An upstream bug: `AddRemove` adds what it installs to `skipFiles`, which
+  `Upgrade` gets from the caller. After a failed download is rolled back, the window's
+  next attempt treats those mods as done: a new mod is left out and an update is written
+  down without its files. `Upgrade` now passes a copy. PR candidate.

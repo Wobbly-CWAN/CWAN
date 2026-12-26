@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 using CKAN.Configuration;
 
 namespace CKAN
@@ -128,6 +130,28 @@ namespace CKAN
             }
             return this;
         }
+
+        /// <summary>
+        /// CWAN fork: the same options, but these mods don't bring what they recommend or suggest
+        /// </summary>
+        /// <param name="identifiers">Mods that are only updated</param>
+        public RelationshipResolverOptions WithoutRecommendationsOf(ISet<string> identifiers)
+        {
+            var newOptions = (RelationshipResolverOptions)MemberwiseClone();
+            newOptions.noRecommendationsOf = identifiers;
+            return newOptions;
+        }
+
+        /// <summary>
+        /// CWAN fork: the options to use for what this mod needs, recommends and suggests
+        /// </summary>
+        public RelationshipResolverOptions OptionsFor(CkanModule module)
+            => noRecommendationsOf?.Contains(module.identifier) ?? false
+                ? WithoutRecommendations()
+                : this;
+
+        // CWAN fork
+        private ISet<string>? noRecommendationsOf;
 
         public RelationshipResolverOptions WithoutSuggestions()
         {

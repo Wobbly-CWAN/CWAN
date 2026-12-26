@@ -145,6 +145,47 @@ namespace Tests.Core.Instances
             }
         }
 
+        // CWAN fork: the window tries again with the same sets after a failed download.
+        // What the first try installed and rolled back must not be skipped then.
+        [TestCase(GamePassCatalog.TestMod,  "1.1", GamePassCatalog.Loader,  "6.0.0-be.2"),
+         TestCase(GamePassCatalog.TestMod,  "1.1", GamePassCatalog.LooseMod, "1.0"),
+         TestCase(GamePassCatalog.LooseMod, "1.0", GamePassCatalog.Loader,  "6.0.0-be.2")]
+        public void Upgrade_AgainAfterFailedDownload_NothingSkipped(string failing, string failingVersion,
+                                                                    string other,   string otherVersion)
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Enable();
+                f.Install(inst, (GamePassCatalog.Loader,  "6.0.0-be.1"),
+                                (GamePassCatalog.Toolkit, "0.4.10"),
+                                (GamePassCatalog.TestMod, "1.0"));
+                var regMgr    = f.Registry(inst);
+                var fails     = f.Catalog.Module(failing, failingVersion);
+                var mods      = new[] { fails, f.Catalog.Module(other, otherVersion) };
+                var skipFiles = new HashSet<CkanModule>();
+                HashSet<string>? dirs = null;
+                void Upgrade() => Installer(f, inst).Upgrade(
+                                      mods, new NetAsyncModulesDownloader(f.User, f.Manager.Cache!),
+                                      ref dirs, regMgr, skipFiles: skipFiles, ConfirmPrompt: false);
+                f.Manager.Cache!.Purge(fails);
+                using (f.Catalog.Offline(failing))
+                {
+                    Assert.Throws<ModuleDownloadErrorsKraken>(Upgrade);
+                }
+                f.Manager.Cache!.Store(fails, f.Catalog.Zip(fails), null);
+
+                Upgrade();
+
+                AssertOn(f, inst);
+                CollectionAssert.IsEmpty(skipFiles);
+                CollectionAssert.IsSubsetOf(mods.Select(m => m.ToString()), Installed(f, inst));
+                Assert.AreEqual(mods.Any(m => m.identifier == GamePassCatalog.Loader)
+                                    ? "loader 6.0.0-be.2"
+                                    : "loader 6.0.0-be.1",
+                                File.ReadAllText(f.InGame("BepInEx/core/BepInEx.Unity.IL2CPP.dll")));
+            }
+        }
+
         // CWAN fork: a mod whose new version needs a newer loader brings it along
         [Test]
         public void Update_ModNeedsNewerLoader_BringsItAlong()

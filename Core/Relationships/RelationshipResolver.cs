@@ -155,6 +155,8 @@ namespace CKAN
             alreadyResolved.Add(module);
 
             old_stanza = old_stanza?.Memoize();
+            // CWAN fork
+            options = options.OptionsFor(module);
 
             log.DebugFormat("Resolving dependencies for {0}", module.identifier);
             ResolveStanza(module.depends, new SelectionReason.Depends(module), options, false, old_stanza);
