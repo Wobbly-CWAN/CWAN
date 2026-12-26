@@ -126,6 +126,64 @@ namespace Tests.CmdLine
             }
         }
 
+        // CWAN fork: a new mod brings along the update of an installed one, or says why it can't be installed
+        [TestCase("New",      true,     new string[] { "Kit 2.0", "New 1.0" }, null)]
+        [TestCase("New=1.0",  true,     new string[] { "Kit 2.0", "New 1.0" }, null)]
+        [TestCase("Kit New",  true,     new string[] { "Kit 2.0", "New 1.0" }, null)]
+        [TestCase("Never",    false, new string[] { "Kit 1.0" }, "it needs Kit 3.0 or later")]
+        [TestCase("New Never", false, new string[] { "Kit 1.0" }, "it needs Kit 3.0 or later")]
+        public void RunCommand_NeedsNewerInstalledMod_UpdatesItOrSaysWhy(string   args,
+                                                                         bool     expectedOk,
+                                                                         string[] expectedInstalled,
+                                                                         string?  expectedError)
+        {
+            // Arrange
+            const string install = @"""download"": ""https://github.com/"", ""name"": ""Kit"",
+                                     ""install"": [ { ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData/";
+            var user = new CapturingUser(false, q => true, (msg, objs) => 0);
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository(
+                                      @"{ ""spec_version"": 1, ""identifier"": ""Kit"", ""version"": ""1.0"", " + install + @"Kit"" } ] }",
+                                      @"{ ""spec_version"": 1, ""identifier"": ""Kit"", ""version"": ""2.0"", " + install + @"Kit"" } ] }",
+                                      @"{ ""spec_version"": 1, ""identifier"": ""New"", ""version"": ""1.0"",
+                                          ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ], " + install + @"New"" } ] }",
+                                      @"{ ""spec_version"": 1, ""identifier"": ""Never"", ""version"": ""1.0"",
+                                          ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""3.0"" } ], " + install + @"Never"" } ] }"))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager  = new GameInstanceManager(user, config))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            {
+                manager.SetCurrentInstance(inst.KSP);
+                foreach (var module in new string[] { "Kit", "New", "Never" }
+                                           .SelectMany(regMgr.registry.AvailableByIdentifier))
+                {
+                    manager.Cache?.Store(module, TestData.DogeCoinFlagZip(), null);
+                }
+                ICommand cmd = new Install(manager, repoData.Manager, user);
+                Assert.AreEqual(Exit.OK, cmd.RunCommand(inst.KSP, new InstallOptions()
+                {
+                    modules = new List<string> { "Kit=1.0" },
+                }));
+
+                // Act
+                var result = cmd.RunCommand(inst.KSP, new InstallOptions()
+                {
+                    modules = args.Split(' ').ToList(),
+                });
+
+                // Assert
+                Assert.AreEqual(expectedOk ? Exit.OK : Exit.ERROR, result, string.Join("; ", user.RaisedErrors));
+                CollectionAssert.AreEquivalent(expectedInstalled,
+                                               regMgr.registry.InstalledModules.Select(m => m.Module.ToString()));
+                if (expectedError != null)
+                {
+                    StringAssert.Contains(expectedError, user.RaisedErrors.Single());
+                }
+            }
+        }
+
         [Test]
         public void RunCommand_FromCkanFile_Works()
         {

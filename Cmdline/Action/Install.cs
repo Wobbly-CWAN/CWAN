@@ -123,7 +123,19 @@ namespace CKAN.CmdLine
                 }
                 try
                 {
-                    modules = identifiers.Select(arg => CkanModule.FromIDandVersion(
+                    // CWAN fork: a new mod may need updates of installed ones
+                    var updated = new Lazy<CkanModule[]>(() => registry.InstalledWithUpdates(instance, new HashSet<string>()));
+                    // No version for this game, or none whose dependencies exist for it
+                    bool NoVersionFits(string arg)
+                        => !(options?.allow_incompatible ?? false)
+                           && !arg.Contains('=')
+                           && registry.InstalledModule(arg) == null
+                           // Throws if the catalog doesn't have it
+                           && registry.AvailableByIdentifier(arg).Any()
+                           && !registry.IdentifierCompatible(arg, instance.StabilityToleranceConfig, crit);
+                    var found   = identifiers.Select(arg => (arg, module:
+                                                        NoVersionFits(arg) ? null :
+                                                        CkanModule.FromIDandVersion(
                                                             registry, arg,
                                                             (options?.allow_incompatible ?? false)
                                                                 ? null
@@ -131,9 +143,27 @@ namespace CKAN.CmdLine
                                                         ?? registry.LatestAvailable(arg,
                                                                                     instance.StabilityToleranceConfig,
                                                                                     crit, null, installed)
-                                                        ?? registry.InstalledModule(arg)?.Module)
-                                         .OfType<CkanModule>()
-                                         .ToList();
+                                                        ?? registry.InstalledModule(arg)?.Module
+                                                        ?? registry.LatestAvailable(arg,
+                                                                                    instance.StabilityToleranceConfig,
+                                                                                    crit, null, updated.Value)))
+                                             .ToArray();
+                    // CWAN fork: don't leave out what can't be installed without a word
+                    var refused = found.Where(tuple => tuple.module == null)
+                                       .Select(tuple => tuple.arg)
+                                       .ToArray();
+                    if (refused.Length > 0)
+                    {
+                        foreach (var arg in refused)
+                        {
+                            user.RaiseError("{0}", registry.WhyNotInstallable(instance, arg)
+                                                   ?? string.Format(Properties.Resources.InstallNotPossible, arg));
+                        }
+                        return Exit.ERROR;
+                    }
+                    modules = found.Select(tuple => tuple.module)
+                                   .OfType<CkanModule>()
+                                   .ToList();
                 }
                 catch (ModuleNotFoundKraken kraken)
                 {
@@ -168,13 +198,12 @@ namespace CKAN.CmdLine
                 try
                 {
                     HashSet<string>? possibleConfigOnlyDirs = null;
-                    installer.InstallList(modules, install_ops, regMgr,
-                                          ref possibleConfigOnlyDirs,
-                                          new InstalledFilesDeduplicator(instance,
-                                                                         manager.Instances.Values,
-                                                                         repoData),
-                                          options?.NetUserAgent,
-                                          null, autoInstalled);
+                    installer.InstallWithNeededUpdates(modules, install_ops, regMgr,
+                                                       ref possibleConfigOnlyDirs,
+                                                       new InstalledFilesDeduplicator(instance,
+                                                                                      manager.Instances.Values,
+                                                                                      repoData),
+                                                       options?.NetUserAgent, autoInstalled);
                     user.RaiseMessage("");
                     done = true;
                 }

@@ -688,12 +688,15 @@ namespace CKAN.GUI
         /// <returns>true to go on with an update, false if there's nothing to update</returns>
         private static bool AskHeldUpdate(GUIMod gmod)
         {
+            var target = gmod.HeldUpdate ?? gmod.LatestCompatibleMod;
             gmod.UpdateHeldToo = Main.Instance?.YesNoDialog(
-                string.Format(Properties.Resources.ManageModsUpdateNeedsHeld,
-                              $"{gmod.HeldUpdate?.name} {gmod.HeldUpdate?.version}",
+                string.Format(gmod.HeldInstall ? Properties.Resources.ManageModsInstallNeedsHeld
+                                               : Properties.Resources.ManageModsUpdateNeedsHeld,
+                              $"{target?.name} {target?.version}",
                               string.Join(", ", gmod.HeldNeeded.Select(m => $"{m.name} {m.version}")),
                               string.Join(", ", gmod.HeldNeeded.Select(m => $"{m.name} {gmod.InstalledVersionOf(m.identifier)}"))),
-                Properties.Resources.ManageModsUpdateNeedsHeldYes,
+                gmod.HeldInstall ? Properties.Resources.ManageModsInstallNeedsHeldYes
+                                 : Properties.Resources.ManageModsUpdateNeedsHeldYes,
                 Properties.Resources.ManageModsUpdateNeedsHeldNo) ?? false;
             return gmod.UpdateHeldToo || gmod.HasUpdate;
         }
@@ -1136,6 +1139,23 @@ namespace CKAN.GUI
                             switch (ModGrid.Columns[e.ColumnIndex].Name)
                             {
                                 case "Installed":
+                                    if (!nowChecked)
+                                    {
+                                        gmod.UpdateHeldToo &= gmod.IsInstalled;
+                                    }
+                                    else if (!freezeChangeSet
+                                             && gmod is { HeldInstall: true, UpdateHeldToo: false }
+                                             && !AskHeldUpdate(gmod))
+                                    {
+                                        checkCell.Value  = false;
+                                        gmod.SelectedMod = null;
+                                        if (Platform.IsWindows)
+                                        {
+                                            // The box can look ticked without this, see guiModule_PropertyChanged
+                                            ModGrid.RefreshEdit();
+                                        }
+                                        break;
+                                    }
                                     gmod.SelectedMod = nowChecked ? gmod.SelectedMod
                                                                     ?? gmod.InstalledMod?.Module
                                                                     ?? gmod.LatestCompatibleMod

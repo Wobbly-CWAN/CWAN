@@ -909,15 +909,58 @@ namespace CKAN.GUI
                                Properties.Resources.AllModVersionsInstallYes,
                                Properties.Resources.AllModVersionsInstallNo))
             {
+                // CWAN fork: show the updates that the new mods need, and ask about held ones
+                if (NeededUpdates(registry_manager.registry, CurrentInstance, toInstall)
+                    is not ModUpgrade[] needed)
+                {
+                    return;
+                }
                 var tuple = ModList.ComputeFullChangeSetFromUserChangeSet(
                     registry_manager.registry,
                     toInstall.Select(m => new ModChange(m, GUIModChangeType.Install,
                                                         ServiceLocator.Container.Resolve<IConfiguration>()))
+                             .Concat(needed)
                              .ToHashSet(),
                     ServiceLocator.Container.Resolve<IConfiguration>(), CurrentInstance);
                 UpdateChangesDialog(tuple.Item1.ToList(), tuple.Item2);
                 tabController.ShowTab(ChangesetTabPage.Name, 1);
             }
+        }
+
+        /// <summary>
+        /// CWAN fork: the updates of installed mods that new mods from .ckan files need
+        /// </summary>
+        /// <returns>The updates, or null if the player wants to keep a held mod's version</returns>
+        private ModUpgrade[]? NeededUpdates(IRegistryQuerier                registry,
+                                            GameInstance                    inst,
+                                            IReadOnlyCollection<CkanModule> toInstall)
+        {
+            var held          = ModuleLabelList.ModuleLabels.HeldIdentifiers(inst).ToHashSet();
+            var ignoreMissing = ModuleLabelList.ModuleLabels.IgnoreMissingIdentifiers(inst).ToHashSet();
+            var newMods       = toInstall.Where(m => registry.InstalledModule(m.identifier) == null)
+                                         .ToArray();
+            var needed        = registry.UpgradeableModulesWithNeeded(inst, Array.Empty<string>(),
+                                                                      new HashSet<string>(), ignoreMissing, newMods);
+            var heldNeeded    = needed.Where(tuple => held.Contains(tuple.module.identifier))
+                                      .ToArray();
+            string Names(IEnumerable<CkanModule?> mods)
+                => string.Join(", ", mods.OfType<CkanModule>()
+                                         .Distinct()
+                                         .Select(m => $"{m.name} {m.version}"));
+            return heldNeeded.Length > 0
+                   && !YesNoDialog(string.Format(Properties.Resources.ManageModsInstallNeedsHeld,
+                                                 Names(heldNeeded.SelectMany(tuple => tuple.neededBy)),
+                                                 Names(heldNeeded.Select(tuple => tuple.module)),
+                                                 Names(heldNeeded.Select(tuple => registry.InstalledModule(tuple.module.identifier)?.Module))),
+                                   Properties.Resources.ManageModsInstallNeedsHeldYes,
+                                   Properties.Resources.ManageModsUpdateNeedsHeldNo)
+                       ? null
+                       : needed.Select(tuple => (tuple.module, tuple.neededBy,
+                                                 old: registry.InstalledModule(tuple.module.identifier)?.Module))
+                               .Where(tuple => tuple.old != null)
+                               .Select(tuple => new ModUpgrade(tuple.old!, tuple.module, tuple.neededBy,
+                                                               ServiceLocator.Container.Resolve<IConfiguration>()))
+                               .ToArray();
         }
 
         private const int WM_XBUTTONDOWN = 0x20b;

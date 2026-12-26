@@ -404,6 +404,91 @@ namespace Tests.Core.Registry
             }
         }
 
+        // CWAN fork: a new mod brings along the updates that it needs
+        [TestCase("NewMod 1.0",  new string[] { },      new string[] { "Kit 2.0 <- NewMod 1.0" },
+                  TestName = "UpgradeableModulesWithNeeded_NewModNeedsNewerKit_BringsItAlong"),
+         TestCase("OldMod 1.0",  new string[] { },      new string[] { },
+                  TestName = "UpgradeableModulesWithNeeded_NewModFits_Nothing"),
+         TestCase("NewMod 1.0",  new string[] { "Kit" }, new string[] { },
+                  TestName = "UpgradeableModulesWithNeeded_NewModKitHeld_Nothing"),
+         TestCase("Through 1.0", new string[] { },      new string[] { "Kit 2.0 <- NewMod 1.0" },
+                  TestName = "UpgradeableModulesWithNeeded_NewModsDependencyNeedsNewerKit_BringsItAlong"),
+         TestCase("TooNew 1.0",  new string[] { },      new string[] { },
+                  TestName = "UpgradeableModulesWithNeeded_NoKitIsNewEnough_Nothing")]
+        public void UpgradeableModulesWithNeeded_Installing_Works(string installing, string[] held, string[] expected)
+        {
+            WithNewMods((registry, inst) =>
+            {
+                var module = registry.AvailableByIdentifier(installing.Split(' ')[0]).First();
+                Assert.AreEqual(installing, module.ToString());
+                CollectionAssert.AreEquivalent(
+                    expected,
+                    registry.UpgradeableModulesWithNeeded(inst, Array.Empty<string>(), held.ToHashSet(),
+                                                          registry.Installed(false).Keys.ToHashSet(),
+                                                          new CkanModule[] { module })
+                            .Select(tuple => $"{tuple.module} <- {string.Join(", ", tuple.neededBy.Select(m => m.ToString()))}"));
+            });
+        }
+
+        [TestCase("NotThere",    null),
+         TestCase("OtherGame",   "for your game"),
+         TestCase("GamePass",    "Game Pass"),
+         TestCase("TooNew",      "it needs Nice Kit 9.0 or later, and there's no version of that"),
+         TestCase("Stuck",       "it needs Nice Lib 2.0 or later. You have Nice Lib 1.0, and there's no update that fits"),
+         TestCase("Clash",       "together with Holder 1.0")]
+        public void WhyNotInstallable_Works(string identifier, string? expected)
+        {
+            WithNewMods((registry, inst) =>
+            {
+                var why = registry.WhyNotInstallable(inst, identifier);
+                if (expected == null)
+                {
+                    Assert.IsNull(why);
+                }
+                else
+                {
+                    StringAssert.Contains(expected, why);
+                }
+            });
+        }
+
+        private static void WithNewMods(Action<CKAN.Registry, GameInstance> test)
+        {
+            var installed = new string[]
+            {
+                @"{ ""identifier"": ""Kit"",    ""name"": ""Nice Kit"", ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Lib"",    ""name"": ""Nice Lib"", ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Holder"", ""name"": ""Holder"",   ""version"": ""1.0"", ""depends"": [ { ""name"": ""Lib"", ""max_version"": ""1.0"" } ] }",
+            };
+            var available = installed.Concat(new string[]
+            {
+                @"{ ""identifier"": ""Kit"",       ""name"": ""Nice Kit"", ""version"": ""2.0"" }",
+                @"{ ""identifier"": ""Lib"",       ""name"": ""Nice Lib"", ""version"": ""2.0"" }",
+                @"{ ""identifier"": ""NewMod"",    ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+                @"{ ""identifier"": ""OldMod"",    ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.0"" } ] }",
+                @"{ ""identifier"": ""Through"",   ""version"": ""1.0"", ""depends"": [ { ""name"": ""NewMod"" } ] }",
+                @"{ ""identifier"": ""TooNew"",    ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""9.0"" } ] }",
+                @"{ ""identifier"": ""Stuck"",     ""version"": ""1.0"", ""depends"": [ { ""name"": ""Lib"", ""min_version"": ""2.0"" } ] }",
+                @"{ ""identifier"": ""Clash"",     ""version"": ""1.0"", ""conflicts"": [ { ""name"": ""Holder"" } ] }",
+                @"{ ""identifier"": ""GamePass"",  ""version"": ""1.0"", ""depends"": [ { ""name"": ""WobblyLife-IL2CPP"" } ] }",
+                @"{ ""identifier"": ""OtherGame"", ""version"": ""1.0"", ""ksp_version"": ""0.1"" }",
+            }).ToArray();
+            var user = new NullUser();
+            using (var gameInstWrapper = new DisposableKSP())
+            using (var repo = new TemporaryRepository(RelationshipResolverTests.MergeWithDefaults(available)
+                                                                               .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            {
+                var registry = new CKAN.Registry(repoData.Manager, repo.repo);
+                foreach (var m in RelationshipResolverTests.MergeWithDefaults(installed)
+                                                           .Select(CkanModule.FromJson))
+                {
+                    registry.RegisterModule(m, Array.Empty<string>(), gameInstWrapper.KSP, false);
+                }
+                test(registry, gameInstWrapper.KSP);
+            }
+        }
+
         // CWAN fork: an update brings along the updates that it needs
         [TestCase(new string[] { "Mod" },          new string[] { },
                   new string[] { "Mod 2.0 <- ", "Kit 3.0 <- Mod 2.0", "Loader 2.0 <- Kit 3.0" },

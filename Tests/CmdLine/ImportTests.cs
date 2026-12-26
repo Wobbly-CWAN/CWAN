@@ -1,8 +1,10 @@
+using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 
 using NUnit.Framework;
+using Newtonsoft.Json.Linq;
 
 using CKAN;
 using CKAN.IO;
@@ -86,6 +88,55 @@ namespace Tests.CmdLine
                                           user.RaisedErrors);
                 CollectionAssert.IsEmpty(user.RaisedMessages);
 
+            }
+        }
+
+        // CWAN fork: an imported new mod brings along the update of an installed one
+        [Test]
+        public void RunCommand_NeedsNewerInstalledMod_UpdatesIt()
+        {
+            // Arrange
+            var user   = new CapturingUser(true, q => true, (msg, objs) => 0);
+            var plugin = JObject.Parse(TestData.DogeCoinPlugin());
+            plugin["depends"] = JArray.Parse(@"[ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ]");
+            const string kit = @"{ ""spec_version"": 1, ""identifier"": ""Kit"", ""version"": ""VERSION"",
+                                   ""download"": ""https://github.com/"",
+                                   ""install"": [ { ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData/Kit"" } ] }";
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager  = new GameInstanceManager(user, config))
+            using (var repo     = new TemporaryRepository(plugin.ToString(),
+                                                          kit.Replace("VERSION", "1.0"),
+                                                          kit.Replace("VERSION", "2.0")))
+            using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var zipDir   = new TemporaryDirectory())
+            {
+                var kits = regMgr.registry.AvailableByIdentifier("Kit").ToArray();
+                foreach (var module in kits)
+                {
+                    manager.Cache?.Store(module, TestData.DogeCoinFlagZip(), null);
+                }
+                regMgr.registry.RegisterModule(kits.Single(m => m.version.ToString() == "1.0"),
+                                               Array.Empty<string>(), inst.KSP, false);
+                File.Copy(TestData.DogeCoinPluginZip(),
+                          Path.Combine(zipDir, Path.GetFileName(TestData.DogeCoinPluginZip())));
+                ICommand sut = new Import(manager, repoData.Manager, user);
+
+                // Act
+                var result = sut.RunCommand(inst.KSP, new ImportOptions()
+                {
+                    Headless = true,
+                    paths    = new List<string> { zipDir },
+                });
+
+                // Assert
+                Assert.AreEqual(Exit.OK, result);
+                CollectionAssert.IsEmpty(user.RaisedErrors);
+                CollectionAssert.AreEquivalent(new string[] { "DogeCoinPlugin 1.01", "Kit 2.0" },
+                                               regMgr.registry.InstalledModules
+                                                     .Select(m => $"{m.identifier} {m.Module.version}"));
             }
         }
 

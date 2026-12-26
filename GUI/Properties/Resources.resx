@@ -220,6 +220,10 @@ Do you want to override the specific-version requirements?</value></data>
   <data name="ManageModsUpdateNeedsHeld" xml:space="preserve"><value>{0} needs {1}, but you chose to stay on {2}.
 
 Update both?</value></data>
+  <data name="ManageModsInstallNeedsHeld" xml:space="preserve"><value>{0} needs {1}, but you chose to stay on {2}.
+
+Install it and update {2} too?</value></data>
+  <data name="ManageModsInstallNeedsHeldYes" xml:space="preserve"><value>Install and update</value></data>
   <data name="ManageModsUpdateNeedsHeldYes" xml:space="preserve"><value>Update both</value></data>
   <data name="ManageModsUpdateNeedsHeldNo" xml:space="preserve"><value>Keep the version</value></data>
   <data name="ManageModsNotUpdatedHeld" xml:space="preserve"><value>{0} was left out: it needs {1}, but you chose to stay on an older version of that</value></data>

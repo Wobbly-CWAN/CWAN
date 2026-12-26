@@ -215,6 +215,49 @@ namespace Tests.GUI
             });
         }
 
+        // A delisted mod that needs a newer version of an installed one, with or without
+        // such a version, is explained by the delisting alone
+        [TestCase("New"),
+         TestCase("Never")]
+        [Category("Display")]
+        public void ModInfo_DelistedModNeedsNewerKit_DelistedTextOnly(string identifier)
+        {
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(
+                                      RelationshipResolverTests.MergeWithDefaults(
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""1.0"" }",
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""2.0"" }",
+                                          @"{ ""identifier"": ""New"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+                                          @"{ ""identifier"": ""Never"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""3.0"" } ] }")
+                                      .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                var registry = regMgr.registry;
+                registry.RegisterModule(registry.AvailableByIdentifier("Kit").Last(),
+                                        Array.Empty<string>(), inst.KSP, false);
+                var gmod = ModList.GetGUIMods(registry, repoData.Manager, inst.KSP,
+                                              ModuleLabelList.GetDefaultLabels(), cache,
+                                              new GUIConfiguration())
+                                  .Single(m => m.Identifier == identifier);
+                var why = new DelistedMod(identifier, DelistReason.Harmful, null);
+                gmod.Delisted = why;
+
+                var notice = typeof(ModInfo).GetMethod("DelistedNoticeFor",
+                                                       BindingFlags.NonPublic | BindingFlags.Static)!
+                                            .Invoke(null, new object[] { gmod });
+
+                Assert.AreEqual(why.CantInstall(), notice);
+            }
+        }
+
         private static IConfiguration Config => ServiceLocator.Container.Resolve<IConfiguration>();
 
         private static ModList ListOf(GameInstance inst, Registry registry,

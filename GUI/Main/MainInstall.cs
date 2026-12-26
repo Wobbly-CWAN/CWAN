@@ -289,13 +289,27 @@ namespace CKAN.GUI
                             try
                             {
                                 e.Result = new InstallResult(false, changes);
+                                // CWAN fork: recommended mods and modpacks can need updates that weren't in the change list
+                                var held   = ModuleLabelList.ModuleLabels.HeldIdentifiers(CurrentInstance);
+                                var needed = registry.UpgradeableModulesWithNeeded(
+                                                          CurrentInstance, Array.Empty<string>(),
+                                                          held.Concat(toUninstall.Concat(toUpgrade)
+                                                                                 .Select(m => m.identifier))
+                                                              .ToHashSet(),
+                                                          null,
+                                                          toInstall.Where(m => registry.InstalledModule(m.identifier) == null)
+                                                                   .ToArray())
+                                                     .Select(tuple => tuple.module)
+                                                     .ToArray();
+                                toUpgrade.UnionWith(needed);
                                 if (!canceled && toUninstall.Count > 0 && !didUninstall)
                                 {
                                     installer.UninstallList(toUninstall.Select(m => m.identifier),
                                         ref possibleConfigOnlyDirs, registry_manager, false, toInstall);
                                     didUninstall = true;
                                 }
-                                if (!canceled && toInstall.Count > 0 && !didInstall)
+                                // CWAN fork: with updates, Upgrade installs the new mods too, they may need the updates
+                                if (!canceled && toInstall.Count > 0 && !didInstall && toUpgrade.Count == 0)
                                 {
                                     installer.InstallList(toInstall, options, registry_manager, ref possibleConfigOnlyDirs,
                                                           deduper, userAgent, downloader, autoInstalled, false);
@@ -303,8 +317,9 @@ namespace CKAN.GUI
                                 }
                                 if (!canceled && toUpgrade.Count > 0)
                                 {
-                                    installer.Upgrade(toUpgrade, downloader, ref possibleConfigOnlyDirs, registry_manager,
-                                                      deduper, autoInstalled, skipFiles, true, false);
+                                    installer.Upgrade(toInstall.Concat(toUpgrade).ToArray(), downloader,
+                                                      ref possibleConfigOnlyDirs, registry_manager,
+                                                      deduper, autoInstalled, skipFiles, true, false, options);
                                 }
                                 if (canceled)
                                 {

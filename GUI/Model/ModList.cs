@@ -127,14 +127,16 @@ namespace CKAN.GUI
                                                   : null)
                        .OfType<GUIMod>()
                        .ToArray())
-                       .Concat(registry.CompatibleModules(inst.StabilityToleranceConfig, inst.VersionCriteria())
+                       .Concat(WithInstalls(registry, inst, allLabels,
+                               registry.CompatibleModules(inst.StabilityToleranceConfig, inst.VersionCriteria())
                                        .Where(m => !installedIdents.Contains(m.identifier))
                                        .AsParallel()
                                        .Where(m => !m.IsDLC)
                                        .Select(m => new GUIMod(m, repoData, registry,
                                                                inst.StabilityToleranceConfig,
                                                                inst, cache, null,
-                                                               hideEpochs, hideV)))
+                                                               hideEpochs, hideV))
+                                       .ToArray()))
                        .Concat(registry.IncompatibleModules(inst.StabilityToleranceConfig, inst.VersionCriteria())
                                        .Where(m => !installedIdents.Contains(m.identifier))
                                        .AsParallel()
@@ -158,6 +160,55 @@ namespace CKAN.GUI
             foreach (var mod in mods)
             {
                 SetUpdate(mod, updates);
+            }
+            return mods;
+        }
+
+        /// <summary>
+        /// CWAN fork: a new mod may need newer versions of installed ones. Find out if they can be updated.
+        /// </summary>
+        private static IReadOnlyCollection<GUIMod> WithInstalls(IRegistryQuerier            registry,
+                                                                GameInstance                inst,
+                                                                ModuleLabelList             allLabels,
+                                                                IReadOnlyCollection<GUIMod> mods)
+        {
+            var blocked = mods.Where(mod => mod.NeedsUpdatesToInstall).ToArray();
+            if (blocked.Length > 0)
+            {
+                var none          = new HashSet<string>();
+                var held          = allLabels.HeldIdentifiers(inst).ToHashSet();
+                var ignoreMissing = allLabels.IgnoreMissingIdentifiers(inst).ToHashSet();
+                var updated       = registry.InstalledWithUpdates(inst, held, ignoreMissing);
+                var updatedAll    = registry.Installed(false).Keys.Any(held.Contains)
+                                        ? registry.InstalledWithUpdates(inst, none, ignoreMissing)
+                                        : null;
+
+                CkanModule? Latest(GUIMod mod, CkanModule[] installed)
+                    => registry.LatestAvailable(mod.Identifier, inst.StabilityToleranceConfig,
+                                                inst.VersionCriteria(), null, installed);
+
+                foreach (var mod in blocked)
+                {
+                    if (Latest(mod, updated) is CkanModule target)
+                    {
+                        mod.SetInstall(target, Array.Empty<CkanModule>());
+                    }
+                    else if (updatedAll != null
+                             && Latest(mod, updatedAll) is CkanModule heldTarget
+                             && registry.UpgradeableModulesWithNeeded(inst, Array.Empty<string>(), none, ignoreMissing,
+                                                                      new CkanModule[] { heldTarget })
+                                        .Select(tuple => tuple.module)
+                                        .Where(m => held.Contains(m.identifier))
+                                        .ToArray()
+                                is { Length: > 0 } heldNeeded)
+                    {
+                        mod.SetInstall(heldTarget, heldNeeded);
+                    }
+                    else
+                    {
+                        mod.SetInstall(null, Array.Empty<CkanModule>());
+                    }
+                }
             }
             return mods;
         }
@@ -473,11 +524,16 @@ namespace CKAN.GUI
 
             // Inter-mod dependencies can block some upgrades, which can sometimes but not always
             // be overcome by upgrading both mods. Try to pick the right target versions.
-            if (modChanges.OfType<ModUpgrade>()
-                          // Skip reinstalls
-                          .Where(upg => upg.Mod != upg.targetMod)
-                          .ToArray()
-                is { Length: > 0 } upgrades)
+            var upgrades = modChanges.OfType<ModUpgrade>()
+                                     // Skip reinstalls
+                                     .Where(upg => upg.Mod != upg.targetMod)
+                                     .ToArray();
+            // CWAN fork: new mods can need updates too
+            var installs = modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install
+                                                  && registry.InstalledModule(ch.Mod.identifier) == null)
+                                     .Select(ch => ch.Mod)
+                                     .ToArray();
+            if (upgrades.Length > 0 || installs.Length > 0)
             {
                 // CWAN fork: mods that weren't chosen are updated only if a chosen update needs it
                 var chosen     = upgrades.Select(ch => ch.Mod.identifier).ToHashSet();
@@ -485,7 +541,8 @@ namespace CKAN.GUI
                                               instance, chosen,
                                               // Leave the held mods alone, unless the player agreed to update them too
                                               allLabels.HeldIdentifiers(instance)
-                                                       .Except(chosen.Select(ident => full_list_of_mod_rows[ident].Tag)
+                                                       .Except(chosen.Concat(installs.Select(m => m.identifier))
+                                                                     .Select(ident => full_list_of_mod_rows[ident].Tag)
                                                                      .OfType<GUIMod>()
                                                                      .Where(gmod => gmod.UpdateHeldToo)
                                                                      .SelectMany(gmod => gmod.HeldNeeded)
@@ -495,7 +552,8 @@ namespace CKAN.GUI
                                                                          .Except(chosen))
                                                        .ToHashSet(),
                                               allLabels.IgnoreMissingIdentifiers(instance)
-                                                       .ToHashSet());
+                                                       .ToHashSet(),
+                                              installs);
                 var upgradeable = withNeeded.ToDictionary(tuple => tuple.module.identifier,
                                                           tuple => tuple.module);
                 foreach (var change in upgrades)
@@ -742,6 +800,8 @@ namespace CKAN.GUI
                 dlls.Remove(module.identifier);
                 CheckRowUpgradeable(inst, ChangeSet, rows, module.identifier, updates);
             }
+            // CWAN fork: a hold on a mod decides whether installing a new one asks first
+            WithInstalls(registry, inst, allLabels, Modules.ToArray());
             // AD mods don't have CkanModules in the return value of CheckUpgradeable
             foreach (var ident in dlls)
             {

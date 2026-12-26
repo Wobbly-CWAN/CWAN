@@ -1372,7 +1372,8 @@ namespace CKAN.IO
                             ISet<CkanModule>?                  autoInstalled      = null,
                             ISet<CkanModule>?                  skipFiles          = null,
                             bool                               enforceConsistency = true,
-                            bool                               ConfirmPrompt      = true)
+                            bool                               ConfirmPrompt      = true,
+                            RelationshipResolverOptions?       options            = null)
         {
             var registry = registry_manager.registry;
 
@@ -1388,7 +1389,7 @@ namespace CKAN.IO
                 modules.Select(m => registry.InstalledModule(m.identifier)?.Module)
                        .OfType<CkanModule>()
                        .Concat(autoRemoving.Select(im => im.Module)),
-                RelationshipResolverOptions.DependsOnlyOpts(instance.StabilityToleranceConfig),
+                options ?? RelationshipResolverOptions.DependsOnlyOpts(instance.StabilityToleranceConfig),
                 registry,
                 instance.Game, instance.VersionCriteria());
             var fullChangeset = resolver.ModList()
@@ -1505,6 +1506,43 @@ namespace CKAN.IO
                       enforceConsistency,
                       deduper);
             User.RaiseProgress(Properties.Resources.ModuleInstallerDone, 100);
+        }
+
+        /// <summary>
+        /// CWAN fork: install mods like InstallList, together with the updates of installed
+        /// mods that they need (a newer Modding Toolkit, say)
+        /// </summary>
+        public void InstallWithNeededUpdates(IReadOnlyCollection<CkanModule> modules,
+                                             RelationshipResolverOptions     options,
+                                             RegistryManager                 registry_manager,
+                                             ref HashSet<string>?            possibleConfigOnlyDirs,
+                                             InstalledFilesDeduplicator?     deduper       = null,
+                                             string?                         userAgent     = null,
+                                             ISet<CkanModule>?               autoInstalled = null)
+        {
+            var registry = registry_manager.registry;
+            var newMods  = modules.Where(m => registry.InstalledModule(m.identifier) == null)
+                                  .ToArray();
+            var needed   = newMods.Length > 0
+                               ? registry.UpgradeableModulesWithNeeded(instance, Array.Empty<string>(),
+                                                                       new HashSet<string>(), null, newMods)
+                               : Array.Empty<(CkanModule module, CkanModule[] neededBy)>();
+            if (needed.Length == 0)
+            {
+                InstallList(modules, options, registry_manager, ref possibleConfigOnlyDirs,
+                            deduper, userAgent, null, autoInstalled);
+                return;
+            }
+            foreach (var (module, neededBy) in needed)
+            {
+                User.RaiseMessage(Properties.Resources.ModuleInstallerNeededUpdate,
+                                  $"{module.name} {module.version}",
+                                  string.Join(", ", neededBy.Select(m => $"{m.name} {m.version}")));
+            }
+            Upgrade(newMods.Concat(needed.Select(tuple => tuple.module)).ToArray(),
+                    new NetAsyncModulesDownloader(User, cache, userAgent, cancelToken),
+                    ref possibleConfigOnlyDirs, registry_manager, deduper, autoInstalled,
+                    options: options);
         }
 
         /// <summary>

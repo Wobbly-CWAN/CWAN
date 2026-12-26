@@ -114,6 +114,37 @@ namespace Tests.Core.Instances
             }
         }
 
+        // CWAN fork: a new mod that needs a newer loader brings it along
+        [Test]
+        public void Install_NewModNeedsNewerLoader_BringsItAlong()
+        {
+            using (var f = new InPlaceFixture("6.0.0-be.2"))
+            {
+                var inst = f.Enable();
+                f.Install(inst, (GamePassCatalog.Loader,  "6.0.0-be.1"),
+                                (GamePassCatalog.Toolkit, "0.4.10"));
+                var regMgr = f.Registry(inst);
+                var module = regMgr.registry.AvailableByIdentifier(GamePassCatalog.TestMod)
+                                            .First(m => m.version.ToString() == "1.1");
+                HashSet<string>? dirs = null;
+
+                Installer(f, inst).InstallWithNeededUpdates(
+                    new[] { module },
+                    RelationshipResolverOptions.DependsOnlyOpts(inst.StabilityToleranceConfig),
+                    regMgr, ref dirs);
+
+                AssertOn(f, inst);
+                CollectionAssert.AreEquivalent(
+                    new[]
+                    {
+                        $"{GamePassCatalog.Loader} 6.0.0-be.2",
+                        $"{GamePassCatalog.Toolkit} 0.4.10",
+                        $"{GamePassCatalog.TestMod} 1.1",
+                    },
+                    Installed(f, inst));
+            }
+        }
+
         // CWAN fork: a mod whose new version needs a newer loader brings it along
         [Test]
         public void Update_ModNeedsNewerLoader_BringsItAlong()

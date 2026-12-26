@@ -104,6 +104,33 @@ namespace CKAN.GUI
             return changed;
         }
 
+        /// <summary>
+        /// CWAN fork: a mod that isn't installed, has versions for this game, but none
+        /// that goes with the other mods as they are now
+        /// </summary>
+        public bool NeedsUpdatesToInstall { get; }
+
+        /// <summary>CWAN fork: installing this mod needs an update of a mod the player holds</summary>
+        public bool HeldInstall { get; private set; }
+
+        /// <summary>
+        /// CWAN fork: set the version that can be installed if other mods are updated with it
+        /// </summary>
+        internal void SetInstall(CkanModule?                     target,
+                                 IReadOnlyCollection<CkanModule> heldNeeded)
+        {
+            LatestCompatibleMod = target;
+            IsIncompatible      = target == null;
+            HeldNeeded          = heldNeeded;
+            HeldInstall         = heldNeeded.Count > 0;
+            UpdateHeldToo      &= HeldInstall;
+            if (target != null)
+            {
+                LatestAvailableMod ??= target;
+                LatestVersion        = target.version.ToString(hideEpochs, hideV);
+            }
+        }
+
         internal string InstalledVersionOf(string identifier)
             => registry.InstalledModule(identifier)?.Module.version.ToString(hideEpochs, hideV) ?? "-";
 
@@ -273,6 +300,7 @@ namespace CKAN.GUI
             }
 
             IsIncompatible = incompatible ?? (LatestCompatibleMod == null);
+            NeedsUpdatesToInstall = incompatible == null && LatestCompatibleMod == null && !IsAutodetected;
 
             // Let's try to find the compatibility for this mod. If it's not in the registry at
             // all (because it's a DarkKAN mod) then this might fail.

@@ -291,3 +291,9 @@ Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
   every mod that wasn't ticked is held. Ticking only the depender then re-installs it
   ("missing folders or files") and `ckan upgrade <mod>` says it's already up to date.
   The fix is a PR candidate, without the question about held mods.
+- **A new mod that needs an update is hidden** (`ModList.WithInstalls`,
+  `ModuleInstaller.InstallWithNeededUpdates`). An upstream side effect: the catalog sorter
+  counts such a mod as compatible, but the list and `ckan install` only look for a version
+  that fits the mods installed now, so the window shows no box and the command says
+  "Nothing to install". The filter stays as the first choice; only when it finds nothing are
+  the needed updates looked up too. PR candidate, without the question about held mods.

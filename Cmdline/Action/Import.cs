@@ -62,7 +62,7 @@ namespace CKAN.CmdLine
                     if (toInstall.Count > 0)
                     {
                         HashSet<string>? possibleConfigOnlyDirs = null;
-                        installer.InstallList(toInstall,
+                        installer.InstallWithNeededUpdates(toInstall,
                                               new RelationshipResolverOptions(instance.StabilityToleranceConfig),
                                               regMgr,
                                               ref possibleConfigOnlyDirs,

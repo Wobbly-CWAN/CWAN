@@ -300,6 +300,166 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: a new mod that needs a newer version of an installed one can be ticked
+        [TestCase("New",   false, false, false, new string[] { "Install New 1.0", "Update Kit 1.0 -> 2.0, needed for New 1.0" },
+                  TestName = "ComputeUserChangeSet_InstallNeedsNewerKit_BringsItAlong"),
+         TestCase("New",   true,  false, false, new string[] { "Install New 1.0" },
+                  TestName = "ComputeUserChangeSet_InstallKitHeld_KitStays"),
+         TestCase("New",   true,  true,  false, new string[] { "Install New 1.0", "Update Kit 1.0 -> 2.0, needed for New 1.0" },
+                  TestName = "ComputeUserChangeSet_InstallKitHeldAndPlayerAgreed_BringsItAlong"),
+         TestCase("Never", false, false, true,  new string[] { },
+                  TestName = "ComputeUserChangeSet_NoKitIsNewEnough_StaysIncompatible"),
+         TestCase("GP",    false, false, true,  new string[] { },
+                  TestName = "ComputeUserChangeSet_GamePassEntry_StaysIncompatible")]
+        public void ComputeUserChangeSet_InstallWithNeededUpdates_Works(string   ident,
+                                                                        bool     held,
+                                                                        bool     agreed,
+                                                                        bool     incompatible,
+                                                                        string[] expected)
+        {
+            // Arrange
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(
+                                      RelationshipResolverTests.MergeWithDefaults(
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""1.0"" }",
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""2.0"" }",
+                                          @"{ ""identifier"": ""New"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+                                          @"{ ""identifier"": ""Never"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""3.0"" } ] }",
+                                          @"{ ""identifier"": ""GP"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" },
+                                                             { ""name"": ""WobblyLife-IL2CPP"" } ] }")
+                                      .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                var guiConfig = new GUIConfiguration();
+                var labels    = ModuleLabelList.GetDefaultLabels();
+                var registry  = regMgr.registry;
+                registry.RegisterModule(registry.AvailableByIdentifier("Kit").Last(),
+                                        Array.Empty<string>(), inst.KSP, false);
+                if (held)
+                {
+                    labels.LabelsFor(inst.KSP.Name).First(l => l.HoldVersion).Add(inst.KSP.Game, "Kit");
+                }
+                var modules = ModList.GetGUIMods(registry, repoData.Manager,
+                                                 inst.KSP, labels, cache, guiConfig)
+                                     .ToArray();
+                var modlist = new ModList(modules, inst.KSP, labels, new ModuleTagList(),
+                                          guiConfig, graphics);
+                var grid    = new DataGridView();
+                grid.Columns.AddRange(StandardColumns);
+                grid.Rows.AddRange(modlist.full_list_of_mod_rows.Values.ToArray());
+
+                // Act
+                var gmod = modules.First(m => m.Identifier == ident);
+                Assert.AreEqual(incompatible, gmod.IsIncompatible);
+                Assert.AreEqual(held, gmod.HeldInstall);
+                gmod.UpdateHeldToo = agreed;
+                gmod.SelectedMod   = gmod.LatestCompatibleMod;
+                var changeset = modlist.ComputeUserChangeSet(registry, inst.KSP,
+                                                             grid.Columns[1], grid.Columns[2]);
+
+                // Assert
+                CollectionAssert.AreEquivalent(
+                    expected,
+                    changeset.Select(ch => ch is ModUpgrade upg
+                                               ? $"Update {ch.Mod} -> {upg.targetMod.version}, needed for "
+                                                 + string.Join(", ", ch.Reasons.OfType<SelectionReason.Depends>()
+                                                                               .Select(r => r.Parent))
+                                               : $"{ch.ChangeType} {ch.Mod}"));
+            }
+        }
+
+        // CWAN fork: a version that goes with the installed mods is offered before a newer
+        // one that needs an update
+        [Test]
+        public void GetGUIMods_OlderVersionFits_OffersIt()
+        {
+            WithKit(new string[]
+            {
+                @"{ ""identifier"": ""Multi"", ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"" } ] }",
+                @"{ ""identifier"": ""Multi"", ""version"": ""2.0"",
+                    ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+            }, (inst, registry, repoData, labels, cache) =>
+            {
+                var multi = ModList.GetGUIMods(registry, repoData, inst, labels, cache, new GUIConfiguration())
+                                   .Single(m => m.Identifier == "Multi");
+
+                Assert.IsFalse(multi.IsIncompatible);
+                Assert.AreEqual("1.0", multi.LatestCompatibleMod?.version.ToString());
+            });
+        }
+
+        // CWAN fork: the hold label decides whether installing a new mod asks first
+        [Test]
+        public void ResetHasUpdate_HoldToggled_HeldInstallFollows()
+        {
+            WithKit(new string[]
+            {
+                @"{ ""identifier"": ""New"", ""version"": ""1.0"",
+                    ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+            }, (inst, registry, repoData, labels, cache) =>
+            {
+                var mods    = ModList.GetGUIMods(registry, repoData, inst, labels, cache, new GUIConfiguration())
+                                     .ToArray();
+                var modlist = new ModList(mods, inst, labels, new ModuleTagList(),
+                                          new GUIConfiguration(), graphics);
+                var grid    = new DataGridView();
+                grid.Columns.AddRange(StandardColumns);
+                grid.Rows.AddRange(modlist.full_list_of_mod_rows.Values.ToArray());
+                var gmod    = mods.Single(m => m.Identifier == "New");
+                var hold    = labels.LabelsFor(inst.Name).First(l => l.HoldVersion);
+                Assert.IsFalse(gmod.HeldInstall);
+
+                hold.Add(inst.Game, "Kit");
+                modlist.ResetHasUpdate(inst, registry, null, grid.Rows);
+                Assert.IsTrue(gmod.HeldInstall);
+                Assert.IsFalse(gmod.IsIncompatible);
+
+                hold.Remove(inst.Game, "Kit");
+                modlist.ResetHasUpdate(inst, registry, null, grid.Rows);
+                Assert.IsFalse(gmod.HeldInstall);
+                Assert.IsFalse(gmod.IsIncompatible);
+            });
+        }
+
+        /// <summary>Kit 1.0 installed, Kit 2.0 and the given mods in the repository</summary>
+        private static void WithKit(string[] available,
+                                    Action<CKAN.GameInstance, CKAN.Registry, RepositoryDataManager,
+                                           ModuleLabelList, NetModuleCache> test)
+        {
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(
+                                      RelationshipResolverTests.MergeWithDefaults(
+                                          available.Concat(new string[]
+                                          {
+                                              @"{ ""identifier"": ""Kit"", ""version"": ""1.0"" }",
+                                              @"{ ""identifier"": ""Kit"", ""version"": ""2.0"" }",
+                                          }).ToArray())
+                                      .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                var registry = regMgr.registry;
+                registry.RegisterModule(registry.AvailableByIdentifier("Kit")
+                                                .Single(m => m.version.ToString() == "1.0"),
+                                        Array.Empty<string>(), inst.KSP, false);
+                test(inst.KSP, registry, repoData.Manager, ModuleLabelList.GetDefaultLabels(), cache);
+            }
+        }
+
         // CWAN fork: ticking a mod's update brings along the updates that it needs
         [TestCase(new string[] { "Mod" },        false, false,
                   new string[] { "Mod 1.0 -> 2.0, chosen", "Kit 1.0 -> 2.0, needed for Mod 2.0" },

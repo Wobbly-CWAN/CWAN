@@ -496,6 +496,12 @@ Untick it in the list and click Apply, then click Apply again on the page that o
 
 Run: cwan remove {1}
 Removing it stops it from running, but can't undo anything it already did, so scan the computer for viruses too. If you're not sure how, ask a parent or someone who knows computers.</value></data>
+  <data name="NotInstallableGameVersion" xml:space="preserve"><value>{0} can't be installed: there's no version of it for your game ({1}).</value></data>
+  <data name="NotInstallableGamePass" xml:space="preserve"><value>{0} can't be installed: it's made for the Xbox app (Game Pass) version of the game.</value></data>
+  <data name="NotInstallableDependency" xml:space="preserve"><value>{0} can't be installed: it needs {1}, and there's no version of that for your game ({2}).</value></data>
+  <data name="NotInstallableStuck" xml:space="preserve"><value>{0} can't be installed: it needs {1}. You have {2}, and there's no update that fits.</value></data>
+  <data name="NotInstallableConflict" xml:space="preserve"><value>{0} can't be installed together with {1}.</value></data>
+  <data name="ModuleInstallerNeededUpdate" xml:space="preserve"><value>{0} will be updated too, because it's needed for {1}</value></data>
   <data name="DelistedCantInstall" xml:space="preserve"><value>{0} is no longer on CWAN, so it can't be installed.</value></data>
   <data name="DelistedCantInstallHarmful" xml:space="preserve"><value> It was taken off because it's harmful.</value></data>
   <data name="DelistedNeeded" xml:space="preserve"><value>This needs {0}, which is no longer on CWAN, so it can't be installed.</value></data>

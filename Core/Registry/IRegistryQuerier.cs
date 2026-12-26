@@ -252,6 +252,7 @@ namespace CKAN
         /// <param name="chosen">Identifiers of the installed mods to update</param>
         /// <param name="heldIdents">Identifiers of mods that must stay at their version</param>
         /// <param name="ignoreMissingIdents">Identifiers of mods whose missing files don't matter</param>
+        /// <param name="installing">New mods that are installed in the same go, and may need updates too</param>
         /// <returns>
         /// The modules to update to. neededBy is empty for the chosen mods. For the others
         /// it holds the updates that need them.
@@ -261,7 +262,8 @@ namespace CKAN
                 GameInstance                instance,
                 IReadOnlyCollection<string> chosen,
                 HashSet<string>             heldIdents,
-                HashSet<string>?            ignoreMissingIdents = null)
+                HashSet<string>?            ignoreMissingIdents = null,
+                IReadOnlyCollection<CkanModule>? installing     = null)
         {
             var installed = querier.InstalledModules.Select(im => im.Module)
                                                     .Where(m => !m.IsDLC)
@@ -288,13 +290,20 @@ namespace CKAN
                    && (!b.TryGetValue(ident, out CkanModule? other)
                        || mod.version > other.version);
 
-            if (chosen.Any(ident => Newer(all, alone, ident)))
+            // The new mods with their dependencies, as they'd be with all the updates
+            var adding = installing is { Count: > 0 } && all.Count > 0
+                             ? querier.WithNewDependencies(instance, installing, all.Values)
+                             : Array.Empty<CkanModule>();
+
+            if (chosen.Any(ident => Newer(all, alone, ident))
+                || adding.Any(m => !m.DependsAndConflictsOK(installed.Values)))
             {
                 // Find the other updates that the chosen ones need, and the ones those need
                 var after  = new Dictionary<string, CkanModule>(installed);
                 var taken  = new HashSet<string>(chosen);
                 var queue  = new Queue<CkanModule>(chosen.Where(all.ContainsKey)
-                                                         .Select(ident => all[ident]));
+                                                         .Select(ident => all[ident])
+                                                         .Concat(adding));
                 foreach (var module in queue)
                 {
                     after[module.identifier] = module;
@@ -326,6 +335,7 @@ namespace CKAN
                                                            || !installed.TryGetValue(m.identifier, out CkanModule? old)
                                                                ? Array.Empty<CkanModule>()
                                                                : together.Values
+                                                                         .Concat(adding)
                                                                          .Where(other => other.identifier != m.identifier
                                                                                          && Problems(other, old) > Problems(other, m))
                                                                          .OrderBy(other => other.identifier)
@@ -338,6 +348,122 @@ namespace CKAN
             return alone.Values.Select(m => (m, Array.Empty<CkanModule>()))
                                .ToArray();
         }
+
+        /// <summary>
+        /// CWAN fork: the new mods, and the ones that get installed because these depend on them
+        /// </summary>
+        private static CkanModule[] WithNewDependencies(this IRegistryQuerier           querier,
+                                                        GameInstance                    instance,
+                                                        IReadOnlyCollection<CkanModule> installing,
+                                                        IReadOnlyCollection<CkanModule> updates)
+        {
+            try
+            {
+                var idents = updates.Select(m => m.identifier).ToHashSet();
+                return new RelationshipResolver(
+                               installing.Concat(updates).ToArray(),
+                               querier.InstalledModules.Select(im => im.Module)
+                                                       .Where(m => idents.Contains(m.identifier)),
+                               RelationshipResolverOptions.ConflictsOpts(instance.StabilityToleranceConfig),
+                               querier, instance.Game, instance.VersionCriteria())
+                           .ModList()
+                           .Where(m => querier.InstalledModule(m.identifier) == null)
+                           .Union(installing)
+                           .ToArray();
+            }
+            catch (Kraken)
+            {
+                // Something is missing altogether. The installation says what.
+                return installing.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// CWAN fork: the installed mods as they'd be with every update that's allowed
+        /// </summary>
+        public static CkanModule[] InstalledWithUpdates(this IRegistryQuerier querier,
+                                                        GameInstance          instance,
+                                                        HashSet<string>       heldIdents,
+                                                        HashSet<string>?      ignoreMissingIdents = null)
+        {
+            var updates = querier.UpgradeableModules(instance, heldIdents, ignoreMissingIdents)
+                                 .ToDictionary(m => m.identifier, m => m);
+            return querier.InstalledModules
+                          .Select(im => updates.GetValueOrDefault(im.identifier) ?? im.Module)
+                          .ToArray();
+        }
+
+        /// <summary>
+        /// CWAN fork: say in plain words why a mod that isn't installed can't be installed.
+        /// Not for delisted mods, see DelistedMods.
+        /// </summary>
+        /// <returns>The reason, or null if the mod isn't in the catalog at all or no reason was found</returns>
+        public static string? WhyNotInstallable(this IRegistryQuerier querier,
+                                                GameInstance          instance,
+                                                string                identifier)
+        {
+            var stability = instance.StabilityToleranceConfig;
+            var crit      = instance.VersionCriteria();
+            if (Utilities.DefaultIfThrows(() => querier.LatestAvailable(identifier, stability, null))
+                is not CkanModule any)
+            {
+                return null;
+            }
+            var game = $"{instance.Game.ShortName} {instance.Version()}";
+            if (querier.LatestAvailable(identifier, stability, crit) is not CkanModule module)
+            {
+                return string.Format(Properties.Resources.NotInstallableGameVersion, any.name, game);
+            }
+            var after = querier.InstalledWithUpdates(instance, new HashSet<string>());
+            // The player knows the version that's installed now
+            string NameAndVersion(CkanModule m)
+                => (querier.InstalledModule(m.identifier)?.Module ?? m) is CkanModule now
+                       ? $"{now.name} {now.version}" : "";
+            foreach (var rel in (module.depends ?? Enumerable.Empty<RelationshipDescriptor>())
+                                    .Where(rel => !rel.MatchesAny(after, querier.InstalledDlls, querier.InstalledDlc)))
+            {
+                if (rel.ContainsAny(new string[] { Il2CppFlavour }))
+                {
+                    return string.Format(Properties.Resources.NotInstallableGamePass, module.name);
+                }
+                var old      = after.FirstOrDefault(m => rel.ContainsAny(m.ProvidesList));
+                var name     = old?.name
+                               ?? (rel is ModuleRelationshipDescriptor { name: string ident }
+                                       ? Utilities.DefaultIfThrows(() => querier.LatestAvailable(ident, stability, null))?.name
+                                       : null);
+                var needed   = rel is ModuleRelationshipDescriptor modRel && name != null
+                                   ? new ModuleRelationshipDescriptor()
+                                     {
+                                         name        = name,
+                                         version     = modRel.version,
+                                         min_version = modRel.min_version,
+                                         max_version = modRel.max_version,
+                                     }.ToString()
+                                   : rel.ToString();
+                var fitting  = Utilities.DefaultIfThrows(() => rel.LatestAvailableWithProvides(querier, stability, crit));
+                if (fitting == null
+                    || !fitting.Any(m => querier.IdentifierCompatible(m.identifier, stability, crit)))
+                {
+                    return string.Format(Properties.Resources.NotInstallableDependency, module.name, needed, game);
+                }
+                if (old != null)
+                {
+                    return string.Format(Properties.Resources.NotInstallableStuck, module.name, needed,
+                                         NameAndVersion(old));
+                }
+            }
+            return module.BadRelationships(after).FirstOrDefault() is Relationship bad
+                   && (bad.Source.identifier == module.identifier
+                           ? after.FirstOrDefault(m => bad.Descriptor.ContainsAny(m.ProvidesList))
+                           : bad.Source)
+                      is CkanModule other
+                       ? string.Format(Properties.Resources.NotInstallableConflict, module.name,
+                                       NameAndVersion(other))
+                       : null;
+        }
+
+        // Il2CppFlavourDetector's identifier. Every Game Pass entry of the catalog depends on it.
+        private const string Il2CppFlavour = "WobblyLife-IL2CPP";
 
         public static IEnumerable<CkanModule> UpgradeableModulesWithConstraints(
                 this IRegistryQuerier           querier,

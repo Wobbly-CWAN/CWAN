@@ -125,8 +125,22 @@ namespace CKAN.ConsoleUI {
                                                                                           installed, plan.Install))
                                                              ?? m)
                                                 .ToArray();
-                                inst.InstallList(iList, resolvOpts(stabilityTolerance), regMgr,
-                                                 ref possibleConfigOnlyDirs, deduper, userAgent, dl, autoInstalled);
+                                // CWAN fork: new mods go together with the updates, they may need them
+                                var updates = registry.UpgradeableModulesWithNeeded(
+                                                           manager.CurrentInstance, plan.Upgrade,
+                                                           new HashSet<string>(), null,
+                                                           iList.Where(m => registry.InstalledModule(m.identifier) == null)
+                                                                .ToArray())
+                                                      .Select(tuple => tuple.module)
+                                                      .ToArray();
+                                if (updates.Length > 0) {
+                                    inst.Upgrade(iList.Concat(updates).ToArray(), dl, ref possibleConfigOnlyDirs, regMgr,
+                                                 deduper, autoInstalled, options: resolvOpts(stabilityTolerance));
+                                    plan.Upgrade.Clear();
+                                } else {
+                                    inst.InstallList(iList, resolvOpts(stabilityTolerance), regMgr,
+                                                     ref possibleConfigOnlyDirs, deduper, userAgent, dl, autoInstalled);
+                                }
                                 plan.Install.Clear();
                             }
                             if (plan.Upgrade.Count > 0) {

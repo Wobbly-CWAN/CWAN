@@ -256,6 +256,15 @@ namespace CKAN.GUI
                 notices.AddRange(delisted.Missing(module, registry, repoData)
                                          .Select(m => m.why.Needed()));
             }
+            // CWAN fork: say why there's no box
+            if (notices.Count == 0
+                && gmod is { IsIncompatible: true, IsInstalled: false }
+                && manager?.CurrentInstance is GameInstance current
+                && RegistryManager.Instance(current, ServiceLocator.Container.Resolve<RepositoryDataManager>())
+                                  .registry.WhyNotInstallable(current, gmod.Identifier) is string reason)
+            {
+                notices.Add(reason);
+            }
             return string.Join("\n\n", notices);
         }
 
