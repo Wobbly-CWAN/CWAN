@@ -545,7 +545,8 @@ namespace CKAN.GUI
                                     .ToHashSet();
                 var ignoreMissing = allLabels.IgnoreMissingIdentifiers(instance)
                                              .ToHashSet();
-                PickAgain(registry, instance, modChanges, NewInstalls(), held, ignoreMissing);
+                PickAgain(registry, instance, modChanges, NewInstalls(), upgrades,
+                          held.Except(chosen).ToHashSet(), ignoreMissing);
                 var withNeeded = registry.UpgradeableModulesWithNeeded(
                                               instance, chosen, held, ignoreMissing,
                                               NewInstalls().Select(ch => ch.Mod)
@@ -588,6 +589,7 @@ namespace CKAN.GUI
                                GameInstance       instance,
                                HashSet<ModChange> modChanges,
                                ModChange[]        installs,
+                               ModUpgrade[]       upgrades,
                                HashSet<string>    held,
                                HashSet<string>    ignoreMissing)
         {
@@ -599,16 +601,21 @@ namespace CKAN.GUI
             {
                 return;
             }
-            var picker = new InstallPicker(registry, instance, held, ignoreMissing,
-                                           modChanges.Where(ch => ch.ChangeType is GUIModChangeType.Remove
-                                                                               or GUIModChangeType.Replace)
-                                                     .Select(ch => ch.Mod.identifier)
-                                                     // Not the ones that another version replaces
-                                                     .Except(modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install)
-                                                                       .Select(ch => ch.Mod.identifier)));
+            var leaving = modChanges.Where(ch => ch.ChangeType is GUIModChangeType.Remove
+                                                              or GUIModChangeType.Replace)
+                                    .Select(ch => ch.Mod.identifier)
+                                    .ToHashSet();
+            // The mods that need a removed one go too, unless another version of it comes back
+            leaving.UnionWith(registry.FindReverseDependencies(
+                                  leaving.Except(modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install)
+                                                           .Select(ch => ch.Mod.identifier))
+                                         .ToList(),
+                                  Array.Empty<CkanModule>()));
+            var picker = new InstallPicker(registry, instance, held, ignoreMissing, leaving);
             var with = modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install)
                                  .Except(automatic)
                                  .Select(ch => ch.Mod)
+                                 .Concat(upgrades.Select(ch => ch.targetMod))
                                  .ToList();
             foreach (var change in automatic)
             {

@@ -94,7 +94,8 @@ namespace CKAN.GUI
                         var repos = registry.Repositories.Values.ToArray();
                         try
                         {
-                            var downloader = new NetAsyncDownloader(currentUser, () => null, userAgent);
+                            var downloader = new NetAsyncDownloader(currentUser, () => null, userAgent,
+                                                                    cancelTokenSrc.Token);
                             downloader.TargetProgress += (target, remaining, total) =>
                             {
                                 var repo = repos.FirstOrDefault(r => target.urls.Contains(r.uri));
@@ -109,10 +110,8 @@ namespace CKAN.GUI
                             var updateResult = repoData.Update(repos, CurrentInstance.Game,
                                                                forceFullRefresh, downloader, currentUser, userAgent);
 
-                            if (cancelTokenSrc.Token.IsCancellationRequested)
-                            {
-                                throw new CancelledActionKraken();
-                            }
+                            // CWAN fork: the new list is saved by now, so a late cancel changes nothing.
+                            // Throwing here left the old rows up with the new list's date.
 
                             if (updateResult == RepositoryDataManager.UpdateResult.NoChanges && scanChanged)
                             {

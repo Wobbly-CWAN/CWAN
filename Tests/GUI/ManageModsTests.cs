@@ -182,6 +182,59 @@ namespace Tests.GUI
             });
         }
 
+        [TestCase(true,  "Install Multi 2.0", "Update Kit 2.0", TestName = "VersionsTab_NeedsHeldKitYes_Both"),
+         TestCase(false, "Install Multi 1.0",                   TestName = "VersionsTab_NeedsHeldKitNo_OlderAndKitStays")]
+        [Category("Display")]
+        public void VersionsTab_NeedsHeldKit_Asks(bool answer, params string[] expected)
+        {
+            var ask   = ManageMods.AskYesNo;
+            var asked = 0;
+            ManageMods.AskYesNo = (text, yes, no) =>
+            {
+                ++asked;
+                return answer;
+            };
+            try
+            {
+                WithWindow((manageMods, list, registry) =>
+                {
+                    var multi = list.Modules.Single(m => m.Identifier == "Multi");
+
+                    multi.PickedByHand = true;
+                    multi.SelectedMod  = registry.AvailableByIdentifier("Multi").First();
+
+                    Assert.AreEqual(1, asked);
+                    CollectionAssert.AreEquivalent(expected, manageMods.PendingChangeSet.Select(Describe));
+                }, held: "Kit");
+            }
+            finally
+            {
+                ManageMods.AskYesNo = ask;
+            }
+        }
+
+        [Test]
+        [Category("Display")]
+        public void VersionsTab_NeedsMissingMod_UntickedOthersStay()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var installed = Column(manageMods, "Installed");
+                var errors    = new List<string>();
+                manageMods.RaiseError += errors.Add;
+                list.full_list_of_mod_rows["Multi"].Cells[installed.Index].Value = true;
+                var broken = list.Modules.Single(m => m.Identifier == "Broken");
+
+                broken.PickedByHand = true;
+                broken.SelectedMod  = registry.AvailableByIdentifier("Broken").First();
+
+                Assert.IsNull(broken.SelectedMod);
+                Assert.AreEqual(1, errors.Count);
+                CollectionAssert.AreEquivalent(new string[] { "Install Multi 2.0", "Update Kit 2.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
         [Test]
         [Category("Display")]
         public void InstanceUpdated_OtherGame_ListCleared()
@@ -301,7 +354,8 @@ namespace Tests.GUI
         /// <summary>
         /// The mod list with Kit 1.0 installed, Kit 2.0 and two versions of Multi to be had
         /// </summary>
-        private static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test)
+        private static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test,
+                                       string? held = null)
         {
             var user = new NullUser();
             using (var inst     = new DisposableKSP())
@@ -312,6 +366,9 @@ namespace Tests.GUI
                                           @"{ ""identifier"": ""Kit"", ""version"": ""2.0"" }",
                                           @"{ ""identifier"": ""Multi"", ""version"": ""1.0"",
                                               ""depends"": [ { ""name"": ""Kit"" } ] }",
+                                          @"{ ""identifier"": ""Broken"", ""version"": ""1.0"" }",
+                                          @"{ ""identifier"": ""Broken"", ""version"": ""2.0"",
+                                              ""depends"": [ { ""name"": ""Nowhere"" } ] }",
                                           @"{ ""identifier"": ""Multi"", ""version"": ""2.0"",
                                               ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }")
                                       .ToArray()))
@@ -329,6 +386,10 @@ namespace Tests.GUI
                                                 .Single(m => m.version.ToString() == "1.0"),
                                         Array.Empty<string>(), inst.KSP, false);
                 var labels    = ModuleLabelList.GetDefaultLabels();
+                if (held != null)
+                {
+                    labels.LabelsFor(inst.KSP.Name).First(l => l.HoldVersion).Add(inst.KSP.Game, held);
+                }
                 var guiConfig = new GUIConfiguration();
                 var list      = new ModList(ModList.GetGUIMods(registry, repoData.Manager, inst.KSP,
                                                                labels, cache, guiConfig)

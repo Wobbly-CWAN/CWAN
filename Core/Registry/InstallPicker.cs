@@ -58,7 +58,8 @@ namespace CKAN
             this.registry      = registry;
             this.instance      = instance;
             this.held          = held.ToHashSet();
-            this.ignoreMissing = ignoreMissing?.ToHashSet();
+            // Missing files don't matter for the choice, and looking for them is slow
+            this.ignoreMissing = registry.Installed(false).Keys.ToHashSet();
             this.removing      = removing?.ToHashSet() ?? new HashSet<string>();
 
             now   = new Lazy<CkanModule[]>(() =>
@@ -99,7 +100,8 @@ namespace CKAN
                 {
                     if (Fits(candidate, none, out var needed)
                         && needed.Select(tuple => tuple.module)
-                                 .Where(m => held.Contains(m.identifier))
+                                 .Where(m => held.Contains(m.identifier)
+                                             && !removing.Contains(m.identifier))
                                  .ToArray()
                            is { Length: > 0 } heldOnes)
                     {
@@ -164,8 +166,10 @@ namespace CKAN
             var none = Array.Empty<(CkanModule, CkanModule[])>();
             bool GoesWith(CkanModule m) => with == null || m.DependsAndConflictsOK(with);
 
-            var direct = candidates.FirstOrDefault(m => m.DependsAndConflictsOK(now.Value)
-                                                        && GoesWith(m));
+            var fitNow = candidates.Where(m => m.DependsAndConflictsOK(now.Value) && GoesWith(m))
+                                   .ToArray();
+            // Its new dependencies have to exist and fit too
+            var direct = fitNow.FirstOrDefault(InstallableNow);
             var updated = NewerThan(candidates, direct)
                               .Where(m => m.DependsAndConflictsOK(after.Value) && GoesWith(m))
                               .ToArray();
@@ -181,6 +185,10 @@ namespace CKAN
                 return (direct, none);
             }
             // As before: the installation says why it can't
+            if (fitNow.FirstOrDefault() is CkanModule broken)
+            {
+                return (broken, none);
+            }
             if (updated.FirstOrDefault() is CkanModule first)
             {
                 Fits(first, held, out var needed);
@@ -188,6 +196,18 @@ namespace CKAN
             }
             return (null, none);
         }
+
+        /// <summary>
+        /// Can this version be installed without any update?
+        /// </summary>
+        private bool InstallableNow(CkanModule module)
+            => (module.depends?.All(rel => rel.MatchesAny(now.Value, registry.InstalledDlls, registry.InstalledDlc))
+                              ?? true)
+               || ModuleInstaller.CanInstall(new CkanModule[] { module },
+                                             removing.Select(ident => registry.InstalledModule(ident)?.Module)
+                                                     .OfType<CkanModule>()
+                                                     .ToArray(),
+                                             Options, registry, instance.Game, instance.VersionCriteria());
 
         /// <param name="module">The version to try</param>
         /// <param name="heldIdents">Mods that must stay as they are</param>

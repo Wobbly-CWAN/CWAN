@@ -705,18 +705,31 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: true if a mod has an update that only a held mod is in the way of</summary>
         private bool AnyHeldUpdate => MainModList?.Modules.Any(mod => mod.HeldUpdate != null) ?? false;
 
+        // CWAN fork: text, Yes button, No button. Tests put their own answer here.
+        internal static Func<string, string, string, bool> AskYesNo =
+            (text, yes, no) => Main.Instance?.YesNoDialog(text, yes, no) ?? false;
+
+        /// <summary>
+        /// CWAN fork: a hand-picked version newer than the best one that leaves the held mods alone
+        /// </summary>
+        private static bool PickNeedsHeld(GUIMod gmod)
+            => gmod.SelectedMod is CkanModule picked
+               && (Equals(picked, gmod.HeldInstallTarget)
+                   || (gmod.LatestCompatibleMod is CkanModule best && picked.version > best.version));
+
         /// <summary>
         /// CWAN fork: a ticked update needs an update of a mod that the player holds. Ask what to do.
         /// </summary>
         /// <returns>true to go on with an update, false if there's nothing to update</returns>
         private static bool AskHeldUpdate(GUIMod gmod)
         {
-            var target = gmod.HeldUpdate ?? gmod.HeldInstallTarget ?? gmod.LatestCompatibleMod;
+            var target = (gmod.PickedByHand && gmod.HeldInstall ? gmod.SelectedMod : null)
+                         ?? gmod.HeldUpdate ?? gmod.HeldInstallTarget ?? gmod.LatestCompatibleMod;
             // A new mod can have an older version that goes with the held mod
             var older  = gmod.HeldInstall && !Equals(gmod.LatestCompatibleMod, gmod.HeldInstallTarget)
                              ? gmod.LatestCompatibleMod
                              : null;
-            gmod.UpdateHeldToo = Main.Instance?.YesNoDialog(
+            gmod.UpdateHeldToo = AskYesNo(
                 string.Format(gmod.HeldInstall ? Properties.Resources.ManageModsInstallNeedsHeld
                                                : Properties.Resources.ManageModsUpdateNeedsHeld,
                               $"{target?.name} {target?.version}",
@@ -725,7 +738,7 @@ namespace CKAN.GUI
                 gmod.HeldInstall ? Properties.Resources.ManageModsInstallNeedsHeldYes
                                  : Properties.Resources.ManageModsUpdateNeedsHeldYes,
                 older != null ? string.Format(Properties.Resources.ManageModsInstallOlderInstead, older.version)
-                              : Properties.Resources.ManageModsUpdateNeedsHeldNo) ?? false;
+                              : Properties.Resources.ManageModsUpdateNeedsHeldNo);
             return gmod.UpdateHeldToo || gmod.HasUpdate || older != null;
         }
 
@@ -1174,8 +1187,7 @@ namespace CKAN.GUI
                                     else if (!freezeChangeSet
                                              && gmod is { HeldInstall: true, UpdateHeldToo: false }
                                              // Not if an older version was picked in the Versions tab
-                                             && (!gmod.PickedByHand
-                                                 || Equals(gmod.SelectedMod, gmod.HeldInstallTarget))
+                                             && (!gmod.PickedByHand || PickNeedsHeld(gmod))
                                              && !AskHeldUpdate(gmod))
                                     {
                                         checkCell.Value  = false;
@@ -1185,6 +1197,15 @@ namespace CKAN.GUI
                                             // The box can look ticked without this, see guiModule_PropertyChanged
                                             ModGrid.RefreshEdit();
                                         }
+                                        break;
+                                    }
+                                    else if (!freezeChangeSet
+                                             && gmod is { HeldInstall: true, UpdateHeldToo: false, PickedByHand: true }
+                                             && PickNeedsHeld(gmod))
+                                    {
+                                        // The answer was to install the older version instead
+                                        gmod.PickedByHand = false;
+                                        gmod.SelectedMod  = gmod.LatestCompatibleMod;
                                         break;
                                     }
                                     gmod.SelectedMod = nowChecked
@@ -2503,6 +2524,25 @@ namespace CKAN.GUI
                         gmod.SelectedMod = null;
                     }
                 }
+            }
+
+            catch (InconsistentKraken k)
+            {
+                // CWAN fork: a new mod needs something that doesn't exist
+                RaiseError?.Invoke(k.Message);
+                var picker = new InstallPicker(registry, inst, Array.Empty<string>());
+                foreach (var ch in user_change_set.Where(ch => ch.ChangeType == GUIModChangeType.Install
+                                                               && registry.InstalledModule(ch.Mod.identifier) == null
+                                                               && !picker.CanInstall(ch.Mod))
+                                                  .ToArray())
+                {
+                    if (MainModList.full_list_of_mod_rows[ch.Mod.identifier].Tag is GUIMod gmod)
+                    {
+                        gmod.SelectedMod = null;
+                    }
+                }
+                // Unticking has worked out the changes of the others
+                return;
             }
 
             Conflicts = new_conflicts;

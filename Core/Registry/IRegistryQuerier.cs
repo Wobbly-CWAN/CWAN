@@ -526,7 +526,14 @@ namespace CKAN
                                                    Array.Empty<(bool, CkanModule)>(),
                                                    filters, heldIdents, ignoreMissingIdents)
                       // The solutions should already be valid and sorted best to worst, so just take the first
-                      .First();
+                      .FirstOrDefault()
+                      // CWAN fork: there's none if the installed mods don't go together to begin with
+                      ?? querier.Installed(false).Keys
+                                .Select(querier.GetInstalledVersion)
+                                .OfType<CkanModule>()
+                                .Where(m => !m.IsDLC)
+                                .Select(m => (upgradeable: false, module: m))
+                                .ToArray();
 
         private static IEnumerable<(bool upgradeable, CkanModule module)[]> FindUpgradeabilitySolutions(
                 this IRegistryQuerier                   querier,

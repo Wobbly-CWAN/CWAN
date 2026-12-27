@@ -67,6 +67,10 @@ namespace Tests.Core
                   TestName = "Pick_NewestNeedsMissingMod_OlderWithReason"),
          TestCase("NewClash",  "doesn't go together with your other mods",
                   TestName = "Pick_NewestsNewDependencyClashes_Older"),
+         TestCase("OnlyMissing", "it needs Nowhere",
+                  TestName = "Pick_NewestNeedsOnlyMissingMod_OlderWithReason"),
+         TestCase("OnlyNewClash", "doesn't go together with your other mods",
+                  TestName = "Pick_NewestsOnlyNewDependencyClashes_OlderWithReason"),
          TestCase("Clash",     "together with Holder 1.0",
                   TestName = "Pick_NewestClashesWithInstalled_Older"),
          TestCase("Breaker",   "You have Nice Lib 1.0, and there's no update that fits",
@@ -110,6 +114,20 @@ namespace Tests.Core
                 var second = picker.Pick("Right", new CkanModule[] { first });
 
                 Assert.AreEqual("1.0", second.Module?.version.ToString());
+            });
+        }
+
+        // The installed mods can be at odds already, which must not empty the mod list
+        [Test]
+        public void Pick_InstalledModsAtOdds_StillPicks()
+        {
+            With((registry, inst) =>
+            {
+                Assert.AreEqual("Multi 2.0", Picker(registry, inst).Pick("Multi").Module?.ToString());
+            }, installed: new string[]
+            {
+                @"{ ""identifier"": ""Kit"",   ""name"": ""Nice Kit"", ""version"": ""1.0"" }",
+                Mod("Needy", "1.0", @", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ]"),
             });
         }
 
@@ -188,6 +206,10 @@ namespace Tests.Core
                 Mod("Between", "1.0", @", ""conflicts"": [ { ""name"": ""Holder"" } ]"),
                 Mod("NewClash", "1.0"),
                 Mod("NewClash", "2.0", @", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" }, { ""name"": ""Between"" } ]"),
+                Mod("OnlyMissing", "1.0"),
+                Mod("OnlyMissing", "2.0", @", ""depends"": [ { ""name"": ""Nowhere"" } ]"),
+                Mod("OnlyNewClash", "1.0"),
+                Mod("OnlyNewClash", "2.0", @", ""depends"": [ { ""name"": ""Between"" } ]"),
                 Mod("Clash", "1.0"),
                 Mod("Clash", "2.0", @", ""conflicts"": [ { ""name"": ""Holder"" } ]"),
                 Mod("Breaker", "1.0"),

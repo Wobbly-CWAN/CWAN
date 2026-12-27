@@ -113,6 +113,11 @@ namespace CKAN.GUI
                             // CWAN fork: and keep to it
                             visibleGuiModule.PickedByHand = true;
                             visibleGuiModule.SelectedMod  = module;
+                            if (!module.Equals(visibleGuiModule.SelectedMod))
+                            {
+                                // The player chose another version, or none, when asked about a held mod
+                                e.NewValue = CheckState.Unchecked;
+                            }
                         }
                         else
                         {

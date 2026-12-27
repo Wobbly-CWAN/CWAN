@@ -519,6 +519,37 @@ namespace Tests.GUI
             });
         }
 
+        // The version of a new mod has to go with what the player does to the Kit
+        [TestCase("1.5", false, "Multi 1.5", TestName = "ComputeUserChangeSet_KitPickedByHand_MultiFollows"),
+         TestCase("2.0", true,  "Multi 2.0", TestName = "ComputeUserChangeSet_HeldKitUpdatedByHand_MultiFollows"),
+         TestCase("2.0", false, "Old 1.0",   TestName = "ComputeUserChangeSet_KitUpdateRulesOutNewest_OlderFits")]
+        public void ComputeUserChangeSet_KitChanged_NewModFollows(string kitVersion, bool held, string expected)
+        {
+            WithKit(MultiVersions.Concat(new string[]
+            {
+                @"{ ""identifier"": ""Kit"", ""version"": ""1.5"" }",
+                @"{ ""identifier"": ""Multi"", ""version"": ""1.5"",
+                    ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.5"" } ] }",
+                @"{ ""identifier"": ""Old"", ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Old"", ""version"": ""2.0"",
+                    ""depends"": [ { ""name"": ""Kit"", ""max_version"": ""1.0"" } ] }",
+            }).ToArray(), (inst, registry, repoData, labels, cache) =>
+            {
+                if (held)
+                {
+                    labels.LabelsFor(inst.Name).First(l => l.HoldVersion).Add(inst.Game, "Kit");
+                }
+                var modlist = MakeModList(registry, repoData, inst, labels, cache, out var grid);
+                var gmod    = modlist.Modules.Single(m => m.Identifier == expected.Split(' ')[0]);
+                gmod.SelectedMod = gmod.LatestCompatibleMod;
+                modlist.Modules.Single(m => m.Identifier == "Kit")
+                       .SelectedMod = Version(registry, "Kit", kitVersion);
+
+                CollectionAssert.Contains(Compute(modlist, registry, inst, grid).Select(Describe),
+                                          $"Install {expected}");
+            });
+        }
+
         [Test]
         public void ComputeFullChangeSet_Note_Survives()
         {
