@@ -157,7 +157,7 @@ namespace CKAN.GUI
             this.UpdateAllToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
             this.UpdateAllToolButton.Name = "UpdateAllToolButton";
             this.UpdateAllToolButton.Size = new System.Drawing.Size(232, 56);
-            this.UpdateAllToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
+            this.UpdateAllToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.Never;
             this.UpdateAllToolButton.Click += new System.EventHandler(this.UpdateAllToolButton_Click);
             resources.ApplyResources(this.UpdateAllToolButton, "UpdateAllToolButton");
             //
@@ -168,7 +168,7 @@ namespace CKAN.GUI
             this.ApplyToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
             this.ApplyToolButton.Name = "ApplyToolButton";
             this.ApplyToolButton.Size = new System.Drawing.Size(173, 56);
-            this.ApplyToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
+            this.ApplyToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.Never;
             this.ApplyToolButton.Click += new System.EventHandler(this.ApplyToolButton_Click);
             resources.ApplyResources(this.ApplyToolButton, "ApplyToolButton");
             //

@@ -498,6 +498,30 @@ namespace CKAN.GUI
                                                ?? false);
         #pragma warning restore IDE0075
 
+        /// <summary>
+        /// CWAN fork: the DPI a control is drawn at
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        internal static int DpiOf(Control c)
+        {
+            #if NET5_0_OR_GREATER
+            return c.DeviceDpi;
+            #else
+            // Mono may lack DeviceDpi
+            using (var g = c.CreateGraphics())
+            {
+                return (int)g.DpiX;
+            }
+            #endif
+        }
+
+        /// <summary>
+        /// CWAN fork: how much bigger than at 96 DPI a control's pixels have to be
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        internal static float ScaleOf(Control c)
+            => DpiOf(c) / 96f;
+
         [ExcludeFromCodeCoverage]
         public static float TextScaleFactor
             #if NET6_0_OR_GREATER

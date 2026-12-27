@@ -208,18 +208,57 @@ namespace CKAN.GUI
 
             // This must happen before Shown, and it depends on the configuration
             SetStartPosition();
-            Size = configuration.WindowSize;
-            WindowState = configuration.IsWindowMaximised ? FormWindowState.Maximized : FormWindowState.Normal;
+            // CWAN fork: the saved geometry may be from another display scale
+            var screenHere = Screen.FromControl(this);
+            var (size, listWidth, maximized) = WindowGeometry.Restore(configuration,
+                                                                      Util.DpiOf(this),
+                                                                      screenHere.WorkingArea.Size);
+            ScaleSplitterLimits(Util.ScaleOf(this));
+            Size = size;
+            if (!maximized && StartPosition != FormStartPosition.CenterScreen)
+            {
+                Location = Util.ClampedLocation(Location, size, screenHere);
+            }
+            WindowState = maximized ? FormWindowState.Maximized : FormWindowState.Normal;
 
             URLHandlers.RegisterURLHandler(configuration, CurrentInstance, currentUser);
 
             Util.Invoke(this, () => Text = $"{Meta.ProductName} {Meta.GetVersion()}");
 
-            splitContainer1.SplitterDistance = configuration.PanelPosition;
+            splitContainer1.SplitterDistance = listWidth;
+            startListWidth = maximized ? listWidth : 0;
+            log.DebugFormat("Geometry: dpi {0}, window {1}, list {2} (now {3}), maximized {4}, limits {5}/{6}/{7}",
+                            Util.DpiOf(this), size, listWidth, splitContainer1.SplitterDistance, maximized,
+                            splitContainer1.Panel1MinSize, splitContainer1.Panel2MinSize,
+                            splitContainer1.SplitterWidth);
 
             log.Info("GUI started");
             base.OnLoad(e);
         }
+
+        // CWAN fork: WinForms may leave these at their 96 DPI values (it does scale the
+        // splitter's width, but not the panels' minimum sizes)
+        private void ScaleSplitterLimits(float scale)
+        {
+            if (scale > 1)
+            {
+                if (splitContainer1.SplitterWidth == 10)
+                {
+                    splitContainer1.SplitterWidth = (int)(10 * scale);
+                }
+                if (splitContainer1.Panel1MinSize == 200)
+                {
+                    splitContainer1.Panel1MinSize = (int)(200 * scale);
+                }
+                if (splitContainer1.Panel2MinSize == 320)
+                {
+                    splitContainer1.Panel2MinSize = (int)(320 * scale);
+                }
+            }
+        }
+
+        // CWAN fork: the list width to set again once a maximized window has its full width
+        private int startListWidth;
 
         private static GUIConfiguration GUIConfigForInstance(SteamLibrary steamLib, GameInstance? inst)
             => inst == null ? new GUIConfiguration()
@@ -240,6 +279,14 @@ namespace CKAN.GUI
         protected override void OnShown(EventArgs e)
         {
             actuallyVisible = true;
+
+            // CWAN fork: maximizing widened the list, the side panel being the fixed one
+            if (startListWidth > 0)
+            {
+                splitContainer1.SplitterDistance = startListWidth;
+                log.DebugFormat("Geometry shown: {0}, list {1} of {2}",
+                                Size, splitContainer1.SplitterDistance, splitContainer1.Width);
+            }
 
             tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainLoadingGameInstance);
             ShowWaitDialog();
@@ -588,6 +635,10 @@ namespace CKAN.GUI
             if (configuration != null)
             {
                 var screen = Util.FindScreen(configuration.WindowLoc, configuration.WindowSize);
+                // CWAN fork: the size the window will really have
+                var size = screen == null ? configuration.WindowSize
+                                          : WindowGeometry.Restore(configuration, Util.DpiOf(this),
+                                                                   screen.WorkingArea.Size).window;
                 if (screen == null)
                 {
                     // Start at center of screen if we have an invalid location saved in the config
@@ -603,7 +654,7 @@ namespace CKAN.GUI
                 {
                     // Make sure there's room at the top for the MacOSX menu bar
                     Location = Util.ClampedLocationWithMargins(
-                        configuration.WindowLoc, configuration.WindowSize,
+                        configuration.WindowLoc, size,
                         new Size(0, 30), new Size(0, 0),
                         screen
                     );
@@ -611,7 +662,7 @@ namespace CKAN.GUI
                 else
                 {
                     // Just make sure it's fully on screen
-                    Location = Util.ClampedLocation(configuration.WindowLoc, configuration.WindowSize, screen);
+                    Location = Util.ClampedLocation(configuration.WindowLoc, size, screen);
                 }
             }
         }
@@ -644,6 +695,9 @@ namespace CKAN.GUI
 
                 // Copy panel position to app settings
                 configuration.PanelPosition = splitContainer1.SplitterDistance;
+
+                // CWAN fork: the scale these pixels belong to
+                configuration.GeometryDpi = Util.DpiOf(this);
 
                 // Save settings
                 if (CurrentInstance != null)

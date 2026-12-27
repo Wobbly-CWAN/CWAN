@@ -148,6 +148,14 @@ namespace CKAN.GUI
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
         public int PanelPosition = 650;
 
+        /// <summary>
+        /// CWAN fork: the DPI at which WindowSize, WindowLoc and PanelPosition were saved,
+        /// or 0 if unknown
+        /// </summary>
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
+        [DefaultValue(0)]
+        public int GeometryDpi = 0;
+
         public void Save(GameInstance instance)
         {
             JsonConvert.SerializeObject(this, Newtonsoft.Json.Formatting.Indented)

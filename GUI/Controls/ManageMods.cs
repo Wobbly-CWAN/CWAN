@@ -26,6 +26,8 @@ namespace CKAN.GUI
         public ManageMods()
         {
             InitializeComponent();
+            // CWAN fork: the widths at 96 DPI, to scale from
+            RememberColumnWidths();
             Toolbar.ScaleFonts();
             ModGrid.ScaleFonts();
             // CWAN fork (D47)
@@ -59,6 +61,8 @@ namespace CKAN.GUI
             FilterNotInstalledButton.ToolTipText    = Properties.Resources.FilterLinkToolTip;
             FilterIncompatibleButton.ToolTipText    = Properties.Resources.FilterLinkToolTip;
 
+            // CWAN fork: keep Update all and Apply on the bar
+            Toolbar.LayoutCompleted += (sender, args) => FitToolbar();
             Toolbar.GotFocus += new EventHandler((sender, args) => ModGrid.Select());
             FilterToolButton.MouseHover += (sender, args) => FilterToolButton.ShowDropDown();
             ApplyToolButton.MouseHover += (sender, args) => ApplyToolButton.ShowDropDown();

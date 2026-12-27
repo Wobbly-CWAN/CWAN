@@ -95,6 +95,36 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork (cwan.11)
+        [Test]
+        public void GeometryDpi_SavedAndLoaded()
+        {
+            using (var inst = new DisposableKSP())
+            {
+                new GUIConfiguration() { GeometryDpi = 288 }.Save(inst.KSP);
+
+                var result = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, new SteamLibrary(null));
+
+                Assert.AreEqual(288, result.GeometryDpi);
+            }
+        }
+
+        // CWAN fork (cwan.11)
+        [Test]
+        public void LoadOrCreateConfiguration_OldFile_GeometryDpiZero()
+        {
+            using (var inst = new DisposableKSP())
+            {
+                File.WriteAllText(Path.Combine(inst.KSP.CkanDir, "GUIConfig.json"),
+                                  @"{ ""PanelPosition"": 2717 }");
+
+                var result = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, new SteamLibrary(null));
+
+                Assert.AreEqual(2717, result.PanelPosition);
+                Assert.AreEqual(0, result.GeometryDpi);
+            }
+        }
+
         [Test]
         public void SetColumnVisibility_HideAndShow_Works()
         {

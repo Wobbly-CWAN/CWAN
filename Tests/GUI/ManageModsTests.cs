@@ -213,6 +213,82 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork (cwan.11): the columns follow the display scale
+        [Test]
+        [Category("Display")]
+        public void ApplyColumnScale_Factors_WidthsFollow()
+        {
+            using (var manageMods = new ManageMods())
+            {
+                var update = Column(manageMods, "UpdateCol");
+                var name   = Column(manageMods, "ModName");
+                var minimum = name.MinimumWidth;
+                foreach (var factor in new float[] { 3, 1, 1.5f, 2.5f, 2 })
+                {
+                    manageMods.ApplyColumnScale(factor);
+
+                    var header = TextRenderer.MeasureText(update.HeaderText,
+                                                          update.DataGridView!.ColumnHeadersDefaultCellStyle.Font
+                                                              ?? update.DataGridView.Font).Width
+                                 + update.DataGridView.ColumnHeadersDefaultCellStyle.Padding.Horizontal
+                                 + 8 * factor;
+                    var expected = Math.Max(46 * factor, Math.Min(header, 80 * factor));
+                    Assert.That((float)update.Width, Is.EqualTo(expected).Within(1), $"factor {factor}");
+                    Assert.That((float)name.MinimumWidth, Is.EqualTo(minimum * factor).Within(1));
+                    Assert.GreaterOrEqual(name.Width, name.MinimumWidth);
+                }
+            }
+        }
+
+        // CWAN fork (cwan.11)
+        [Test]
+        [Category("Display")]
+        public void ApplyColumnScale_Twice_SameWidths()
+        {
+            using (var manageMods = new ManageMods())
+            {
+                var grid = Column(manageMods, "Installed").DataGridView!;
+                manageMods.ApplyColumnScale(2);
+                var widths = grid.Columns.Cast<DataGridViewColumn>().Select(c => c.Width).ToArray();
+
+                manageMods.ApplyColumnScale(2);
+
+                CollectionAssert.AreEqual(widths,
+                                          grid.Columns.Cast<DataGridViewColumn>().Select(c => c.Width));
+            }
+        }
+
+        // CWAN fork (cwan.11)
+        [Test]
+        [Category("Display")]
+        public void Toolbar_AtMinimumListWidth_UpdateAllAndApplyOnBar()
+        {
+            using (var form = new Form() { StartPosition = FormStartPosition.Manual,
+                                           Location      = new Point(0, 0) })
+            using (var manageMods = new ManageMods())
+            {
+                float scale;
+                using (var g = form.CreateGraphics())
+                {
+                    scale = g.DpiX / 96;
+                }
+                form.ClientSize = new Size((int)(560 * scale), (int)(400 * scale));
+                manageMods.Dock = DockStyle.Fill;
+                form.Controls.Add(manageMods);
+                form.Show();
+                Application.DoEvents();
+
+                foreach (var field in new string[] { "UpdateAllToolButton", "ApplyToolButton" })
+                {
+                    var button = (ToolStripItem)typeof(ManageMods)
+                                     .GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!
+                                     .GetValue(manageMods)!;
+                    Assert.AreEqual(ToolStripItemPlacement.Main, button.Placement, field);
+                }
+                form.Close();
+            }
+        }
+
         private static string Describe(ModChange ch)
             => ch is ModUpgrade upg ? $"Update {ch.Mod.identifier} {upg.targetMod.version}"
                                     : $"{ch.ChangeType} {ch.Mod.identifier} {ch.Mod.version}";
