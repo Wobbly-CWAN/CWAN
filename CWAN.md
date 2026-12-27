@@ -38,6 +38,16 @@ Fork-only commits, each prefixed `CWAN:`:
   upgrades and rolls them back with a journal (`Core/Instances/InstanceUpgrader.cs`),
   and downloads older builds with DepotDownloader (`Core/IO/DepotDownloaderTool.cs`,
   QR login only). KSP and KSP2 code paths are unchanged.
+- **Mods in the Xbox app's game (Wobbly Life only).** The Xbox app / PC Game Pass game can't be
+  copied, so it's modded in its own folder (`Core/Instances/InPlace*.cs`, `Xbox*.cs`).
+  `CWAN/instance.json` marks it with `inPlace` and gives it a save folder of its own. The rule
+  behind the code: the loader is only switched on while ModdingToolkit's files are there and
+  right, since the toolkit keeps the modded game off the Xbox cloud saves. So the installer
+  switches it off before every change and on again at the end (`LoaderSwitch.cs`), and a look at
+  opening and at Play repairs what an update, an antivirus or a crash left behind.
+  `UnityLibs.cs` downloads and checks the zip of Unity libraries that BepInEx 6 needs at its
+  first start; it comes from BepInEx's server and may not be hosted by us. Older CWAN releases
+  (cwan.9 and before) don't know any of this: don't open such a game with them.
 - **Mod icons and screenshots (Wobbly Life only).** `IModMediaGame`, implemented only by
   `WobblyLife`, gives the URL of a media index (`https://wobbly-cwan.github.io/CWAN-media/index.json`,
   written by CWAN-NetKAN's "Publish mod images" workflow). `Core/Net/ModMedia.cs` caches the
@@ -169,7 +179,8 @@ so it comes from the release workflow.
   PC Game Pass build) are auto-detected pseudo-modules, implemented as DLC detectors
   in `Core/Games/WobblyLife/DLC/`. Their version is the game version. `BepInEx` in the
   catalog depends on `WobblyLife-Mono`, so BepInEx 5 and every mod needing it can only
-  be installed on the Mono build.
+  be installed on the Mono build. `BepInEx-IL2CPP` (BepInEx 6) depends on `WobblyLife-IL2CPP`,
+  and a mod's Game Pass build has its own entry, `<Identifier>-IL2CPP`.
 - `instance fake` can't fake a flavour (its DLC options are KSP's `--MakingHistory`
   and `--BreakingGround`), so a fake Wobbly Life instance has neither and can't
   install BepInEx. Test on a copy of a real install, or create an empty

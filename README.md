@@ -40,17 +40,34 @@ CWAN tells you when a new version is out. To update, download it, close CWAN and
 
 On the command line: `cwan instance sources`, `cwan instance copy <name>`, `cwan instance upgrade <name>` and `cwan instance rollback <name>`.
 
-**Which version of the game?** Mods here are for the Steam version, which is a Mono build using BepInEx 5. The Xbox app / PC Game Pass version is an IL2CPP build that needs different mods. CWAN detects which build a folder holds and won't install Steam mods on the wrong one.
+## Xbox app and PC Game Pass
+
+This is for Wobbly Life 1.2 from the Xbox app on a Windows PC. It doesn't work on an Xbox console.
+
+1. Install Wobbly Life in the Xbox app and start it once.
+2. Start CWAN. Pick *Wobbly Life (Xbox app)* and click *Add mods*. CWAN puts the mod loader and Modding Toolkit into the game. The Xbox game can't be copied, so the mods go into the game you already have, for everyone who plays it on that computer.
+3. Tick the mods you want, click *Apply*, then *Apply* again on the page that shows what will change.
+4. Click *Play*, or start the game from the Xbox app. The first start with mods takes a minute or two and needs the internet. The screen may stay black. Don't close the game.
+
+**Your worlds.** With mods on, you start with an empty list and make new worlds. Your Xbox worlds are kept apart: they don't show up while the mods are on, and they come back when you remove the mods. Modded worlds stay on that computer.
+
+**Which mods?** Mods need a separate version for the Xbox game. Cheats Menu is the first one, and its weather cheats don't work there yet. CWAN only offers the mods that fit your game.
+
+**Game updates.** The Xbox app updates the game by itself, and CWAN can't keep an older version. An update can break mods until their makers update them. CWAN then helps you fix or remove them.
+
+**Back to the game without mods.** Choose *File → Remove all mods...* in CWAN. The worlds you made with mods are kept, and show up again if you add mods later.
+
+On the command line: `cwan instance mod-in-place`, `cwan instance repair` and `cwan instance unmod`.
 
 ## Help
 
-**My mods aren't in the game.** Start the game with CWAN's Play button or the "Wobbly Life (modded)" shortcut. Steam's own Play button starts the game without mods. In CWAN, ticking a mod isn't enough: press *Apply*, then *Apply* again on the page that opens.
+**My mods aren't in the game.** Start the game with CWAN's Play button or the "Wobbly Life (modded)" shortcut. Steam's own Play button starts the game without mods. (The Xbox app version is different: there, both CWAN and the Xbox app start the game with mods.) In CWAN, ticking a mod isn't enough: press *Apply*, then *Apply* again on the page that opens.
 
-**CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *Add game → Find the game folder* and pick `Wobbly Life.exe`. The Xbox app and Game Pass version doesn't work with CWAN yet.
+**CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *Add game → Find the game folder* and pick `Wobbly Life.exe`. For the Xbox app version, install the game in the Xbox app, start it once, then press *Look again* in CWAN.
 
 **Something didn't install.** Check that you're online and try again. If it fails again, report it and paste the details CWAN shows.
 
-**My worlds are gone.** The modded game has its own worlds. It starts with a copy of the ones you had, and after that the two are separate. Your normal worlds are still there when you start the game from Steam.
+**My worlds are gone.** The modded game has its own worlds. It starts with a copy of the ones you had, and after that the two are separate. Your normal worlds are still there when you start the game from Steam. On the Xbox app version, the modded game starts with an empty list, and your Xbox worlds come back when you remove the mods.
 
 **Ask us.** [Report a problem with CWAN](https://github.com/Wobbly-CWAN/CWAN/issues/new) or [with a mod's listing](https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new). You need a free GitHub account, so younger players should ask a parent. Say what you did, what happened, and which version of CWAN you have (*Help → About*).
 
@@ -70,6 +87,7 @@ On the command line: `cwan instance sources`, `cwan instance copy <name>`, `cwan
 It's kept as close to upstream as possible, and the Wobbly Life game definition is written so it could be offered back. The fork-only changes are:
 - separate `CWAN` folders for app data and in each game folder, so it can sit next to an upstream CKAN that manages KSP
 - modded copies of the game, with their own saves, upgrades and rollbacks; the Steam install is never modded
+- mods in the Xbox app's game itself, with their own saves, and a way to take them all out again
 - only Wobbly Life is auto-detected
 - the self-updater is off
 - the links point here
