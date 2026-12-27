@@ -34,7 +34,23 @@ namespace CKAN.GUI
             CompatibleLabel.NormalizeForeColor();
             PrereleaseLabel.NormalizeForeColor();
             repoData = ServiceLocator.Container.Resolve<RepositoryDataManager>();
+            // CWAN fork: why the newest version isn't the one a tick installs
+            NotNewestLabel = new Label()
+            {
+                Name    = "NotNewestLabel",
+                AutoSize = true,
+                Dock    = DockStyle.Top,
+                Padding = new Padding(0, 0, 0, 6),
+                Visible = false,
+            };
+            Controls.Add(NotNewestLabel);
+            // Docked first, so it's at the top
+            Controls.SetChildIndex(NotNewestLabel, Controls.Count - 1);
+            // Wrap it at the width of the tab
+            Resize += (sender, e) => NotNewestLabel.MaximumSize = new Size(ClientSize.Width, 0);
         }
+
+        private readonly Label NotNewestLabel;
 
         /// <summary>
         /// Make the ListView redraw itself.
@@ -94,7 +110,9 @@ namespace CKAN.GUI
                         if (allowInstall(module))
                         {
                             // Add this version to the change set
-                            visibleGuiModule.SelectedMod = module;
+                            // CWAN fork: and keep to it
+                            visibleGuiModule.PickedByHand = true;
+                            visibleGuiModule.SelectedMod  = module;
                         }
                         else
                         {
@@ -120,27 +138,11 @@ namespace CKAN.GUI
             }
         }
 
-        [ForbidGUICalls]
-        private static bool installable(CkanModule       module,
-                                        IRegistryQuerier registry,
-                                        ReleaseStatus    stabilityTolerance)
-            => currentInstance != null
-                && module.release_status <= stabilityTolerance
-                && installable(module, registry,
-                               currentInstance.Game,
-                               currentInstance.VersionCriteria());
-
-        [ForbidGUICalls]
-        private static bool installable(CkanModule          module,
-                                        IRegistryQuerier    registry,
-                                        IGame               game,
-                                        GameVersionCriteria crit)
-            => module.IsCompatible(crit)
-               && currentInstance != null
-               && ModuleInstaller.CanInstall(new List<CkanModule>() { module },
-                                             Array.Empty<CkanModule>(),
-                                             RelationshipResolverOptions.DependsOnlyOpts(currentInstance.StabilityToleranceConfig),
-                                             registry, game, crit);
+        // CWAN fork: a version that needs updates of installed mods can be installed too
+        private static InstallPicker? NewPicker(IRegistryQuerier registry)
+            => currentInstance == null
+                   ? null
+                   : new InstallPicker(registry, currentInstance, Array.Empty<string>());
 
         private bool allowInstall(CkanModule module)
         {
@@ -152,7 +154,7 @@ namespace CKAN.GUI
                                      ?? currentInstance.StabilityToleranceConfig.OverallStabilityTolerance;
             IRegistryQuerier registry = RegistryManager.Instance(currentInstance, repoData).registry;
 
-            return installable(module, registry, stabilityTolerance)
+            return (NewPicker(registry)?.CanInstall(module) ?? false)
                 || (Main.Instance?.YesNoDialog(
                     module.release_status > stabilityTolerance
                         ? string.Format(Properties.Resources.AllModVersionsPrereleasePrompt,
@@ -266,9 +268,9 @@ namespace CKAN.GUI
             if (currentInstance != null && manager?.Cache != null
                 && user != null && cancelTokenSrc != null && visibleGuiModule != null)
             {
-                var stabilityTolerance = currentInstance.StabilityToleranceConfig.ModStabilityTolerance(visibleGuiModule.Identifier)
-                                         ?? currentInstance.StabilityToleranceConfig.OverallStabilityTolerance;
                 var registry = RegistryManager.Instance(currentInstance, repoData).registry;
+                // CWAN fork: one for all the versions, so the registry is asked once
+                var picker   = new InstallPicker(registry, currentInstance, Array.Empty<string>());
                 ListViewItem? latestCompatible = null;
                 // Load balance the items so they're processed roughly in-order instead of blocks
                 Partitioner.Create(items, true)
@@ -283,7 +285,7 @@ namespace CKAN.GUI
                                             && (item.Tag as CkanModule) != visibleGuiModule.SelectedMod)
                            // Slow step to be performed across multiple cores
                            .Where(item => item.Tag is CkanModule m
-                                          && installable(m, registry, stabilityTolerance))
+                                          && picker.CanInstall(m))
                            // Jump back to GUI thread for the updates for each compatible item
                            .ForAll(item => Util.Invoke(this, () =>
                            {
@@ -328,6 +330,8 @@ namespace CKAN.GUI
                 Util.AsyncInvoke(this, () =>
                 {
                     UpdateStabilityToleranceComboBox(gmod);
+                    NotNewestLabel.Text    = gmod.NotNewest ?? "";
+                    NotNewestLabel.Visible = gmod.NotNewest != null;
                     LabelTable.SuspendLayout();
                     InstalledLabel.Visible = gmod.IsInstalled;
                     PrereleaseLabel.Visible = versions.Any(m => m.release_status > stabilityTolerance);

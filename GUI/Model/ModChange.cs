@@ -53,6 +53,9 @@ namespace CKAN.GUI
         public GUIModChangeType  ChangeType { get; private set; }
         public SelectionReason[] Reasons    { get; private set; }
 
+        /// <summary>CWAN fork: more to say about it, not part of what makes two changes equal</summary>
+        public string? Note { get; set; }
+
         /// <summary>
         /// true if the reason for this change is that an installed dependency is no longer needed,
         /// false otherwise
@@ -123,6 +126,10 @@ namespace CKAN.GUI
             => reasons.First().DescribeWith(reasons.Skip(1));
 
         public virtual string Description
+            => Note == null ? DescribeReasons()
+                            : $"{DescribeReasons()}; {Note}";
+
+        private string DescribeReasons()
             => string.Join("; ",
                 Reasons.GroupBy(r => r.GetType(), (t, reasons) =>
                     DescribeGroup(

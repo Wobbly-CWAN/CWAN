@@ -117,8 +117,28 @@ namespace CKAN.ConsoleUI {
                                 var installed = registry.InstalledModules
                                                         .Select(im => im.Module)
                                                         .ToArray();
+                                // CWAN fork: for a new mod, the newest version that can be
+                                // installed with the updates it needs
+                                var picker = new InstallPicker(registry, manager.CurrentInstance,
+                                                               Array.Empty<string>());
+                                CkanModule? Pick(CkanModule m)
+                                {
+                                    if (registry.InstalledModule(m.identifier) != null)
+                                    {
+                                        return null;
+                                    }
+                                    var pick = picker.Pick(m.identifier,
+                                                           plan.Install.Where(other => other != m)
+                                                                       .ToArray());
+                                    if (pick.WhyNotNewer != null)
+                                    {
+                                        RaiseMessage("{0}", pick.WhyNotNewer);
+                                    }
+                                    return pick.Module;
+                                }
                                 var iList = plan.Install
-                                                .Select(m => Utilities.DefaultIfThrows(() =>
+                                                .Select(m => Pick(m)
+                                                             ?? Utilities.DefaultIfThrows(() =>
                                                                  registry.LatestAvailable(m.identifier, stabilityTolerance,
                                                                                           manager.CurrentInstance.VersionCriteria(),
                                                                                           null,

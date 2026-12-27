@@ -30,6 +30,10 @@ namespace CKAN.GUI
             ModGrid.ScaleFonts();
             // CWAN fork (D47)
             InitIconColumn();
+            // CWAN fork: the installed and latest versions right after the name. Only on screen,
+            // the columns stay where they are.
+            InstalledVersion.DisplayIndex = ModName.DisplayIndex + 1;
+            LatestVersion.DisplayIndex    = ModName.DisplayIndex + 2;
             ModListContextMenuStrip.ScaleFonts();
             ModListHeaderContextMenuStrip.ScaleFonts();
             if (Util.DarkMode)
@@ -321,6 +325,11 @@ namespace CKAN.GUI
                 {
                     cell.ToolTipText = tooltip;
                 }
+                // CWAN fork: the latest version cell has a tooltip of its own
+                if (tooltip == null && row.Tag is GUIMod rowMod)
+                {
+                    ModList.SetLatestVersionCell(row, rowMod);
+                }
                 if (row.Visible)
                 {
                     ModGrid.InvalidateRow(row.Index);
@@ -466,6 +475,8 @@ namespace CKAN.GUI
                     UpdateAllToolButton.Enabled =
                         MainModList.ResetHasUpdate(currentInstance, registry, ChangeSet, ModGrid.Rows);
                     UpdateCol.Visible = UpdateAllToolButton.Enabled || AnyHeldUpdate;
+                    // CWAN fork: holds may have changed
+                    UpdateChangeSetAndConflicts(currentInstance, registry);
                 }
             }
         }
@@ -688,7 +699,11 @@ namespace CKAN.GUI
         /// <returns>true to go on with an update, false if there's nothing to update</returns>
         private static bool AskHeldUpdate(GUIMod gmod)
         {
-            var target = gmod.HeldUpdate ?? gmod.LatestCompatibleMod;
+            var target = gmod.HeldUpdate ?? gmod.HeldInstallTarget ?? gmod.LatestCompatibleMod;
+            // A new mod can have an older version that goes with the held mod
+            var older  = gmod.HeldInstall && !Equals(gmod.LatestCompatibleMod, gmod.HeldInstallTarget)
+                             ? gmod.LatestCompatibleMod
+                             : null;
             gmod.UpdateHeldToo = Main.Instance?.YesNoDialog(
                 string.Format(gmod.HeldInstall ? Properties.Resources.ManageModsInstallNeedsHeld
                                                : Properties.Resources.ManageModsUpdateNeedsHeld,
@@ -697,8 +712,9 @@ namespace CKAN.GUI
                               string.Join(", ", gmod.HeldNeeded.Select(m => $"{m.name} {gmod.InstalledVersionOf(m.identifier)}"))),
                 gmod.HeldInstall ? Properties.Resources.ManageModsInstallNeedsHeldYes
                                  : Properties.Resources.ManageModsUpdateNeedsHeldYes,
-                Properties.Resources.ManageModsUpdateNeedsHeldNo) ?? false;
-            return gmod.UpdateHeldToo || gmod.HasUpdate;
+                older != null ? string.Format(Properties.Resources.ManageModsInstallOlderInstead, older.version)
+                              : Properties.Resources.ManageModsUpdateNeedsHeldNo) ?? false;
+            return gmod.UpdateHeldToo || gmod.HasUpdate || older != null;
         }
 
         private void UpdateAllToolButton_Click(object? sender, EventArgs? e)
@@ -1145,6 +1161,9 @@ namespace CKAN.GUI
                                     }
                                     else if (!freezeChangeSet
                                              && gmod is { HeldInstall: true, UpdateHeldToo: false }
+                                             // Not if an older version was picked in the Versions tab
+                                             && (!gmod.PickedByHand
+                                                 || Equals(gmod.SelectedMod, gmod.HeldInstallTarget))
                                              && !AskHeldUpdate(gmod))
                                     {
                                         checkCell.Value  = false;
@@ -1156,10 +1175,15 @@ namespace CKAN.GUI
                                         }
                                         break;
                                     }
-                                    gmod.SelectedMod = nowChecked ? gmod.SelectedMod
-                                                                    ?? gmod.InstalledMod?.Module
-                                                                    ?? gmod.LatestCompatibleMod
-                                                                  : null;
+                                    gmod.SelectedMod = nowChecked
+                                        // CWAN fork: the player agreed to update the held mod too
+                                        ? (gmod is { UpdateHeldToo: true, PickedByHand: false, IsInstalled: false }
+                                               ? gmod.HeldInstallTarget
+                                               : null)
+                                          ?? gmod.SelectedMod
+                                          ?? gmod.InstalledMod?.Module
+                                          ?? gmod.InstallChoice
+                                        : null;
                                     break;
                                 case "UpdateCol":
                                     if (!nowChecked)
@@ -1874,6 +1898,7 @@ namespace CKAN.GUI
             {
                 // Fit small columns to their contents at load
                 ModGrid.AutoResizeColumn(InstalledVersion.Index,  DataGridViewAutoSizeColumnMode.AllCellsExceptHeader);
+                ModGrid.AutoResizeColumn(LatestVersion.Index,     DataGridViewAutoSizeColumnMode.AllCellsExceptHeader);
                 ModGrid.AutoResizeColumn(GameCompatibility.Index, DataGridViewAutoSizeColumnMode.AllCellsExceptHeader);
                 ModGrid.AutoResizeColumn(DownloadSize.Index,      DataGridViewAutoSizeColumnMode.AllCellsExceptHeader);
                 ModGrid.AutoResizeColumn(InstallSize.Index,       DataGridViewAutoSizeColumnMode.AllCellsExceptHeader);
@@ -2243,6 +2268,8 @@ namespace CKAN.GUI
                 UpdateAllToolButton.Enabled =
                     MainModList?.ResetHasUpdate(instance, registry, ChangeSet, ModGrid.Rows) ?? false;
                 UpdateCol.Visible = UpdateAllToolButton.Enabled || AnyHeldUpdate;
+                // CWAN fork: a hold changes which versions of new mods are picked
+                UpdateChangeSetAndConflicts(instance, registry);
             }
         }
 
@@ -2403,6 +2430,16 @@ namespace CKAN.GUI
                        // This setter calls UpdateChangeSetAndConflicts, so there's a risk of
                        // an infinite loop here. Tread lightly!
                        gmod.SelectedMod = ch.targetMod;
+                    }
+                }
+                // CWAN fork: and of the new mods, whose version may have been picked again.
+                // The second time through picks the same one, so this ends too.
+                foreach (var ch in user_change_set.Where(ch => ch.ChangeType == GUIModChangeType.Install
+                                                               && registry.InstalledModule(ch.Mod.identifier) == null))
+                {
+                    if (MainModList.full_list_of_mod_rows[ch.Mod.identifier].Tag is GUIMod gmod)
+                    {
+                        gmod.SelectedMod = ch.Mod;
                     }
                 }
                 var tuple = ModList.ComputeFullChangeSetFromUserChangeSet(registry, user_change_set,

@@ -36,6 +36,8 @@ namespace CKAN.GUI
             get => selectedMod;
             set
             {
+                // CWAN fork: an unticked mod is picked again next time
+                PickedByHand &= value != null;
                 if (!(selectedMod?.Equals(value) ?? value?.Equals(selectedMod) ?? true))
                 {
                     selectedMod = value;
@@ -105,30 +107,60 @@ namespace CKAN.GUI
         }
 
         /// <summary>
-        /// CWAN fork: a mod that isn't installed, has versions for this game, but none
-        /// that goes with the other mods as they are now
+        /// CWAN fork: true for a mod that isn't installed and could be picked for installing
         /// </summary>
-        public bool NeedsUpdatesToInstall { get; }
+        public bool CanBePicked => mayPick && !IsInstalled;
+        private readonly bool mayPick;
+
+        /// <summary>CWAN fork: SelectedMod is the player's own choice of version</summary>
+        public bool PickedByHand { get; set; }
 
         /// <summary>CWAN fork: installing this mod needs an update of a mod the player holds</summary>
-        public bool HeldInstall { get; private set; }
+        public bool HeldInstall => HeldInstallTarget != null;
+
+        /// <summary>CWAN fork: the version that needs the update of a held mod</summary>
+        public CkanModule? HeldInstallTarget { get; private set; }
+
+        /// <summary>CWAN fork: what a tick in the Installed column asks for</summary>
+        public CkanModule? InstallChoice => UpdateHeldToo && HeldInstallTarget != null
+                                                ? HeldInstallTarget
+                                                : LatestCompatibleMod;
+
+        /// <summary>CWAN fork: why the newest version isn't offered, null if it is</summary>
+        public string? NotNewest { get; private set; }
+
+        /// <summary>CWAN fork: the newer version that isn't offered</summary>
+        public string? NewerVersion { get; private set; }
+
+        /// <summary>CWAN fork: the updates of installed mods that installing this one brings</summary>
+        public (CkanModule module, CkanModule[] neededBy)[] ComesAlong { get; private set; }
+            = Array.Empty<(CkanModule, CkanModule[])>();
+
+        /// <summary>CWAN fork: LatestVersion, and the newest one if that's another</summary>
+        public string LatestVersionText
+            => NewerVersion == null
+                   ? LatestVersion
+                   : string.Format(Properties.Resources.GUIModNewestIs, LatestVersion, NewerVersion);
 
         /// <summary>
-        /// CWAN fork: set the version that can be installed if other mods are updated with it
+        /// CWAN fork: set what can be installed of a mod that isn't installed
         /// </summary>
-        internal void SetInstall(CkanModule?                     target,
-                                 IReadOnlyCollection<CkanModule> heldNeeded)
+        internal void SetInstall(InstallPick pick)
         {
-            LatestCompatibleMod = target;
-            IsIncompatible      = target == null;
-            HeldNeeded          = heldNeeded;
-            HeldInstall         = heldNeeded.Count > 0;
+            LatestCompatibleMod = pick.Module ?? pick.IfHeldUpdated;
+            HeldInstallTarget   = pick.IfHeldUpdated;
+            IsIncompatible      = LatestCompatibleMod == null;
+            HeldNeeded          = pick.HeldNeeded;
             UpdateHeldToo      &= HeldInstall;
-            if (target != null)
+            if (LatestCompatibleMod != null)
             {
-                LatestAvailableMod ??= target;
-                LatestVersion        = target.version.ToString(hideEpochs, hideV);
+                LatestAvailableMod ??= LatestCompatibleMod;
+                LatestVersion        = LatestCompatibleMod.version.ToString(hideEpochs, hideV);
             }
+            NotNewest    = pick.WhyNotNewer;
+            NewerVersion = pick.Module == null ? null
+                                               : pick.Newer?.version.ToString(hideEpochs, hideV);
+            ComesAlong   = pick.Updates;
         }
 
         internal string InstalledVersionOf(string identifier)
@@ -300,7 +332,8 @@ namespace CKAN.GUI
             }
 
             IsIncompatible = incompatible ?? (LatestCompatibleMod == null);
-            NeedsUpdatesToInstall = incompatible == null && LatestCompatibleMod == null && !IsAutodetected;
+            // CWAN fork: WithInstalls picks the version
+            mayPick        = incompatible == null && !IsAutodetected;
 
             // Let's try to find the compatibility for this mod. If it's not in the registry at
             // all (because it's a DarkKAN mod) then this might fail.

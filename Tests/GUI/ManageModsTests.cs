@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Reflection;
@@ -118,6 +119,137 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork (cwan.11): the TV case on the real control, both orders
+        [TestCase(true,  TestName = "Tick_ModThenUpdateAll_Newest"),
+         TestCase(false, TestName = "UpdateAll_ThenTickMod_Newest")]
+        [Category("Display")]
+        public void TickAndUpdateAll_Newest(bool tickFirst)
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var installed = Column(manageMods, "Installed");
+                void Tick()
+                    => list.full_list_of_mod_rows["Multi"].Cells[installed.Index].Value = true;
+
+                if (tickFirst)
+                {
+                    Tick();
+                    manageMods.MarkAllUpdates();
+                }
+                else
+                {
+                    manageMods.MarkAllUpdates();
+                    Tick();
+                }
+
+                CollectionAssert.AreEquivalent(new string[] { "Install Multi 2.0", "Update Kit 2.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void VersionsTab_PickThenUpdateAll_Stays()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var multi = list.Modules.Single(m => m.Identifier == "Multi");
+                using (var versions = new Versions())
+                {
+                    const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+                    typeof(Versions).GetField("visibleGuiModule", hidden)!.SetValue(versions, multi);
+                    var view = (ListView)typeof(Versions).GetField("VersionsListView", hidden)!
+                                                         .GetValue(versions)!;
+                    var item = new ListViewItem("1.0")
+                    {
+                        Tag = registry.AvailableByIdentifier("Multi")
+                                      .Single(m => m.version.ToString() == "1.0"),
+                    };
+                    view.Items.Add(item);
+                    typeof(Versions).GetMethod("VersionsListView_ItemCheck", hidden)!
+                                    .Invoke(versions, new object[]
+                                    {
+                                        view, new ItemCheckEventArgs(0, CheckState.Checked,
+                                                                     CheckState.Unchecked),
+                                    });
+                }
+                Assert.IsTrue(multi.PickedByHand);
+
+                manageMods.MarkAllUpdates();
+
+                CollectionAssert.AreEquivalent(new string[] { "Install Multi 1.0", "Update Kit 2.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
+        private static string Describe(ModChange ch)
+            => ch is ModUpgrade upg ? $"Update {ch.Mod.identifier} {upg.targetMod.version}"
+                                    : $"{ch.ChangeType} {ch.Mod.identifier} {ch.Mod.version}";
+
+        private static DataGridViewColumn Column(ManageMods manageMods, string name)
+            => (DataGridViewColumn)typeof(ManageMods)
+                   .GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!
+                   .GetValue(manageMods)!;
+
+        /// <summary>
+        /// The mod list with Kit 1.0 installed, Kit 2.0 and two versions of Multi to be had
+        /// </summary>
+        private static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test)
+        {
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var repo     = new TemporaryRepository(
+                                      RelationshipResolverTests.MergeWithDefaults(
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""1.0"" }",
+                                          @"{ ""identifier"": ""Kit"", ""version"": ""2.0"" }",
+                                          @"{ ""identifier"": ""Multi"", ""version"": ""1.0"",
+                                              ""depends"": [ { ""name"": ""Kit"" } ] }",
+                                          @"{ ""identifier"": ""Multi"", ""version"": ""2.0"",
+                                              ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }")
+                                      .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var gameDirs = new GameInstanceManager(user, config))
+            using (var graphics = Graphics.FromImage(EmbeddedImages.apply))
+            {
+                gameDirs.SetCurrentInstance(inst.KSP);
+                var registry = regMgr.registry;
+                registry.RegisterModule(registry.AvailableByIdentifier("Kit")
+                                                .Single(m => m.version.ToString() == "1.0"),
+                                        Array.Empty<string>(), inst.KSP, false);
+                var labels    = ModuleLabelList.GetDefaultLabels();
+                var guiConfig = new GUIConfiguration();
+                var list      = new ModList(ModList.GetGUIMods(registry, repoData.Manager, inst.KSP,
+                                                               labels, cache, guiConfig)
+                                                   .ToArray(),
+                                            inst.KSP, labels, new ModuleTagList(),
+                                            guiConfig, graphics);
+                WithMainWindowFor(gameDirs, () =>
+                {
+                    using (var manageMods = new ManageMods())
+                    {
+                        typeof(ManageMods).GetProperty(nameof(ManageMods.MainModList))!
+                                          .SetValue(manageMods, list);
+                        var grid = (DataGridView)Column(manageMods, "Installed").DataGridView!;
+                        grid.Rows.AddRange(list.full_list_of_mod_rows.Values.ToArray());
+                        // As the window does when it fills the list
+                        var changed = (PropertyChangedEventHandler)Delegate.CreateDelegate(
+                                          typeof(PropertyChangedEventHandler), manageMods,
+                                          "guiModule_PropertyChanged");
+                        foreach (var gmod in list.Modules)
+                        {
+                            gmod.PropertyChanged += changed;
+                        }
+                        test(manageMods, list, registry);
+                    }
+                });
+            }
+        }
+
         /// <summary>
         /// MarkAllUpdates asks the main window which mods are held and ticks nothing without
         /// one. The window can't be built here, so this stands in an empty one.
@@ -133,6 +265,7 @@ namespace Tests.GUI
             #pragma warning restore SYSLIB0050
             GC.SuppressFinalize(window);
             typeof(Main).GetField(nameof(Main.Manager))!.SetValue(window, manager);
+            typeof(Main).GetField(nameof(Main.currentUser))!.SetValue(window, new NullUser());
             instance.GetSetMethod(true)!.Invoke(null, new object[] { window });
             try
             {

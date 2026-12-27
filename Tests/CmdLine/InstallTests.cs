@@ -308,6 +308,58 @@ namespace Tests.CmdLine
             }
         }
 
+        // CWAN fork: an older version fits the installed Kit, the newest needs a newer one
+        [Test]
+        public void RunCommand_OlderFitsInstalledKit_InstallsNewestAndKit()
+        {
+            // Arrange
+            var    user = new CapturingUser(false, q => true, (msg, objs) => 0);
+            string Mod(string identifier, string version, string rest = "")
+                => $@"{{ ""identifier"": ""{identifier}"", ""version"": ""{version}""{rest},
+                         ""install"": [ {{ ""find"": ""DogeCoinFlag"", ""install_to"": ""GameData"",
+                                           ""as"": ""{identifier}"" }} ] }}";
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository(RelationshipResolverTests.MergeWithDefaults(
+                                      Mod("Kit", "1.0"),
+                                      Mod("Kit", "2.0"),
+                                      Mod("Multi", "1.0", @", ""depends"": [ { ""name"": ""Kit"" } ]"),
+                                      Mod("Multi", "2.0",
+                                          @", ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ]"))
+                                      .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var config   = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager  = new GameInstanceManager(user, config))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            {
+                manager.SetCurrentInstance(inst.KSP);
+                var registry = regMgr.registry;
+                foreach (var module in registry.CompatibleModules(inst.KSP.StabilityToleranceConfig,
+                                                                  inst.KSP.VersionCriteria())
+                                               .SelectMany(m => registry.AvailableByIdentifier(m.identifier)))
+                {
+                    manager.Cache!.Store(module, TestData.DogeCoinFlagZip(), null);
+                }
+                ICommand cmd = new Install(manager, repoData.Manager, user);
+                cmd.RunCommand(inst.KSP, new InstallOptions()
+                {
+                    modules = new List<string> { "Kit=1.0" },
+                });
+
+                // Act
+                cmd.RunCommand(inst.KSP, new InstallOptions()
+                {
+                    modules = new List<string> { "Multi" },
+                });
+
+                // Assert
+                CollectionAssert.IsEmpty(user.RaisedErrors);
+                CollectionAssert.AreEquivalent(
+                    new string[] { "Kit 2.0", "Multi 2.0" },
+                    registry.InstalledModules.Select(im => $"{im.identifier} {im.Module.version}"));
+            }
+        }
+
         [TestCase(-1, new string[] {}),
          TestCase( 0, new string[] { "InstallingMod", "Provider1" }),
          TestCase( 1, new string[] { "InstallingMod", "Provider2" }),

@@ -13,6 +13,7 @@ using System.Threading;
 using System.Runtime.Versioning;
 #endif
 
+using Autofac;
 using NUnit.Framework;
 using CategoryAttribute = NUnit.Framework.CategoryAttribute;
 
@@ -377,25 +378,171 @@ namespace Tests.GUI
             }
         }
 
-        // CWAN fork: a version that goes with the installed mods is offered before a newer
-        // one that needs an update
-        [Test]
-        public void GetGUIMods_OlderVersionFits_OffersIt()
+        // CWAN fork (cwan.11): the TV PC. An old Kit is installed, the new mod gets ticked
+        // and the Kit's update too. One round has to give both their newest version.
+        [TestCase(true,  TestName = "ComputeUserChangeSet_ModThenKitUpdate_NewestInOneRound"),
+         TestCase(false, TestName = "ComputeUserChangeSet_KitUpdateThenMod_NewestInOneRound")]
+        public void ComputeUserChangeSet_ModAndKitUpdate_NewestInOneRound(bool modFirst)
         {
-            WithKit(new string[]
+            WithKit(MultiVersions, (inst, registry, repoData, labels, cache) =>
             {
-                @"{ ""identifier"": ""Multi"", ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"" } ] }",
-                @"{ ""identifier"": ""Multi"", ""version"": ""2.0"",
-                    ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
-            }, (inst, registry, repoData, labels, cache) =>
+                var modlist = MakeModList(registry, repoData, inst, labels, cache, out var grid);
+                var multi   = modlist.Modules.Single(m => m.Identifier == "Multi");
+                var kit     = modlist.Modules.Single(m => m.Identifier == "Kit");
+                void Tick(GUIMod gmod)
+                {
+                    gmod.SelectedMod = gmod.IsInstalled ? gmod.ChosenUpdate
+                                                        : gmod.LatestCompatibleMod;
+                    Compute(modlist, registry, inst, grid);
+                }
+
+                Tick(modFirst ? multi : kit);
+                Tick(modFirst ? kit : multi);
+                var changeset = Compute(modlist, registry, inst, grid);
+
+                CollectionAssert.AreEquivalent(
+                    new string[] { "Install Multi 2.0", "Update Kit 2.0" },
+                    changeset.Select(Describe));
+            });
+        }
+
+        private static readonly string[] MultiVersions = new string[]
+        {
+            @"{ ""identifier"": ""Multi"", ""version"": ""1.0"", ""depends"": [ { ""name"": ""Kit"" } ] }",
+            @"{ ""identifier"": ""Multi"", ""version"": ""2.0"",
+                ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+        };
+
+        private static string Describe(ModChange ch)
+            => ch is ModUpgrade upg ? $"Update {ch.Mod.identifier} {upg.targetMod.version}"
+                                    : $"{ch.ChangeType} {ch.Mod.identifier} {ch.Mod.version}";
+
+        private ModList MakeModList(CKAN.Registry         registry,
+                                    RepositoryDataManager repoData,
+                                    CKAN.GameInstance     inst,
+                                    ModuleLabelList       labels,
+                                    NetModuleCache        cache,
+                                    out DataGridView      grid)
+        {
+            var guiConfig = new GUIConfiguration();
+            var modlist   = new ModList(ModList.GetGUIMods(registry, repoData, inst, labels, cache, guiConfig)
+                                               .ToArray(),
+                                        inst, labels, new ModuleTagList(), guiConfig, graphics);
+            grid = new DataGridView();
+            grid.Columns.AddRange(StandardColumns);
+            grid.Rows.AddRange(modlist.full_list_of_mod_rows.Values.ToArray());
+            return modlist;
+        }
+
+        private static HashSet<ModChange> Compute(ModList           modlist,
+                                                  CKAN.Registry     registry,
+                                                  CKAN.GameInstance inst,
+                                                  DataGridView      grid)
+            => modlist.ComputeUserChangeSet(registry, inst, grid.Columns[1], grid.Columns[2]);
+
+        // CWAN fork: the newest version is offered, also if an older one needs no update
+        [Test]
+        public void GetGUIMods_OlderVersionFits_OffersNewest()
+        {
+            WithKit(MultiVersions, (inst, registry, repoData, labels, cache) =>
             {
                 var multi = ModList.GetGUIMods(registry, repoData, inst, labels, cache, new GUIConfiguration())
                                    .Single(m => m.Identifier == "Multi");
 
                 Assert.IsFalse(multi.IsIncompatible);
-                Assert.AreEqual("1.0", multi.LatestCompatibleMod?.version.ToString());
+                Assert.AreEqual("2.0", multi.LatestCompatibleMod?.version.ToString());
+                Assert.IsNull(multi.NotNewest);
+                Assert.AreEqual("2.0", multi.LatestVersionText);
             });
         }
+
+        // CWAN fork: a version from an earlier pick, the TV case's cause
+        [Test]
+        public void ComputeUserChangeSet_StaleOlderSelection_PickedAgain()
+        {
+            WithKit(MultiVersions, (inst, registry, repoData, labels, cache) =>
+            {
+                var modlist = MakeModList(registry, repoData, inst, labels, cache, out var grid);
+                var multi   = modlist.Modules.Single(m => m.Identifier == "Multi");
+                multi.SelectedMod  = Version(registry, "Multi", "1.0");
+                multi.PickedByHand = false;
+
+                CollectionAssert.AreEquivalent(
+                    new string[] { "Install Multi 2.0", "Update Kit 2.0" },
+                    Compute(modlist, registry, inst, grid).Select(Describe));
+            });
+        }
+
+        [Test]
+        public void ComputeUserChangeSet_PickedByHand_Stays()
+        {
+            WithKit(MultiVersions, (inst, registry, repoData, labels, cache) =>
+            {
+                var modlist = MakeModList(registry, repoData, inst, labels, cache, out var grid);
+                var multi   = modlist.Modules.Single(m => m.Identifier == "Multi");
+                var kit     = modlist.Modules.Single(m => m.Identifier == "Kit");
+                multi.PickedByHand = true;
+                multi.SelectedMod  = Version(registry, "Multi", "1.0");
+                kit.SelectedMod    = kit.ChosenUpdate;
+
+                var changeset = Compute(modlist, registry, inst, grid);
+
+                CollectionAssert.AreEquivalent(
+                    new string[] { "Install Multi 1.0", "Update Kit 2.0" },
+                    changeset.Select(Describe));
+                Assert.IsNull(changeset.Single(ch => ch.Mod.identifier == "Multi").Note);
+                // Unticking makes it automatic again
+                multi.SelectedMod = null;
+                Assert.IsFalse(multi.PickedByHand);
+            });
+        }
+
+        [Test]
+        public void ComputeUserChangeSet_KitHeld_OlderWithNote()
+        {
+            WithKit(MultiVersions, (inst, registry, repoData, labels, cache) =>
+            {
+                labels.LabelsFor(inst.Name).First(l => l.HoldVersion).Add(inst.Game, "Kit");
+                var modlist = MakeModList(registry, repoData, inst, labels, cache, out var grid);
+                var multi   = modlist.Modules.Single(m => m.Identifier == "Multi");
+                Assert.IsTrue(multi.HeldInstall);
+                Assert.AreEqual("1.0", multi.LatestCompatibleMod?.version.ToString());
+                StringAssert.Contains("(newest: 2.0)", multi.LatestVersionText);
+                multi.SelectedMod = multi.InstallChoice;
+
+                var changeset = Compute(modlist, registry, inst, grid);
+
+                var change = changeset.Single();
+                Assert.AreEqual("Install Multi 1.0", Describe(change));
+                StringAssert.Contains("you chose to stay on 1.0", change.Note);
+                StringAssert.Contains("you chose to stay on 1.0", change.Description);
+            });
+        }
+
+        [Test]
+        public void ComputeFullChangeSet_Note_Survives()
+        {
+            WithKit(MultiVersions, (inst, registry, repoData, labels, cache) =>
+            {
+                var config = ServiceLocator.Container.Resolve<CKAN.Configuration.IConfiguration>();
+                var change = new ModChange(Version(registry, "Multi", "1.0"),
+                                           GUIModChangeType.Install, config)
+                             {
+                                 Note = "Something to say",
+                             };
+
+                var full = ModList.ComputeFullChangeSetFromUserChangeSet(
+                               registry, new HashSet<ModChange>() { change }, config, inst)
+                                  .Item1;
+
+                Assert.AreEqual("Something to say",
+                                full.Single(ch => ch.Mod.identifier == "Multi").Note);
+            });
+        }
+
+        private static CkanModule Version(CKAN.Registry registry, string identifier, string version)
+            => registry.AvailableByIdentifier(identifier)
+                       .Single(m => m.version.ToString() == version);
 
         // CWAN fork: the hold label decides whether installing a new mod asks first
         [Test]

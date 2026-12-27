@@ -501,6 +501,10 @@ Removing it stops it from running, but can't undo anything it already did, so sc
   <data name="NotInstallableDependency" xml:space="preserve"><value>{0} can't be installed: it needs {1}, and there's no version of that for your game ({2}).</value></data>
   <data name="NotInstallableStuck" xml:space="preserve"><value>{0} can't be installed: it needs {1}. You have {2}, and there's no update that fits.</value></data>
   <data name="NotInstallableConflict" xml:space="preserve"><value>{0} can't be installed together with {1}.</value></data>
+  <data name="PickerNotNewer" xml:space="preserve"><value>You'll get {0} {1}, not {2}. </value></data>
+  <data name="PickerHeld" xml:space="preserve"><value>It needs {0}, and you chose to stay on {1}.</value></data>
+  <data name="PickerOtherGame" xml:space="preserve"><value>{0} is for another version of the game.</value></data>
+  <data name="PickerDoesntGoTogether" xml:space="preserve"><value>It doesn't go together with your other mods.</value></data>
   <data name="ModuleInstallerNeededUpdate" xml:space="preserve"><value>{0} will be updated too, because it's needed for {1}</value></data>
   <data name="DelistedCantInstall" xml:space="preserve"><value>{0} is no longer on CWAN, so it can't be installed.</value></data>
   <data name="DelistedCantInstallHarmful" xml:space="preserve"><value> It was taken off because it's harmful.</value></data>

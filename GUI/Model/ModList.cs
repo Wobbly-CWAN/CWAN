@@ -165,50 +165,20 @@ namespace CKAN.GUI
         }
 
         /// <summary>
-        /// CWAN fork: a new mod may need newer versions of installed ones. Find out if they can be updated.
+        /// CWAN fork: pick the versions of the mods that aren't installed, which may need
+        /// newer versions of installed ones
         /// </summary>
         private static IReadOnlyCollection<GUIMod> WithInstalls(IRegistryQuerier            registry,
                                                                 GameInstance                inst,
                                                                 ModuleLabelList             allLabels,
                                                                 IReadOnlyCollection<GUIMod> mods)
         {
-            var blocked = mods.Where(mod => mod.NeedsUpdatesToInstall).ToArray();
-            if (blocked.Length > 0)
+            var picker = new InstallPicker(registry, inst,
+                                           allLabels.HeldIdentifiers(inst),
+                                           allLabels.IgnoreMissingIdentifiers(inst));
+            foreach (var mod in mods.Where(mod => mod.CanBePicked))
             {
-                var none          = new HashSet<string>();
-                var held          = allLabels.HeldIdentifiers(inst).ToHashSet();
-                var ignoreMissing = allLabels.IgnoreMissingIdentifiers(inst).ToHashSet();
-                var updated       = registry.InstalledWithUpdates(inst, held, ignoreMissing);
-                var updatedAll    = registry.Installed(false).Keys.Any(held.Contains)
-                                        ? registry.InstalledWithUpdates(inst, none, ignoreMissing)
-                                        : null;
-
-                CkanModule? Latest(GUIMod mod, CkanModule[] installed)
-                    => registry.LatestAvailable(mod.Identifier, inst.StabilityToleranceConfig,
-                                                inst.VersionCriteria(), null, installed);
-
-                foreach (var mod in blocked)
-                {
-                    if (Latest(mod, updated) is CkanModule target)
-                    {
-                        mod.SetInstall(target, Array.Empty<CkanModule>());
-                    }
-                    else if (updatedAll != null
-                             && Latest(mod, updatedAll) is CkanModule heldTarget
-                             && registry.UpgradeableModulesWithNeeded(inst, Array.Empty<string>(), none, ignoreMissing,
-                                                                      new CkanModule[] { heldTarget })
-                                        .Select(tuple => tuple.module)
-                                        .Where(m => held.Contains(m.identifier))
-                                        .ToArray()
-                                is { Length: > 0 } heldNeeded)
-                    {
-                        mod.SetInstall(heldTarget, heldNeeded);
-                    }
-                    else
-                    {
-                        mod.SetInstall(null, Array.Empty<CkanModule>());
-                    }
-                }
+                mod.SetInstall(picker.Pick(mod.Identifier));
             }
             return mods;
         }
@@ -326,7 +296,7 @@ namespace CKAN.GUI
             var name           = new DataGridViewTextBoxCell { Value = ToGridText(mod.Name + mod.Delisted?.Suffix(mod.IsInstalled)) };
             var author         = new DataGridViewTextBoxCell { Value = ToGridText(string.Join(", ", mod.Authors))            };
             var installVersion = new DataGridViewTextBoxCell { Value = mod.InstalledVersion ?? ""                            };
-            var latestVersion  = new DataGridViewTextBoxCell { Value = mod.LatestVersion                                     };
+            var latestVersion  = new DataGridViewTextBoxCell();
             var compat         = new DataGridViewTextBoxCell { Value = mod.GameCompatibility ?? ""                           };
             var downloadSize   = new DataGridViewTextBoxCell { Value = mod.DownloadSize ?? ""                                };
             var installSize    = new DataGridViewTextBoxCell { Value = mod.InstallSize                                       };
@@ -348,6 +318,7 @@ namespace CKAN.GUI
                                 // CWAN fork (D47): the icon, filled in by ManageMods from the media index
                                 new DataGridViewImageCell(),
                                 name, author, installVersion, latestVersion, compat, downloadSize, installSize, releaseDate, installDate, downloadCount, desc);
+            SetLatestVersionCell(item, mod);
 
             selecting.ReadOnly     = selecting     is DataGridViewTextBoxCell;
             autoInstalled.ReadOnly = autoInstalled is DataGridViewTextBoxCell;
@@ -355,6 +326,29 @@ namespace CKAN.GUI
 
             return item;
         }
+
+        /// <summary>
+        /// CWAN fork: the latest version, with why it isn't the newest or what else it updates
+        /// </summary>
+        internal static void SetLatestVersionCell(DataGridViewRow row, GUIMod mod)
+        {
+            var cell = row.Cells[latestVersionCellIndex];
+            cell.Value       = mod.LatestVersionText;
+            cell.ToolTipText = mod.NotNewest ?? AlsoUpdates(mod) ?? "";
+        }
+
+        private static string? AlsoUpdates(GUIMod mod)
+            => mod is { CanBePicked: true, ComesAlong: { Length: > 0 } updates }
+                   ? string.Format(Properties.Resources.ModListAlsoUpdates,
+                                   string.Join(", ", updates.Select(tuple =>
+                                       string.Format(Properties.Resources.ModListFromTo,
+                                                     tuple.module.name,
+                                                     mod.InstalledVersionOf(tuple.module.identifier),
+                                                     tuple.module.version))))
+                   : null;
+
+        // The cell's place in MakeRow
+        private const int latestVersionCellIndex = 8;
 
         private static string ToGridText(string text)
             => Platform.IsMono ? text.Replace("&", "&&") : text;
@@ -529,31 +523,33 @@ namespace CKAN.GUI
                                      .Where(upg => upg.Mod != upg.targetMod)
                                      .ToArray();
             // CWAN fork: new mods can need updates too
-            var installs = modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install
-                                                  && registry.InstalledModule(ch.Mod.identifier) == null)
-                                     .Select(ch => ch.Mod)
-                                     .ToArray();
-            if (upgrades.Length > 0 || installs.Length > 0)
+            ModChange[] NewInstalls()
+                => modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install
+                                          && registry.InstalledModule(ch.Mod.identifier) == null)
+                             .ToArray();
+            if (upgrades.Length > 0 || NewInstalls().Length > 0)
             {
                 // CWAN fork: mods that weren't chosen are updated only if a chosen update needs it
-                var chosen     = upgrades.Select(ch => ch.Mod.identifier).ToHashSet();
+                var chosen = upgrades.Select(ch => ch.Mod.identifier).ToHashSet();
+                // Leave the held mods alone, unless the player agreed to update them too
+                var held = allLabels.HeldIdentifiers(instance)
+                                    .Except(chosen.Concat(NewInstalls().Select(ch => ch.Mod.identifier))
+                                                  .Select(ident => full_list_of_mod_rows[ident].Tag)
+                                                  .OfType<GUIMod>()
+                                                  .Where(gmod => gmod.UpdateHeldToo)
+                                                  .SelectMany(gmod => gmod.HeldNeeded)
+                                                  .Select(m => m.identifier))
+                                    // Same for mods the player is changing in another way
+                                    .Concat(modChanges.Select(ch => ch.Mod.identifier)
+                                                      .Except(chosen))
+                                    .ToHashSet();
+                var ignoreMissing = allLabels.IgnoreMissingIdentifiers(instance)
+                                             .ToHashSet();
+                PickAgain(registry, instance, modChanges, NewInstalls(), held, ignoreMissing);
                 var withNeeded = registry.UpgradeableModulesWithNeeded(
-                                              instance, chosen,
-                                              // Leave the held mods alone, unless the player agreed to update them too
-                                              allLabels.HeldIdentifiers(instance)
-                                                       .Except(chosen.Concat(installs.Select(m => m.identifier))
-                                                                     .Select(ident => full_list_of_mod_rows[ident].Tag)
-                                                                     .OfType<GUIMod>()
-                                                                     .Where(gmod => gmod.UpdateHeldToo)
-                                                                     .SelectMany(gmod => gmod.HeldNeeded)
-                                                                     .Select(m => m.identifier))
-                                                       // Same for mods the player is changing in another way
-                                                       .Concat(modChanges.Select(ch => ch.Mod.identifier)
-                                                                         .Except(chosen))
-                                                       .ToHashSet(),
-                                              allLabels.IgnoreMissingIdentifiers(instance)
-                                                       .ToHashSet(),
-                                              installs);
+                                              instance, chosen, held, ignoreMissing,
+                                              NewInstalls().Select(ch => ch.Mod)
+                                                           .ToArray());
                 var upgradeable = withNeeded.ToDictionary(tuple => tuple.module.identifier,
                                                           tuple => tuple.module);
                 foreach (var change in upgrades)
@@ -582,6 +578,55 @@ namespace CKAN.GUI
             }
 
             return modChanges;
+        }
+
+        /// <summary>
+        /// CWAN fork: the version of a new mod was set when it was ticked. Unless the player
+        /// picked it, work it out again, now that the other changes are known.
+        /// </summary>
+        private void PickAgain(IRegistryQuerier   registry,
+                               GameInstance       instance,
+                               HashSet<ModChange> modChanges,
+                               ModChange[]        installs,
+                               HashSet<string>    held,
+                               HashSet<string>    ignoreMissing)
+        {
+            var automatic = installs.Where(ch => full_list_of_mod_rows[ch.Mod.identifier].Tag
+                                                 is GUIMod { PickedByHand: false })
+                                    .OrderBy(ch => ch.Mod.identifier, StringComparer.Ordinal)
+                                    .ToArray();
+            if (automatic.Length == 0)
+            {
+                return;
+            }
+            var picker = new InstallPicker(registry, instance, held, ignoreMissing,
+                                           modChanges.Where(ch => ch.ChangeType is GUIModChangeType.Remove
+                                                                               or GUIModChangeType.Replace)
+                                                     .Select(ch => ch.Mod.identifier)
+                                                     // Not the ones that another version replaces
+                                                     .Except(modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install)
+                                                                       .Select(ch => ch.Mod.identifier)));
+            var with = modChanges.Where(ch => ch.ChangeType == GUIModChangeType.Install)
+                                 .Except(automatic)
+                                 .Select(ch => ch.Mod)
+                                 .ToList();
+            foreach (var change in automatic)
+            {
+                var pick  = picker.Pick(change.Mod.identifier, with);
+                var newer = change;
+                if (pick.Module != null)
+                {
+                    if (!pick.Module.Equals(change.Mod))
+                    {
+                        modChanges.Remove(change);
+                        newer = new ModChange(pick.Module, GUIModChangeType.Install,
+                                              ServiceLocator.Container.Resolve<IConfiguration>());
+                        modChanges.Add(newer);
+                    }
+                    newer.Note = pick.WhyNotNewer;
+                }
+                with.Add(newer.Mod);
+            }
         }
 
         private static IEnumerable<ModChange> rowChanges(IRegistryQuerier    registry,
@@ -646,6 +691,11 @@ namespace CKAN.GUI
                                     .ToHashSet();
             changeSet.RemoveWhere(ch => ch.ChangeType == GUIModChangeType.Install
                                         && updating.Contains(ch.Mod.identifier));
+
+            // CWAN fork: the notes of the Install entries, which are rebuilt below
+            var notes = changeSet.Where(ch => ch.Note != null)
+                                 .GroupBy(ch => ch.Mod)
+                                 .ToDictionary(grp => grp.Key, grp => grp.First().Note);
 
             var toInstall     = new List<CkanModule>();
             var toRemove      = new HashSet<CkanModule>();
@@ -733,7 +783,10 @@ namespace CKAN.GUI
                                         // Changeset already contains changes for these
                                         .Except(extraInstalls)
                                         .Select(m => new ModChange(m, GUIModChangeType.Install, resolver.ReasonsFor(m),
-                                                                   coreConfig)))
+                                                                   coreConfig)
+                                                     {
+                                                         Note = notes.GetValueOrDefault(m),
+                                                     }))
                          .ToArray(),
                 resolver.ConflictList,
                 resolver.ConflictDescriptions.ToList());
@@ -809,6 +862,13 @@ namespace CKAN.GUI
             }
             // CWAN fork: a hold on a mod decides whether installing a new one asks first
             WithInstalls(registry, inst, allLabels, Modules.ToArray());
+            foreach (var gmod in Modules.Where(m => m.CanBePicked))
+            {
+                if (full_list_of_mod_rows.TryGetValue(gmod.Identifier, out var row))
+                {
+                    SetLatestVersionCell(row, gmod);
+                }
+            }
             // AD mods don't have CkanModules in the return value of CheckUpgradeable
             foreach (var ident in dlls)
             {

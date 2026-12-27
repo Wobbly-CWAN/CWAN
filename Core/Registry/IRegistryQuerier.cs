@@ -414,7 +414,28 @@ namespace CKAN
             {
                 return string.Format(Properties.Resources.NotInstallableGameVersion, any.name, game);
             }
-            var after = querier.InstalledWithUpdates(instance, new HashSet<string>());
+            return querier.WhyNotThisVersion(instance, module, module.name,
+                                             querier.InstalledWithUpdates(instance, new HashSet<string>()));
+        }
+
+        /// <summary>
+        /// CWAN fork: why this version, for the game's version, doesn't go with the installed mods
+        /// </summary>
+        /// <param name="querier">A registry</param>
+        /// <param name="instance">The registry's game instance</param>
+        /// <param name="module">A version for this game</param>
+        /// <param name="shownAs">What to call it</param>
+        /// <param name="after">The installed mods as they'd be with the updates</param>
+        /// <returns>The reason, or null if none was found</returns>
+        internal static string? WhyNotThisVersion(this IRegistryQuerier querier,
+                                                  GameInstance          instance,
+                                                  CkanModule            module,
+                                                  string                shownAs,
+                                                  CkanModule[]          after)
+        {
+            var stability = instance.StabilityToleranceConfig;
+            var crit      = instance.VersionCriteria();
+            var game      = $"{instance.Game.ShortName} {instance.Version()}";
             // The player knows the version that's installed now
             string NameAndVersion(CkanModule m)
                 => (querier.InstalledModule(m.identifier)?.Module ?? m) is CkanModule now
@@ -424,7 +445,7 @@ namespace CKAN
             {
                 if (rel.ContainsAny(new string[] { Il2CppFlavour }))
                 {
-                    return string.Format(Properties.Resources.NotInstallableGamePass, module.name);
+                    return string.Format(Properties.Resources.NotInstallableGamePass, shownAs);
                 }
                 var old      = after.FirstOrDefault(m => rel.ContainsAny(m.ProvidesList));
                 var name     = old?.name
@@ -444,11 +465,11 @@ namespace CKAN
                 if (fitting == null
                     || !fitting.Any(m => querier.IdentifierCompatible(m.identifier, stability, crit)))
                 {
-                    return string.Format(Properties.Resources.NotInstallableDependency, module.name, needed, game);
+                    return string.Format(Properties.Resources.NotInstallableDependency, shownAs, needed, game);
                 }
                 if (old != null)
                 {
-                    return string.Format(Properties.Resources.NotInstallableStuck, module.name, needed,
+                    return string.Format(Properties.Resources.NotInstallableStuck, shownAs, needed,
                                          NameAndVersion(old));
                 }
             }
@@ -457,7 +478,7 @@ namespace CKAN
                            ? after.FirstOrDefault(m => bad.Descriptor.ContainsAny(m.ProvidesList))
                            : bad.Source)
                       is CkanModule other
-                       ? string.Format(Properties.Resources.NotInstallableConflict, module.name,
+                       ? string.Format(Properties.Resources.NotInstallableConflict, shownAs,
                                        NameAndVersion(other))
                        : null;
         }

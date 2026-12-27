@@ -133,8 +133,35 @@ namespace CKAN.CmdLine
                            // Throws if the catalog doesn't have it
                            && registry.AvailableByIdentifier(arg).Any()
                            && !registry.IdentifierCompatible(arg, instance.StabilityToleranceConfig, crit);
+                    // CWAN fork: for a new mod, the newest version that can be installed with
+                    // the updates it needs. The window's holds aren't known here.
+                    var picker = new InstallPicker(registry, instance, Array.Empty<string>());
+                    var with   = identifiers.Where(arg => arg.Contains('='))
+                                            .Select(arg => CkanModule.FromIDandVersion(registry, arg, crit))
+                                            .OfType<CkanModule>()
+                                            .ToList();
+                    CkanModule? Pick(string arg)
+                    {
+                        if ((options?.allow_incompatible ?? false)
+                            || arg.Contains('=')
+                            || registry.InstalledModule(arg) != null)
+                        {
+                            return null;
+                        }
+                        var pick = picker.Pick(arg, with);
+                        if (pick.Module != null)
+                        {
+                            with.Add(pick.Module);
+                            if (pick.WhyNotNewer != null)
+                            {
+                                user.RaiseMessage("{0}", pick.WhyNotNewer);
+                            }
+                        }
+                        return pick.Module;
+                    }
                     var found   = identifiers.Select(arg => (arg, module:
                                                         NoVersionFits(arg) ? null :
+                                                        Pick(arg) ??
                                                         CkanModule.FromIDandVersion(
                                                             registry, arg,
                                                             (options?.allow_incompatible ?? false)
