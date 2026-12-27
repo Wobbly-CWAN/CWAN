@@ -518,6 +518,9 @@ namespace CKAN.GUI
             CurrentInstance.Game.RebuildSubdirectories(CurrentInstance.GameDir);
 
             ManageMods.InstanceUpdated();
+            // CWAN fork: that was about the game before
+            listIsOld = false;
+            HideListAge();
             // CWAN fork (D47)
             MediaInstanceUpdated();
             StartVersionCheck();
@@ -1281,6 +1284,8 @@ namespace CKAN.GUI
                                 // Only do it the first time
                                 focusIdent = null;
                             }
+                            // CWAN fork: says so if the last refresh didn't work
+                            ShowListAge();
                             // CWAN fork (D30): a new copy gets ModdingToolkit once the catalog is loaded
                             InstallToolkitIfPending();
                             // CWAN fork: hidden again while that install runs

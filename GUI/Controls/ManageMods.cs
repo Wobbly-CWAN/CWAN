@@ -157,6 +157,14 @@ namespace CKAN.GUI
             private set;
         }
 
+        /// <summary>CWAN fork: the game whose list is loaded</summary>
+        internal GameInstance? LoadedInstance
+        {
+            get;
+            [ForbidGUICalls]
+            private set;
+        }
+
         private IEnumerable<(DataGridViewColumn, bool)> SortColumnsAndDescending
             => SortColumnNames.Zip(descending)
                               .Select(tuple => ModGrid.Columns[tuple.First]
@@ -1943,10 +1951,18 @@ namespace CKAN.GUI
                     RefreshToolButton.ToolTipText = string.Format(Properties.Resources.ManageModsRefreshVeryStaleToolTip,
                                                                   Math.Round(timeSinceUpdate.TotalDays));
                 }
+                // CWAN fork: also when it's refreshed at every start
+                if (repoData.SavedListTime(registry.Repositories.Values) is DateTime checkedAt)
+                {
+                    RefreshToolButton.ToolTipText += Environment.NewLine
+                        + string.Format(Properties.Resources.ManageModsLastChecked, checkedAt.ToString("g"));
+                }
             });
 
             ClearStatusBar?.Invoke();
             Util.Invoke(this, () => ModGrid.Focus());
+            // CWAN fork
+            LoadedInstance = currentInstance;
             return true;
         }
 
@@ -2389,6 +2405,13 @@ namespace CKAN.GUI
             Conflicts = null;
             ChangeSet = null;
             ModGrid.CurrentCell = null;
+            // CWAN fork: another game's mods mustn't stay up, if its own list doesn't load
+            if (LoadedInstance != null && !LoadedInstance.Equals(currentInstance))
+            {
+                MainModList    = null;
+                LoadedInstance = null;
+                ModGrid.Rows.Clear();
+            }
             SetPlayButtonActiveInactive(false);
         }
 

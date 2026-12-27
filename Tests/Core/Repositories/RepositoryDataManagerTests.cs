@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 
 using NUnit.Framework;
@@ -102,6 +104,48 @@ namespace Tests.Core.Repositories
 
                 // Assert
                 CollectionAssert.IsNotEmpty(sut.GetAllAvailableModules(repos));
+            }
+        }
+
+        // CWAN fork (cwan.11): how old the saved list is, without asking the server
+        [Test]
+        public void SavedListTime_NoFile_Null()
+        {
+            using (var reposDir = new TemporaryDirectory())
+            {
+                var repos = new Repository[] { new Repository("TestRepo", TestData.TestKANTarGz()) };
+
+                Assert.IsNull(new RepositoryDataManager(reposDir).SavedListTime(repos));
+            }
+        }
+
+        [Test]
+        public void SavedListTime_TwoRepos_Oldest()
+        {
+            var game  = new Mock<IGame>();
+            var user  = new NullUser();
+            var repos = new Repository[]
+            {
+                new Repository("One", TestData.TestKANTarGz()),
+                new Repository("Two", TestData.TestKANZip()),
+            };
+            using (var reposDir = new TemporaryDirectory())
+            {
+                var sut = new RepositoryDataManager(reposDir);
+                sut.Update(repos, game.Object, true,
+                           new NetAsyncDownloader(user, () => null), user);
+                var older = DateTime.Now - TimeSpan.FromDays(9);
+                var files = Directory.GetFiles(reposDir)
+                                     .Where(f => Path.GetFileName(f) != "etags.json")
+                                     .ToArray();
+                Assert.AreEqual(2, files.Length);
+                File.SetLastWriteTime(files[0], DateTime.Now - TimeSpan.FromDays(2));
+                File.SetLastWriteTime(files[1], older);
+
+                var time = sut.SavedListTime(repos);
+
+                Assert.IsNotNull(time);
+                Assert.Less((time!.Value - older).Duration(), TimeSpan.FromSeconds(2));
             }
         }
     }

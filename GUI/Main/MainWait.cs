@@ -78,6 +78,13 @@ namespace CKAN.GUI
 
         public void Wait_OnOk()
         {
+            // CWAN fork: after a failed refresh there's still the saved list
+            if (savedListAfterOk)
+            {
+                savedListAfterOk = false;
+                ShowSavedList();
+                return;
+            }
             EnableMainWindow();
             HideWaitDialog();
             // CWAN fork: the mods may be off after what was on this screen

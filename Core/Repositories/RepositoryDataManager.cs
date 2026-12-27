@@ -116,6 +116,15 @@ namespace CKAN
                                .DefaultIfEmpty(TimeSpan.Zero)
                                .Min();
 
+        /// <summary>
+        /// CWAN fork: when the saved list was last found to be up to date
+        /// </summary>
+        /// <returns>The oldest of the repositories that have one, null if none has</returns>
+        public DateTime? SavedListTime(IEnumerable<Repository> repos)
+            => repos.Distinct()
+                    .Select(RepoUpdateTimestamp)
+                    .Min();
+
         public static readonly TimeSpan TimeTillStale     = TimeSpan.FromDays(3);
         public static readonly TimeSpan TimeTillVeryStale = TimeSpan.FromDays(14);
 

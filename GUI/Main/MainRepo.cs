@@ -34,6 +34,7 @@ namespace CKAN.GUI
         public void UpdateRepo(bool forceFullRefresh = false, bool refreshWithoutChanges = false)
         {
             tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainRepoWaitTitle);
+            savedListAfterOk = false;
 
             try
             {
@@ -132,7 +133,10 @@ namespace CKAN.GUI
                                 dfd = new DownloadsFailedDialog(
                                     Properties.Resources.RepoDownloadsFailedMessage,
                                     Properties.Resources.RepoDownloadsFailedColHdr,
-                                    Properties.Resources.RepoDownloadsFailedAbortBtn,
+                                    // CWAN fork: aborting doesn't leave an empty list
+                                    registry.HasAnyAvailable()
+                                        ? Properties.Resources.RepoDownloadsFailedUseSavedBtn
+                                        : Properties.Resources.RepoDownloadsFailedAbortBtn,
                                     k.Exceptions.Select(kvp => new KeyValuePair<object[], Exception>(
                                         repos.Where(r => kvp.Key.urls.Contains(r.uri))
                                              .ToArray(),
@@ -177,15 +181,14 @@ namespace CKAN.GUI
             {
                 // CWAN fork: the refresh may have failed because this CWAN is too old
                 ShowVersionNotice();
+                // CWAN fork: the saved list will do, if there is one
+                var then = FailedRefresh.Then(e.Error, HasSavedList(), SavedListOnScreen);
                 switch (e.Error)
                 {
                     case CancelledActionKraken k:
-                        EnableMainWindow();
-                        HideWaitDialog();
                         break;
 
                     case AggregateException exc:
-                        EnableMainWindow();
                         foreach (var inner in exc.InnerExceptions
                                                  .SelectMany(inner =>
                                                      inner.TraverseNodes(ex => ex.InnerException)
@@ -195,26 +198,39 @@ namespace CKAN.GUI
                             currentUser.RaiseMessage("{0}", inner.Message);
                         }
                         currentUser.RaiseMessage(Properties.Resources.MainRepoFailed);
-                        FailWaitDialog(Properties.Resources.MainFailedHeadline,
-                                       Properties.Resources.MainRepoFailedHelp);
                         break;
 
                     case Kraken kraken:
                         // Show nice message for known problems
                         log.Error(kraken.Message, kraken);
-                        EnableMainWindow();
                         currentUser.RaiseMessage("{0}", kraken.Message);
                         currentUser.RaiseMessage(Properties.Resources.MainRepoFailed);
-                        FailWaitDialog(Properties.Resources.MainFailedHeadline,
-                                       Properties.Resources.MainRepoFailedHelp);
                         break;
 
                     case Exception exc:
                         // Show stack trace for code problems
                         log.Error(exc.Message, exc);
-                        EnableMainWindow();
                         currentUser.RaiseMessage("{0}", exc.ToString());
                         currentUser.RaiseMessage(Properties.Resources.MainRepoFailed);
+                        break;
+                }
+                switch (then)
+                {
+                    case AfterFailedRefresh.KeepList:
+                    case AfterFailedRefresh.LoadSavedList:
+                        ShowSavedList();
+                        break;
+
+                    case AfterFailedRefresh.SayNoList:
+                        EnableMainWindow();
+                        HideWaitDialog();
+                        listIsOld = true;
+                        ShowListAge();
+                        break;
+
+                    default:
+                        EnableMainWindow();
+                        savedListAfterOk = then == AfterFailedRefresh.FailurePageThenSavedList;
                         FailWaitDialog(Properties.Resources.MainFailedHeadline,
                                        Properties.Resources.MainRepoFailedHelp);
                         break;
@@ -224,6 +240,9 @@ namespace CKAN.GUI
                                    Dictionary<string, bool>           oldModules,
                                    bool                               refreshWithoutChanges))
             {
+                // CWAN fork: the list is as new as it gets
+                listIsOld = false;
+                HideListAge();
                 switch (updateResult)
                 {
                     case RepositoryDataManager.UpdateResult.NoChanges:

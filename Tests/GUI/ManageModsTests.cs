@@ -182,6 +182,37 @@ namespace Tests.GUI
             });
         }
 
+        [Test]
+        [Category("Display")]
+        public void InstanceUpdated_OtherGame_ListCleared()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var rows   = Column(manageMods, "Installed").DataGridView!.Rows;
+                var loaded = typeof(ManageMods).GetProperty("LoadedInstance",
+                                                            BindingFlags.NonPublic | BindingFlags.Instance)!;
+                Assert.IsNotEmpty(rows);
+
+                // The same game again keeps its list
+                #pragma warning disable CS0618
+                loaded.SetValue(manageMods, Main.Instance!.CurrentInstance);
+                #pragma warning restore CS0618
+                manageMods.InstanceUpdated();
+                Assert.IsNotNull(manageMods.MainModList);
+                Assert.IsNotEmpty(rows);
+
+                using (var other = new DisposableKSP())
+                {
+                    loaded.SetValue(manageMods, other.KSP);
+                    manageMods.InstanceUpdated();
+                }
+
+                Assert.IsNull(manageMods.MainModList);
+                Assert.IsEmpty(rows);
+                Assert.IsNull(loaded.GetValue(manageMods));
+            });
+        }
+
         private static string Describe(ModChange ch)
             => ch is ModUpgrade upg ? $"Update {ch.Mod.identifier} {upg.targetMod.version}"
                                     : $"{ch.ChangeType} {ch.Mod.identifier} {ch.Mod.version}";
