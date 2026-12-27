@@ -710,11 +710,13 @@ namespace CKAN.GUI
             (text, yes, no) => Main.Instance?.YesNoDialog(text, yes, no) ?? false;
 
         /// <summary>
-        /// CWAN fork: a hand-picked version newer than the best one that leaves the held mods alone
+        /// CWAN fork: a hand-picked version newer than the best one that leaves the held mods alone,
+        /// or any version if none does
         /// </summary>
         private static bool PickNeedsHeld(GUIMod gmod)
             => gmod.SelectedMod is CkanModule picked
-               && (Equals(picked, gmod.HeldInstallTarget)
+               && (Equals(gmod.LatestCompatibleMod, gmod.HeldInstallTarget)
+                   || Equals(picked, gmod.HeldInstallTarget)
                    || (gmod.LatestCompatibleMod is CkanModule best && picked.version > best.version));
 
         /// <summary>
@@ -723,7 +725,8 @@ namespace CKAN.GUI
         /// <returns>true to go on with an update, false if there's nothing to update</returns>
         private static bool AskHeldUpdate(GUIMod gmod)
         {
-            var target = (gmod.PickedByHand && gmod.HeldInstall ? gmod.SelectedMod : null)
+            var target = (gmod.PickedByHand && !Equals(gmod.SelectedMod, gmod.InstalledMod?.Module)
+                              ? gmod.SelectedMod : null)
                          ?? gmod.HeldUpdate ?? gmod.HeldInstallTarget ?? gmod.LatestCompatibleMod;
             // A new mod can have an older version that goes with the held mod
             var older  = gmod.HeldInstall && !Equals(gmod.LatestCompatibleMod, gmod.HeldInstallTarget)
@@ -1281,12 +1284,37 @@ namespace CKAN.GUI
                     case nameof(GUIMod.SelectedMod):
                         Util.Invoke(this, () =>
                         {
+                            if (!freezeChangeSet
+                                && gmod is { PickedByHand: true, UpdateHeldToo: false, HeldUpdate: not null,
+                                             InstalledMod: { Module: CkanModule current },
+                                             SelectedMod: CkanModule picked }
+                                && picked.version > (gmod.UpdateTarget ?? current).version
+                                && !(AskHeldUpdate(gmod) && gmod.UpdateHeldToo))
+                            {
+                                // CWAN fork: the held mod stays, so only what goes with it
+                                gmod.PickedByHand = false;
+                                gmod.SelectedMod  = gmod.UpdateTarget ?? current;
+                                return;
+                            }
                             if (row.Cells[Installed.Index] is DataGridViewCheckBoxCell instCell)
                             {
                                 bool newVal = gmod.SelectedMod != null;
                                 if (instCell.Value is bool b && b != newVal)
                                 {
                                     instCell.Value = newVal;
+                                }
+                                else if (newVal && !freezeChangeSet
+                                         && gmod is { HeldInstall: true, UpdateHeldToo: false, PickedByHand: true }
+                                         && PickNeedsHeld(gmod))
+                                {
+                                    // CWAN fork: ticked already, so the box doesn't change and won't ask
+                                    var goOn = AskHeldUpdate(gmod);
+                                    if (!gmod.UpdateHeldToo)
+                                    {
+                                        gmod.PickedByHand = false;
+                                        gmod.SelectedMod  = goOn ? gmod.LatestCompatibleMod : null;
+                                        return;
+                                    }
                                 }
                             }
                             if (row.Cells[UpdateCol.Index] is DataGridViewCheckBoxCell upgCell)

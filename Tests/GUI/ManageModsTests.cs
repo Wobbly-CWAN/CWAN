@@ -213,6 +213,66 @@ namespace Tests.GUI
             }
         }
 
+        // The box is ticked already, no version goes with the held Kit, or the mod is installed
+        [TestCase("Multi", "2.0", true,  true,  "Install Multi 2.0", "Update Kit 2.0",
+                  TestName = "VersionsTab_TickedThenNeedsHeldKitYes_Both"),
+         TestCase("Multi", "2.0", true,  false, "Install Multi 1.0",
+                  TestName = "VersionsTab_TickedThenNeedsHeldKitNo_OlderAndKitStays"),
+         TestCase("Only",  "1.5", false, true,  "Install Only 1.5", "Update Kit 2.0",
+                  TestName = "VersionsTab_AllNeedHeldKitYes_Both"),
+         TestCase("Only",  "1.5", false, false,
+                  TestName = "VersionsTab_AllNeedHeldKitNo_Nothing"),
+         TestCase("Inst",  "2.0", false, false,
+                  TestName = "VersionsTab_InstalledNeedsHeldKitNo_Nothing"),
+         TestCase("Inst",  "2.0", false, true,  "Update Inst 2.0", "Update Kit 2.0",
+                  TestName = "VersionsTab_InstalledNeedsHeldKitYes_Both")]
+        [Category("Display")]
+        public void VersionsTab_HeldKit_NeverUpdatedUnasked(string ident, string version, bool tickedBefore,
+                                                            bool answer, params string[] expected)
+        {
+            var ask   = ManageMods.AskYesNo;
+            var asked = 0;
+            ManageMods.AskYesNo = (text, yes, no) =>
+            {
+                ++asked;
+                return answer;
+            };
+            try
+            {
+                WithWindow((manageMods, list, registry) =>
+                {
+                    var gmod = list.Modules.Single(m => m.Identifier == ident);
+                    void Pick(string v)
+                    {
+                        gmod.PickedByHand = true;
+                        gmod.SelectedMod  = registry.AvailableByIdentifier(ident)
+                                                    .Single(m => m.version.ToString() == v);
+                    }
+                    if (tickedBefore)
+                    {
+                        Pick("1.0");
+                    }
+                    Assert.AreEqual(0, asked);
+
+                    Pick(version);
+
+                    Assert.AreEqual(1, asked);
+                    CollectionAssert.AreEquivalent(expected, manageMods.PendingChangeSet.Select(Describe));
+                }, held: "Kit", installedToo: "Inst",
+                @"{ ""identifier"": ""Only"", ""version"": ""1.5"",
+                    ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""1.5"" } ] }",
+                @"{ ""identifier"": ""Only"", ""version"": ""2.0"",
+                    ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+                @"{ ""identifier"": ""Inst"", ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Inst"", ""version"": ""2.0"",
+                    ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }");
+            }
+            finally
+            {
+                ManageMods.AskYesNo = ask;
+            }
+        }
+
         [Test]
         [Category("Display")]
         public void VersionsTab_NeedsMissingMod_UntickedOthersStay()
@@ -355,7 +415,8 @@ namespace Tests.GUI
         /// The mod list with Kit 1.0 installed, Kit 2.0 and two versions of Multi to be had
         /// </summary>
         private static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test,
-                                       string? held = null)
+                                       string? held = null, string? installedToo = null,
+                                       params string[] moreMods)
         {
             var user = new NullUser();
             using (var inst     = new DisposableKSP())
@@ -371,6 +432,7 @@ namespace Tests.GUI
                                               ""depends"": [ { ""name"": ""Nowhere"" } ] }",
                                           @"{ ""identifier"": ""Multi"", ""version"": ""2.0"",
                                               ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }")
+                                      .Concat(RelationshipResolverTests.MergeWithDefaults(moreMods))
                                       .ToArray()))
             using (var repoData = new TemporaryRepositoryData(user, repo.repo))
             using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
@@ -385,6 +447,12 @@ namespace Tests.GUI
                 registry.RegisterModule(registry.AvailableByIdentifier("Kit")
                                                 .Single(m => m.version.ToString() == "1.0"),
                                         Array.Empty<string>(), inst.KSP, false);
+                if (installedToo != null)
+                {
+                    registry.RegisterModule(registry.AvailableByIdentifier(installedToo)
+                                                    .Single(m => m.version.ToString() == "1.0"),
+                                            Array.Empty<string>(), inst.KSP, false);
+                }
                 var labels    = ModuleLabelList.GetDefaultLabels();
                 if (held != null)
                 {
