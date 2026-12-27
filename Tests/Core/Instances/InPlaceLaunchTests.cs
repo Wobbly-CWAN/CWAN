@@ -295,7 +295,8 @@ namespace Tests.Core.Instances
             // Its mirror knows it
             Assert.AreEqual(new Problem(ProblemCode.T12).Text,
                             InPlaceHealth.WhyNotStart(f.Manager, inst, f.RepoData, f.Mirror));
-            // Nobody knows it
+            // Nobody knows it. Windows doesn't delete the registry's lock while it's open
+            RegistryManager.DisposeAll();
             Directory.Delete(f.InGame("CWAN"), true);
             var other = new InPlaceMirror(Path.Combine(f.Root, "nothing"), Path.Combine(f.Root, "nobody"));
             Assert.IsFalse(InPlaceHealth.MayLaunch(f.Manager, inst, f.RepoData, f.User, other));

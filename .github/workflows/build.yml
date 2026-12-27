@@ -13,8 +13,16 @@ on:
 
 jobs:
   build-windows:
-    name: Build and test on Windows
+    name: Build and test on Windows (${{ matrix.framework }})
+    # CWAN fork: a computer per framework, since the tests keep the disk busy. Upstream's
+    # coverage needs all frameworks in one run.
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: ${{ fromJSON(github.repository_owner == 'KSP-CKAN' && '["all"]' || '["net481", "net10.0", "net10.0-windows"]') }}
     runs-on: windows-latest
+    # CWAN fork: well above what it takes, so a hang doesn't run for six hours
+    timeout-minutes: 60
     outputs:
       unsigned-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
     steps:
@@ -27,8 +35,12 @@ jobs:
       - name: Build and run tests on Windows
         env:
           ErrorView: NormalView
+          # CWAN fork: the tests write many small files, and D: is faster than C:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         shell: powershell
-        run: .\build.ps1 test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork"
+        # CWAN fork: coverage is only measured for Coveralls, see below
+        run: .\build.ps1 test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork" --framework=${{ matrix.framework }} --labels=After --coverage=${{ github.repository_owner == 'KSP-CKAN' && 'On' || 'Off' }}
       - name: Report Coveralls
         # CWAN fork: Coveralls is only set up for upstream
         if: github.repository_owner == 'KSP-CKAN'
@@ -37,13 +49,14 @@ jobs:
           format: cobertura
           parallel: true
           flag-name: windows-latest
+      # CWAN fork: every framework's job builds the same files, so only the first uploads them
       - name: Bundle assets for signing
-        if: inputs.configuration == 'Release'
+        if: strategy.job-index == 0 && inputs.configuration == 'Release'
         shell: powershell
         run: .\build.ps1 Prepare-SignPath --configuration=${{ inputs.configuration }} --exclusive
       - name: Upload unsigned artifact
         id: upload-unsigned-artifact
-        if: inputs.configuration == 'Release'
+        if: strategy.job-index == 0 && inputs.configuration == 'Release'
         uses: actions/upload-artifact@v7
         with:
           name: unsigned
@@ -51,12 +64,14 @@ jobs:
           retention-days: 1
       - name: Upload repack artifact
         id: upload-repack-artifact
+        if: strategy.job-index == 0
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.configuration }}-repack-unsigned
           path: _build/repack/
           retention-days: 1
       - name: Upload out artifact
+        if: strategy.job-index == 0
         uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.configuration }}-out-unsigned
@@ -64,14 +79,14 @@ jobs:
           include-hidden-files: true
           retention-days: 1
       - name: Upload cwan-mono.exe artifact
-        if: inputs.configuration == 'Release'
+        if: strategy.job-index == 0 && inputs.configuration == 'Release'
         uses: actions/upload-artifact@v7
         with:
           name: cwan-mono.exe
           path: _build/repack/${{ inputs.configuration }}/cwan-mono.exe
           retention-days: 7
       - name: Upload cwan-windows.exe artifact
-        if: inputs.configuration == 'Release'
+        if: strategy.job-index == 0 && inputs.configuration == 'Release'
         uses: actions/upload-artifact@v7
         with:
           name: cwan-windows.exe
@@ -81,6 +96,7 @@ jobs:
   build-linux:
     name: Build and test on Linux
     runs-on: ubuntu-22.04
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
       - name: Restore cache for _build/tools
@@ -105,7 +121,7 @@ jobs:
       - name: Build and run tests on Linux
         run: |
           sudo apt-get install -y xvfb
-          xvfb-run ./build.sh test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork"
+          xvfb-run ./build.sh test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork" --labels=After --coverage=${{ github.repository_owner == 'KSP-CKAN' && 'On' || 'Off' }}
       - name: Report Coveralls
         # CWAN fork: Coveralls is only set up for upstream
         if: github.repository_owner == 'KSP-CKAN'

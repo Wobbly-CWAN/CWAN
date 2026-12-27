@@ -73,7 +73,7 @@ namespace Tests.Core.Instances
 
             foreach (var (step, copy) in crashes)
             {
-                var again = Copied(copy.Directory.FullName);
+                var again = Copied(copy);
                 var open  = Open(again, false);
                 if (open.Inst != null)
                 {
@@ -127,7 +127,7 @@ namespace Tests.Core.Instances
                                  .ToArray();
             foreach (var (step, copy) in some)
             {
-                var first = Copied(copy.Directory.FullName);
+                var first = Copied(copy);
                 var open  = Open(first, false);
                 if (open.Inst == null)
                 {
@@ -153,7 +153,7 @@ namespace Tests.Core.Instances
             var (crashes, _) = CutShort("update toolkit and loader");
             foreach (var (step, copy) in crashes.Where((c, i) => i % 3 == 0))
             {
-                var first = Copied(copy.Directory.FullName);
+                var first = Copied(copy);
                 var open  = Open(first, false);
                 if (open.Inst == null)
                 {
@@ -162,7 +162,7 @@ namespace Tests.Core.Instances
                 var second = f.Crashes(() => OpenAgain(open), first);
                 foreach (var (again, cut) in second.Where((c, i) => i % 4 == 0))
                 {
-                    var root = Copied(cut.Directory.FullName);
+                    var root = Copied(cut);
                     XboxApp(root, what);
                     var after = Open(root, false);
                     if (after.Inst != null)
@@ -311,7 +311,7 @@ namespace Tests.Core.Instances
         {
             var (crashes, states) = CutShort("install");
             var (step, copy)      = crashes.Last(c => c.step.EndsWith(": file written"));
-            var root = Copied(copy.Directory.FullName);
+            var root = Copied(copy);
             var open = Open(root, true);
 
             using (f.Catalog.Offline())
@@ -404,7 +404,7 @@ namespace Tests.Core.Instances
             f.Manager.Cache!.Purge(f.Catalog.Module(GamePassCatalog.TestMod, "1.0"));
 
             RepairResult result;
-            List<(string step, TemporaryDirectory root)> crashes;
+            List<(string step, CrashCopy root)> crashes;
             using (f.Catalog.Offline(GamePassCatalog.TestMod))
             {
                 RepairResult? got = null;
@@ -771,7 +771,7 @@ namespace Tests.Core.Instances
             foreach (var (step, copy) in crashes)
             {
                 var mark = toDispose.Count;
-                var root = Copied(copy.Directory.FullName);
+                var root = Copied(copy);
                 var open = Open(root, false);
                 OpenAgain(open);
                 var version = RegistryManager.Instance(open.Inst!, f.RepoData, f.Repos).registry
@@ -976,7 +976,7 @@ namespace Tests.Core.Instances
             var good  = File.ReadAllText(f.InGame(LoaderSwitch.LoaderDll));
             RegistryManager.DisposeAll();
             File.Delete(f.InGame(Toolkit));
-            LoaderSwitch.RenameFails = path => path.EndsWith("Content/winhttp.dll");
+            LoaderSwitch.RenameFails = path => CKANPathUtils.NormalizePath(path).EndsWith("Content/winhttp.dll");
             var open = Open(f.Root, false);
             FileAssert.Exists(f.InGame(LoaderSwitch.LoaderDll + ".off"));
             var before = f.GameFiles();
@@ -1038,7 +1038,7 @@ namespace Tests.Core.Instances
         {
             var (crashes, _) = CutShort("update a mod");
             var (step, copy) = crashes.First(c => c.step.EndsWith(": registry saved"));
-            var root      = Copied(copy.Directory.FullName);
+            var root      = Copied(copy);
             var open      = Open(root, false);
             var installed = RegistryManager.Instance(open.Inst!, f.RepoData, f.Repos)
                                            .registry.InstalledModule(GamePassCatalog.TestMod)!.InstallTime;
@@ -1071,6 +1071,7 @@ namespace Tests.Core.Instances
                 count = f.Crashes(() => Repair(open), open.Root).Count;
             }
             Assert.Greater(count, 5);
+            var moved = 0;
             for (var at = 0; at < count; ++at)
             {
                 var root  = Copied(start);
@@ -1084,6 +1085,12 @@ namespace Tests.Core.Instances
                     if (i++ == at)
                     {
                         what = $"after {at}: {step}";
+                        if (Platform.IsWindows)
+                        {
+                            // A real drive takes the open lock with it, but Windows doesn't
+                            // move a folder with an open file in it
+                            RegistryManager.DisposeAll();
+                        }
                         Directory.Move(drive, away);
                         // Like a drive letter without a drive: nothing can be made there
                         File.WriteAllText(drive, "unplugged");
@@ -1100,6 +1107,7 @@ namespace Tests.Core.Instances
                 RegistryManager.DisposeAll();
                 if (Directory.Exists(away))
                 {
+                    ++moved;
                     Assert.IsTrue(File.Exists(drive), what);
                     var later = Keep(f.NewManager(root, (FakeConfiguration)open.Manager.Configuration));
                     Assert.IsTrue(later.HasInstance("Wobbly Life (Xbox)"), what);
@@ -1114,6 +1122,7 @@ namespace Tests.Core.Instances
                     AssertEnd(root, what);
                 }
             }
+            Assert.Greater(moved, 5, "The drive never went away");
         }
 
         /// <summary>A folder that isn't there at all</summary>
@@ -1123,6 +1132,8 @@ namespace Tests.Core.Instances
             var inst = f.Modded();
             var regMgr = f.Registry(inst);
             var away = f.Drive + "-unplugged";
+            // Windows doesn't move a folder with an open file in it, here the registry's lock
+            RegistryManager.DisposeAll();
             Directory.Move(f.Drive, away);
 
             var refused = Assert.Throws<InPlaceRefusedKraken>(
@@ -1152,7 +1163,7 @@ namespace Tests.Core.Instances
         }
 
         /// <summary>A game with mods, then an operation on it cut short at every step</summary>
-        private (List<(string step, TemporaryDirectory root)> crashes, string[] states) CutShort(string what)
+        private (List<(string step, CrashCopy root)> crashes, string[] states) CutShort(string what)
         {
             var inst = what == "first install" ? f.Enable() : f.Modded();
             if (what == "update toolkit and loader")
@@ -1329,9 +1340,10 @@ namespace Tests.Core.Instances
                     }
                     if (states != null && !wholeMods
                         && File.Exists(Path.Combine(InPlaceFixture.GameIn(root), "winhttp.dll"))
-                        && !states.Contains(State(root)))
+                        && State(root) is var now
+                        && !states.Contains(now))
                     {
-                        var live = State(root).Split('\n');
+                        var live = now.Split('\n');
                         broken.Add($"{what}: {step}: live with something else: "
                                    + string.Join(" / ", states.Select(s => string.Join(", ",
                                          live.Except(s.Split('\n')).Select(l => "+" + l.Split(' ')[0] + " " + l.Split(' ').Last().Substring(0, 3))
@@ -1363,7 +1375,15 @@ namespace Tests.Core.Instances
             return copy.Directory.FullName;
         }
 
-        private void OpenCopy(TemporaryDirectory copy, string step, string[]? states, bool offline)
+        private string Copied(CrashCopy crash, bool downloads = true)
+        {
+            var copy = new TemporaryDirectory();
+            toDispose.Add(copy);
+            crash.WriteTo(copy.Directory.FullName, downloads);
+            return copy.Directory.FullName;
+        }
+
+        private void OpenCopy(CrashCopy copy, string step, string[]? states, bool offline)
         {
             // Hundreds of clients at once would run out of file watchers
             var mark = toDispose.Count;
@@ -1387,9 +1407,10 @@ namespace Tests.Core.Instances
             toDispose.RemoveRange(mark, toDispose.Count - mark);
         }
 
-        private void OpenedCopy(TemporaryDirectory copy, string step, string[]? states, bool offline)
+        private void OpenedCopy(CrashCopy copy, string step, string[]? states, bool offline)
         {
-            var root = Copied(copy.Directory.FullName);
+            // An offline client has an empty cache of its own
+            var root = Copied(copy, !offline);
             InPlaceFixture.AssertInvariant(root, null, step);
             var open = Open(root, offline);
             var how  = offline ? $"{step} (offline)" : step;

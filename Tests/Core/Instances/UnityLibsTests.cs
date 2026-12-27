@@ -375,7 +375,7 @@ namespace Tests.Core.Instances
                         stream.Write(head, 0, head.Length);
                         stream.Write(contents, 0, contents.Length);
                         stream.Flush();
-                        done.Wait();
+                        done.Wait(TimeSpan.FromMinutes(2));
                     }
                 });
             }

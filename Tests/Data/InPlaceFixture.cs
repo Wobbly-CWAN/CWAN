@@ -52,6 +52,127 @@ namespace Tests.Data
     }
 
     /// <summary>
+    /// CWAN fork: every folder and file as they were at one moment, except the lock, which a
+    /// crash leaves stale. Read whole at that moment and kept in memory: writing thousands of
+    /// small files takes many minutes on Windows. Written to a folder when a test looks at it.
+    /// </summary>
+    public sealed class CrashCopy : IDisposable
+    {
+        /// <param name="from">The folder to copy</param>
+        /// <param name="previous">The copy before this one, to hold equal contents only once</param>
+        public CrashCopy(string from, CrashCopy? previous)
+        {
+            var root = new DirectoryInfo(from);
+            foreach (var dir in root.EnumerateDirectories("*", SearchOption.AllDirectories))
+            {
+                dirs.Add(dir.FullName.Substring(root.FullName.Length + 1));
+            }
+            foreach (var file in root.EnumerateFiles("*", SearchOption.AllDirectories)
+                                     .Where(f => f.Name != "registry.locked"))
+            {
+                var rel      = file.FullName.Substring(root.FullName.Length + 1);
+                var contents = Read(file.FullName);
+                files.Add(rel, new Entry(previous != null
+                                         && previous.files.TryGetValue(rel, out Entry? old)
+                                         && Same(old.Contents, contents)
+                                             ? old.Contents
+                                             : contents,
+                                         file.LastWriteTimeUtc, file.Attributes));
+            }
+        }
+
+        /// <summary>The copy in a folder of its own, written the first time and then kept</summary>
+        public DirectoryInfo Directory
+        {
+            get
+            {
+                if (written == null)
+                {
+                    written = new TemporaryDirectory();
+                    WriteTo(written.Directory.FullName);
+                }
+                return written.Directory;
+            }
+        }
+
+        public static implicit operator string(CrashCopy copy)
+            => copy.Directory.FullName;
+
+        /// <summary>Write the copy to an empty folder of the caller's</summary>
+        /// <param name="to">The folder</param>
+        /// <param name="downloads">False: without the files in the client's download cache</param>
+        public void WriteTo(string to, bool downloads = true)
+        {
+            foreach (var dir in dirs)
+            {
+                System.IO.Directory.CreateDirectory(Path.Combine(to, dir));
+            }
+            foreach (var kvp in files.Where(f => downloads
+                                                 || Path.GetDirectoryName(f.Key) != "downloads"))
+            {
+                var path = Path.Combine(to, kvp.Key);
+                File.WriteAllBytes(path, kvp.Value.Contents);
+                // What File.Copy keeps too
+                File.SetLastWriteTimeUtc(path, kvp.Value.LastWrite);
+                if ((kvp.Value.Attributes & (FileAttributes.ReadOnly | FileAttributes.Hidden)) != 0)
+                {
+                    File.SetAttributes(path, kvp.Value.Attributes);
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+            written?.Dispose();
+        }
+
+        private static byte[] Read(string path)
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+                                               FileShare.ReadWrite | FileShare.Delete))
+            using (var memory = new MemoryStream())
+            {
+                stream.CopyTo(memory);
+                return memory.ToArray();
+            }
+        }
+
+        private static bool Same(byte[] a, byte[] b)
+        {
+            if (a.Length != b.Length)
+            {
+                return false;
+            }
+            for (var i = 0; i < a.Length; ++i)
+            {
+                if (a[i] != b[i])
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private sealed class Entry
+        {
+            public Entry(byte[] contents, DateTime lastWrite, FileAttributes attributes)
+            {
+                Contents   = contents;
+                LastWrite  = lastWrite;
+                Attributes = attributes;
+            }
+
+            public readonly byte[]         Contents;
+            public readonly DateTime       LastWrite;
+            public readonly FileAttributes Attributes;
+        }
+
+        private readonly List<string>              dirs  = new List<string>();
+        private readonly Dictionary<string, Entry> files = new Dictionary<string, Entry>();
+        private TemporaryDirectory? written;
+    }
+
+    /// <summary>
     /// CWAN fork: a fake Xbox install of the game with a catalog, mirror and saves,
     /// all below one temporary folder, so it can be copied as a crash would leave it
     /// </summary>
@@ -202,15 +323,14 @@ namespace Tests.Data
         /// Run the action, copying everything after each change on disk: a copy is exactly
         /// what a crash, or a start from the Xbox app, would find at that moment
         /// </summary>
-        /// <returns>What happened before each copy, and its folder</returns>
-        public List<(string step, TemporaryDirectory root)> Crashes(Action action, string? of = null)
+        /// <returns>What happened before each copy, and the copy</returns>
+        public List<(string step, CrashCopy root)> Crashes(Action action, string? of = null)
         {
-            var copies = new List<(string, TemporaryDirectory)>();
+            var copies = new List<(string, CrashCopy)>();
             LoaderSwitch.Step = step =>
             {
-                var copy = new TemporaryDirectory();
-                Copy(of ?? Root, copy.Directory.FullName);
-                copies.Add(($"{copies.Count}: {step}", copy));
+                copies.Add(($"{copies.Count}: {step}",
+                            new CrashCopy(of ?? Root, copies.LastOrDefault().Item2)));
             };
             try
             {
@@ -360,6 +480,6 @@ namespace Tests.Data
         private readonly TemporaryDirectory      root = new TemporaryDirectory();
         private readonly TemporaryRepository     repo;
         private readonly TemporaryRepositoryData repoData;
-        private readonly List<TemporaryDirectory> snapshots = new List<TemporaryDirectory>();
+        private readonly List<CrashCopy>         snapshots = new List<CrashCopy>();
     }
 }

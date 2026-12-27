@@ -18,6 +18,7 @@ using Cake.Common.Tools.ILMerge;
 using Cake.Common.Tools.ILRepack;
 using Cake.Common.Tools.MSBuild;
 using Cake.Common.Tools.NUnit;
+using Cake.Core;
 using Cake.Core.IO;
 using Cake.Frosting;
 using AltCover;
@@ -338,6 +339,8 @@ public sealed class TestUnitTestsOnlyTask : FrostingTask<BuildContext>
         var where  = context.Argument<string?>("where", null);
         var labels = context.Argument("labels", "Off");
         var withCoverage = context.Argument("coverage", "On") != "Off";
+        // CWAN fork: one framework on Windows, without coverage, which needs all of them
+        var framework = context.Argument("framework", "all");
         var nunitOutputDirectory = context.Paths.BuildDirectory
                                                 .Combine("test")
                                                 .Combine("nunit");
@@ -362,6 +365,16 @@ public sealed class TestUnitTestsOnlyTask : FrostingTask<BuildContext>
             CollectionPhase  = new MyCollectOptions(context),
             Options          = new MyTestOptions(),
         };
+        // CWAN fork: name every test as it finishes if labels are on, and end a test
+        // that hangs, by name, instead of waiting for the job's time limit
+        ProcessArgumentBuilder WithProgress(ProcessArgumentBuilder args)
+        {
+            if (!labels.Equals("Off", StringComparison.OrdinalIgnoreCase))
+            {
+                args.AppendSwitchQuoted("--logger", "console;verbosity=normal");
+            }
+            return args.Append("--blame-hang-timeout 10m --blame-hang-dump-type none");
+        }
         if (context.IsRunningOnWindows())
         {
             var testSettings = new DotNetTestSettings
@@ -378,7 +391,18 @@ public sealed class TestUnitTestsOnlyTask : FrostingTask<BuildContext>
             {
                 testSettings.ArgumentCustomization = altcoverSettings.Concatenate(testSettings.ArgumentCustomization);
             }
-            context.DotNetTest(context.Solution, testSettings);
+            var customization = testSettings.ArgumentCustomization;
+            testSettings.ArgumentCustomization = args => WithProgress(customization?.Invoke(args) ?? args);
+            if (framework == "all")
+            {
+                context.DotNetTest(context.Solution, testSettings);
+            }
+            else
+            {
+                testSettings.Framework = framework;
+                context.DotNetTest(context.Paths.RootDirectory.CombineWithFilePath("Tests/Tests.csproj").FullPath,
+                                   testSettings);
+            }
             if (withCoverage)
             {
                 // Now combine the target-specific coverage data into one file
@@ -410,7 +434,7 @@ public sealed class TestUnitTestsOnlyTask : FrostingTask<BuildContext>
                                        .Combine(context.BuildNetFramework);
             var instrumentedDir = testDir.GetParent()
                                          .Combine($"{context.BuildNetFramework}__Instrumented");
-            var testFile = instrumentedDir.CombineWithFilePath("CKAN.Tests.dll");
+            var testFile = (withCoverage ? instrumentedDir : testDir).CombineWithFilePath("CKAN.Tests.dll");
 
             context.DotNetTest(context.Solution, new DotNetTestSettings
             {
@@ -422,6 +446,7 @@ public sealed class TestUnitTestsOnlyTask : FrostingTask<BuildContext>
                 Filter           = dotNetFilter,
                 ResultsDirectory = nunitOutputDirectory,
                 Verbosity        = DotNetVerbosity.Minimal,
+                ArgumentCustomization = WithProgress,
             });
 
             if (withCoverage)

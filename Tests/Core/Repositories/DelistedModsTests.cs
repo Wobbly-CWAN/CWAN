@@ -170,7 +170,7 @@ namespace Tests.Core.Repositories
                 var list = new DelistedMods(Url, Path.Combine(tmp, "delisted.json"),
                                             (u, a) =>
                                             {
-                                                go.Wait();
+                                                go.Wait(TimeSpan.FromMinutes(1));
                                                 return ListJson(Entry("AlphaMod", "harmful"));
                                             });
                 list.RefreshIfOld(null, TimeSpan.Zero, TimeSpan.FromMilliseconds(50));

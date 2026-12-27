@@ -8,6 +8,7 @@ using NUnit.Framework;
 using CKAN;
 using CKAN.CmdLine;
 using CKAN.Instances;
+using CKAN.IO;
 
 using Tests.Data;
 
@@ -47,7 +48,8 @@ namespace Tests.Core.Instances
             var kraken = Assert.Throws<RegistryInUseKraken>(() => f.Registry(inst));
 
             Assert.AreEqual(T25, kraken!.Message);
-            Assert.AreEqual(f.InGame("CWAN/registry.locked"), kraken.lockfilePath);
+            Assert.AreEqual(CKANPathUtils.NormalizePath(f.InGame("CWAN/registry.locked")),
+                            CKANPathUtils.NormalizePath(kraken.lockfilePath));
         }
 
         [TestCase("enable"), TestCase("unmod")]

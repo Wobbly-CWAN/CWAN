@@ -476,7 +476,7 @@ namespace Tests.Core.Instances
             => new ModuleInstaller(inst, f.Manager.Cache!, f.Config, f.User, token);
 
         /// <summary>The rule at every step, and that the steps meant are among them</summary>
-        private static void Check(List<(string step, TemporaryDirectory root)> crashes,
+        private static void Check(List<(string step, CrashCopy root)> crashes,
                                   params string[]                              expected)
         {
             foreach (var what in expected)

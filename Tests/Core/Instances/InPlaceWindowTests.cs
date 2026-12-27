@@ -337,7 +337,7 @@ namespace Tests.Core.Instances
                     Assert.AreEqual(ProblemCode.T25, play.Problem?.Code);
                     Assert.IsFalse(play.CanPlay);
                 });
-                other.GetAwaiter().GetResult();
+                Finish(other);
                 CollectionAssert.AreEqual(before, f.GameFiles());
                 // The same thread's inner guard is fine, and doesn't switch anything on
                 using (LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror)) { }
@@ -345,10 +345,10 @@ namespace Tests.Core.Instances
             }
             FileAssert.Exists(f.InGame("winhttp.dll"));
             // Over: another thread may work on it now
-            System.Threading.Tasks.Task.Run(() =>
+            Finish(System.Threading.Tasks.Task.Run(() =>
             {
                 using (LoaderGuard.Begin(inst, reg, GuardOperation.Change, f.Mirror)) { }
-            }).GetAwaiter().GetResult();
+            }));
         }
 
         [Test]
@@ -525,6 +525,13 @@ namespace Tests.Core.Instances
             RegistryManager.DisposeAll();
             var manager = Keep(f.NewManager(f.Root, f.Config));
             return (manager, manager.Instances.Values.First(i => i.GameDir == f.Game));
+        }
+
+        private static void Finish(System.Threading.Tasks.Task task)
+        {
+            Assert.AreEqual(0, System.Threading.Tasks.Task.WaitAny(new[] { task }, TimeSpan.FromMinutes(1)),
+                            "Still waiting");
+            task.GetAwaiter().GetResult();
         }
 
         private T Keep<T>(T instance)

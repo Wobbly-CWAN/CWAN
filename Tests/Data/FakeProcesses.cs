@@ -35,7 +35,10 @@ namespace Tests.Data
                 {
                     throw new UnauthorizedAccessException("denied");
                 }
-                Exit.Wait();
+                if (!Exit.Wait(TimeSpan.FromMinutes(1)))
+                {
+                    throw new TimeoutException("The test never ended this process");
+                }
             }
 
             public void Dispose() { }
