@@ -278,6 +278,137 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        [Category("Display")]
+        public void Constructor_NoWindowsYet()
+        {
+            // Mono leaves a child that is hidden when its parent's window is made outside of it for good
+            using (var panel = new QueuePanel())
+            using (var strip = new QueueStrip())
+            {
+                foreach (var control in Tree(panel).Concat(Tree(strip)))
+                {
+                    Assert.IsFalse(control.IsHandleCreated,
+                                   $"{control.GetType().Name} '{control.Text}'");
+                }
+            }
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Show_HiddenFirstThenRows_ControlsInsideThePanel()
+        {
+            using (var form = new Form() { StartPosition = FormStartPosition.Manual,
+                                           Location      = new Point(0, 0),
+                                           ClientSize    = new Size(600, 400) })
+            using (var panel = new QueuePanel() { Dock = DockStyle.Right, Width = 280, Visible = false })
+            {
+                form.Controls.Add(panel);
+                form.Show();
+                panel.Load(Model());
+                Application.DoEvents();
+
+                panel.ApplyScale(1);
+                panel.Visible = true;
+                Application.DoEvents();
+                panel.Load(Model(Install("Aye"), Install("Bee")));
+                panel.Narrow = true;
+                Application.DoEvents();
+
+                foreach (var c in new Control[] { panel.List, panel.InfoLabel, panel.HideButton })
+                {
+                    Assert.AreEqual(c.Parent!.PointToScreen(c.Location), c.PointToScreen(Point.Empty),
+                                    c.GetType().Name);
+                }
+                form.Close();
+            }
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Load_Rows_TextColumnFillsTheList()
+        {
+            InForm(1, (form, panel) =>
+            {
+                panel.Load(Model(Install("Aye"), Install("Bee")));
+                Application.DoEvents();
+
+                Assert.AreEqual(panel.List.ClientSize.Width, ColumnsWidth(panel));
+
+                panel.Load(Model(Enumerable.Range(0, 40)
+                                           .Select(i => Install($"Mod{i}"))
+                                           .ToArray()));
+                Application.DoEvents();
+
+                Assert.AreEqual(panel.List.ClientSize.Width - SystemInformation.VerticalScrollBarWidth,
+                                ColumnsWidth(panel));
+                var textWidth = panel.List.Columns[1].Width - (2 * 4);
+                foreach (DataGridViewRow row in panel.List.Rows)
+                {
+                    if (row.Tag is QueueRow queued)
+                    {
+                        Assert.GreaterOrEqual(row.Height, panel.RowHeightFor(queued, textWidth),
+                                              queued.Identifier);
+                    }
+                }
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Resize_WithRows_NoException()
+        {
+            InForm(1, (form, panel) =>
+            {
+                panel.Load(Model(Install("Mod"), Needed("Kit", "Mod")));
+                foreach (var width in new int[] { 200, 400, 280 })
+                {
+                    panel.Width = width;
+                    Application.DoEvents();
+
+                    Assert.AreEqual(panel.List.ClientSize.Width, ColumnsWidth(panel), $"{width}");
+                }
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SplitContainer_DistanceSetWhileCollapsed_NoDrift()
+        {
+            // The sequence of Main.SetListWidth
+            using (var form = new Form() { StartPosition = FormStartPosition.Manual,
+                                           Location      = new Point(0, 0),
+                                           ClientSize    = new Size(1200, 400) })
+            using (var split = new SplitContainer() { Width = 1000, Height = 300, SplitterWidth = 10,
+                                                      FixedPanel = FixedPanel.Panel2 })
+            {
+                form.Controls.Add(split);
+                form.Show();
+                Application.DoEvents();
+
+                split.Panel2Collapsed  = true;
+                split.Panel2Collapsed  = false;
+                split.SplitterDistance = 600;
+                split.Panel2Collapsed  = true;
+
+                split.Panel2Collapsed = false;
+                split.Width = 1100;
+                split.Width = 1000;
+                Application.DoEvents();
+
+                Assert.AreEqual(600, split.SplitterDistance);
+                form.Close();
+            }
+        }
+
+        private static IEnumerable<Control> Tree(Control control)
+            => new Control[] { control }.Concat(control.Controls.Cast<Control>().SelectMany(Tree));
+
+        private static int ColumnsWidth(QueuePanel panel)
+            => panel.List.Columns.Cast<DataGridViewColumn>()
+                                 .Where(c => c.Visible)
+                                 .Sum(c => c.Width);
+
         private static int[] Sizes(QueuePanel panel)
             => new int[]
                {

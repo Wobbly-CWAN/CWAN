@@ -158,6 +158,19 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>
+        /// Set the width of the mod list with the details open. While they are collapsed,
+        /// SplitContainer leaves the splitter's width out of the details' fixed width,
+        /// and the list comes back narrower by that much at the next resize.
+        /// </summary>
+        private void SetListWidth(int width)
+        {
+            var collapsed = splitContainer1.Panel2Collapsed;
+            splitContainer1.Panel2Collapsed  = false;
+            splitContainer1.SplitterDistance = width;
+            splitContainer1.Panel2Collapsed  = collapsed;
+        }
+
         private void SetDetailsShown(bool shown)
         {
             if (splitContainer1.Panel2Collapsed == shown)

@@ -53,10 +53,9 @@ namespace CKAN.GUI
                 Visible     = false,
             };
             IconColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            TextColumn = new DataGridViewTextBoxColumn()
-            {
-                AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
-            };
+            // CWAN fork: not a Fill column. Windows throws if a row's height is set while
+            // it sizes one, so SetRowHeights sets this width itself
+            TextColumn = new DataGridViewTextBoxColumn();
             UndoColumn = new DataGridViewTextBoxColumn();
             List = new DataGridView()
             {
@@ -70,6 +69,7 @@ namespace CKAN.GUI
                 SelectionMode               = DataGridViewSelectionMode.FullRowSelect,
                 MultiSelect                 = false,
                 StandardTab                 = true,
+                ScrollBars                  = ScrollBars.Vertical,
                 AllowUserToAddRows          = false,
                 AllowUserToDeleteRows       = false,
                 AllowUserToResizeRows       = false,
@@ -86,7 +86,7 @@ namespace CKAN.GUI
             List.CellPainting        += List_CellPainting;
             List.CellFormatting      += List_CellFormatting;
             List.CellClick           += List_CellClick;
-            List.ColumnWidthChanged  += (sender, e) => SetRowHeights();
+            List.SizeChanged         += (sender, e) => SetRowHeights();
             List.GotFocus            += (sender, e) => List.Invalidate();
             List.LostFocus           += (sender, e) => List.Invalidate();
 
@@ -165,14 +165,14 @@ namespace CKAN.GUI
             Table.Controls.Add(ApplyButton,   0, 4);
             Controls.Add(Table);
 
-            TitleLabel.ScaleFonts();
-            ClearAllLink.ScaleFonts();
-            HideButton.ScaleFonts();
-            List.ScaleFonts();
-            EmptyLabel.ScaleFonts();
-            ConflictLabel.ScaleFonts();
-            InfoLabel.ScaleFonts();
-            ApplyButton.ScaleFonts();
+            TitleLabel.ScaleFontsNoHandle();
+            ClearAllLink.ScaleFontsNoHandle();
+            HideButton.ScaleFontsNoHandle();
+            List.ScaleFontsNoHandle();
+            EmptyLabel.ScaleFontsNoHandle();
+            ConflictLabel.ScaleFontsNoHandle();
+            InfoLabel.ScaleFontsNoHandle();
+            ApplyButton.ScaleFontsNoHandle();
             TitleLabel.Font = new Font(TitleLabel.Font.FontFamily, TitleLabel.Font.Size * 1.2f,
                                        FontStyle.Bold);
             ClearAllLink.KeepLinkReadable();
@@ -425,7 +425,16 @@ namespace CKAN.GUI
             List.Rows.Add(gridRow);
         }
 
-        private int TextWidth => TextColumn.Width - (2 * (int)Math.Round(4 * scale));
+        private int TextWidth => TextWidthIn(TextColumn.Width);
+
+        private int TextWidthIn(int columnWidth) => columnWidth - (2 * (int)Math.Round(4 * scale));
+
+        private int HeightOf(DataGridViewRow gridRow, int columnWidth)
+        {
+            var height = PartsHeight(Parts(gridRow.Tag as QueueRow), TextWidthIn(columnWidth))
+                         + (int)Math.Round(10 * scale);
+            return showIcons ? Math.Max(height, iconSize + 4) : height;
+        }
 
         private void SetRowHeights()
         {
@@ -436,17 +445,26 @@ namespace CKAN.GUI
             settingHeights = true;
             try
             {
-                foreach (DataGridViewRow gridRow in List.Rows)
+                var rows  = List.Rows.Cast<DataGridViewRow>().ToList();
+                var width = List.ClientSize.Width - UndoColumn.Width
+                                                  - (showIcons ? IconColumn.Width : 0);
+                var heights = rows.Select(r => HeightOf(r, width)).ToList();
+                if (heights.Sum() > List.ClientSize.Height)
                 {
-                    var height = PartsHeight(Parts(gridRow.Tag as QueueRow), TextWidth)
-                                 + (int)Math.Round(10 * scale);
-                    if (showIcons)
+                    // The scroll bar takes its width from the text
+                    width  -= SystemInformation.VerticalScrollBarWidth;
+                    heights = rows.Select(r => HeightOf(r, width)).ToList();
+                }
+                width = Math.Max(TextColumn.MinimumWidth, width);
+                if (TextColumn.Width != width)
+                {
+                    TextColumn.Width = width;
+                }
+                for (var i = 0; i < rows.Count; ++i)
+                {
+                    if (rows[i].Height != heights[i])
                     {
-                        height = Math.Max(height, iconSize + 4);
-                    }
-                    if (gridRow.Height != height)
-                    {
-                        gridRow.Height = height;
+                        rows[i].Height = heights[i];
                     }
                 }
             }
@@ -513,7 +531,12 @@ namespace CKAN.GUI
             // Only show the selection while the keyboard is in the list
             var selected = row != null && List.Focused
                            && (e.State & DataGridViewElementStates.Selected) != 0;
-            e.PaintBackground(e.CellBounds, selected);
+            // CWAN fork: filled here, as Mono's PaintBackground leaves the selection colour out
+            using (var brush = new SolidBrush(selected ? e.CellStyle.SelectionBackColor
+                                                       : e.CellStyle.BackColor))
+            {
+                e.Graphics.FillRectangle(brush, e.CellBounds);
+            }
             int Px(float size) => (int)Math.Round(size * scale);
             if (e.ColumnIndex == IconColumn.Index)
             {
@@ -561,8 +584,13 @@ namespace CKAN.GUI
             if (e.ColumnIndex == UndoColumn.Index && e.RowIndex >= 0
                 && List.Rows[e.RowIndex].Tag is QueueRow { UndoChange: ModChange change })
             {
+                if (undoPending)
+                {
+                    return;
+                }
+                undoPending = true;
                 // Undoing rebuilds the rows, which the grid doesn't like in the middle of a click
-                BeginInvoke((Action)(() => Undo?.Invoke(change)));
+                BeginInvoke((Action)(() => { undoPending = false; Undo?.Invoke(change); }));
             }
         }
 
@@ -572,6 +600,12 @@ namespace CKAN.GUI
             if (key == Keys.Escape && narrow)
             {
                 HideQueue?.Invoke();
+                return true;
+            }
+            // CWAN fork: Mono's LinkLabel keeps Tab to itself, so the focus never left Clear all
+            if (Platform.IsMono && ClearAllLink.Focused && key is Keys.Tab or (Keys.Tab | Keys.Shift))
+            {
+                SelectNextControl(ClearAllLink, key == Keys.Tab, true, true, true);
                 return true;
             }
             if (List.Focused && key is Keys.Delete or Keys.Space or Keys.Enter)
@@ -647,6 +681,7 @@ namespace CKAN.GUI
         private bool   showIcons;
         private bool   narrow;
         private bool   settingHeights;
+        private bool   undoPending;
         private Image? blankIcon;
         private Font?  boldFont;
         private Font?  boldOf;

@@ -81,9 +81,27 @@ namespace CKAN.GUI
         }
 
         public static void ScaleFonts(this Control control)
+            => control.ScaleFonts(() => (int)control.CreateGraphics().DpiX);
+
+        /// <summary>
+        /// CWAN fork: ScaleFonts for a control that is built in code and isn't in a window yet.
+        /// CreateGraphics would make its window at once, outside its parent, and Mono only
+        /// moves it into the parent later if the control is visible at that moment.
+        /// A hidden one stays outside for good and is never drawn.
+        /// </summary>
+        public static void ScaleFontsNoHandle(this Control control)
+            => control.ScaleFonts(() =>
+               {
+                   using (var g = Graphics.FromHwnd(IntPtr.Zero))
+                   {
+                       return (int)g.DpiX;
+                   }
+               });
+
+        private static void ScaleFonts(this Control control, Func<int> monoDpi)
         {
             if (Platform.IsMono
-                && (int)control.CreateGraphics().DpiX is int dpi
+                && monoDpi() is int dpi
                 && dpi != 96)
             {
                 control.Font = control.Font.Scale(dpi);

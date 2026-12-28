@@ -60,10 +60,10 @@ namespace CKAN.GUI
             Table.SetRowSpan(ApplyButton, 2);
             Controls.Add(Table);
 
-            CountLabel.ScaleFonts();
-            DetailLabel.ScaleFonts();
-            ShowButton.ScaleFonts();
-            ApplyButton.ScaleFonts();
+            CountLabel.ScaleFontsNoHandle();
+            DetailLabel.ScaleFontsNoHandle();
+            ShowButton.ScaleFontsNoHandle();
+            ApplyButton.ScaleFontsNoHandle();
             CountLabel.Font = new Font(CountLabel.Font, FontStyle.Bold);
             SetApplyEnabled(false);
             ApplyScale(1);

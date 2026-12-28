@@ -228,7 +228,7 @@ namespace CKAN.GUI
 
             Util.Invoke(this, () => Text = $"{Meta.ProductName} {Meta.GetVersion()}");
 
-            splitContainer1.SplitterDistance = listWidth;
+            SetListWidth(listWidth);
             startListWidth = maximized ? listWidth : 0;
             log.DebugFormat("Geometry: dpi {0}, window {1}, list {2} (now {3}), maximized {4}, limits {5}/{6}/{7}",
                             Util.DpiOf(this), size, listWidth, splitContainer1.SplitterDistance, maximized,
@@ -286,7 +286,7 @@ namespace CKAN.GUI
             // CWAN fork: maximizing widened the list, the side panel being the fixed one
             if (startListWidth > 0)
             {
-                splitContainer1.SplitterDistance = startListWidth;
+                SetListWidth(startListWidth);
                 log.DebugFormat("Geometry shown: {0}, list {1} of {2}",
                                 Size, splitContainer1.SplitterDistance, splitContainer1.Width);
             }
@@ -778,6 +778,12 @@ namespace CKAN.GUI
         {
             switch (e.KeyData)
             {
+                // CWAN fork: the mod list takes this key itself; this is for the queue
+                case Keys.Control | Keys.S
+                    when (queuePanel?.ContainsFocus ?? false) || (queueStrip?.ContainsFocus ?? false):
+                    ManageMods.ApplyPending();
+                    e.Handled = true;
+                    break;
                 case Keys.Control | Keys.F:
                     VisibleControls<ISearchableControl>()
                         .FirstOrDefault()
