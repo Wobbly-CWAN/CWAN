@@ -218,6 +218,31 @@ namespace Tests.GUI
 
         [Test]
         [Category("Display")]
+        public void UndoClicked_SecondClickSoonAfter_Ignored()
+        {
+            InForm(1, (form, panel) =>
+            {
+                var undone = new List<ModChange>();
+                panel.Undo += undone.Add;
+                panel.Load(Model(Install("Aye"), Install("Bee"), Install("Cee")));
+                var now = 1000L;
+                panel.Clock = () => now;
+
+                Assert.IsTrue(panel.UndoClicked(0));
+                Application.DoEvents();
+                now = 1240;
+                Assert.IsFalse(panel.UndoClicked(0));
+                Application.DoEvents();
+                Assert.AreEqual(1, undone.Count);
+                now = 1000 + SystemInformation.DoubleClickTime + 1;
+                Assert.IsTrue(panel.UndoClicked(0));
+                Application.DoEvents();
+                Assert.AreEqual(2, undone.Count);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
         public void DeleteKey_OnHeaderRow_Nothing()
         {
             InForm(1, (form, panel) =>

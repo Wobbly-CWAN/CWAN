@@ -165,7 +165,6 @@ namespace CKAN.GUI
             Table.Controls.Add(ApplyButton,   0, 4);
             Controls.Add(Table);
 
-            TitleLabel.ScaleFontsNoHandle();
             ClearAllLink.ScaleFontsNoHandle();
             HideButton.ScaleFontsNoHandle();
             List.ScaleFontsNoHandle();
@@ -175,10 +174,14 @@ namespace CKAN.GUI
             ApplyButton.ScaleFontsNoHandle();
             TitleLabel.Font = new Font(TitleLabel.Font.FontFamily, TitleLabel.Font.Size * 1.2f,
                                        FontStyle.Bold);
+            TitleLabel.ScaleFontsNoHandle();
             ClearAllLink.KeepLinkReadable();
             SetApplyEnabled(false);
             InfoLabel.Text = Properties.Resources.QueueNothingYet;
         }
+
+        /// <summary>Milliseconds, for telling a double click on Undo</summary>
+        internal Func<long> Clock = () => DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
 
         public event Action<ModChange>? Undo;
         public event Action?            ClearAll;
@@ -581,17 +584,33 @@ namespace CKAN.GUI
 
         private void List_CellClick(object? sender, DataGridViewCellEventArgs e)
         {
-            if (e.ColumnIndex == UndoColumn.Index && e.RowIndex >= 0
-                && List.Rows[e.RowIndex].Tag is QueueRow { UndoChange: ModChange change })
+            if (e.ColumnIndex == UndoColumn.Index)
             {
-                if (undoPending)
-                {
-                    return;
-                }
-                undoPending = true;
-                // Undoing rebuilds the rows, which the grid doesn't like in the middle of a click
-                BeginInvoke((Action)(() => { undoPending = false; Undo?.Invoke(change); }));
+                UndoClicked(e.RowIndex);
             }
+        }
+
+        /// <summary>A click on a row's Undo button</summary>
+        /// <returns>true if the row's change will be undone</returns>
+        internal bool UndoClicked(int rowIndex)
+        {
+            if (rowIndex < 0 || rowIndex >= List.Rows.Count
+                || List.Rows[rowIndex].Tag is not QueueRow { UndoChange: ModChange change })
+            {
+                return false;
+            }
+            var now = Clock();
+            // CWAN fork: Windows sends no CellClick for the second click of a double click,
+            // but Mono does, and by then the row below is under the pointer
+            if (undoPending || now - lastUndoClick < SystemInformation.DoubleClickTime)
+            {
+                return false;
+            }
+            lastUndoClick = now;
+            undoPending = true;
+            // Undoing rebuilds the rows, which the grid doesn't like in the middle of a click
+            BeginInvoke((Action)(() => { undoPending = false; Undo?.Invoke(change); }));
+            return true;
         }
 
         /// <returns>true if the key was for the queue</returns>
@@ -682,6 +701,7 @@ namespace CKAN.GUI
         private bool   narrow;
         private bool   settingHeights;
         private bool   undoPending;
+        private long   lastUndoClick = long.MinValue / 2;
         private Image? blankIcon;
         private Font?  boldFont;
         private Font?  boldOf;
