@@ -161,6 +161,28 @@ namespace Tests.Core.IO
             });
         }
 
+        // CWAN fork: a replaced mod can bring another version of a mod that is updated too
+        [Test]
+        public void AndUpgrades_OtherVersionUpdated_OnlyTheUpdate()
+        {
+            WithSetup((inst, installer, regMgr, downloader) =>
+            {
+                var registry  = regMgr.registry;
+                var toInstall = new[] { M(MT048), M(EB) };
+                var toUpgrade = new[] { M(Mod("MT", "0.5.0", null)) };
+                RelationshipResolver Resolve(IEnumerable<CkanModule> install)
+                    => new RelationshipResolver(install, ModuleInstaller.ReplacedBy(registry, toUpgrade),
+                                                RelationshipResolverOptions.ConflictsOpts(inst.StabilityToleranceConfig),
+                                                registry, inst.Game, inst.VersionCriteria());
+
+                var together = ModuleInstaller.AndUpgrades(toInstall, toUpgrade);
+
+                CollectionAssert.AreEqual(new[] { "EB 1.0.2", "MT 0.5.0" }, Names(together));
+                Assert.Throws<ArgumentException>(() => Resolve(toInstall.Concat(toUpgrade)));
+                Assert.DoesNotThrow(() => Resolve(together));
+            });
+        }
+
         // CWAN fork: new mods and updates in one Upgrade
         [Test]
         public void WithUpgrades_InstalledMods_OnlyOtherVersionsReplaced()

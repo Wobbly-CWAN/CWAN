@@ -1683,6 +1683,17 @@ namespace CKAN.IO
                         .ToArray();
 
         /// <summary>
+        /// CWAN fork: new mods and updates for a check of the changes, each mod once: the
+        /// resolver throws on two versions of one. An update wins, as in WithUpgrades. That one
+        /// also leaves out what is installed already, which a check needs if it's removed too.
+        /// </summary>
+        public static CkanModule[] AndUpgrades(IEnumerable<CkanModule>         toInstall,
+                                               IReadOnlyCollection<CkanModule> toUpgrade)
+            => toInstall.Where(m => !toUpgrade.Any(u => u.identifier == m.identifier))
+                        .Concat(toUpgrade)
+                        .ToArray();
+
+        /// <summary>
         /// CWAN fork: the installed versions that updates replace. A check of the changes has
         /// to leave them out, as Upgrade does, or the new versions conflict with them.
         /// </summary>

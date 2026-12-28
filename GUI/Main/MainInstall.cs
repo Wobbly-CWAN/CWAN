@@ -210,7 +210,7 @@ namespace CKAN.GUI
                         tabController.ShowTab(ChooseRecommendedModsTabPage.Name, 3);
                         ChooseRecommendedMods.LoadRecommendations(
                             // CWAN fork: with the updates, or a new mod conflicts with a version that's replaced
-                            registry, toInstall.Concat(toUpgrade).ToArray(),
+                            registry, ModuleInstaller.AndUpgrades(toInstall, toUpgrade),
                             allUninstalling.Concat(ModuleInstaller.ReplacedBy(registry, toUpgrade)).ToArray(),
                             CurrentInstance.VersionCriteria(), Manager.Cache,
                             CurrentInstance.Game, labels, coreConfig, configuration,
@@ -336,7 +336,7 @@ namespace CKAN.GUI
                                 // Get full changeset (toInstall only includes user's selections, not dependencies)
                                 var crit = CurrentInstance.VersionCriteria();
                                 var fullChangeset = new RelationshipResolver(
-                                    toInstall.Concat(toUpgrade),
+                                    ModuleInstaller.AndUpgrades(toInstall, toUpgrade),
                                     // CWAN fork: this throws if an update conflicts with a version that's replaced
                                     toUninstall.Concat(ModuleInstaller.ReplacedBy(registry, toUpgrade)),
                                     options, registry, CurrentInstance.Game, crit
