@@ -51,8 +51,15 @@ namespace CKAN.GUI
 
         #endregion
 
+        /// <summary>
+        /// CWAN fork: Mono draws fonts sized in points at the screen's DPI by itself, so
+        /// multiplying by the DPI here would scale the text twice. It only needs a whole
+        /// number of pixels: in between, Mono measures text shorter than it draws it.
+        /// </summary>
         public static Font Scale(this Font f, int dpi)
-            => new Font(f.FontFamily, f.Size * dpi / 96, f.Style);
+            => new Font(f.FontFamily,
+                        (float)(Math.Round(f.SizeInPoints * dpi / 72) * 72 / dpi),
+                        f.Style);
 
         /// <summary>
         /// CWAN fork: link colours that can be read on the back colour, in dark mode too,

@@ -635,6 +635,34 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        public void Columns_WideEnoughForEveryText()
+        {
+            using (var steam = new SteamFixture())
+            {
+                steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                             Path.Combine(f.Root, "modded"), null, CancellationToken.None);
+                var dialog = Open(steam.Manager);
+                var list   = Control<ListView>(dialog, "GameInstancesListView");
+                var status = (ColumnHeader)Field(dialog, "GameInstallStatus");
+
+                foreach (var item in Items(dialog))
+                {
+                    foreach (var column in list.Columns.Cast<ColumnHeader>()
+                                               .Where(c => c != status
+                                                           && c.Index < item.SubItems.Count))
+                    {
+                        var text = item.SubItems[column.Index].Text;
+                        Assert.GreaterOrEqual(column.Width,
+                                              TextRenderer.MeasureText(text, item.Font).Width,
+                                              $"{column.Text}: {text}");
+                    }
+                }
+                Assert.LessOrEqual(status.Width, 260 * CKAN.GUI.Util.ScaleOf(dialog) + 1);
+                RegistryManager.DisposeAll();
+            }
+        }
+
         [TestCase(false), TestCase(true)]
         public void ColumnsAndCells_SameOrder(bool extraColumns)
         {

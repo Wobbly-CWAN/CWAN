@@ -239,14 +239,7 @@ namespace CKAN.GUI
             }
             GameInstancesListView.Items.AddRange(items.ToArray());
 
-            GameInstancesListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);
-            GameInstancesListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.HeaderSize);
-            // The whole text is under the list
-            using (var g = CreateGraphics())
-            {
-                GameInstallStatus.Width = Math.Min(GameInstallStatus.Width,
-                                                   (int)(MaxStatusWidth * g.DpiX / 96));
-            }
+            FitColumns();
             // CWAN fork
             UpdateNotFoundPanel();
             // Lays out too. Create depends on what is in the list now.
@@ -254,6 +247,30 @@ namespace CKAN.GUI
         }
 
         private const int MaxStatusWidth = 260;
+
+        /// <summary>
+        /// Wide enough for every text. AutoResizeColumns measures bold rows with the normal
+        /// font, and gives the last column only the room that is left.
+        /// </summary>
+        private void FitColumns()
+        {
+            var list  = GameInstancesListView;
+            var scale = Util.ScaleOf(this);
+            list.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);
+            list.AutoResizeColumns(ColumnHeaderAutoResizeStyle.HeaderSize);
+            foreach (var column in list.Columns.OfType<ColumnHeader>())
+            {
+                var text = list.Items.OfType<ListViewItem>()
+                                     .Where(item => item.SubItems.Count > column.Index)
+                                     .Select(item => TextRenderer.MeasureText(item.SubItems[column.Index].Text,
+                                                                              item.Font).Width)
+                                     .DefaultIfEmpty(0)
+                                     .Max();
+                column.Width = Math.Max(column.Width, text + (int)(8 * scale));
+            }
+            // The whole text is under the list
+            GameInstallStatus.Width = Math.Min(GameInstallStatus.Width, (int)(MaxStatusWidth * scale));
+        }
 
         /// <summary>
         /// Generate filter string for OpenFileDialog

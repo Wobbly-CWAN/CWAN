@@ -736,7 +736,7 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ManageGameInstancesTipRename" xml:space="preserve"><value>Changes the name in CWAN. The folder keeps its name.</value></data>
   <data name="ManageGameInstancesTipDefault" xml:space="preserve"><value>Also the instance the cwan command uses when you don't name one</value></data>
   <data name="ManageGameInstancesTipAddExisting" xml:space="preserve"><value>For a modded instance that isn't on this list, such as one on another drive</value></data>
-  <data name="ManageGameInstancesTipDuplicate" xml:space="preserve"><value>Copies the picked instance with its mods, settings and worlds. After that the two are separate.</value></data>
+  <data name="ManageGameInstancesTipDuplicate" xml:space="preserve"><value>Copies the picked instance with its mods and settings. If CWAN created it, the copy also gets its own worlds.</value></data>
   <data name="ManageGameInstancesTipAddSource" xml:space="preserve"><value>For a Wobbly Life that CWAN didn't find by itself. You can then create modded instances of it.</value></data>
   <data name="ModInPlaceTitle" xml:space="preserve"><value>Add mods</value></data>
   <data name="ModInPlaceQuestion" xml:space="preserve"><value>Add mods to Wobbly Life (Xbox)?</value></data>

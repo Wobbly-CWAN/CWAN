@@ -39,7 +39,7 @@ namespace CKAN.GUI
 
             if (Menu != null)
             {
-                var factor = Util.TextScaleFactor;
+                var factor = Util.TextScaleFactor * Util.ScaleOf(this);
                 int arrowX = ClientRectangle.Width - (int)(14 * factor),
                     arrowY = (ClientRectangle.Height / 2) - 1;
 
