@@ -72,7 +72,7 @@ namespace CKAN.GUI
                 listAgeBar = new VersionNoticeBar() { Name = "ListAgeStrip" };
                 Controls.Add(listAgeBar);
                 // Under the menu and above everything else
-                Controls.SetChildIndex(listAgeBar, 1);
+                Controls.SetChildIndex(listAgeBar, noticeBarIndex);
                 if (Platform.IsMono)
                 {
                     listAgeBar.ScaleFonts();

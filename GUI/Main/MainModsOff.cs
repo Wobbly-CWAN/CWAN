@@ -37,7 +37,7 @@ namespace CKAN.GUI
                 modsOffBar = new VersionNoticeBar() { Name = "ModsOffStrip" };
                 Controls.Add(modsOffBar);
                 // Under the menu and above everything else
-                Controls.SetChildIndex(modsOffBar, 1);
+                Controls.SetChildIndex(modsOffBar, noticeBarIndex);
                 if (Platform.IsMono)
                 {
                     modsOffBar.ScaleFonts();

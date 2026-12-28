@@ -100,7 +100,7 @@ namespace CKAN.GUI
                 versionBar = new VersionNoticeBar();
                 Controls.Add(versionBar);
                 // Under the menu and above everything else
-                Controls.SetChildIndex(versionBar, 1);
+                Controls.SetChildIndex(versionBar, noticeBarIndex);
                 if (Platform.IsMono)
                 {
                     versionBar.ScaleFonts();

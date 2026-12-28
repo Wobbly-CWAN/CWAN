@@ -14,6 +14,7 @@ using log4net;
 using CKAN.Configuration;
 using CKAN.IO;
 using CKAN.Extensions;
+using CKAN.Versioning;
 using CKAN.GUI.Attributes;
 
 namespace CKAN.GUI
@@ -210,6 +211,10 @@ namespace CKAN.GUI
         public event Action? OnRegistryChanged;
 
         public event Action<List<ModChange>?, Dictionary<GUIMod, string>?>? StartChangeSet;
+        /// <summary>CWAN fork: install the waiting changes</summary>
+        public event Action<List<ModChange>>? ApplyChangeSet;
+        /// <summary>CWAN fork: the player should see the queue</summary>
+        public event Action? ShowQueue;
         public event Action<IEnumerable<GUIMod>>? LabelsAfterUpdate;
 
         private void EditModSearches_ShowError(string error)
@@ -237,13 +242,10 @@ namespace CKAN.GUI
         {
             Util.Invoke(this, () =>
             {
-                if (ChangeSet != null && ChangeSet.Count != 0)
+                // CWAN fork: Apply installs at once, so not with conflicts
+                ApplyToolButton.Enabled = ChangeSet is { Count: > 0 } && !HasConflicts;
+                if (ChangeSet == null || ChangeSet.Count == 0)
                 {
-                    ApplyToolButton.Enabled = true;
-                }
-                else
-                {
-                    ApplyToolButton.Enabled = false;
                     InstallAllCheckbox.Checked = true;
                 }
                 OnChangeSetChanged?.Invoke(ChangeSet, Conflicts);
@@ -797,8 +799,36 @@ namespace CKAN.GUI
 
         private void ApplyToolButton_Click(object? sender, EventArgs? e)
         {
-            StartChangeSet?.Invoke(currentChangeSet, Conflicts);
+            ApplyPending();
         }
+
+        /// <summary>
+        /// CWAN fork: install what waits, or show why that can't be done
+        /// </summary>
+        internal void ApplyPending()
+        {
+            if (ChangeSet is { Count: > 0 } changes)
+            {
+                if (HasConflicts)
+                {
+                    ShowQueue?.Invoke();
+                }
+                else
+                {
+                    ApplyChangeSet?.Invoke(changes);
+                }
+            }
+        }
+
+        /// <summary>CWAN fork: the installed version of a mod in the list, if any</summary>
+        internal ModuleVersion? InstalledVersionOf(string identifier)
+            => MainModList != null
+               && MainModList.full_list_of_mod_rows.TryGetValue(identifier, out DataGridViewRow? row)
+               && row.Tag is GUIMod gmod
+                   ? gmod.InstalledMod?.Module.version
+                   : null;
+
+        internal void FocusList() => ModGrid.Focus();
 
         private void LaunchGameToolStripMenuItem_DropDown_Opening(object? sender, CancelEventArgs? e)
         {
@@ -2468,10 +2498,7 @@ namespace CKAN.GUI
             switch (keyData)
             {
                 case Keys.Control | Keys.S:
-                    if (ChangeSet != null && ChangeSet.Count != 0)
-                    {
-                        ApplyToolButton_Click(null, null);
-                    }
+                    ApplyPending();
 
                     return true;
             }

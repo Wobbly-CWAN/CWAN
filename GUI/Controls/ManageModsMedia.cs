@@ -47,8 +47,16 @@ namespace CKAN.GUI
                 {
                     ModGrid.InvalidateColumn(IconColumn.Index);
                 }
+                IconsChanged?.Invoke();
             });
         }
+
+        /// <summary>Icons were loaded or the media index changed, also with the column hidden</summary>
+        internal event Action? IconsChanged;
+
+        internal bool HasMedia => media != null;
+
+        internal int IconSize => iconSize;
 
         private void InitIconColumn()
         {
@@ -100,7 +108,7 @@ namespace CKAN.GUI
         /// <summary>
         /// The icon of a mod if it's loaded; otherwise starts loading it and returns null
         /// </summary>
-        private Image? IconFor(string identifier)
+        internal Image? IconFor(string identifier)
         {
             if (media?.For(identifier)?.Icon is not Uri url)
             {
@@ -126,6 +134,7 @@ namespace CKAN.GUI
                         {
                             ModGrid.InvalidateColumn(IconColumn.Index);
                         }
+                        IconsChanged?.Invoke();
                     });
                 });
             }

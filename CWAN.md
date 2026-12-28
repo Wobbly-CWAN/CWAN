@@ -56,6 +56,10 @@ Fork-only commits, each prefixed `CWAN:`:
   `ModInfoScreenshots.cs`, `ScreenshotViewerDialog.cs`, `MainMedia.cs`); images download
   on the few threads of `GUI/MediaWorker.cs`, never the thread pool. Games without an
   index show neither.
+- **A queue for waiting changes.** The changes picked in the mod list show on the right of the
+  window, or as one line at the bottom of a narrow one (`QueueModel.cs`, `QueuePanel.cs`,
+  `QueueStrip.cs`, `MainQueue.cs`). Every Apply installs at once; the Changeset tab no longer
+  appears by itself for them.
 - **Only Wobbly Life is auto-detected.** KSP and KSP2 are still known games, but
   auto-detection and "Import from Steam" look for Wobbly Life only
   (`GameInstanceManager.AutoDetectedGames`), and it is listed as a source, not

@@ -187,6 +187,9 @@ namespace CKAN.GUI
             tabController = new TabController(MainTabControl);
             tabController.ShowTab(ManageModsTabPage.Name);
 
+            // CWAN fork
+            InitQueue();
+
             // Disable the modinfo controls until a mod has been choosen. This has an effect if the modlist is empty.
             ActiveModInfo = null;
         }
@@ -287,6 +290,10 @@ namespace CKAN.GUI
                 log.DebugFormat("Geometry shown: {0}, list {1} of {2}",
                                 Size, splitContainer1.SplitterDistance, splitContainer1.Width);
             }
+
+            // CWAN fork: not before the saved list width is back
+            queueReady = true;
+            UpdateSidePanels();
 
             tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainLoadingGameInstance);
             ShowWaitDialog();
@@ -685,6 +692,9 @@ namespace CKAN.GUI
                 return;
             }
 
+            // CWAN fork
+            RemoveQueueForClosing();
+
             if (configuration != null)
             {
                 // Copy window location to app settings
@@ -1058,17 +1068,9 @@ namespace CKAN.GUI
         private GUIMod? ActiveModInfo
         {
             set {
-                if (value?.Module == null)
-                {
-                    splitContainer1.Panel2Collapsed = true;
-                }
-                else
-                {
-                    if (splitContainer1.Panel2Collapsed)
-                    {
-                        splitContainer1.Panel2Collapsed = false;
-                    }
-                }
+                // CWAN fork: the queue can take the place of the details
+                wantDetails = value?.Module != null;
+                UpdateSidePanels();
                 ModInfo.SelectedModule = value;
             }
         }
@@ -1100,11 +1102,11 @@ namespace CKAN.GUI
         {
             if (changeset != null && changeset.Count != 0)
             {
-                tabController.ShowTab(ChangesetTabPage.Name, 1, false);
+                // CWAN fork: the queue shows these, so the Changeset tab doesn't appear by itself
                 UpdateChangesDialog(
                     changeset,
-                    conflicts.ToDictionary(item => item.Key.Module,
-                                           item => item.Value));
+                    conflicts?.ToDictionary(item => item.Key.Module,
+                                            item => item.Value));
                 AuditRecommendationsToolStripMenuItem.Enabled = false;
             }
             else
@@ -1112,6 +1114,9 @@ namespace CKAN.GUI
                 tabController.HideTab(ChangesetTabPage.Name);
                 AuditRecommendationsToolStripMenuItem.Enabled = true;
             }
+            LoadQueue(changeset,
+                      conflicts?.ToDictionary(item => item.Key.Module,
+                                              item => item.Value));
         }
 
         private void ManageMods_OnRegistryChanged()
@@ -1164,6 +1169,8 @@ namespace CKAN.GUI
                     ShowSelectionModInfo(null as CkanModule);
                     break;
             }
+            // CWAN fork: the queue is only on the mod list
+            UpdateSidePanels();
         }
 
         private void Main_Resize(object? sender, EventArgs? e)

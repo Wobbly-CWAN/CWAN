@@ -559,6 +559,114 @@ namespace Tests.GUI
             return (UpdateButtonCell)cell;
         }
 
+        // CWAN fork: the queue
+        [Test]
+        [Category("Display")]
+        public void ApplyPending_WithChanges_RaisesApplyNotStart()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var applied = new List<List<ModChange>>();
+                var started = 0;
+                var shown   = 0;
+                manageMods.ApplyChangeSet += applied.Add;
+                manageMods.StartChangeSet += (changes, conflicts) => ++started;
+                manageMods.ShowQueue      += () => ++shown;
+
+                manageMods.ApplyPending();
+                Assert.IsEmpty(applied);
+
+                UpdateCell(manageMods, list, "Kit").Value = true;
+                Assert.IsTrue(ApplyButton(manageMods).Enabled);
+                manageMods.ApplyPending();
+
+                Assert.AreEqual(1, applied.Count);
+                CollectionAssert.AreEqual(manageMods.PendingChangeSet, applied[0]);
+                Assert.AreEqual(0, started);
+                Assert.AreEqual(0, shown);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void ApplyPending_WithConflicts_ShowsQueue()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var applied = 0;
+                var shown   = 0;
+                manageMods.ApplyChangeSet += changes => ++applied;
+                manageMods.ShowQueue      += () => ++shown;
+
+                InstalledCell(manageMods, list, "Left").Value  = true;
+                InstalledCell(manageMods, list, "Right").Value = true;
+
+                Assert.IsTrue(manageMods.HasConflicts);
+                Assert.IsFalse(ApplyButton(manageMods).Enabled);
+                manageMods.ApplyPending();
+
+                Assert.AreEqual(0, applied);
+                Assert.AreEqual(1, shown);
+            },
+            moreMods: new string[]
+            {
+                @"{ ""identifier"": ""Left"", ""version"": ""1.0"",
+                    ""conflicts"": [ { ""name"": ""Right"" } ] }",
+                @"{ ""identifier"": ""Right"", ""version"": ""1.0"" }",
+            });
+        }
+
+        [TestCase("install"),
+         TestCase("update"),
+         TestCase("removal"),
+         TestCase("older")]
+        [Category("Display")]
+        public void Undo_EachKind_ListAsBefore(string kind)
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                switch (kind)
+                {
+                    case "install":
+                        InstalledCell(manageMods, list, "Multi").Value = true;
+                        break;
+                    case "update":
+                        UpdateCell(manageMods, list, "Kit").Value = true;
+                        break;
+                    case "removal":
+                        InstalledCell(manageMods, list, "Kit").Value = false;
+                        break;
+                    case "older":
+                        var gmod = list.Modules.Single(m => m.Identifier == "Kit");
+                        gmod.SelectedMod = registry.GetModuleByVersion("Kit", "0.5");
+                        break;
+                }
+                Assert.IsNotEmpty(manageMods.PendingChangeSet);
+                var model = QueueModel.Build(manageMods.PendingChangeSet, null,
+                                             Array.Empty<ModuleLabel>(), null,
+                                             manageMods.InstalledVersionOf, m => false);
+                var row = model.Own.Single();
+                if (kind == "older")
+                {
+                    Assert.AreEqual("Go back from 1.0 to 0.5", row.Action);
+                }
+
+                manageMods.RemoveChangesetItem(row.UndoChange!);
+
+                Assert.IsEmpty(manageMods.PendingChangeSet);
+            },
+            moreMods: new string[] { @"{ ""identifier"": ""Kit"", ""version"": ""0.5"" }" });
+        }
+
+        private static ToolStripItem ApplyButton(ManageMods manageMods)
+            => (ToolStripItem)typeof(ManageMods)
+                   .GetField("ApplyToolButton", BindingFlags.NonPublic | BindingFlags.Instance)!
+                   .GetValue(manageMods)!;
+
+        private static DataGridViewCell InstalledCell(ManageMods manageMods, ModList list, string identifier)
+            => list.full_list_of_mod_rows[identifier]
+                   .Cells[Column(manageMods, "Installed").Index];
+
         private static string Describe(ModChange ch)
             => ch is ModUpgrade upg ? $"Update {ch.Mod.identifier} {upg.targetMod.version}"
                                     : $"{ch.ChangeType} {ch.Mod.identifier} {ch.Mod.version}";
