@@ -119,15 +119,15 @@
   </resheader>
   <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
   <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
-  <data name="CKANFileFilter" xml:space="preserve"><value>CKAN metadata (*.ckan)|*.ckan</value></data>
+  <data name="CKANFileFilter" xml:space="preserve"><value>Modpack or mod (*.ckan)|*.ckan</value></data>
   <data name="ExportInstalledModsDialogTitle" xml:space="preserve"><value>Export Mod List</value></data>
   <data name="AboutDialogLabel2Text" xml:space="preserve"><value>Version {0}</value></data>
   <data name="GameProgramFileDescription" xml:space="preserve"><value>Game program file</value></data>
   <data name="CloneFakeKspDialogEnterName" xml:space="preserve"><value>Please enter a name for the new instance.</value></data>
   <data name="CloneFakeKspDialogEnterPath" xml:space="preserve"><value>Please enter a path for the new instance.</value></data>
-  <data name="CloneFakeKspDialogCloningInstance" xml:space="preserve"><value>"Cloning instance..."</value></data>
-  <data name="CloneFakeKspDialogCloneFailed" xml:space="preserve"><value>Clone failed: {0}</value></data>
-  <data name="CloneFakeKspDialogSuccessfulClone" xml:space="preserve"><value>Successfully cloned instance.</value></data>
+  <data name="CloneFakeKspDialogCloningInstance" xml:space="preserve"><value>Duplicating instance...</value></data>
+  <data name="CloneFakeKspDialogCloneFailed" xml:space="preserve"><value>Couldn't duplicate the instance: {0}</value></data>
+  <data name="CloneFakeKspDialogSuccessfulClone" xml:space="preserve"><value>Instance duplicated.</value></data>
   <data name="CloneGameInstanceToolTipShareStock" xml:space="preserve"><value>Create junction points (Windows) or symbolic links (Unix) to stock directories instead of copying them.
 If you choose this option, DO NOT move or delete the old instance!!</value></data>
   <data name="CompatibleGameVersionsDialogNone" xml:space="preserve"><value>&lt;NONE&gt;</value></data>
@@ -368,8 +368,10 @@ Do you want to allow CWAN to do this? If you click no you won't see this message
   <data name="UtilCopyLink" xml:space="preserve"><value>&amp;Copy link address</value></data>
   <data name="UtilShowHideLink" xml:space="preserve"><value>&amp;Toggle hiding of modules with tag {0}</value></data>
   <data name="UtilAddRemoveModuleLink" xml:space="preserve"><value>&amp;Toggle inclusion of current module in {0}</value></data>
-  <data name="StatusInstanceLabelTextWithPlayTime" xml:space="preserve"><value>Game instance: {0} ({1} {2}, played {3}h)</value></data>
-  <data name="StatusInstanceLabelText" xml:space="preserve"><value>Game instance: {0} ({1} {2})</value></data>
+  <data name="StatusInstanceLabelTextWithPlayTime" xml:space="preserve"><value>Modded instance: {0} ({1} {2}, played {3}h)</value></data>
+  <data name="StatusInstanceLabelText" xml:space="preserve"><value>Modded instance: {0} ({1} {2})</value></data>
+  <data name="StatusInstanceLabelInPlaceTextWithPlayTime" xml:space="preserve"><value>Base game with mods: {0} ({1} {2}, played {3}h)</value></data>
+  <data name="StatusInstanceLabelInPlaceText" xml:space="preserve"><value>Base game with mods: {0} ({1} {2})</value></data>
   <data name="ModuleLabelListGlobal" xml:space="preserve"><value>Global</value></data>
   <data name="EditLabelsDialogConfirmDelete" xml:space="preserve"><value>Are you sure you want to delete {0}? This can't be undone!</value></data>
   <data name="EditLabelsDialogSavePrompt" xml:space="preserve"><value>Save changes?</value></data>
@@ -530,25 +532,25 @@ Are you sure?</value></data>
   <data name="ManageGameInstancesOtherInstances" xml:space="preserve"><value>Other games</value></data>
   <data name="ManageGameInstancesMakeCopy" xml:space="preserve"><value>Make modded copy...</value></data>
   <data name="ManageGameInstancesSelect" xml:space="preserve"><value>Select</value></data>
-  <data name="MakeCopyDialogTitle" xml:space="preserve"><value>Make a modded copy</value></data>
+  <data name="MakeCopyDialogTitle" xml:space="preserve"><value>Create modded instance</value></data>
   <data name="MakeCopyDialogName" xml:space="preserve"><value>Name:</value></data>
   <data name="MakeCopyDialogFolder" xml:space="preserve"><value>Folder:</value></data>
   <data name="MakeCopyDialogBrowse" xml:space="preserve"><value>Browse...</value></data>
   <data name="MakeCopyDialogBrowseDescription" xml:space="preserve"><value>Pick where the copy goes. CWAN makes a new folder for it there.</value></data>
   <data name="MakeCopyDialogCancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="MakeCopyDialogOK" xml:space="preserve"><value>Make copy</value></data>
+  <data name="MakeCopyDialogOK" xml:space="preserve"><value>Create instance</value></data>
   <data name="MakeCopyDialogNameTaken" xml:space="preserve"><value>There's already an instance called {0}. Pick another name.</value></data>
   <data name="MakeCopyDialogNotice" xml:space="preserve"><value>CWAN will copy {0} version {1} from
 {2}
 into a new folder, {3} ({4}).
 
-Your mods go into the copy. The original game stays as it is: Steam keeps updating it, and Steam's Play button keeps starting it without mods. To play with mods, start the copy from CWAN's Play button or its shortcut.
+Your mods go into the copy. The base game stays as it is: Steam keeps updating it, and Steam's Play button keeps starting it without mods. To play with mods, start the copy from CWAN's Play button or its shortcut.
 
 Your current saves are copied too. From then on the copy's saves are kept separate, on this computer only: Steam Cloud doesn't sync them.
 
 When it's done, CWAN installs BepInEx and ModdingToolkit into the copy.</value></data>
-  <data name="UpgradeCopyDialogUpgradeTitle" xml:space="preserve"><value>Upgrade modded copy</value></data>
-  <data name="UpgradeCopyDialogRollbackTitle" xml:space="preserve"><value>Roll back modded copy</value></data>
+  <data name="UpgradeCopyDialogUpgradeTitle" xml:space="preserve"><value>Upgrade modded instance</value></data>
+  <data name="UpgradeCopyDialogRollbackTitle" xml:space="preserve"><value>Roll back modded instance</value></data>
   <data name="UpgradeCopyDialogUpgradeNotice" xml:space="preserve"><value>Upgrade {0} from {1} to {2}, copying the new game files from
 {3}
 
@@ -569,10 +571,10 @@ The current version is kept, so you can go forward again.</value></data>
   <data name="UpgradeCopyDialogStay" xml:space="preserve"><value>Stay on this version</value></data>
   <data name="MainInstallingToolkit" xml:space="preserve"><value>Installing {0} into {1}. It keeps the copy's saves apart from the Steam game's.</value></data>
   <data name="MainToolkitNotInCatalog" xml:space="preserve"><value>ModdingToolkit isn't in the mod list yet. CWAN installs it into {0} after the next refresh.</value></data>
-  <data name="MainPlayNeedsToolkit" xml:space="preserve"><value>{0} is a modded copy without {1}. Without it, the game would save into your Steam game's saves.
+  <data name="MainPlayNeedsToolkit" xml:space="preserve"><value>{0} is a modded instance without {1}. Without it, the game would save into your Steam game's saves.
 
 Install {1} now?</value></data>
-  <data name="MainPlayNeedsToolkitNoRelease" xml:space="preserve"><value>{0} is a modded copy without ModdingToolkit, which keeps its saves apart from the Steam game's. Refresh the mod list and install ModdingToolkit before playing.</value></data>
+  <data name="MainPlayNeedsToolkitNoRelease" xml:space="preserve"><value>{0} is a modded instance without ModdingToolkit, which keeps its saves apart from the Steam game's. Refresh the mod list and install ModdingToolkit before playing.</value></data>
   <data name="MainPlayInstallToolkit" xml:space="preserve"><value>Install it</value></data>
   <data name="ManageGameInstancesUpdateLinkText" xml:space="preserve"><value>Update available: {0}.</value></data>
   <data name="ManageGameInstancesRollbackLinkText" xml:space="preserve"><value>Previous version kept: {0}.</value></data>
@@ -738,5 +740,5 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="MainUnfinishedFinish" xml:space="preserve"><value>Finish anyway</value></data>
   <data name="MainPlayReinstall" xml:space="preserve"><value>Reinstall them</value></data>
   <data name="MainPlayUpdate" xml:space="preserve"><value>Update it</value></data>
-  <data name="MainPlayShowCopies" xml:space="preserve"><value>Show copies</value></data>
+  <data name="MainPlayShowCopies" xml:space="preserve"><value>Show instances</value></data>
 </root>

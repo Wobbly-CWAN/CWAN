@@ -119,5 +119,5 @@
   </resheader>
   <data name="OKButton.Text" xml:space="preserve"><value>OK</value></data>
   <data name="CancelRenameInstanceButton.Text" xml:space="preserve"><value>Cancel</value></data>
-  <data name="$this.Text" xml:space="preserve"><value>Rename installation</value></data>
+  <data name="$this.Text" xml:space="preserve"><value>Rename instance</value></data>
 </root>

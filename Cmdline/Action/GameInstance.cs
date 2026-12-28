@@ -44,19 +44,19 @@ namespace CKAN.CmdLine
         [VerbOption("fake",    HelpText = "Fake a game instance")]
         public FakeOptions?    FakeOptions    { get; set; }
 
-        [VerbOption("sources", HelpText = "List game sources that modded copies are made from")]
+        [VerbOption("sources", HelpText = "List the base games that modded instances are made from")]
         public SourcesOptions? SourcesOptions { get; set; }
 
-        [VerbOption("copy",    HelpText = "Make a modded copy of a game source")]
+        [VerbOption("copy",    HelpText = "Create a modded instance, a copy of a base game")]
         public CopyOptions?    CopyOptions    { get; set; }
 
-        [VerbOption("upgrade", HelpText = "Upgrade a modded copy to its source's game version")]
+        [VerbOption("upgrade", HelpText = "Upgrade a modded instance to its base game's version")]
         public CopyUpgradeOptions? CopyUpgradeOptions { get; set; }
 
-        [VerbOption("rollback", HelpText = "Roll a modded copy back to its previous game version")]
+        [VerbOption("rollback", HelpText = "Roll a modded instance back to its previous game version")]
         public RollbackOptions? RollbackOptions { get; set; }
 
-        [VerbOption("shortcuts", HelpText = "Add desktop and menu shortcuts that start a modded copy")]
+        [VerbOption("shortcuts", HelpText = "Add desktop and menu shortcuts that start a modded instance")]
         public ShortcutsOptions? ShortcutsOptions { get; set; }
 
         [VerbOption("mod-in-place", HelpText = "Turn mods on in the Xbox app's game itself")]
@@ -210,7 +210,7 @@ namespace CKAN.CmdLine
 
     internal class CopyOptions : CommonOptions
     {
-        [Option("from", HelpText = "Folder of the game source to copy (default: the only one, or Steam's)")]
+        [Option("from", HelpText = "Folder of the base game to copy (default: the only one, or Steam's)")]
         public string? from { get; set; }
 
         [Option("no-toolkit", DefaultValue = false, HelpText = "Don't refresh the catalog and install ModdingToolkit into the copy")]

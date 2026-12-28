@@ -445,11 +445,14 @@ namespace CKAN.GUI
         {
             if (CurrentInstance != null)
             {
+                var inPlace = CopyMetadata.IsInPlaceGame(CurrentInstance.GameDir);
                 StatusInstanceLabel.Text = string.Format(
                     CurrentInstance.playTime != null
                     && CurrentInstance.playTime.Time > TimeSpan.Zero
-                        ? Properties.Resources.StatusInstanceLabelTextWithPlayTime
-                        : Properties.Resources.StatusInstanceLabelText,
+                        ? (inPlace ? Properties.Resources.StatusInstanceLabelInPlaceTextWithPlayTime
+                                   : Properties.Resources.StatusInstanceLabelTextWithPlayTime)
+                        : (inPlace ? Properties.Resources.StatusInstanceLabelInPlaceText
+                                   : Properties.Resources.StatusInstanceLabelText),
                     CurrentInstance.Name,
                     CurrentInstance.Game.ShortName,
                     CurrentInstance.Version()?.ToString(),
