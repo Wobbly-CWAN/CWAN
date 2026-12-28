@@ -758,4 +758,30 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ManageModsUpdateButtonToolTip" xml:space="preserve"><value>Update {0} to {1}</value></data>
   <data name="ManageModsUpdateQueuedToolTip" xml:space="preserve"><value>Waiting in the queue. Click to take it back.</value></data>
   <data name="ManageModsUpdateComesAlongToolTip" xml:space="preserve"><value>Comes along: {0} needs it</value></data>
+  <data name="QueueTitle" xml:space="preserve"><value>Queue</value></data>
+  <data name="QueueTitleCount" xml:space="preserve"><value>Queue ({0})</value></data>
+  <data name="QueueClearAll" xml:space="preserve"><value>Clear all</value></data>
+  <data name="QueueHide" xml:space="preserve"><value>Hide</value></data>
+  <data name="QueueShow" xml:space="preserve"><value>Show</value></data>
+  <data name="QueueApply" xml:space="preserve"><value>Apply changes</value></data>
+  <data name="QueueStripApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="QueueUndo" xml:space="preserve"><value>Undo</value></data>
+  <data name="QueueKeep" xml:space="preserve"><value>Keep</value></data>
+  <data name="QueueComeAlong" xml:space="preserve"><value>These come along</value></data>
+  <data name="QueueEmpty" xml:space="preserve"><value>Nothing is waiting. Press Update on a mod, or tick one to install it, and it shows up here.</value></data>
+  <data name="QueueActionInstall" xml:space="preserve"><value>Install {0}</value></data>
+  <data name="QueueActionUpdate" xml:space="preserve"><value>Update {0} to {1}</value></data>
+  <data name="QueueActionGoBack" xml:space="preserve"><value>Go back from {0} to {1}</value></data>
+  <data name="QueueActionReinstall" xml:space="preserve"><value>Reinstall {0}</value></data>
+  <data name="QueueNeededBy" xml:space="preserve"><value>{0} needs it</value></data>
+  <data name="QueueNeededByMany" xml:space="preserve"><value>{0} need it</value></data>
+  <data name="QueueConflict" xml:space="preserve"><value>These mods don't work together. Undo one of them.</value></data>
+  <data name="QueueDownload" xml:space="preserve"><value>{0} to download.</value></data>
+  <data name="QueueNothingYet" xml:space="preserve"><value>Nothing changes in your game until you press Apply changes.</value></data>
+  <data name="QueueCloseGame" xml:space="preserve"><value>Close the game first.</value></data>
+  <data name="QueueStripOne" xml:space="preserve"><value>Queue: 1 change</value></data>
+  <data name="QueueStripMany" xml:space="preserve"><value>Queue: {0} changes</value></data>
+  <data name="QueueStripAlongOne" xml:space="preserve"><value>1 more comes along</value></data>
+  <data name="QueueStripAlongMany" xml:space="preserve"><value>{0} more come along</value></data>
+  <data name="QueueStripConflict" xml:space="preserve"><value>These mods don't work together. Press Show.</value></data>
 </root>
