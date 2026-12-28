@@ -523,15 +523,17 @@ Using this checkbox will de-select these mods. This cannot be undone.
 Are you sure?</value></data>
   <data name="InstallAllCheckboxConfirmationYes" xml:space="preserve"><value>De-select</value></data>
   <data name="InstallAllCheckboxConfirmationNo" xml:space="preserve"><value>Cancel</value></data>
-  <data name="ManageGameInstancesHeader" xml:space="preserve"><value>Pick the game you want to mod. CWAN makes a copy for your mods; the original stays as it is.</value></data>
+  <data name="ManageGameInstancesHeader" xml:space="preserve"><value>Your mods go into a modded instance, a copy of the base game. CWAN doesn't change the base game.</value></data>
+  <data name="ManageGameInstancesHeaderBoth" xml:space="preserve"><value>Your mods go into a modded instance, a copy of the base game. The Xbox version can't be copied: its mods go into the game itself.</value></data>
   <data name="ManageGameInstancesStatusColumn" xml:space="preserve"><value>Status</value></data>
-  <data name="ManageGameInstancesAddSource" xml:space="preserve"><value>Find the game folder...</value></data>
-  <data name="ManageGameInstancesAddExisting" xml:space="preserve"><value>Add a copy you already have...</value></data>
+  <data name="ManageGameInstancesAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="ManageGameInstancesTypeColumn" xml:space="preserve"><value>Type</value></data>
+  <data name="ManageGameInstancesAddSource" xml:space="preserve"><value>Find another base game...</value></data>
+  <data name="ManageGameInstancesAddExisting" xml:space="preserve"><value>Add an instance you already have...</value></data>
   <data name="ManageGameInstancesUpgrade" xml:space="preserve"><value>Upgrade...</value></data>
   <data name="ManageGameInstancesRollback" xml:space="preserve"><value>Roll back...</value></data>
-  <data name="ManageGameInstancesOtherInstances" xml:space="preserve"><value>Other games</value></data>
-  <data name="ManageGameInstancesMakeCopy" xml:space="preserve"><value>Make modded copy...</value></data>
-  <data name="ManageGameInstancesSelect" xml:space="preserve"><value>Select</value></data>
+  <data name="ManageGameInstancesOtherInstances" xml:space="preserve"><value>Other instances</value></data>
+  <data name="ManageGameInstancesMakeCopy" xml:space="preserve"><value>Create modded instance...</value></data>
   <data name="MakeCopyDialogTitle" xml:space="preserve"><value>Create modded instance</value></data>
   <data name="MakeCopyDialogName" xml:space="preserve"><value>Name:</value></data>
   <data name="MakeCopyDialogFolder" xml:space="preserve"><value>Folder:</value></data>
@@ -716,16 +718,26 @@ Do you want to install the rest without them? Some of the others may not work wi
   <data name="MainInPlaceRemoveAllInstead" xml:space="preserve"><value>Do you want to remove all mods instead?</value></data>
   <data name="MainInPlaceMoveFiles" xml:space="preserve"><value>Move them</value></data>
   <data name="ManageGameInstancesAddMods" xml:space="preserve"><value>Add mods</value></data>
-  <data name="ManageGameInstancesOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="ManageGameInstancesOpen" xml:space="preserve"><value>Use this instance</value></data>
   <data name="ManageGameInstancesFinish" xml:space="preserve"><value>Finish</value></data>
   <data name="ManageGameInstancesLookAgain" xml:space="preserve"><value>Look again</value></data>
   <data name="ManageGameInstancesLooking" xml:space="preserve"><value>Looking for Wobbly Life...</value></data>
-  <data name="ManageGameInstancesHeaderPick" xml:space="preserve"><value>Pick your game, then press the button below.</value></data>
+  <data name="ManageGameInstancesHeaderPick" xml:space="preserve"><value>Pick your game, then press the button below. The Xbox version can't be copied: its mods go into the game itself.</value></data>
   <data name="GameNotFoundInstall" xml:space="preserve"><value>Install it from Steam or the Xbox app, start it once, then press Look again.</value></data>
-  <data name="ManageGameInstancesForgetGone" xml:space="preserve"><value>Take {0} off the list?
+  <data name="ManageGameInstancesForgetGone" xml:space="preserve"><value>Remove {0} from the list?
 
-CWAN can't see its folder right now, so it deletes nothing, and the worlds are kept. If the folder is on a drive you unplugged, you can bring it back later: plug the drive in, then press {1} and {2}</value></data>
-  <data name="ManageGameInstancesForgetGoneYes" xml:space="preserve"><value>Take it off the list</value></data>
+CWAN can't see its folder right now, so it deletes nothing, and the worlds are kept. If the folder is on a drive you unplugged, you can bring it back later: plug the drive in, then press {1} and choose {2}</value></data>
+  <data name="ManageGameInstancesForgetGoneYes" xml:space="preserve"><value>Remove from list</value></data>
+  <data name="ManageGameInstancesHintPick" xml:space="preserve"><value>Pick the base game you want to copy.</value></data>
+  <data name="ManageGameInstancesHintNone" xml:space="preserve"><value>No base game found. Press {0} and choose {1}</value></data>
+  <data name="ManageGameInstancesTipCreate" xml:space="preserve"><value>Copies the base game into a new folder and sets it up for mods. The base game stays as it is.</value></data>
+  <data name="ManageGameInstancesTipOpen" xml:space="preserve"><value>Open this instance in the main window</value></data>
+  <data name="ManageGameInstancesTipRemove" xml:space="preserve"><value>Takes it off this list and deletes the shortcuts CWAN made for it. The game files, mods and worlds stay.</value></data>
+  <data name="ManageGameInstancesTipRename" xml:space="preserve"><value>Changes the name in CWAN. The folder keeps its name.</value></data>
+  <data name="ManageGameInstancesTipDefault" xml:space="preserve"><value>Also the instance the cwan command uses when you don't name one</value></data>
+  <data name="ManageGameInstancesTipAddExisting" xml:space="preserve"><value>For a modded instance that isn't on this list, such as one on another drive</value></data>
+  <data name="ManageGameInstancesTipDuplicate" xml:space="preserve"><value>Copies the picked instance with its mods, settings and worlds. After that the two are separate.</value></data>
+  <data name="ManageGameInstancesTipAddSource" xml:space="preserve"><value>For a Wobbly Life that CWAN didn't find by itself. You can then create modded instances of it.</value></data>
   <data name="ModInPlaceTitle" xml:space="preserve"><value>Add mods</value></data>
   <data name="ModInPlaceQuestion" xml:space="preserve"><value>Add mods to Wobbly Life (Xbox)?</value></data>
   <data name="ModInPlaceQuestionText" xml:space="preserve"><value>Mods go into the game you already have. You can start it from CWAN or from the Xbox app.</value></data>

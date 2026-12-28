@@ -56,6 +56,10 @@ namespace CKAN.Instances
         public string        Version   { get; internal set; } = "";
         public string        Status    { get; internal set; } = "";
         public string        Folder    { get; }
+
+        /// <summary>Base game, modded instance, or why it is neither</summary>
+        public string        Type      { get; internal set; } = "";
+
         public GameRowAction Primary   { get; internal set; }
         public bool          CanUnmod  { get; internal set; }
         public bool          CanRename { get; internal set; }
@@ -162,6 +166,9 @@ namespace CKAN.Instances
             /// <summary>Set if the folder couldn't be read</summary>
             public bool                  Bad;
 
+            /// <summary>What instance.json says, null if it wasn't looked at</summary>
+            public FolderState?          State;
+
             public static Entry Of(GameInstanceManager manager, GameInstance inst, InPlaceMirror mirror)
             {
                 var entry = new Entry(inst);
@@ -175,6 +182,7 @@ namespace CKAN.Instances
                     var dir     = inst.GameDir;
                     var applies = InPlaceHealth.Applies(inst, mirror);
                     var (state, meta) = CopyMetadata.Read(dir);
+                    entry.State = state;
                     entry.Meta = state is FolderState.InPlace or FolderState.Copy ? meta : null;
                     entry.HandCopy = (applies || WobblyLife.IsXboxFolder(dir))
                                      && Directory.Exists(dir)
@@ -204,6 +212,7 @@ namespace CKAN.Instances
                                   src.GameDir)
             {
                 Source = src,
+                Type   = Properties.Resources.GameRowTypeBase,
             };
             try
             {
@@ -230,6 +239,7 @@ namespace CKAN.Instances
                 else if (WobblyLife.IsXboxFolder(src.GameDir)
                          && manager.InPlaceFolderAt(src.GameDir) != InPlaceFolder.TheGame)
                 {
+                    row.Type   = Properties.Resources.GameRowTypeUnusable;
                     row.Status = Properties.Resources.XboxCopyOfGame;
                 }
                 else
@@ -268,6 +278,7 @@ namespace CKAN.Instances
                 if (entry.Bad)
                 {
                     row.CanForget = false;
+                    row.Type      = Properties.Resources.GameRowTypeUnknown;
                     row.Status    = Properties.Resources.GameRowUnreadable;
                     row.Primary   = GameRowAction.Open;
                     return row;
@@ -282,18 +293,29 @@ namespace CKAN.Instances
                                   : inst.Version()?.WithoutBuildUnlessUsedBy(inst.Game).ToString() ?? "";
                 if (entry.HandCopy)
                 {
+                    row.Type   = Properties.Resources.GameRowTypeUnusable;
                     row.Status = Properties.Resources.XboxCopyOfGame;
                     return row;
                 }
+                row.Type    = Properties.Resources.GameRowTypeInstance;
                 row.Primary = GameRowAction.Open;
                 if (entry.Meta is CopyMetadata meta)
                 {
                     row.Status = CopyStatus(meta, source);
                 }
+                // No instance.json means no saves of its own
+                else if (entry.State == FolderState.Missing)
+                {
+                    row.Status = Properties.Resources.GameRowByHand;
+                }
             }
             catch (Exception exc)
             {
                 log.Warn($"Could not look at {inst.GameDir}", exc);
+                if (row.Type.Length == 0)
+                {
+                    row.Type = Properties.Resources.GameRowTypeUnknown;
+                }
                 row.Status  = Properties.Resources.GameRowUnreadable;
                 row.Primary = GameRowAction.Open;
             }
@@ -327,12 +349,16 @@ namespace CKAN.Instances
             row.Version = row.Meta?.Version ?? inst.Version()?.ToString() ?? "";
             if (!Directory.Exists(inst.GameDir))
             {
+                row.Type    = Properties.Resources.GameRowTypeNotFound;
                 row.Status  = Properties.Resources.XboxFolderGone;
                 row.Primary = GameRowAction.LookAgain;
                 return;
             }
             var state = LoaderSwitch.State(inst);
             row.CanUnmod = state is not (LoaderState.Unmodding or LoaderState.CannotSwitchOff);
+            row.Type     = state == LoaderState.NoMods
+                               ? Properties.Resources.GameRowTypeBase
+                               : Properties.Resources.GameRowTypeBaseModded;
             (row.Status, row.Primary) = state switch
             {
                 LoaderState.On              => (OnStatus(inst, repoData, row.Version), GameRowAction.Open),
@@ -370,6 +396,7 @@ namespace CKAN.Instances
         {
             var row = new GameRow(GameRowKind.Unavailable, entry.Item1, entry.Item2)
             {
+                Type    = Properties.Resources.GameRowTypeNotFound,
                 Status  = Properties.Resources.XboxFolderGone,
                 Primary = GameRowAction.LookAgain,
             };

@@ -45,6 +45,12 @@ namespace CKAN.GUI
             tell           = TellBox;
             openFolder     = path => Utilities.ProcessStartURL(path);
             InitializeComponent();
+            // Bold before the fonts are scaled, and again whenever the form's font changes
+            CreateButton.Font = new Font(Font, FontStyle.Bold);
+            FontChanged      += (s, e) => CreateButton.Font = new Font(Font, FontStyle.Bold);
+            // Mono can't draw readable text on a blue button that is off
+            CreateButton.EnabledChanged += (s, e) => ColourCreateButton();
+            ColourCreateButton();
             InstanceListContextMenuStrip.ScaleFonts();
             AddNewMenu.ScaleFonts();
             this.ScaleFonts();
@@ -53,6 +59,10 @@ namespace CKAN.GUI
             // CWAN fork (D26): texts for the controls that upstream doesn't have
             HeaderLabel.Text              = Properties.Resources.ManageGameInstancesHeader;
             GameInstallStatus.Text        = Properties.Resources.ManageGameInstancesStatusColumn;
+            GameInstallType.Text          = Properties.Resources.ManageGameInstancesTypeColumn;
+            CreateButton.Text             = Properties.Resources.ManageGameInstancesMakeCopy;
+            // The translations of this one say "new instance", beside the new Create button
+            AddNewButton.Text             = Properties.Resources.ManageGameInstancesAdd;
             AddSourceMenuItem.Text        = Properties.Resources.ManageGameInstancesAddSource;
             AddToCKANMenuItem.Text        = Properties.Resources.ManageGameInstancesAddExisting;
             UpgradeMenuItem.Text          = Properties.Resources.ManageGameInstancesUpgrade;
@@ -73,6 +83,7 @@ namespace CKAN.GUI
             UpgradeLinkLabel.KeepLinkReadable();
             RollbackLinkLabel.KeepLinkReadable();
             RemoveAllLinkLabel.KeepLinkReadable();
+            SetUpToolTips();
 
             instanceDialog.Filter = GameFolderFilter();
             instanceDialog.FileOk += InstanceFileOK;
@@ -94,6 +105,7 @@ namespace CKAN.GUI
 
             // LayoutButtons sizes them
             SelectButton.AutoSize = AddNewButton.AutoSize = RenameButton.AutoSize = ForgetButton.AutoSize = false;
+            CreateButton.AutoSize = false;
             layoutReady = true;
             if (manager.XboxScanned)
             {
@@ -106,6 +118,64 @@ namespace CKAN.GUI
                 // Looking scans every drive: not on the UI thread
                 SetScanning(true);
                 Shown += (s, e) => ScanThenFill(SelectAtOpen);
+            }
+        }
+
+        private void SetUpToolTips()
+        {
+            toolTip = new ToolTip(components)
+            {
+                AutoPopDelay = 10000,
+                InitialDelay = 250,
+                ReshowDelay  = 250,
+                ShowAlways   = true,
+            };
+            toolTip.SetToolTip(CreateButton,         Properties.Resources.ManageGameInstancesTipCreate);
+            toolTip.SetToolTip(ForgetButton,         Properties.Resources.ManageGameInstancesTipRemove);
+            toolTip.SetToolTip(RenameButton,         Properties.Resources.ManageGameInstancesTipRename);
+            toolTip.SetToolTip(SetAsDefaultCheckbox, Properties.Resources.ManageGameInstancesTipDefault);
+            toolTip.ScaleFonts();
+            AddToCKANMenuItem.ToolTipText         = Properties.Resources.ManageGameInstancesTipAddExisting;
+            CloneGameInstanceMenuItem.ToolTipText = Properties.Resources.ManageGameInstancesTipDuplicate;
+            AddSourceMenuItem.ToolTipText         = Properties.Resources.ManageGameInstancesTipAddSource;
+        }
+
+        private void ColourCreateButton()
+        {
+            var on = CreateButton.Enabled;
+            CreateButton.UseVisualStyleBackColor = !on;
+            CreateButton.BackColor = on ? SystemColors.Highlight     : SystemColors.Control;
+            CreateButton.ForeColor = on ? SystemColors.HighlightText : SystemColors.ControlText;
+        }
+
+        /// <summary>
+        /// The base game that Create copies: the picked one, else the one the picked row
+        /// belongs to, else the only one. Null if there's no telling.
+        /// </summary>
+        internal GameSource? CreateSource(GameRow? row)
+        {
+            if (row is { Primary: GameRowAction.MakeCopy })
+            {
+                return row.Source;
+            }
+            var bases = BaseGameRows();
+            return bases.FirstOrDefault(r => row?.Source != null && r.Source == row.Source)?.Source
+                   ?? (bases.Length == 1 ? bases[0].Source : null);
+        }
+
+        /// <summary>The rows a modded instance can be created from</summary>
+        private GameRow[] BaseGameRows()
+            => GameInstancesListView.Items.OfType<ListViewItem>()
+                                          .Select(lvi => lvi.Tag)
+                                          .OfType<GameRow>()
+                                          .Where(r => r.Primary == GameRowAction.MakeCopy)
+                                          .ToArray();
+
+        private void CreateButton_Click(object? sender, EventArgs? e)
+        {
+            if (CreateSource(SelectedRow) is GameSource src)
+            {
+                MakeCopy(src);
             }
         }
 
@@ -135,12 +205,15 @@ namespace CKAN.GUI
 
             var rows = GameListModel.Rows(manager, repoData);
             // CWAN fork: with mods in the game itself, no copy is made
-            HeaderLabel.Text = rows.Any(r => r.Kind == GameRowKind.InPlace
-                                             || r.Source?.Kind == GameSourceKind.Xbox
-                                             // A game with mods on, on a drive that is gone
-                                             || r.Status == CKAN.Properties.Resources.XboxFolderGoneRemoved)
-                                   ? Properties.Resources.ManageGameInstancesHeaderPick
-                                   : Properties.Resources.ManageGameInstancesHeader;
+            var xbox = rows.Any(r => r.Kind == GameRowKind.InPlace
+                                     || r.Source?.Kind == GameSourceKind.Xbox
+                                     // A game with mods on, on a drive that is gone
+                                     || r.Status == CKAN.Properties.Resources.XboxFolderGoneRemoved);
+            HeaderLabel.Text = !xbox
+                                   ? Properties.Resources.ManageGameInstancesHeader
+                                   : rows.Any(r => r.Primary == GameRowAction.MakeCopy)
+                                       ? Properties.Resources.ManageGameInstancesHeaderBoth
+                                       : Properties.Resources.ManageGameInstancesHeaderPick;
             var items   = new List<ListViewItem>();
             var headed  = !rows.Any(r => r.Source != null);
             foreach (var row in rows)
@@ -176,7 +249,8 @@ namespace CKAN.GUI
             }
             // CWAN fork
             UpdateNotFoundPanel();
-            LayoutUnderList();
+            // Lays out too. Create depends on what is in the list now.
+            UpdateButtonState();
         }
 
         private const int MaxStatusWidth = 260;
@@ -221,7 +295,7 @@ namespace CKAN.GUI
                     name = $"   └ {name}";
                 }
             }
-            var list = new List<string> { name };
+            var list = new List<string> { name, row.Type };
 
             if (includeGame)
             {
@@ -448,7 +522,7 @@ namespace CKAN.GUI
         {
             if (e.Button == MouseButtons.Right)
             {
-                InstanceListContextMenuStrip.Show(this, new Point(e.X, e.Y));
+                InstanceListContextMenuStrip.Show(GameInstancesListView, e.Location);
             }
         }
 
@@ -635,14 +709,18 @@ namespace CKAN.GUI
             SelectButton.Text = action switch
                                 {
                                     GameRowAction.ModInPlace => Properties.Resources.ManageGameInstancesAddMods,
-                                    GameRowAction.MakeCopy   => Properties.Resources.ManageGameInstancesMakeCopy,
-                                    GameRowAction.Open       => Properties.Resources.ManageGameInstancesOpen,
                                     GameRowAction.Finish     => Properties.Resources.ManageGameInstancesFinish,
                                     GameRowAction.LookAgain  => Properties.Resources.ManageGameInstancesLookAgain,
-                                    _                        => Properties.Resources.ManageGameInstancesSelect,
+                                    _                        => Properties.Resources.ManageGameInstancesOpen,
                                 };
+            toolTip?.SetToolTip(SelectButton, action == GameRowAction.Open
+                                                  ? Properties.Resources.ManageGameInstancesTipOpen
+                                                  : null);
             var idle = !scanning && !removing;
-            SelectButton.Enabled = idle && action != GameRowAction.None;
+            SelectButton.Enabled = idle && action is not (GameRowAction.None or GameRowAction.MakeCopy);
+            CreateButton.Enabled = idle && CreateSource(row) != null;
+            // Enter on a base game still creates
+            AcceptButton = action == GameRowAction.MakeCopy ? CreateButton : SelectButton;
             RenameButton.Enabled = idle && inst != null && row!.CanRename;
             SetAsDefaultCheckbox.Enabled = CloneGameInstanceMenuItem.Enabled = idle && inst != null;
             ForgetButton.Enabled = idle
@@ -667,6 +745,8 @@ namespace CKAN.GUI
                 WidenForButtons();
             }
         }
+
+        private ToolTip? toolTip;
 
         private readonly GameInstanceManager manager;
 

@@ -102,15 +102,19 @@ namespace CKAN.GUI
             arranging = true;
             var bottom = LayoutButtons() - 6;
             var left   = GameInstancesListView.Left;
-            var top    = GameInstancesListView.Top;
+            var top    = LayoutTop();
+            GameInstancesListView.Top = top;
             // Not left to anchoring, which skips what is hidden while looking
             var width  = ClientSize.Width - (2 * left);
-            GameInstancesListView.Width = HeaderLabel.Width = width;
+            GameInstancesListView.Width = width;
             var font   = SelectedStatusLabel.Font;
             var text   = GameInstancesListView.Items.OfType<ListViewItem>()
                                               .Select(lvi => lvi.Tag)
                                               .OfType<GameRow>()
-                                              .Select(row => TextRenderer.MeasureText(row.Status, font,
+                                              .Select(row => row.Status)
+                                              // Or the hint that takes its place
+                                              .Append(SelectedStatusLabel.Text)
+                                              .Select(status => TextRenderer.MeasureText(status, font,
                                                                                       new Size(width, int.MaxValue),
                                                                                       TextFormatFlags.WordBreak).Height)
                                               .DefaultIfEmpty(0)
@@ -131,6 +135,36 @@ namespace CKAN.GUI
                 notFoundPanel.SetBounds(left, top, width, Math.Max(bottom - top, 40));
             }
             arranging = false;
+        }
+
+        /// <summary>
+        /// Above the list: the header, with Create and Add to its right, or on a row of
+        /// their own below it if the header would get too narrow
+        /// </summary>
+        /// <returns>Where the list starts</returns>
+        private int LayoutTop()
+        {
+            var margin = GameInstancesListView.Left;
+            var scale  = margin / 12f;
+            var top    = (int)(10 * scale);
+            var create = SizeFor(CreateButton);
+            var add    = SizeFor(AddNewButton);
+            var high   = Math.Max(create.Height, add.Height);
+            var right  = ClientSize.Width - margin;
+            var width  = right - add.Width - ButtonGap - create.Width - (2 * ButtonGap) - margin;
+            var beside = width >= 240 * scale;
+            if (!beside)
+            {
+                width = ClientSize.Width - (2 * margin);
+            }
+            var text = TextRenderer.MeasureText(HeaderLabel.Text, HeaderLabel.Font,
+                                                new Size(Math.Max(width - (int)(8 * scale), 1), int.MaxValue),
+                                                TextFormatFlags.WordBreak).Height + 2;
+            HeaderLabel.SetBounds(margin, top, width, text);
+            var buttonTop = beside ? top : HeaderLabel.Bottom + ButtonGap;
+            AddNewButton.SetBounds(right - add.Width, buttonTop, add.Width, high);
+            CreateButton.SetBounds(AddNewButton.Left - ButtonGap - create.Width, buttonTop, create.Width, high);
+            return Math.Max(HeaderLabel.Bottom, AddNewButton.Bottom) + (int)(8 * scale);
         }
 
         /// <summary>
@@ -169,8 +203,10 @@ namespace CKAN.GUI
             // 12 in the Designer, so this is how much the form was scaled
             var scale = GameInstancesListView.Left / 12f;
             var (minWidth, padding) = button == SelectButton ? (140, 16)
+                                    : button == CreateButton ? (170, 24)
                                       // Room for the arrow
-                                    : button == AddNewButton ? (160, 32)
+                                    : button == AddNewButton ? (70, 32)
+                                    : button == ForgetButton ? (120, 16)
                                                              : (80, 16);
             var text = TextRenderer.MeasureText(button.Text, button.Font);
             return new Size(Math.Max((int)(minWidth * scale), text.Width + (int)(padding * scale)),
@@ -185,7 +221,9 @@ namespace CKAN.GUI
         /// <summary>Large text can need a wider window for the buttons</summary>
         private void WidenForButtons()
         {
-            var missing = RowWidth() - ClientSize.Width;
+            var topRow  = SizeFor(CreateButton).Width + SizeFor(AddNewButton).Width + ButtonGap
+                          + (2 * GameInstancesListView.Left);
+            var missing = Math.Max(RowWidth(), topRow) - ClientSize.Width;
             if (missing > 0)
             {
                 var area  = Screen.FromControl(this).WorkingArea;
@@ -197,13 +235,29 @@ namespace CKAN.GUI
         }
 
         private Button[] ButtonsFromRight
-            => new Button[] { SelectButton, AddNewButton, RenameButton, ForgetButton };
+            => new Button[] { SelectButton, RenameButton, ForgetButton };
 
         private const int ButtonGap = 6;
 
         private void UpdateInPlaceControls(GameRow? row)
         {
-            SelectedStatusLabel.Text = row?.Status ?? "";
+            var status = row?.Status ?? "";
+            // Why Create is grey, if the row has nothing to say
+            if (status.Length == 0 && !CreateButton.Enabled && !scanning
+                && HeaderLabel.Text != Properties.Resources.ManageGameInstancesHeaderPick)
+            {
+                var bases = BaseGameRows().Length;
+                if (bases > 1)
+                {
+                    status = Properties.Resources.ManageGameInstancesHintPick;
+                }
+                else if (bases == 0)
+                {
+                    status = string.Format(Properties.Resources.ManageGameInstancesHintNone,
+                                           AddNewButton.Text, AddSourceMenuItem.Text);
+                }
+            }
+            SelectedStatusLabel.Text = status;
             var unmod = row is { Kind: GameRowKind.InPlace, CanUnmod: true };
             RemoveAllMenuItem.Available = unmod;
             SetCopyActionLink(RemoveAllLinkLabel,

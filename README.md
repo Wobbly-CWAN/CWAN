@@ -27,14 +27,14 @@ CWAN tells you when a new version is out. To update, download it, close CWAN and
 
 ## Getting started
 
-1. Start CWAN. The first time, it opens *Manage game instances* and lists the Wobbly Life installs it found in your Steam libraries, on Windows and Linux, with their exact version. Flatpak Steam isn't searched; use *Add game → Find the game folder* to add a game folder by hand.
-2. Pick the game and click *Make modded copy*. CWAN tells you what it's about to do: it copies the game (about 2.4 GB) into a folder of its own, copies your saves, and installs BepInEx and ModdingToolkit into the copy. Your Steam install stays as it is, so Steam can keep updating it and you can still play it without mods.
+1. Start CWAN. The first time, it opens *Manage instances* and lists the Wobbly Life installs it found in your Steam libraries, on Windows and Linux, with their exact version. Flatpak Steam isn't searched; use *Add → Find another base game* to add a game folder by hand.
+2. Pick the game and click *Create modded instance*. CWAN tells you what it's about to do: it copies the game (about 2.4 GB) into a folder of its own, copies your saves, and installs BepInEx and ModdingToolkit into the copy. Your Steam install (the *base game*) stays as it is, so Steam can keep updating it and you can still play it without mods.
 3. Pick mods and click *Apply*, then *Apply* again on the page that shows what will change. CWAN pulls in anything else a mod needs.
 4. Start the modded game with CWAN's *Play* button. Steam's own Play button starts the unmodded game.
 
 **Saves.** A copy's saves are kept apart from the Steam game's: they live in `LocalLow\RubberBandGames\Wobbly Life\CWAN\<copy id>\Save` and Steam Cloud doesn't sync them. Saves you make in the unmodded game don't show up in the copy, and the other way round.
 
-**Game updates.** When Steam updates the game, your copy stays on the old version, so your mods keep working. *Manage game instances* shows "Update available"; click *Upgrade...* when your mods are ready for the new version. The previous version is kept, so *Roll back...* can undo it. You can also make a copy of an older version: CWAN downloads it from Steam with your account, and you log in by scanning a QR code with the Steam app.
+**Game updates.** When Steam updates the game, your copy stays on the old version, so your mods keep working. *Manage instances* shows "Update available"; click *Upgrade...* when your mods are ready for the new version. The previous version is kept, so *Roll back...* can undo it. You can also make a copy of an older version: CWAN downloads it from Steam with your account, and you log in by scanning a QR code with the Steam app.
 
 **Linux (Steam with Proton):** CWAN starts copies through Proton itself, with the setting BepInEx needs, and starts Steam first if it isn't running. There are no launch options to set.
 
@@ -63,7 +63,7 @@ On the command line: `cwan instance mod-in-place`, `cwan instance repair` and `c
 
 **My mods aren't in the game.** Start the game with CWAN's Play button or the "Wobbly Life (modded)" shortcut. Steam's own Play button starts the game without mods. (The Xbox app version is different: there, both CWAN and the Xbox app start the game with mods.) In CWAN, ticking a mod isn't enough: press *Apply*, then *Apply* again on the page that opens.
 
-**CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *Add game → Find the game folder* and pick `Wobbly Life.exe`. For the Xbox app version, install the game in the Xbox app, start it once, then press *Look again* in CWAN.
+**CWAN can't find my game.** Check in Steam that Wobbly Life is installed, then close CWAN and open it again. If the game is somewhere else, choose *Add → Find another base game* and pick `Wobbly Life.exe`. For the Xbox app version, install the game in the Xbox app, start it once, then press *Look again* in CWAN.
 
 **Something didn't install.** Check that you're online and try again. If it fails again, report it and paste the details CWAN shows.
 
@@ -86,7 +86,7 @@ On the command line: `cwan instance mod-in-place`, `cwan instance repair` and `c
 
 It's kept as close to upstream as possible, and the Wobbly Life game definition is written so it could be offered back. The fork-only changes are:
 - separate `CWAN` folders for app data and in each game folder, so it can sit next to an upstream CKAN that manages KSP
-- modded copies of the game, with their own saves, upgrades and rollbacks; the Steam install is never modded
+- modded instances: copies of the game with their own saves, upgrades and rollbacks; the Steam install is never modded
 - mods in the Xbox app's game itself, with their own saves, and a way to take them all out again
 - only Wobbly Life is auto-detected
 - the self-updater is off

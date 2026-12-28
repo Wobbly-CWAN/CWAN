@@ -29,9 +29,9 @@ Fork-only commits, each prefixed `CWAN:`:
 - **Per-game folder `CWAN`.** Each instance keeps its registry, lock file, settings,
   history and downloads in `<game>/CWAN/`. An existing `<game>/CKAN/` folder isn't read
   or moved.
-- **Modded copies (Wobbly Life only).** `ICopyBasedGame`, implemented only by
+- **Modded copies (*modded instances* in the window) (Wobbly Life only).** `ICopyBasedGame`, implemented only by
   `WobblyLife`, switches a game to copies: installs found in Steam libraries are
-  *game sources* (`Core/Instances/GameSource.cs`), read but never written, and every
+  *game sources* (the window says *base game*) (`Core/Instances/GameSource.cs`), read but never written, and every
   instance is a full copy with `CWAN/instance.json` (its id, source and version).
   The client copies the saves, installs ModdingToolkit (which redirects the copy's
   saves), starts copies through Proton itself on Linux (`Core/IO/ProtonLauncher.cs`),

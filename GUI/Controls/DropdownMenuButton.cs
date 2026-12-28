@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
@@ -65,8 +66,37 @@ namespace CKAN.GUI
 
             if (Menu != null && mevent.Button == MouseButtons.Left)
             {
+                mouseOpened = true;
                 Menu.Show(this, new Point(0, Height));
             }
         }
+
+        protected override void OnMouseUp(MouseEventArgs mevent)
+        {
+            base.OnMouseUp(mevent);
+            mouseOpened = false;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs kevent)
+        {
+            mouseOpened = false;
+            base.OnKeyDown(kevent);
+        }
+
+        /// <summary>
+        /// Show the Menu for Space and Enter too. On Mono a mouse click arrives here as
+        /// plain EventArgs like they do, so it takes a flag to tell them apart.
+        /// </summary>
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+
+            if (Menu != null && !mouseOpened && e is not MouseEventArgs)
+            {
+                Menu.Show(this, new Point(0, Height));
+            }
+        }
+
+        private bool mouseOpened;
     }
 }

@@ -101,8 +101,8 @@ namespace Tests.GUI
         [TestCase("ready",          "Add mods",           true),
          TestCase("installing",     "Look again",         true),
          TestCase("someone else's", "Look again",         true),
-         TestCase("hand copy",      "Select",             false),
-         TestCase("on",             "Open",               true),
+         TestCase("hand copy",      "Use this instance",  false),
+         TestCase("on",             "Use this instance",  true),
          TestCase("first install",  "Finish",             true),
          TestCase("folder gone",    "Look again",         true),
          TestCase("unavailable",    "Look again",         true)]
@@ -183,13 +183,13 @@ namespace Tests.GUI
         {
             var header = Control<Label>(Open(f.Manager), "HeaderLabel");
 
-            Assert.AreEqual("Pick your game, then press the button below.", header.Text);
+            Assert.AreEqual("Pick your game, then press the button below. The Xbox version can't be copied: its mods go into the game itself.", header.Text);
 
             using (var steam = new SteamFixture())
             {
                 var other = Control<Label>(Open(steam.Manager), "HeaderLabel");
 
-                StringAssert.StartsWith("Pick the game you want to mod.", other.Text);
+                StringAssert.StartsWith("Your mods go into a modded instance", other.Text);
             }
         }
 
@@ -202,7 +202,7 @@ namespace Tests.GUI
 
             var header = Control<Label>(Open(Another()), "HeaderLabel");
 
-            Assert.AreEqual("Pick your game, then press the button below.", header.Text);
+            Assert.AreEqual("Pick your game, then press the button below. The Xbox version can't be copied: its mods go into the game itself.", header.Text);
         }
 
         [Test]
@@ -275,7 +275,7 @@ namespace Tests.GUI
             Assert.IsTrue(link.Visible, "the link shows");
             Assert.GreaterOrEqual(link.Height, link.Font.Height, "remove all link's line");
             var controls = new string[] { "SelectedStatusLabel", "RemoveAllLinkLabel", "SelectButton",
-                                          "AddNewButton", "RenameButton", "ForgetButton" }
+                                          "AddNewButton", "RenameButton", "ForgetButton", "CreateButton" }
                                .Select(name => Control<Control>(dialog, name))
                                .ToArray();
             foreach (var one in controls)
@@ -339,7 +339,7 @@ namespace Tests.GUI
                 Application.DoEvents();
 
                 Assert.IsTrue(((ToolStripItem)Field(dialog, "CloneGameInstanceMenuItem")).Available);
-                Assert.AreEqual("Open", Control<Button>(dialog, "SelectButton").Text);
+                Assert.AreEqual("Use this instance", Control<Button>(dialog, "SelectButton").Text);
 
                 Control<Button>(dialog, "SelectButton").PerformClick();
 
@@ -387,6 +387,7 @@ namespace Tests.GUI
             Assert.IsFalse(Control<ListView>(dialog, "GameInstancesListView").Visible);
             Assert.IsFalse(Control<Button>(dialog, "SelectButton").Enabled);
             Assert.IsFalse(Control<Button>(dialog, "AddNewButton").Enabled);
+            Assert.IsFalse(Control<Button>(dialog, "CreateButton").Enabled);
             // Made wider while looking
             dialog.Width += 300;
 
@@ -396,6 +397,8 @@ namespace Tests.GUI
             Assert.AreEqual(GameRowKind.Source, Selected(dialog)?.Kind);
             Assert.IsTrue(Control<Button>(dialog, "SelectButton").Enabled);
             Assert.IsTrue(Control<Button>(dialog, "AddNewButton").Enabled);
+            // The Xbox game can't be copied
+            Assert.IsFalse(Control<Button>(dialog, "CreateButton").Enabled);
             var list = Control<ListView>(dialog, "GameInstancesListView");
             Assert.AreEqual(dialog.ClientSize.Width - (2 * list.Left), list.Width);
         }
@@ -450,7 +453,7 @@ namespace Tests.GUI
             File.WriteAllText(f.InGame("UnityPlayer.dll"), "back again");
 
             button.PerformClick();
-            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible && button.Text != "Select");
+            Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible && button.Text != "Use this instance");
 
             Assert.AreEqual("Add mods", button.Text);
             Assert.AreEqual(f.Game, Selected(dialog)?.Folder);
@@ -491,7 +494,7 @@ namespace Tests.GUI
             Pump(() => !Control<Panel>(dialog, "ScanPanel").Visible);
 
             Assert.AreEqual(GameRowKind.InPlace, Selected(dialog)?.Kind);
-            Assert.AreEqual("Open", button.Text);
+            Assert.AreEqual("Use this instance", button.Text);
             Assert.IsTrue(button.Enabled);
         }
 
@@ -511,9 +514,9 @@ namespace Tests.GUI
             Control<Button>(dialog, "ForgetButton").PerformClick();
 
             var box = asked.Single();
-            StringAssert.StartsWith("Take copy off the list?", box.text);
-            StringAssert.Contains("press Add game and Add a copy you already have...", box.text);
-            Assert.AreEqual("Take it off the list", box.yes);
+            StringAssert.StartsWith("Remove copy from the list?", box.text);
+            StringAssert.Contains("press Add and choose Add an instance you already have...", box.text);
+            Assert.AreEqual("Remove from list", box.yes);
             Assert.IsTrue(box.defaultNo);
             Assert.AreEqual(yes ? 0 : 1, manager.Unavailable.Count);
             Assert.AreEqual(yes ? 0 : 1, f.Config.GetInstances().Count());
@@ -524,7 +527,7 @@ namespace Tests.GUI
         public void Buttons_LongTexts_NoneCoversAnother()
         {
             var dialog = Open(f.Manager);
-            var row    = new[] { "SetAsDefaultCheckbox", "ForgetButton", "RenameButton", "AddNewButton", "SelectButton" }
+            var row    = new[] { "SetAsDefaultCheckbox", "ForgetButton", "RenameButton", "SelectButton" }
                              .Select(name => Control<Control>(dialog, name))
                              .ToArray();
             foreach (var button in row.Skip(1))
@@ -540,6 +543,168 @@ namespace Tests.GUI
                 Assert.GreaterOrEqual(row[i].Left, row[i - 1].Right, row[i].Name);
             }
             Assert.LessOrEqual(row.Last().Right, dialog.ClientSize.Width);
+        }
+
+        [Test]
+        public void Create_PerRow()
+        {
+            using (var steam = new SteamFixture())
+            {
+                var first = steam.Manager.FindSources().Single();
+                var one   = Open(steam.Manager);
+                Assert.IsTrue(CreateOn(one, null), "one game, nothing picked");
+                Assert.IsTrue(CreateOn(one, r => r.Kind == GameRowKind.Source), "base game");
+
+                steam.Manager.CopyFromSource(first, "first copy", Path.Combine(f.Root, "first copy"), null,
+                                             CancellationToken.None);
+                var withCopy = Open(steam.Manager);
+                Assert.IsTrue(CreateOn(withCopy, r => r.Instance != null), "instance");
+
+                var otherGame = Path.Combine(f.Root, "other game");
+                WobblyLifeDirs.Make(otherGame);
+                steam.Manager.AddSource(otherGame);
+                var second = steam.Manager.FindSources().Single(src => src.Kind == GameSourceKind.Added);
+                steam.Manager.CopyFromSource(second, "second copy", Path.Combine(f.Root, "second copy"), null,
+                                             CancellationToken.None);
+                var two = Open(steam.Manager);
+
+                Assert.IsFalse(CreateOn(two, null), "two games, nothing picked");
+                Assert.AreEqual("Pick the base game you want to copy.",
+                                Control<Label>(two, "SelectedStatusLabel").Text);
+
+                Assert.IsTrue(CreateOn(two, r => r.Instance?.Name == "second copy"), "second's instance");
+                Assert.AreEqual(second.GameDir, two.CreateSource(Selected(two))?.GameDir);
+                RegistryManager.DisposeAll();
+            }
+
+            var xbox = Open(f.Manager);
+            Assert.IsFalse(CreateOn(xbox, null), "Xbox only");
+            Assert.IsTrue(Control<Button>(xbox, "CreateButton").Visible);
+        }
+
+        /// <summary>Pick the first row that matches, or nothing, and say whether Create is on</summary>
+        private static bool CreateOn(ManageGameInstancesDialog dialog, Func<GameRow, bool>? pick)
+        {
+            Control<ListView>(dialog, "GameInstancesListView").SelectedItems.Clear();
+            Application.DoEvents();
+            if (pick != null)
+            {
+                Items(dialog).First(i => i.Tag is GameRow row && pick(row)).Selected = true;
+                Application.DoEvents();
+            }
+            return Control<Button>(dialog, "CreateButton").Enabled;
+        }
+
+        [Test]
+        public void Create_AfterAddingABaseGame_On()
+        {
+            var empty = Path.Combine(f.Root, "empty drive");
+            Directory.CreateDirectory(empty);
+            var manager = Another(new FakeXboxSystem(empty));
+            var dialog  = Open(manager);
+            var create  = Control<Button>(dialog, "CreateButton");
+            Assert.IsFalse(create.Enabled);
+            using (var steam = new SteamFixture())
+            {
+                manager.AddSource(steam.GameDir);
+
+                dialog.UpdateInstancesList();
+
+                Assert.IsTrue(create.Enabled);
+            }
+        }
+
+        [Test]
+        public void BaseGameRow_EnterCreates()
+        {
+            using (var steam = new SteamFixture())
+            {
+                steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                             Path.Combine(f.Root, "modded"), null, CancellationToken.None);
+                var dialog = Open(steam.Manager);
+
+                Items(dialog).Single(i => i.Tag is GameRow { Kind: GameRowKind.Source }).Selected = true;
+                Application.DoEvents();
+                Assert.AreSame(Control<Button>(dialog, "CreateButton"), dialog.AcceptButton);
+                Assert.IsFalse(Control<Button>(dialog, "SelectButton").Enabled);
+
+                Items(dialog).Single(i => i.Tag is GameRow { Instance: not null }).Selected = true;
+                Application.DoEvents();
+                Assert.AreSame(Control<Button>(dialog, "SelectButton"), dialog.AcceptButton);
+                RegistryManager.DisposeAll();
+            }
+        }
+
+        [TestCase(false), TestCase(true)]
+        public void ColumnsAndCells_SameOrder(bool extraColumns)
+        {
+            using (var steam = new SteamFixture())
+            using (var ksp = new DisposableKSP())
+            {
+                steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                             Path.Combine(f.Root, "modded"), null, CancellationToken.None);
+                if (extraColumns)
+                {
+                    steam.Manager.AddInstance(ksp.KSP);
+                    steam.Manager.Instances["Modded"].playTime = new TimeLog() { Time = TimeSpan.FromHours(3) };
+                }
+                var dialog  = Open(steam.Manager);
+                var list    = Control<ListView>(dialog, "GameInstancesListView");
+                var headers = list.Columns.Cast<ColumnHeader>().Select(c => c.Text).ToList();
+
+                CollectionAssert.AreEqual(extraColumns
+                                              ? new[] { "Name", "Type", "Game", "Version", "Status", "Hours Played", "Path" }
+                                              : new[] { "Name", "Type", "Version", "Status", "Path" },
+                                          headers);
+                foreach (var item in Items(dialog).Where(i => i.Tag is GameRow))
+                {
+                    var row = (GameRow)item.Tag!;
+                    Assert.AreEqual(headers.Count, item.SubItems.Count);
+                    Assert.AreEqual(row.Type,    item.SubItems[headers.IndexOf("Type")].Text);
+                    Assert.AreEqual(row.Status,  item.SubItems[headers.IndexOf("Status")].Text);
+                }
+                RegistryManager.DisposeAll();
+            }
+        }
+
+        [Test]
+        public void DropdownButton_KeyboardOpensTheMenu()
+        {
+            var opened = 0;
+            var menu   = new ContextMenuStrip();
+            menu.Items.Add("An entry");
+            menu.Opened += (s, e) => ++opened;
+            var button = new DropdownMenuButton() { Menu = menu };
+            var form   = new Form();
+            form.Controls.Add(button);
+            forms.Add(form);
+            form.Show();
+            Application.DoEvents();
+
+            void Call(string method, EventArgs args)
+                => typeof(DropdownMenuButton).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
+                                             .Invoke(button, new object[] { args });
+            var mouse = new MouseEventArgs(MouseButtons.Left, 1, 2, 2, 0);
+
+            button.PerformClick();
+            Application.DoEvents();
+            Assert.AreEqual(1, opened, "Space or Enter");
+            menu.Close();
+
+            Call("OnMouseDown", mouse);
+            menu.Close();
+            // As Mono does for a mouse click: plain EventArgs
+            Call("OnClick", EventArgs.Empty);
+            Call("OnMouseUp", mouse);
+            Application.DoEvents();
+            Assert.AreEqual(2, opened, "a mouse click opens it once");
+            menu.Close();
+
+            button.PerformClick();
+            Application.DoEvents();
+            Assert.AreEqual(3, opened, "the keyboard again");
+            menu.Close();
+            menu.Dispose();
         }
 
         [Test]

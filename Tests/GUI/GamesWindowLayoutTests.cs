@@ -1,5 +1,6 @@
 #if NETFRAMEWORK || WINDOWS
 
+using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -30,7 +31,20 @@ namespace Tests.GUI
          TestCase(2f)]
         public void TextSize_LinksAndButtonsWhole(float factor)
         {
-            WithDialog(factor, dialog =>
+            // Windows' text size scales the layout once and the font twice
+            AssertLinksAndButtons(factor, factor * factor);
+        }
+
+        /// <summary>300% on a screen that is too small for the window</summary>
+        [Test]
+        public void ThreeTimesOnASmallScreen_LinksAndButtonsWhole()
+        {
+            AssertLinksAndButtons(3, 3);
+        }
+
+        private static void AssertLinksAndButtons(float layout, float font)
+        {
+            WithDialog(layout, font, dialog =>
             {
                 var list     = Find<ListView>(dialog, "GameInstancesListView");
                 var upgrade  = Find<LinkLabel>(dialog, "UpgradeLinkLabel");
@@ -60,11 +74,14 @@ namespace Tests.GUI
                 var right  = dialog.ClientSize.Width - margin;
                 foreach (var (name, designed) in new (string, int)[]
                          {
-                             ("SelectButton", 140), ("AddNewButton", 160),
-                             ("RenameButton",  80), ("ForgetButton",  80),
+                             ("SelectButton", 140), ("RenameButton",  80),
+                             ("ForgetButton", 120),
                          })
                 {
-                    var width = (int)(designed * scale);
+                    // "Rename..." needs a little more than the Designer's 80 in Mono's font
+                    var button = Find<Button>(dialog, name);
+                    var width  = Math.Max((int)(designed * scale),
+                                          TextRenderer.MeasureText(button.Text, button.Font).Width + (int)(16 * scale));
                     Assert.AreEqual(new Rectangle(right - width, dialog.ClientSize.Height - margin - height,
                                                   width, height),
                                     Find<Button>(dialog, name).Bounds, name);
@@ -74,10 +91,10 @@ namespace Tests.GUI
             });
         }
 
-        // At 560 only the checkbox moves up
+        // At 560 and 400 only the checkbox moves up
         [TestCase(560, 1),
-         TestCase(400, 2),
-         TestCase(300, 3)]
+         TestCase(400, 1),
+         TestCase(300, 2)]
         public void NarrowWindow_RowsAboveEachOther(int width, int rows)
         {
             WithDialog(1f, dialog =>
@@ -88,7 +105,7 @@ namespace Tests.GUI
                 Application.DoEvents();
 
                 Assert.AreEqual(scaled, dialog.ClientSize.Width, "the window took the size");
-                Assert.AreEqual(rows, Buttons(dialog).Select(b => b.Top).Distinct().Count(), "rows");
+                Assert.AreEqual(rows, BottomButtons(dialog).Select(b => b.Top).Distinct().Count(), "rows");
                 AssertButtons(dialog);
                 AssertCheckbox(dialog);
             });
@@ -126,6 +143,11 @@ namespace Tests.GUI
 
         private static void WithDialog(float factor, System.Action<ManageGameInstancesDialog> assert,
                                        System.Action<ManageGameInstancesDialog>? beforeShow = null)
+            => WithDialog(factor, factor * factor, assert, beforeShow);
+
+        private static void WithDialog(float layout, float font,
+                                       System.Action<ManageGameInstancesDialog> assert,
+                                       System.Action<ManageGameInstancesDialog>? beforeShow = null)
         {
             using (var steam  = new SteamFixture())
             using (var target = new TemporaryDirectory())
@@ -135,11 +157,10 @@ namespace Tests.GUI
                                              CancellationToken.None);
                 using (var dialog = new ManageGameInstancesDialog(steam.Manager, false, new NullUser()))
                 {
-                    if (factor > 1)
+                    if (layout > 1)
                     {
-                        // Windows' text size scales the layout once and the font twice
-                        dialog.Scale(new SizeF(factor, factor));
-                        dialog.Font = new Font(dialog.Font.FontFamily, dialog.Font.Size * factor * factor);
+                        dialog.Scale(new SizeF(layout, layout));
+                        dialog.Font = new Font(dialog.Font.FontFamily, dialog.Font.Size * font);
                     }
                     beforeShow?.Invoke(dialog);
                     dialog.Show();
@@ -150,8 +171,27 @@ namespace Tests.GUI
             }
         }
 
+        /// <summary>The header and the two buttons above the list</summary>
+        private static void AssertTop(ManageGameInstancesDialog dialog)
+        {
+            var list   = Find<ListView>(dialog, "GameInstancesListView");
+            var header = Find<Label>(dialog, "HeaderLabel");
+            foreach (var button in new[] { "CreateButton", "AddNewButton" }.Select(name => Find<Button>(dialog, name)))
+            {
+                Assert.IsFalse(button.Bounds.IntersectsWith(header.Bounds), button.Name + " covers the header");
+                Assert.LessOrEqual(button.Bottom, list.Top, button.Name + " above the list");
+            }
+            Assert.LessOrEqual(header.Bottom, list.Top, "header above the list");
+            Assert.GreaterOrEqual(header.Height,
+                                  TextRenderer.MeasureText(header.Text, header.Font,
+                                                           new Size(header.Width, int.MaxValue),
+                                                           TextFormatFlags.WordBreak).Height,
+                                  "the whole header");
+        }
+
         private static void AssertButtons(ManageGameInstancesDialog dialog)
         {
+            AssertTop(dialog);
             var buttons = Buttons(dialog);
             foreach (var button in buttons)
             {
@@ -172,7 +212,7 @@ namespace Tests.GUI
             Assert.IsTrue(dialog.ClientRectangle.Contains(checkbox.Bounds), "checkbox inside the window");
             Assert.GreaterOrEqual(checkbox.Top, Find<LinkLabel>(dialog, "RollbackLinkLabel").Bottom,
                                   "links above the checkbox");
-            foreach (var button in Buttons(dialog))
+            foreach (var button in BottomButtons(dialog))
             {
                 Assert.IsFalse(button.Bounds.IntersectsWith(checkbox.Bounds), button.Name + " covers the checkbox");
                 Assert.GreaterOrEqual(button.Top, Find<LinkLabel>(dialog, "RollbackLinkLabel").Bottom,
@@ -181,7 +221,12 @@ namespace Tests.GUI
         }
 
         private static Button[] Buttons(ManageGameInstancesDialog dialog)
-            => new string[] { "ForgetButton", "RenameButton", "AddNewButton", "SelectButton" }
+            => BottomButtons(dialog).Concat(new string[] { "CreateButton", "AddNewButton" }
+                                                .Select(name => Find<Button>(dialog, name)))
+                                    .ToArray();
+
+        private static Button[] BottomButtons(ManageGameInstancesDialog dialog)
+            => new string[] { "ForgetButton", "RenameButton", "SelectButton" }
                    .Select(name => Find<Button>(dialog, name))
                    .ToArray();
 

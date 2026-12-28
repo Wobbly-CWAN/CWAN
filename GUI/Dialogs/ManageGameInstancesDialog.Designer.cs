@@ -36,6 +36,7 @@ namespace CKAN.GUI
             ""}, -1);
             this.GameInstancesListView = new ThemedListView();
             this.GameInstallName = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
+            this.GameInstallType = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
             this.Game = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
             this.GameInstallVersion = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
             this.GamePlayTime = ((System.Windows.Forms.ColumnHeader)(new System.Windows.Forms.ColumnHeader()));
@@ -56,6 +57,8 @@ namespace CKAN.GUI
             this.RenameButton = new System.Windows.Forms.Button();
             this.SetAsDefaultCheckbox = new System.Windows.Forms.CheckBox();
             this.ForgetButton = new System.Windows.Forms.Button();
+            this.CreateButton = new System.Windows.Forms.Button();
+            this.AddSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.AddNewMenu.SuspendLayout();
             this.SuspendLayout();
             //
@@ -67,6 +70,7 @@ namespace CKAN.GUI
             this.GameInstancesListView.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.GameInstancesListView.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {
             this.GameInstallName,
+            this.GameInstallType,
             this.Game,
             this.GameInstallVersion,
             this.GameInstallStatus,
@@ -76,10 +80,10 @@ namespace CKAN.GUI
             this.GameInstancesListView.HideSelection = false;
             this.GameInstancesListView.Items.AddRange(new System.Windows.Forms.ListViewItem[] {
             listViewItem1});
-            this.GameInstancesListView.Location = new System.Drawing.Point(12, 36);
+            this.GameInstancesListView.Location = new System.Drawing.Point(12, 48);
             this.GameInstancesListView.MultiSelect = false;
             this.GameInstancesListView.Name = "GameInstancesListView";
-            this.GameInstancesListView.Size = new System.Drawing.Size(616, 278);
+            this.GameInstancesListView.Size = new System.Drawing.Size(736, 291);
             this.GameInstancesListView.TabIndex = 0;
             this.GameInstancesListView.UseCompatibleStateImageBehavior = false;
             this.GameInstancesListView.View = System.Windows.Forms.View.Details;
@@ -123,7 +127,7 @@ namespace CKAN.GUI
             this.HeaderLabel.AutoEllipsis = true;
             this.HeaderLabel.Location = new System.Drawing.Point(12, 10);
             this.HeaderLabel.Name = "HeaderLabel";
-            this.HeaderLabel.Size = new System.Drawing.Size(616, 20);
+            this.HeaderLabel.Size = new System.Drawing.Size(464, 28);
             //
             // GameInstallStatus
             //
@@ -133,6 +137,10 @@ namespace CKAN.GUI
             //
             this.GameInstallName.Width = 130;
             resources.ApplyResources(this.GameInstallName, "GameInstallName");
+            //
+            // GameInstallType
+            //
+            this.GameInstallType.Width = 105;
             //
             // Game
             //
@@ -161,10 +169,10 @@ namespace CKAN.GUI
             this.SetAsDefaultCheckbox.AutoSize = true;
             this.SetAsDefaultCheckbox.AutoCheck = false;
             this.SetAsDefaultCheckbox.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.SetAsDefaultCheckbox.Location = new System.Drawing.Point(12, 324);
+            this.SetAsDefaultCheckbox.Location = new System.Drawing.Point(12, 349);
             this.SetAsDefaultCheckbox.Name = "SetAsDefaultCheckbox";
             this.SetAsDefaultCheckbox.Size = new System.Drawing.Size(91, 17);
-            this.SetAsDefaultCheckbox.TabIndex = 4;
+            this.SetAsDefaultCheckbox.TabIndex = 6;
             this.SetAsDefaultCheckbox.UseVisualStyleBackColor = true;
             this.SetAsDefaultCheckbox.Click += new System.EventHandler(this.SetAsDefaultCheckbox_Click);
             resources.ApplyResources(this.SetAsDefaultCheckbox, "SetAsDefaultCheckbox");
@@ -175,7 +183,7 @@ namespace CKAN.GUI
             this.ForgetButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowOnly;
             this.ForgetButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.ForgetButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.ForgetButton.Location = new System.Drawing.Point(150, 320);
+            this.ForgetButton.Location = new System.Drawing.Point(270, 345);
             this.ForgetButton.Name = "ForgetButton";
             this.ForgetButton.Size = new System.Drawing.Size(80, 23);
             this.ForgetButton.TabIndex = 5;
@@ -189,10 +197,10 @@ namespace CKAN.GUI
             this.RenameButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowOnly;
             this.RenameButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.RenameButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.RenameButton.Location = new System.Drawing.Point(236, 320);
+            this.RenameButton.Location = new System.Drawing.Point(356, 345);
             this.RenameButton.Name = "RenameButton";
             this.RenameButton.Size = new System.Drawing.Size(80, 23);
-            this.RenameButton.TabIndex = 3;
+            this.RenameButton.TabIndex = 4;
             this.RenameButton.UseVisualStyleBackColor = true;
             this.RenameButton.Click += new System.EventHandler(this.RenameButton_Click);
             resources.ApplyResources(this.RenameButton, "RenameButton");
@@ -201,24 +209,25 @@ namespace CKAN.GUI
             //
             this.AddNewButton.AutoSize = true;
             this.AddNewButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowOnly;
-            this.AddNewButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.AddNewButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.AddNewButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.AddNewButton.Location = new System.Drawing.Point(322, 320);
+            this.AddNewButton.Location = new System.Drawing.Point(658, 10);
             this.AddNewButton.Padding = new System.Windows.Forms.Padding(0);
             this.AddNewButton.Menu = this.AddNewMenu;
             this.AddNewButton.Name = "AddNewButton";
-            this.AddNewButton.Size = new System.Drawing.Size(160, 23);
-            this.AddNewButton.TabIndex = 2;
+            this.AddNewButton.Size = new System.Drawing.Size(90, 23);
+            this.AddNewButton.TabIndex = 3;
             this.AddNewButton.UseVisualStyleBackColor = true;
             resources.ApplyResources(this.AddNewButton, "AddNewButton");
             //
             // AddNewMenu
             //
             this.AddNewMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.AddSourceMenuItem,
             this.AddToCKANMenuItem,
-            this.ImportFromSteamMenuItem,
-            this.CloneGameInstanceMenuItem});
+            this.CloneGameInstanceMenuItem,
+            this.AddSeparator,
+            this.AddSourceMenuItem,
+            this.ImportFromSteamMenuItem});
             this.AddNewMenu.Name = "AddNewMenu";
             this.AddNewMenu.Size = new System.Drawing.Size(222, 48);
             //
@@ -256,7 +265,7 @@ namespace CKAN.GUI
             this.SelectButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.SelectButton.Enabled = false;
             this.SelectButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.SelectButton.Location = new System.Drawing.Point(488, 320);
+            this.SelectButton.Location = new System.Drawing.Point(608, 345);
             this.SelectButton.Name = "SelectButton";
             this.SelectButton.Size = new System.Drawing.Size(140, 23);
             this.SelectButton.TabIndex = 1;
@@ -264,16 +273,35 @@ namespace CKAN.GUI
             this.SelectButton.Click += new System.EventHandler(this.SelectButton_Click);
             resources.ApplyResources(this.SelectButton, "SelectButton");
             //
+            // AddSeparator
+            //
+            this.AddSeparator.Name = "AddSeparator";
+            this.AddSeparator.Size = new System.Drawing.Size(213, 6);
+            //
+            // CreateButton
+            //
+            this.CreateButton.AutoSize = true;
+            this.CreateButton.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowOnly;
+            this.CreateButton.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.CreateButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.CreateButton.Location = new System.Drawing.Point(482, 10);
+            this.CreateButton.Name = "CreateButton";
+            this.CreateButton.Size = new System.Drawing.Size(170, 23);
+            this.CreateButton.TabIndex = 2;
+            this.CreateButton.UseVisualStyleBackColor = true;
+            this.CreateButton.Click += new System.EventHandler(this.CreateButton_Click);
+            //
             // ManageGameInstancesDialog
             //
             this.AcceptButton = this.SelectButton;
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(640, 355);
+            this.ClientSize = new System.Drawing.Size(760, 380);
             this.Controls.Add(this.ForgetButton);
             this.Controls.Add(this.SetAsDefaultCheckbox);
             this.Controls.Add(this.RenameButton);
             this.Controls.Add(this.AddNewButton);
+            this.Controls.Add(this.CreateButton);
             this.Controls.Add(this.SelectButton);
             this.Controls.Add(this.GameInstancesListView);
             this.Controls.Add(this.HeaderLabel);
@@ -281,7 +309,7 @@ namespace CKAN.GUI
             this.MaximizeBox = false;
             this.HelpButton = true;
             this.Icon = EmbeddedImages.AppIcon;
-            this.MinimumSize = new System.Drawing.Size(654, 200);
+            this.MinimumSize = new System.Drawing.Size(654, 240);
             this.Name = "ManageGameInstancesDialog";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterParent;
             resources.ApplyResources(this, "$this");
@@ -296,6 +324,7 @@ namespace CKAN.GUI
 
         private CKAN.GUI.ThemedListView GameInstancesListView;
         private System.Windows.Forms.ColumnHeader GameInstallName;
+        private System.Windows.Forms.ColumnHeader GameInstallType;
         private System.Windows.Forms.ColumnHeader Game;
         private System.Windows.Forms.ColumnHeader GameInstallVersion;
         private System.Windows.Forms.ColumnHeader GamePlayTime;
@@ -316,5 +345,7 @@ namespace CKAN.GUI
         private System.Windows.Forms.Button RenameButton;
         private System.Windows.Forms.CheckBox SetAsDefaultCheckbox;
         private System.Windows.Forms.Button ForgetButton;
+        private System.Windows.Forms.Button CreateButton;
+        private System.Windows.Forms.ToolStripSeparator AddSeparator;
     }
 }

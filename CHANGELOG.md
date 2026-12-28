@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - [GUI] Relationships tab improvements (#4631 by: HebaruSan)
 - [Core] Improve error messages for provide conflicts (#4608 by: Phantomical; reviewed: HebaruSan)
 - [Multiple] Support Windows text scaling setting on net10 (#4677 by: HebaruSan)
+- [GUI] Clearer names in the File menu and the instances window, a Type column that tells base games from modded instances, and a Create modded instance button that is always there
 
 ### Bugfixes
 
