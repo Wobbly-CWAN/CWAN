@@ -1683,6 +1683,16 @@ namespace CKAN.IO
                         .ToArray();
 
         /// <summary>
+        /// CWAN fork: the installed versions that updates replace. A check of the changes has
+        /// to leave them out, as Upgrade does, or the new versions conflict with them.
+        /// </summary>
+        public static CkanModule[] ReplacedBy(IRegistryQuerier        registry,
+                                              IEnumerable<CkanModule> toUpgrade)
+            => toUpgrade.Select(m => registry.InstalledModule(m.identifier)?.Module)
+                        .OfType<CkanModule>()
+                        .ToArray();
+
+        /// <summary>
         /// Turn "remove version A + install version B" of the same installed mod into an upgrade to B,
         /// so it is resolved together with the other upgrades instead of before them.
         /// The GUI produces such pairs when an upgrade's target differs from GUIMod.LatestAvailableMod,

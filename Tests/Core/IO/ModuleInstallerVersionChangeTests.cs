@@ -132,6 +132,35 @@ namespace Tests.Core.IO
             });
         }
 
+        // CWAN fork: what the recommendations page and the failed downloads box check
+        [Test]
+        public void ReplacedBy_NewModConflictsWithOldVersion_OnlyWithoutIt()
+        {
+            WithSetup((inst, installer, regMgr, downloader) =>
+            {
+                var registry = regMgr.registry;
+                var newMod   = M(@"{
+                    ""spec_version"": 1,
+                    ""identifier"": ""NW"",
+                    ""author"": ""x"",
+                    ""version"": ""1.0"",
+                    ""download"": ""https://github.com/"",
+                    ""conflicts"": [ { ""name"": ""MT"", ""max_version"": ""0.4.5"" } ]
+                }");
+                var changes  = new[] { newMod, M(MT048) };
+
+                var replaced = ModuleInstaller.ReplacedBy(registry, changes);
+
+                CollectionAssert.AreEqual(new[] { "MT 0.4.5" }, Names(replaced));
+                RelationshipResolver Resolve(CkanModule[] remove)
+                    => new RelationshipResolver(changes, remove,
+                                                RelationshipResolverOptions.DependsOnlyOpts(inst.StabilityToleranceConfig),
+                                                registry, inst.Game, inst.VersionCriteria());
+                Assert.Throws<InconsistentKraken>(() => Resolve(Array.Empty<CkanModule>()));
+                Assert.DoesNotThrow(() => Resolve(replaced));
+            });
+        }
+
         // CWAN fork: new mods and updates in one Upgrade
         [Test]
         public void WithUpgrades_InstalledMods_OnlyOtherVersionsReplaced()

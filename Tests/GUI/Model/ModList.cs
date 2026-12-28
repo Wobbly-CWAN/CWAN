@@ -1340,6 +1340,120 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: the old version of a mod that is updated too doesn't count as a conflict
+
+        private static readonly string[] MapAndBuild = new string[]
+        {
+            @"{ ""identifier"": ""Map"",   ""version"": ""1.0"" }",
+            @"{ ""identifier"": ""Map"",   ""version"": ""2.0"",
+                ""conflicts"": [ { ""name"": ""Build"", ""max_version"": ""1.0"" } ] }",
+            @"{ ""identifier"": ""Build"", ""version"": ""1.0"" }",
+            @"{ ""identifier"": ""Build"", ""version"": ""2.0"",
+                ""depends"": [ { ""name"": ""Map"", ""min_version"": ""2.0"" } ] }",
+        };
+
+        [TestCase("Map",          TestName = "FullChangeSet_TickModThatConflictsWithOldVersion_BothUpdated"),
+         TestCase("Build",        TestName = "FullChangeSet_TickModWhoseOldVersionConflicts_BothUpdated"),
+         TestCase("Map", "Build", TestName = "FullChangeSet_UpdateAllWithOldConflict_BothUpdated")]
+        public void FullChangeSet_OldVersionConflicts_BothUpdated(params string[] ticked)
+        {
+            WithKit(MapAndBuild, (inst, registry, repoData, labels, cache) =>
+            {
+                Register(registry, inst, "Map", "Build");
+                var modlist = MakeModList(registry, repoData, inst, labels, cache, out var grid);
+                foreach (var ident in ticked)
+                {
+                    var gmod = modlist.Modules.Single(m => m.Identifier == ident);
+                    gmod.SelectedMod = gmod.ChosenUpdate;
+                }
+
+                var (changes, conflicts) = Full(registry, inst, Compute(modlist, registry, inst, grid));
+
+                CollectionAssert.AreEqual(new string[] { "Update Build 2.0", "Update Map 2.0" }, changes);
+                Assert.IsEmpty(conflicts);
+            });
+        }
+
+        // The changes are given as "mod version". Map, Build, Kit and User are installed as 1.0.
+        [TestCase(new string[] { "Map 2.0", "Build 2.0" },
+                  new string[] { },
+                  TestName = "FullChangeSet_BothUpdated_NoConflictAndDependentStays"),
+         TestCase(new string[] { "Kit 2.0", "Build 2.0" },
+                  new string[] { },
+                  TestName = "FullChangeSet_OldVersionDeclaresTheConflict_NoConflict"),
+         TestCase(new string[] { "New 1.0", "Build 2.0" },
+                  new string[] { },
+                  TestName = "FullChangeSet_NewModConflictsWithOldVersion_NoConflict"),
+         TestCase(new string[] { "Map 2.0" },
+                  new string[] { "Build 1.0 conflicts with Map 2.0" },
+                  TestName = "FullChangeSet_OldVersionStays_StillAConflict"),
+         TestCase(new string[] { "New 1.0" },
+                  new string[] { "Build 1.0 conflicts with New 1.0" },
+                  TestName = "FullChangeSet_NewModAndOldVersionStays_StillAConflict"),
+         TestCase(new string[] { "Map 2.0", "Build 3.0" },
+                  new string[] { "Build 3.0 conflicts with Map 2.0" },
+                  TestName = "FullChangeSet_NewVersionsConflict_StillAConflict")]
+        public void FullChangeSet_ConflictWithOldVersion_OnlyIfItStays(string[] changing,
+                                                                       string[] expected)
+        {
+            WithKit(new string[]
+            {
+                @"{ ""identifier"": ""Map"",   ""version"": ""1.0"" }",
+                @"{ ""identifier"": ""Map"",   ""version"": ""2.0"",
+                    ""conflicts"": [ { ""name"": ""Build"", ""version"": ""1.0"" },
+                                     { ""name"": ""Build"", ""version"": ""3.0"" } ] }",
+                @"{ ""identifier"": ""Build"", ""version"": ""1.0"",
+                    ""conflicts"": [ { ""name"": ""Kit"", ""min_version"": ""2.0"" } ] }",
+                @"{ ""identifier"": ""Build"", ""version"": ""2.0"" }",
+                @"{ ""identifier"": ""Build"", ""version"": ""3.0"" }",
+                @"{ ""identifier"": ""User"",  ""version"": ""1.0"",
+                    ""depends"": [ { ""name"": ""Build"" } ] }",
+                @"{ ""identifier"": ""New"",   ""version"": ""1.0"",
+                    ""conflicts"": [ { ""name"": ""Build"", ""max_version"": ""1.0"" } ] }",
+            }, (inst, registry, repoData, labels, cache) =>
+            {
+                Register(registry, inst, "Map", "Build", "User");
+                var config = ServiceLocator.Container.Resolve<CKAN.Configuration.IConfiguration>();
+                var user   = changing.Select(ch => ch.Split(' '))
+                                     .Select(ch => Version(registry, ch[0], ch[1]))
+                                     .Select(m => registry.InstalledModule(m.identifier)?.Module is CkanModule old
+                                                      ? new ModUpgrade(old, m, config)
+                                                      : new ModChange(m, GUIModChangeType.Install, config))
+                                     .ToHashSet();
+
+                var (changes, conflicts) = Full(registry, inst, user);
+
+                CollectionAssert.AreEquivalent(changing, changes.Select(ch => ch.Substring(ch.IndexOf(' ') + 1)));
+                // Some conflicts are listed in both directions
+                CollectionAssert.IsSubsetOf(expected, conflicts);
+                Assert.AreEqual(expected.Length > 0, conflicts.Length > 0);
+            });
+        }
+
+        private static void Register(CKAN.Registry registry, CKAN.GameInstance inst,
+                                     params string[] identifiers)
+        {
+            foreach (var ident in identifiers)
+            {
+                registry.RegisterModule(Version(registry, ident, "1.0"),
+                                        Array.Empty<string>(), inst, false);
+            }
+        }
+
+        private static (string[] changes, string[] conflicts) Full(CKAN.Registry      registry,
+                                                                   CKAN.GameInstance  inst,
+                                                                   HashSet<ModChange> user)
+        {
+            var full = ModList.ComputeFullChangeSetFromUserChangeSet(
+                           registry, user,
+                           ServiceLocator.Container.Resolve<CKAN.Configuration.IConfiguration>(), inst);
+            // The rows are colored by one and Apply goes by it, the status bar shows the other
+            Assert.AreEqual(full.Item2.Count > 0, full.Item3.Count > 0);
+            return (full.Item1.Select(ch => $"{ch.ChangeType} {((ch as ModUpgrade)?.targetMod ?? ch.Mod)}")
+                              .ToArray(),
+                    full.Item3.ToArray());
+        }
+
         /// <summary>
         /// Sort the GUI table by Max KSP Version
         /// and then perform a repo operation.

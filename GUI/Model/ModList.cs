@@ -13,6 +13,7 @@ using log4net;
 using CKAN.Configuration;
 using CKAN.Versioning;
 using CKAN.Games;
+using CKAN.IO;
 using CKAN.Extensions;
 
 namespace CKAN.GUI
@@ -776,7 +777,10 @@ namespace CKAN.GUI
             }
 
             // Get as many dependencies as we can, but leave decisions and prompts for installation time
-            var resolver = new RelationshipResolver(toInstall, toRemove,
+            // CWAN fork: not in toRemove, because the mods that need an updated one stay
+            var replaced = ModuleInstaller.ReplacedBy(registry, changeSet.OfType<ModUpgrade>()
+                                                                         .Select(ch => ch.targetMod));
+            var resolver = new RelationshipResolver(toInstall, toRemove.Concat(replaced),
                                                     conflictOptions(stabilityTolerance),
                                                     registry, game, version);
 

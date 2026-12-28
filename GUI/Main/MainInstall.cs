@@ -209,7 +209,9 @@ namespace CKAN.GUI
                     {
                         tabController.ShowTab(ChooseRecommendedModsTabPage.Name, 3);
                         ChooseRecommendedMods.LoadRecommendations(
-                            registry, toInstall, allUninstalling,
+                            // CWAN fork: with the updates, or a new mod conflicts with a version that's replaced
+                            registry, toInstall.Concat(toUpgrade).ToArray(),
+                            allUninstalling.Concat(ModuleInstaller.ReplacedBy(registry, toUpgrade)).ToArray(),
                             CurrentInstance.VersionCriteria(), Manager.Cache,
                             CurrentInstance.Game, labels, coreConfig, configuration,
                             recommendations, suggestions, supporters);
@@ -334,7 +336,10 @@ namespace CKAN.GUI
                                 // Get full changeset (toInstall only includes user's selections, not dependencies)
                                 var crit = CurrentInstance.VersionCriteria();
                                 var fullChangeset = new RelationshipResolver(
-                                    toInstall.Concat(toUpgrade), toUninstall, options, registry, CurrentInstance.Game, crit
+                                    toInstall.Concat(toUpgrade),
+                                    // CWAN fork: this throws if an update conflicts with a version that's replaced
+                                    toUninstall.Concat(ModuleInstaller.ReplacedBy(registry, toUpgrade)),
+                                    options, registry, CurrentInstance.Game, crit
                                 ).ModList().ToList();
                                 DownloadsFailedDialog? dfd = null;
                                 Util.Invoke(this, () =>
