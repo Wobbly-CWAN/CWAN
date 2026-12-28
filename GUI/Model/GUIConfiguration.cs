@@ -117,6 +117,29 @@ namespace CKAN.GUI
         }
 
         /// <summary>
+        /// CWAN fork: whether the columns most players don't need have been hidden
+        /// </summary>
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
+        [DefaultValue(false)]
+        public bool HidColumnsOnce = false;
+
+        /// <summary>
+        /// CWAN fork: hide them once per instance. A column shown again stays.
+        /// </summary>
+        /// <returns>true if they were hidden now</returns>
+        internal bool HideExtraColumnsOnce()
+        {
+            if (HidColumnsOnce)
+            {
+                return false;
+            }
+            SetColumnVisibility("AutoInstalled",     false);
+            SetColumnVisibility("GameCompatibility", false);
+            HidColumnsOnce = true;
+            return true;
+        }
+
+        /// <summary>
         /// Stores whether main window was maximised or not
         /// <para> Value is the default - window not maximised</para>
         /// </summary>
@@ -174,9 +197,14 @@ namespace CKAN.GUI
 
         public static GUIConfiguration LoadOrCreateConfiguration(GameInstance instance,
                                                                  List<string> defaultCommandLines)
-            => LoadJSON(ConfigPath(instance))
-               ?? LoadXML(instance, defaultCommandLines)
-               ?? new GUIConfiguration { CommandLines = defaultCommandLines };
+        {
+            var configuration = LoadJSON(ConfigPath(instance))
+                                ?? LoadXML(instance, defaultCommandLines)
+                                ?? new GUIConfiguration { CommandLines = defaultCommandLines };
+            // CWAN fork: the window saves it with its other settings
+            configuration.HideExtraColumnsOnce();
+            return configuration;
+        }
 
         private const string filename       = "GUIConfig.json";
         private const string legacyFilename = "GUIConfig.xml";

@@ -125,6 +125,52 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: two columns are hidden once
+        [Test]
+        public void LoadOrCreateConfiguration_OldFile_HidesTwoColumnsOnce()
+        {
+            using (var inst = new DisposableKSP())
+            {
+                File.WriteAllText(Path.Combine(inst.KSP.CkanDir, "GUIConfig.json"),
+                                  @"{ ""HiddenColumnNames"": [ ""Author"" ] }");
+
+                var result = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, new SteamLibrary(null));
+
+                CollectionAssert.AreEquivalent(new string[] { "Author", "AutoInstalled", "GameCompatibility" },
+                                               result.HiddenColumnNames);
+                Assert.IsTrue(result.HidColumnsOnce);
+            }
+        }
+
+        [Test]
+        public void LoadOrCreateConfiguration_ShownAgain_StaysShown()
+        {
+            using (var inst = new DisposableKSP())
+            {
+                var config = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, new SteamLibrary(null));
+                config.SetColumnVisibility("AutoInstalled", true);
+                config.Save(inst.KSP);
+
+                var result = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, new SteamLibrary(null));
+
+                CollectionAssert.DoesNotContain(result.HiddenColumnNames, "AutoInstalled");
+                CollectionAssert.Contains(result.HiddenColumnNames, "GameCompatibility");
+            }
+        }
+
+        [Test]
+        public void LoadOrCreateConfiguration_NoFile_HidesTwoColumns()
+        {
+            using (var inst = new DisposableKSP())
+            {
+                var result = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, new SteamLibrary(null));
+
+                CollectionAssert.AreEquivalent(new string[] { "AutoInstalled", "GameCompatibility" },
+                                               result.HiddenColumnNames);
+                Assert.IsTrue(result.HidColumnsOnce);
+            }
+        }
+
         [Test]
         public void SetColumnVisibility_HideAndShow_Works()
         {

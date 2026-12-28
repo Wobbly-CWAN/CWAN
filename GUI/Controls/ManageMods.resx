@@ -122,6 +122,8 @@
   <data name="RefreshToolButton.Text" xml:space="preserve"><value>Refresh</value></data>
   <data name="UpdateAllToolButton.Text" xml:space="preserve"><value>Update all</value></data>
   <data name="ApplyToolButton.Text" xml:space="preserve"><value>Apply</value></data>
+  <data name="ColumnsToolButton.Text" xml:space="preserve"><value>Columns</value></data>
+  <data name="ColumnsToolButton.ToolTipText" xml:space="preserve"><value>Choose which columns to show</value></data>
   <data name="FilterToolButton.Text" xml:space="preserve"><value>Filters</value></data>
   <data name="FilterCompatibleButton.Text" xml:space="preserve"><value>Compatible</value></data>
   <data name="FilterInstalledButton.Text" xml:space="preserve"><value>Installed</value></data>

@@ -253,8 +253,29 @@ namespace CKAN.GUI
                                .ToHashSet();
                 if (MainModList != null)
                 {
+                    // CWAN fork: updates the player didn't pick, and who needs them
+                    var comesAlong = (ChangeSet ?? Enumerable.Empty<ModChange>())
+                        .OfType<ModUpgrade>()
+                        .Where(ch => !ch.IsUserRequested)
+                        .GroupBy(ch => ch.Mod.identifier)
+                        .ToDictionary(grp => grp.Key,
+                                      grp => string.Join(", ", grp.SelectMany(ch => ch.Reasons)
+                                                                  .OfType<SelectionReason.RelationshipReason>()
+                                                                  .Select(r => r.Parent.name)
+                                                                  .Distinct()));
                     foreach ((string ident, DataGridViewRow row) in MainModList.full_list_of_mod_rows)
                     {
+                        if (row.Cells[UpdateCol.Index] is UpdateButtonCell button)
+                        {
+                            var names = comesAlong.TryGetValue(ident, out var parents) ? parents : null;
+                            var changed = button.ComesAlongFor != names;
+                            button.ComesAlongFor = names;
+                            SetUpdateCellToolTip(row);
+                            if (changed && ModGrid.Rows.Contains(row) && row.Index >= 0)
+                            {
+                                ModGrid.InvalidateCell(button);
+                            }
+                        }
                         if (removing.Contains(ident))
                         {
                             // Set strikeout font for rows being uninstalled
@@ -268,6 +289,29 @@ namespace CKAN.GUI
                     }
                 }
             });
+        }
+
+        /// <summary>
+        /// CWAN fork: what clicking the update button does. A conflict's text goes first.
+        /// </summary>
+        private void SetUpdateCellToolTip(DataGridViewRow row)
+        {
+            if (row.Cells[UpdateCol.Index] is UpdateButtonCell button
+                && row.Tag is GUIMod gmod)
+            {
+                button.ToolTipText =
+                    Conflicts != null && Conflicts.TryGetValue(gmod, out var conflictText)
+                        ? conflictText
+                    : button.ComesAlongFor != null
+                        ? string.Format(Properties.Resources.ManageModsUpdateComesAlongToolTip,
+                                        button.ComesAlongFor)
+                    : button.Value is true
+                        ? Properties.Resources.ManageModsUpdateQueuedToolTip
+                    : (gmod.ChosenUpdate ?? gmod.HeldUpdate) is CkanModule update
+                        ? string.Format(Properties.Resources.ManageModsUpdateButtonToolTip,
+                                        gmod.Name, update.version)
+                        : "";
+            }
         }
 
         private IEnumerable<string> changeIdentifiersOfType(GUIModChangeType changeType)
@@ -341,6 +385,7 @@ namespace CKAN.GUI
                 if (tooltip == null && row.Tag is GUIMod rowMod)
                 {
                     ModList.SetLatestVersionCell(row, rowMod);
+                    SetUpdateCellToolTip(row);
                 }
                 if (row.Visible)
                 {
@@ -904,8 +949,9 @@ namespace CKAN.GUI
                       e.Exception);
         }
 
-        private void ShowHeaderContextMenu(bool columns = true,
-                                           bool tags    = true)
+        private void ShowHeaderContextMenu(bool   columns = true,
+                                           bool   tags    = true,
+                                           Point? at      = null)
         {
             if (!columns && !tags)
             {
@@ -961,7 +1007,18 @@ namespace CKAN.GUI
             }
 
             // Show the context menu on cursor position.
-            ModListHeaderContextMenuStrip.Show(Cursor.Position);
+            // CWAN fork: or where the caller says
+            ModListHeaderContextMenuStrip.Show(at ?? Cursor.Position);
+        }
+
+        // CWAN fork: the columns, without having to know about the header's right click
+        private void ColumnsToolButton_Click(object? sender, EventArgs? e)
+        {
+            ShowHeaderContextMenu(tags: false,
+                                  at: ColumnsToolButton.IsOnOverflow
+                                          ? (Point?)null
+                                          : Toolbar.PointToScreen(new Point(ColumnsToolButton.Bounds.Left,
+                                                                            ColumnsToolButton.Bounds.Bottom)));
         }
 
         /// <summary>
@@ -1143,6 +1200,14 @@ namespace CKAN.GUI
                 return;
             }
             if (e.RowIndex < 0)
+            {
+                return;
+            }
+            // CWAN fork: the other boxes are clicked on their own. Toggling Installed too
+            // would mark the mod for removal.
+            if (e.ColumnIndex == UpdateCol.Index
+                || e.ColumnIndex == ReplaceCol.Index
+                || e.ColumnIndex == AutoInstalled.Index)
             {
                 return;
             }

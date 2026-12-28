@@ -753,4 +753,9 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="MainPlayReinstall" xml:space="preserve"><value>Reinstall them</value></data>
   <data name="MainPlayUpdate" xml:space="preserve"><value>Update it</value></data>
   <data name="MainPlayShowCopies" xml:space="preserve"><value>Show instances</value></data>
+  <data name="ManageModsUpdateButton" xml:space="preserve"><value>Update</value></data>
+  <data name="ManageModsUpdateQueued" xml:space="preserve"><value>Queued</value></data>
+  <data name="ManageModsUpdateButtonToolTip" xml:space="preserve"><value>Update {0} to {1}</value></data>
+  <data name="ManageModsUpdateQueuedToolTip" xml:space="preserve"><value>Waiting in the queue. Click to take it back.</value></data>
+  <data name="ManageModsUpdateComesAlongToolTip" xml:space="preserve"><value>Comes along: {0} needs it</value></data>
 </root>

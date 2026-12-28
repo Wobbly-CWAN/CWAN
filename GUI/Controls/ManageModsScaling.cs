@@ -30,6 +30,11 @@ namespace CKAN.GUI
                                         Math.Min(HeaderWidth(column, factor),
                                                  (int)Math.Round(80 * factor)));
                 }
+                if (column == UpdateCol)
+                {
+                    // The whole button, however wide its text
+                    newWidth = Math.Max(newWidth, UpdateButtonWidth(factor));
+                }
                 newWidth = Math.Max(newWidth, newMinimum);
                 // A width under the minimum is raised to it
                 if (newWidth >= column.Width)
@@ -51,6 +56,13 @@ namespace CKAN.GUI
                            .Width
                + ModGrid.ColumnHeadersDefaultCellStyle.Padding.Horizontal
                + (int)Math.Round(8 * factor);
+
+        private int UpdateButtonWidth(float factor)
+            => Math.Max(TextRenderer.MeasureText(Properties.Resources.ManageModsUpdateButton,
+                                                 ModGrid.Font).Width,
+                        TextRenderer.MeasureText(Properties.Resources.ManageModsUpdateQueued,
+                                                 ModGrid.Font).Width)
+               + (int)Math.Round(20 * factor);
 
         private void RememberColumnWidths()
         {

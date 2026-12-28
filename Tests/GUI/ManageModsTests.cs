@@ -345,7 +345,12 @@ namespace Tests.GUI
                                                               ?? update.DataGridView.Font).Width
                                  + update.DataGridView.ColumnHeadersDefaultCellStyle.Padding.Horizontal
                                  + 8 * factor;
-                    var expected = Math.Max(46 * factor, Math.Min(header, 80 * factor));
+                    // CWAN fork: and the whole update button
+                    var button = new string[] { CKAN.GUI.Properties.Resources.ManageModsUpdateButton,
+                                                CKAN.GUI.Properties.Resources.ManageModsUpdateQueued }
+                                     .Max(text => TextRenderer.MeasureText(text, update.DataGridView.Font).Width)
+                                 + (int)Math.Round(20 * factor);
+                    var expected = Math.Max(Math.Max(46 * factor, Math.Min(header, 80 * factor)), button);
                     Assert.That((float)update.Width, Is.EqualTo(expected).Within(1), $"factor {factor}");
                     Assert.That((float)name.MinimumWidth, Is.EqualTo(minimum * factor).Within(1));
                     Assert.GreaterOrEqual(name.Width, name.MinimumWidth);
@@ -400,6 +405,126 @@ namespace Tests.GUI
                 }
                 form.Close();
             }
+        }
+
+        // CWAN fork: the update button
+        [Test]
+        [Category("Display")]
+        public void UpdateCell_ModWithUpdate_IsUpdateButton()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var cell = UpdateCell(manageMods, list, "Kit");
+
+                Assert.AreEqual(UpdateButtonCell.Look.Update, cell.CurrentLook);
+                Assert.AreEqual(CKAN.GUI.Properties.Resources.ManageModsUpdateButton, cell.ButtonText);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void UpdateCell_TickedAndBack_QueuedThenUpdate()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var cell = UpdateCell(manageMods, list, "Kit");
+
+                cell.Value = true;
+
+                CollectionAssert.AreEquivalent(new string[] { "Update Kit 2.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+                Assert.AreEqual(UpdateButtonCell.Look.Queued, cell.CurrentLook);
+                Assert.AreEqual(CKAN.GUI.Properties.Resources.ManageModsUpdateQueuedToolTip,
+                                cell.ToolTipText);
+
+                cell.Value = false;
+
+                Assert.IsEmpty(manageMods.PendingChangeSet);
+                Assert.AreEqual(UpdateButtonCell.Look.Update, cell.CurrentLook);
+                Assert.AreEqual(string.Format(CKAN.GUI.Properties.Resources.ManageModsUpdateButtonToolTip,
+                                              // The name MergeWithDefaults gives every mod
+                                              "A mod or modpack", "2.0"),
+                                cell.ToolTipText);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void UpdateCell_NeededByNewMod_ComesAlong()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var cell  = UpdateCell(manageMods, list, "Kit");
+                var multi = list.full_list_of_mod_rows["Multi"].Cells[Column(manageMods, "Installed").Index];
+
+                multi.Value = true;
+
+                Assert.AreEqual(UpdateButtonCell.Look.Queued, cell.CurrentLook);
+                Assert.AreEqual(false, cell.Value);
+                Assert.AreEqual(string.Format(CKAN.GUI.Properties.Resources.ManageModsUpdateComesAlongToolTip,
+                                              "A mod or modpack"),
+                                cell.ToolTipText);
+
+                multi.Value = false;
+
+                Assert.AreEqual(UpdateButtonCell.Look.Update, cell.CurrentLook);
+                Assert.IsNull(cell.ComesAlongFor);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void DoubleClick_OnUpdateCell_NotRemoved()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var installed = Column(manageMods, "Installed");
+                var grid      = installed.DataGridView!;
+                var row       = list.full_list_of_mod_rows["Kit"];
+                void DoubleClick(string column)
+                    => typeof(ManageMods).GetMethod("ModGrid_CellMouseDoubleClick",
+                                                    BindingFlags.NonPublic | BindingFlags.Instance)!
+                                         .Invoke(manageMods, new object[]
+                                         {
+                                             grid,
+                                             new DataGridViewCellMouseEventArgs(
+                                                 Column(manageMods, column).Index, row.Index, 0, 0,
+                                                 new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0)),
+                                         });
+
+                DoubleClick("UpdateCol");
+                Assert.AreEqual(true, row.Cells[installed.Index].Value);
+
+                DoubleClick("ModName");
+                Assert.AreEqual(false, row.Cells[installed.Index].Value);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void ApplyColumnScale_UpdateColumn_FitsButton()
+        {
+            using (var manageMods = new ManageMods())
+            {
+                var update = Column(manageMods, "UpdateCol");
+                foreach (var factor in new float[] { 1, 1.5f, 2, 3 })
+                {
+                    manageMods.ApplyColumnScale(factor);
+
+                    var text = new string[] { CKAN.GUI.Properties.Resources.ManageModsUpdateButton,
+                                              CKAN.GUI.Properties.Resources.ManageModsUpdateQueued }
+                                   .Max(t => TextRenderer.MeasureText(t, update.DataGridView!.Font).Width);
+                    Assert.GreaterOrEqual(update.Width, text + (int)Math.Round(20 * factor),
+                                          $"factor {factor}");
+                }
+            }
+        }
+
+        private static UpdateButtonCell UpdateCell(ManageMods manageMods, ModList list, string ident)
+        {
+            var cell = list.full_list_of_mod_rows[ident].Cells[Column(manageMods, "UpdateCol").Index];
+            Assert.IsInstanceOf<UpdateButtonCell>(cell);
+            return (UpdateButtonCell)cell;
         }
 
         private static string Describe(ModChange ch)

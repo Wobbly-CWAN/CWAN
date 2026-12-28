@@ -275,7 +275,7 @@ namespace CKAN.GUI
                 };
 
             var updating = mod.IsInstallable() && (mod.HasUpdate || mod.HeldUpdate != null)
-                ? (DataGridViewCell) new DataGridViewCheckBoxCell()
+                ? (DataGridViewCell) new UpdateButtonCell()
                 {
                     Value = myChange?.ChangeType == GUIModChangeType.Update
                 }

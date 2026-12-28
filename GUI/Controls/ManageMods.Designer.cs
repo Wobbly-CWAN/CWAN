@@ -38,6 +38,7 @@ namespace CKAN.GUI
             this.RefreshToolButton = new System.Windows.Forms.ToolStripMenuItem();
             this.UpdateAllToolButton = new System.Windows.Forms.ToolStripMenuItem();
             this.ApplyToolButton = new System.Windows.Forms.ToolStripMenuItem();
+            this.ColumnsToolButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterToolButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterCompatibleButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterInstalledButton = new System.Windows.Forms.ToolStripMenuItem();
@@ -111,7 +112,8 @@ namespace CKAN.GUI
             this.ApplyToolButton,
             this.FilterToolButton,
             this.NavBackwardToolButton,
-            this.NavForwardToolButton});
+            this.NavForwardToolButton,
+            this.ColumnsToolButton});
             this.Toolbar.CanOverflow = true;
             this.Toolbar.Location = new System.Drawing.Point(0, 0);
             this.Toolbar.Name = "Toolbar";
@@ -171,6 +173,15 @@ namespace CKAN.GUI
             this.ApplyToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.Never;
             this.ApplyToolButton.Click += new System.EventHandler(this.ApplyToolButton_Click);
             resources.ApplyResources(this.ApplyToolButton, "ApplyToolButton");
+            //
+            // ColumnsToolButton
+            //
+            this.ColumnsToolButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.ColumnsToolButton.Name = "ColumnsToolButton";
+            this.ColumnsToolButton.Size = new System.Drawing.Size(92, 56);
+            this.ColumnsToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
+            this.ColumnsToolButton.Click += new System.EventHandler(this.ColumnsToolButton_Click);
+            resources.ApplyResources(this.ColumnsToolButton, "ColumnsToolButton");
             //
             // FilterToolButton
             //
@@ -618,6 +629,7 @@ namespace CKAN.GUI
         private System.Windows.Forms.ToolStripMenuItem RefreshToolButton;
         private System.Windows.Forms.ToolStripMenuItem UpdateAllToolButton;
         private System.Windows.Forms.ToolStripMenuItem ApplyToolButton;
+        private System.Windows.Forms.ToolStripMenuItem ColumnsToolButton;
         private System.Windows.Forms.ToolStripMenuItem FilterToolButton;
         private System.Windows.Forms.ToolStripMenuItem FilterCompatibleButton;
         private System.Windows.Forms.ToolStripMenuItem FilterInstalledButton;
