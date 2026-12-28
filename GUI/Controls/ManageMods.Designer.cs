@@ -111,9 +111,9 @@ namespace CKAN.GUI
             this.UpdateAllToolButton,
             this.ApplyToolButton,
             this.FilterToolButton,
+            this.ColumnsToolButton,
             this.NavBackwardToolButton,
-            this.NavForwardToolButton,
-            this.ColumnsToolButton});
+            this.NavForwardToolButton});
             this.Toolbar.CanOverflow = true;
             this.Toolbar.Location = new System.Drawing.Point(0, 0);
             this.Toolbar.Name = "Toolbar";
@@ -177,6 +177,7 @@ namespace CKAN.GUI
             // ColumnsToolButton
             //
             this.ColumnsToolButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.ColumnsToolButton.AutoToolTip = false;
             this.ColumnsToolButton.Name = "ColumnsToolButton";
             this.ColumnsToolButton.Size = new System.Drawing.Size(92, 56);
             this.ColumnsToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;

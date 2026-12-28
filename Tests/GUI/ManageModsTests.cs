@@ -407,6 +407,38 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: the Columns button
+        [Test]
+        [Category("Display")]
+        public void Toolbar_AtDefaultListWidth_ColumnsOnBar()
+        {
+            using (var form = new Form() { StartPosition = FormStartPosition.Manual,
+                                           Location      = new Point(0, 0) })
+            using (var manageMods = new ManageMods())
+            {
+                float scale;
+                using (var g = form.CreateGraphics())
+                {
+                    scale = g.DpiX / 96;
+                }
+                form.ClientSize = new Size((int)(613 * scale), (int)(400 * scale));
+                manageMods.Dock = DockStyle.Fill;
+                form.Controls.Add(manageMods);
+                form.Show();
+                Application.DoEvents();
+
+                foreach (var field in new string[] { "ColumnsToolButton", "UpdateAllToolButton",
+                                                     "ApplyToolButton",   "FilterToolButton" })
+                {
+                    var button = (ToolStripItem)typeof(ManageMods)
+                                     .GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!
+                                     .GetValue(manageMods)!;
+                    Assert.AreEqual(ToolStripItemPlacement.Main, button.Placement, field);
+                }
+                form.Close();
+            }
+        }
+
         // CWAN fork: the update button
         [Test]
         [Category("Display")]
