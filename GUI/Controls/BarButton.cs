@@ -67,6 +67,18 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>The text on the accent, if not black</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Color? AccentFore
+        {
+            get => accentFore;
+            set
+            {
+                accentFore = value;
+                UpdateColors();
+            }
+        }
+
         /// <summary>Nothing but the menu's triangle</summary>
         [DefaultValue(false)]
         public bool ArrowOnly { get; set; }
@@ -131,8 +143,8 @@ namespace CKAN.GUI
             else if (Enabled && accent is Color back)
             {
                 BackColor = back;
-                ForeColor = Color.Black;
-                FlatAppearance.BorderColor = UpdateButtonCell.updateBorder;
+                ForeColor = accentFore ?? Color.Black;
+                FlatAppearance.BorderColor = accentFore == null ? UpdateButtonCell.updateBorder : back;
             }
             else
             {
@@ -175,5 +187,6 @@ namespace CKAN.GUI
         private Image? glyph;
         private bool   selected;
         private Color? accent;
+        private Color? accentFore;
     }
 }

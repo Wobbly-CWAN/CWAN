@@ -14,6 +14,7 @@ using NUnit.Framework;
 using CKAN;
 using CKAN.GUI;
 using CKAN.Versioning;
+using Tests.Core.Configuration;
 using Tests.Data;
 
 // The WinForms designer namespaces have a CategoryAttribute too
@@ -169,6 +170,184 @@ namespace Tests.GUI
                 Assert.IsFalse(info.AutoScroll);
                 Assert.AreEqual(Size.Empty, info.AutoScrollMinSize);
                 form.Close();
+            }
+        }
+
+        [TestCase(DetailsActionKind.None,            ""),
+         TestCase(DetailsActionKind.Install,         "InstallButton"),
+         TestCase(DetailsActionKind.Remove,          "RemoveButton"),
+         TestCase(DetailsActionKind.UpdateAndRemove, "UpdateButton RemoveButton"),
+         TestCase(DetailsActionKind.Queued,          "StatusLabel UndoButton"),
+         TestCase(DetailsActionKind.ComesAlong,      "StatusLabel")]
+        public void SetActions_EachKind_ShowsItsButtons(DetailsActionKind kind, string expected)
+        {
+            WithPage((page, mod) =>
+            {
+                page.SetActions(Actions(kind));
+
+                var shown = actionNames.Where(n => Field<Control>(page, n).Visible).ToArray();
+
+                Assert.AreEqual(expected, string.Join(" ", shown));
+                var header = (WrapBar)Field<BarButton>(page, "BackButton").Parent!;
+                Assert.AreSame(shown.Length > 0 ? Field<Control>(page, shown[0]) : null,
+                               header.RightFrom);
+            });
+        }
+
+        [Test]
+        public void SetActions_WhileHidden_OnlyWantedShow()
+        {
+            WithPage((page, mod) =>
+            {
+                page.Visible = false;
+
+                page.SetActions(Actions(DetailsActionKind.Install));
+                page.Visible = true;
+
+                Assert.AreEqual("InstallButton",
+                                string.Join(" ", actionNames.Where(n => Field<Control>(page, n).Visible)));
+            });
+        }
+
+        [Test]
+        public void SetActions_Install_BlueWithWhiteText_UpdateYellowWithBlack()
+        {
+            WithPage((page, mod) =>
+            {
+                page.SetActions(Actions(DetailsActionKind.Install));
+                var install = Field<BarButton>(page, "InstallButton");
+                var update  = Field<BarButton>(page, "UpdateButton");
+
+                Assert.AreEqual(Color.FromArgb(0x1D, 0x5C, 0xB8), install.BackColor);
+                Assert.AreEqual(Color.White,                      install.ForeColor);
+                Assert.AreEqual(install.BackColor,                install.FlatAppearance.BorderColor);
+                Assert.AreEqual(UpdateButtonCell.updateBack,      update.BackColor);
+                Assert.AreEqual(Color.Black,                      update.ForeColor);
+                Assert.AreEqual(UpdateButtonCell.updateBorder,    update.FlatAppearance.BorderColor);
+                Assert.AreEqual(SystemColors.Control, Field<BarButton>(page, "RemoveButton").BackColor);
+                Assert.AreEqual(SystemColors.Control, Field<BarButton>(page, "UndoButton").BackColor);
+            });
+        }
+
+        [Test]
+        public void SetActions_Conflict_StatusIsConflictColour()
+        {
+            WithPage((page, mod) =>
+            {
+                page.SetActions(DetailsActions.For(false, true, false, "1.2",
+                                                   new QueueRow("Mod", "Mod", "Install 1.2", null,
+                                                                "Conflicts with Other", true, null)));
+
+                Assert.AreEqual(QueuePanel.ConflictColor, Field<Label>(page, "StatusLabel").ForeColor);
+            });
+        }
+
+        [Test]
+        public void Press_Install_RaisesOnce_SecondClickWithinDoubleClickTimeIgnored()
+        {
+            WithPage((page, mod) =>
+            {
+                long now    = 100000;
+                var  raised = 0;
+                page.Clock           = () => now;
+                page.InstallClicked += () => ++raised;
+                page.SetActions(Actions(DetailsActionKind.Install));
+                var install = Field<BarButton>(page, "InstallButton");
+
+                install.PerformClick();
+                install.PerformClick();
+                Assert.AreEqual(1, raised);
+
+                now += SystemInformation.DoubleClickTime;
+                install.PerformClick();
+                Assert.AreEqual(2, raised);
+            });
+        }
+
+        [Test]
+        public void SetActions_FocusedButtonGoesAway_FocusStaysInHeader()
+        {
+            WithPage((page, mod) =>
+            {
+                page.SetActions(Actions(DetailsActionKind.Install));
+                Field<BarButton>(page, "InstallButton").Focus();
+
+                page.SetActions(Actions(DetailsActionKind.Queued));
+                Assert.IsTrue(Field<BarButton>(page, "UndoButton").Focused);
+
+                page.SetActions(Actions(DetailsActionKind.None));
+                Assert.IsTrue(Field<BarButton>(page, "BackButton").Focused);
+            });
+        }
+
+        [TestCase(900, false),
+         TestCase(300, true)]
+        public void Header_Width_ActionsShareTheTitleRowOrGoUnder(int width, bool under)
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(width, 500));
+                page.SelectedModule = mod;
+                // Update and Remove are too wide to share a narrow row with the title
+                page.SetActions(Actions(under ? DetailsActionKind.UpdateAndRemove
+                                              : DetailsActionKind.Install));
+                Application.DoEvents();
+                var title  = Field<Label>(page, "TitleLabel");
+                var action = Field<BarButton>(page, under ? "UpdateButton" : "InstallButton");
+
+                if (under)
+                {
+                    Assert.GreaterOrEqual(action.Top, title.Bottom);
+                }
+                else
+                {
+                    Assert.Less(action.Top, title.Bottom);
+                    Assert.GreaterOrEqual(action.Left, title.Right);
+                }
+            });
+        }
+
+        [Test]
+        public void Page_TabIndexes_ActionsBetweenArrowsAndInfo()
+        {
+            WithPage((page, mod) =>
+            {
+                var names = new string[] { "BackButton", "NavBackButton", "NavForwardButton",
+                                           "TitleLabel" }.Concat(actionNames);
+
+                CollectionAssert.AreEqual(Enumerable.Range(0, 9),
+                                          names.Select(n => Field<Control>(page, n).TabIndex));
+                Assert.Less(Field<BarButton>(page, "BackButton").Parent!.TabIndex, page.Info.TabIndex);
+            });
+        }
+
+        private static readonly string[] actionNames = new string[]
+        {
+            "StatusLabel", "InstallButton", "UpdateButton", "RemoveButton", "UndoButton",
+        };
+
+        private static DetailsActions Actions(DetailsActionKind kind)
+        {
+            var queued = kind switch
+            {
+                DetailsActionKind.Queued     => Queued(true),
+                DetailsActionKind.ComesAlong => Queued(false),
+                _                            => null,
+            };
+            return DetailsActions.For(kind != DetailsActionKind.Install,
+                                      kind != DetailsActionKind.None,
+                                      kind == DetailsActionKind.UpdateAndRemove,
+                                      "1.2", queued);
+        }
+
+        private static QueueRow Queued(bool own)
+        {
+            using (var inst   = new DisposableKSP())
+            using (var config = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            {
+                return new QueueRow("Mod", "Mod", "Install 1.2", null, null, own,
+                                    new ModChange(CkanModule.FromJson(TestData.DogeCoinFlag_101()),
+                                                  GUIModChangeType.Install, config));
             }
         }
 

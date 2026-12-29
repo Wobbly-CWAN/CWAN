@@ -81,6 +81,30 @@ namespace Tests.GUI
         }
 
         [Test]
+        public void Arrange_StretchAndRightGroup_ShareRow()
+        {
+            var (bounds, height) = Arrange(600, 1, 200, 2, item, item,
+                                           new Size(80, 30), new Size(60, 30));
+
+            Assert.AreEqual(4,         bounds[2].Y);
+            Assert.AreEqual(bounds[2].X - 6, bounds[1].Right);
+            Assert.AreEqual(596,       bounds[3].Right);
+            Assert.AreEqual(38,        height);
+        }
+
+        [Test]
+        public void Arrange_StretchWouldGoUnderMinimum_GroupOnOwnRow()
+        {
+            var (bounds, height) = Arrange(330, 1, 200, 2, item, item,
+                                           new Size(80, 30), new Size(60, 30));
+
+            Assert.AreEqual(326,                    bounds[1].Right);
+            Assert.AreEqual(new Point(180, 40),     bounds[2].Location);
+            Assert.AreEqual(326,                    bounds[3].Right);
+            Assert.AreEqual(74,                     height);
+        }
+
+        [Test]
         public void Arrange_SingleItemWiderThanBar_NotWrappedForever()
         {
             var (bounds, height) = Arrange(300, -1, 0, -1, new Size(500, 30));

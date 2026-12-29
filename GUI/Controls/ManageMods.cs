@@ -1219,10 +1219,18 @@ namespace CKAN.GUI
 
         private void ModGrid_CellValueChanged(object? sender, DataGridViewCellEventArgs? e)
         {
-            if (currentInstance != null && e?.RowIndex >= 0)
+            if (e?.RowIndex >= 0)
             {
-                var row = ModGrid.Rows?[e.RowIndex];
-                switch (row?.Cells[e.ColumnIndex])
+                CellValueChanged(ModGrid.Rows?[e.RowIndex], e.ColumnIndex);
+            }
+        }
+
+        // CWAN fork: also called for a row that the filter took out of the grid, which raises no event
+        private void CellValueChanged(DataGridViewRow? row, int columnIndex)
+        {
+            if (currentInstance != null && row != null)
+            {
+                switch (row?.Cells[columnIndex])
                 {
                     case DataGridViewLinkCell linkCell:
                         // Launch URLs if found in grid
@@ -1237,7 +1245,7 @@ namespace CKAN.GUI
                         var nowChecked = checkCell.Value is true;
                         if (row?.Tag is GUIMod gmod)
                         {
-                            switch (ModGrid.Columns[e.ColumnIndex].Name)
+                            switch (ModGrid.Columns[columnIndex].Name)
                             {
                                 case "Installed":
                                     if (!nowChecked)

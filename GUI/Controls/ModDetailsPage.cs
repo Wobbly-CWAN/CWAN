@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -54,7 +55,35 @@ namespace CKAN.GUI
             TitleLabel.ScaleFontsNoHandle();
             toolTip.ScaleFonts();
 
-            var headerItems = new Control[] { BackButton, NavBackButton, NavForwardButton, TitleLabel };
+            // No tooltips and nothing that needs a window here (Mono)
+            InstallButton.Text       = Properties.Resources.ModDetailsInstall;
+            InstallButton.Accent     = QueuePanel.ApplyBack;
+            InstallButton.AccentFore = Color.White;
+            UpdateButton.Accent      = UpdateButtonCell.updateBack;
+            RemoveButton.Text        = Properties.Resources.ModDetailsRemove;
+            UndoButton.Text          = Properties.Resources.QueueUndo;
+            InstallButton.Click     += (sender, e) => Press(() => InstallClicked?.Invoke());
+            UpdateButton.Click      += (sender, e) => Press(() => UpdateClicked?.Invoke());
+            RemoveButton.Click      += (sender, e) => Press(() => RemoveClicked?.Invoke());
+            UndoButton.Click        += (sender, e) => Press(() =>
+            {
+                if (actions?.Undo is ModChange ch)
+                {
+                    UndoClicked?.Invoke(ch);
+                }
+            });
+            StatusLabel.AutoSize     = false;
+            StatusLabel.AutoEllipsis = true;
+            StatusLabel.UseMnemonic  = false;
+            StatusLabel.TextAlign    = ContentAlignment.MiddleLeft;
+            StatusLabel.ForeColor    = SystemColors.ControlText;
+            StatusLabel.ScaleFontsNoHandle();
+
+            var headerItems = new Control[]
+            {
+                BackButton, NavBackButton, NavForwardButton, TitleLabel,
+                StatusLabel, InstallButton, UpdateButton, RemoveButton, UndoButton,
+            };
             for (int i = 0; i < headerItems.Length; ++i)
             {
                 headerItems[i].TabIndex = i;
@@ -72,6 +101,13 @@ namespace CKAN.GUI
         public event Action? Back;
         public event Action? NavBack;
         public event Action? NavForward;
+        public event Action? InstallClicked;
+        public event Action? UpdateClicked;
+        public event Action? RemoveClicked;
+        public event Action<ModChange>? UndoClicked;
+
+        /// <summary>Milliseconds, for telling a double click on a button</summary>
+        internal Func<long> Clock = () => DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
 
         public event Action<GUIMod>? OnDownloadClick
         {
@@ -134,10 +170,112 @@ namespace CKAN.GUI
 
         public void FocusBack() => BackButton.Focus();
 
+        public void FocusActions()
+            => (ActionButtons.FirstOrDefault(b => b.Visible) ?? BackButton).Focus();
+
+        /// <summary>Show the buttons for the mod's state. A press leaves the focus on the page.</summary>
+        internal void SetActions(DetailsActions a)
+        {
+            var hadFocus = IsHandleCreated && ActionButtons.Any(b => b.Focused);
+
+            actions               = a;
+            UpdateButton.Text     = a.UpdateText;
+            StatusLabel.Text      = a.Status;
+            StatusLabel.ForeColor = a.Conflict ? QueuePanel.ConflictColor : SystemColors.ControlText;
+
+            var wanted = new (Control control, bool show)[]
+            {
+                (StatusLabel,   a.Status.Length > 0),
+                (InstallButton, a.Kind == DetailsActionKind.Install),
+                (UpdateButton,  a.Kind == DetailsActionKind.UpdateAndRemove),
+                (RemoveButton,  a.Kind is DetailsActionKind.Remove or DetailsActionKind.UpdateAndRemove),
+                (UndoButton,    a.Kind == DetailsActionKind.Queued && a.Undo != null),
+            };
+
+            Header.SuspendLayout();
+            // Assigned even if unchanged: under a hidden page, Visible reads false whatever was set
+            foreach (var (control, show) in wanted)
+            {
+                if (show)
+                {
+                    control.Visible = true;
+                }
+            }
+            if (hadFocus)
+            {
+                // Before the focused button is hidden, or WinForms moves the focus by itself
+                (wanted.Where(w => w.show && w.control is BarButton)
+                       .Select(w => w.control)
+                       .FirstOrDefault() ?? BackButton).Focus();
+            }
+            foreach (var (control, show) in wanted)
+            {
+                if (!show)
+                {
+                    control.Visible = false;
+                }
+            }
+            Header.RightFrom = wanted.Where(w => w.show)
+                                     .Select(w => w.control)
+                                     .FirstOrDefault();
+            SizeStatus();
+            Header.ResumeLayout();
+            Header.PerformLayout();
+        }
+
+        private BarButton[] ActionButtons
+            => new BarButton[] { InstallButton, UpdateButton, RemoveButton, UndoButton };
+
+        private void Press(Action action)
+        {
+            var now = Clock();
+            // Mono sends a click for both halves of a double click, and Undo appears where Install was
+            if (now - lastActionClick >= SystemInformation.DoubleClickTime)
+            {
+                lastActionClick = now;
+                action();
+            }
+        }
+
+        private void SizeStatus()
+        {
+            var width = TextRenderer.MeasureText(StatusLabel.Text, StatusLabel.Font, Size.Empty,
+                                                 TextFormatFlags.NoPrefix).Width
+                        + (int)(8 * scale);
+            var size  = new Size(Math.Min(width, Math.Max(0, Header.ClientSize.Width - (int)(8 * scale))),
+                                 StatusLabel.Font.Height + (int)(8 * scale));
+            if (StatusLabel.Size != size)
+            {
+                StatusLabel.Size = size;
+            }
+        }
+
         internal void ApplyScale(float s)
         {
+            scale = s;
             TitleLabel.Height = TitleLabel.Font.Height + (int)(8 * s);
+            SizeStatus();
             Header.ApplyScale(s);
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            // Resized while being constructed
+            if (Header != null)
+            {
+                SizeStatus();
+            }
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible)
+            {
+                // Before the page is shown, the bar counts hidden buttons too
+                Header.PerformLayout();
+            }
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -205,5 +343,14 @@ namespace CKAN.GUI
         private readonly BarButton NavForwardButton = new BarButton();
         private readonly Label     TitleLabel       = new Label();
         private readonly ToolTip   toolTip          = new ToolTip();
+        private readonly Label     StatusLabel      = new Label();
+        private readonly BarButton InstallButton    = new BarButton();
+        private readonly BarButton UpdateButton     = new BarButton();
+        private readonly BarButton RemoveButton     = new BarButton();
+        private readonly BarButton UndoButton       = new BarButton();
+
+        private DetailsActions? actions;
+        private float           scale           = 1;
+        private long            lastActionClick = long.MinValue / 2;
     }
 }

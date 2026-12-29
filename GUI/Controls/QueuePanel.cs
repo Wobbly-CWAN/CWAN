@@ -508,12 +508,14 @@ namespace CKAN.GUI
         }
 
         /// <summary>Blue while it can be pressed. Grey text on blue can't be read.</summary>
+        internal static readonly Color ApplyBack = Color.FromArgb(0x1D, 0x5C, 0xB8);
+
         internal static void StyleApplyButton(Button button)
         {
             if (button.Enabled)
             {
                 button.FlatStyle = FlatStyle.Flat;
-                button.BackColor = Color.FromArgb(0x1D, 0x5C, 0xB8);
+                button.BackColor = ApplyBack;
                 button.ForeColor = Color.White;
             }
             else if (Util.DarkColors)

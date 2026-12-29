@@ -59,6 +59,16 @@ namespace CKAN.GUI
                 Place(i, items[i].Width);
             }
 
+            var group = 0;
+            if (leftCount < items.Count)
+            {
+                group = gap * (items.Count - leftCount - 1);
+                for (int i = leftCount; i < items.Count; ++i)
+                {
+                    group += items[i].Width;
+                }
+            }
+
             for (int i = 0; i < leftCount; ++i)
             {
                 if (i == stretch)
@@ -67,7 +77,12 @@ namespace CKAN.GUI
                     {
                         NewRow();
                     }
-                    Place(i, Math.Max(0, width - pad - x));
+                    var rest    = width - pad - x;
+                    // CWAN fork: the group at the right end shares the row while the stretch keeps its least width
+                    var reserve = i == leftCount - 1 && leftCount < items.Count && group <= width - (2 * pad)
+                                      ? group + gap
+                                      : 0;
+                    Place(i, Math.Max(0, rest - reserve >= minStretch ? rest - reserve : rest));
                 }
                 else
                 {
@@ -77,11 +92,6 @@ namespace CKAN.GUI
 
             if (leftCount < items.Count)
             {
-                var group = gap * (items.Count - leftCount - 1);
-                for (int i = leftCount; i < items.Count; ++i)
-                {
-                    group += items[i].Width;
-                }
                 if (group > width - (2 * pad))
                 {
                     for (int i = leftCount; i < items.Count; ++i)

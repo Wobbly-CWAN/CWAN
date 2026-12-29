@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace CKAN.GUI
@@ -47,6 +49,16 @@ namespace CKAN.GUI
                 ManageMods.Filter(search, merge);
             };
             page.ModuleDoubleClicked  += ManageMods.ResetFilterAndSelectModOnList;
+            page.InstallClicked       += () => DetailsAction(mod => ManageMods.SetInstalledBox(mod, true));
+            page.UpdateClicked        += () => DetailsAction(mod => ManageMods.SetUpdateBox(mod, true));
+            page.RemoveClicked        += () => DetailsAction(mod => ManageMods.SetInstalledBox(mod, false));
+            page.UndoClicked          += change =>
+            {
+                if (!Wait.Busy)
+                {
+                    QueuePanel_Undo(change);
+                }
+            };
             page.SetNav(navBack, navForward);
 
             ModDetailsTabPage = new TabPage()
@@ -79,6 +91,40 @@ namespace CKAN.GUI
             {
                 detailsPage.SelectedModule = mod;
                 tabController.RenameTab(detailsTabName, mod.Name.Replace("&", "&&"));
+                RefreshDetailsActions();
+            }
+        }
+
+        private void DetailsAction(Action<GUIMod> action)
+        {
+            if (!Wait.Busy && detailsPage?.SelectedModule is GUIMod mod)
+            {
+                action(mod);
+                // Nothing changed (a question answered with no, an error): the buttons stay right anyway
+                RefreshDetailsActions();
+            }
+        }
+
+        private void RefreshDetailsActions()
+        {
+            if (detailsPage?.SelectedModule is GUIMod mod)
+            {
+                var queued = queueModel?.Own.Concat(queueModel.Along)
+                                            .FirstOrDefault(r => r.Identifier == mod.Identifier);
+                detailsPage.SetActions(ManageMods.DetailsActionsFor(mod, queued));
+            }
+        }
+
+        // The list isn't on screen while the page is
+        private void FocusListOrPage()
+        {
+            if (DetailsPageSelected && detailsPage != null)
+            {
+                detailsPage.FocusActions();
+            }
+            else
+            {
+                ManageMods.FocusList();
             }
         }
 

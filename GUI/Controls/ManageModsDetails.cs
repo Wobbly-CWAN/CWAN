@@ -19,6 +19,47 @@ namespace CKAN.GUI
         /// <summary>Whether the history arrows have somewhere to go, back and forward</summary>
         public event Action<bool, bool>? NavChanged;
 
+        /// <summary>What the details page may offer for this mod: what its row offers</summary>
+        internal DetailsActions DetailsActionsFor(GUIMod mod, QueueRow? queued)
+        {
+            var row = RowOf(mod.Identifier);
+            var gm  = row?.Tag as GUIMod ?? mod;
+            return DetailsActions.For(gm.IsInstalled,
+                                      row?.Cells[Installed.Index] is DataGridViewCheckBoxCell,
+                                      row?.Cells[UpdateCol.Index] is UpdateButtonCell,
+                                      gm.LatestVersion, queued);
+        }
+
+        /// <summary>Tick or untick the mod's Installed box, as a click in the list does</summary>
+        internal void SetInstalledBox(GUIMod mod, bool value) => SetBox(mod, Installed, value);
+
+        /// <summary>Press the mod's Update button, as a click in the list does</summary>
+        internal void SetUpdateBox(GUIMod mod, bool value)    => SetBox(mod, UpdateCol, value);
+
+        private void SetBox(GUIMod mod, DataGridViewColumn column, bool value)
+        {
+            if (RowOf(mod.Identifier) is DataGridViewRow row
+                && row.Cells[column.Index] is DataGridViewCheckBoxCell cell
+                && (cell.Value is true) != value)
+            {
+                cell.Value = value;
+                if (row.DataGridView == null)
+                {
+                    // Filtered out of the list: no event, so do what the event does
+                    CellValueChanged(row, column.Index);
+                }
+                else
+                {
+                    ModGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                }
+            }
+        }
+
+        private DataGridViewRow? RowOf(string identifier)
+            => MainModList != null
+               && MainModList.full_list_of_mod_rows.TryGetValue(identifier, out DataGridViewRow? row)
+                   ? row : null;
+
         private void InitDetailsColumn()
         {
             DetailsCol = new DataGridViewColumn(new DetailsButtonCell())

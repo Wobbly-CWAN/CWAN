@@ -79,6 +79,7 @@ namespace CKAN.GUI
             var model = QueueModel.Build(changes, conflicts, labels, CurrentInstance?.Game,
                                          ManageMods.InstalledVersionOf,
                                          m => Manager?.Cache?.IsMaybeCachedZip(m) ?? false);
+            queueModel = model;
             if (changes is not { Count: > 0 })
             {
                 queueOpened = false;
@@ -90,8 +91,9 @@ namespace CKAN.GUI
             UpdateSidePanels();
             if (hadFocus && (model.Own.Count + model.Along.Count == 0))
             {
-                ManageMods.FocusList();
+                FocusListOrPage();
             }
+            RefreshDetailsActions();
         }
 
         /// <summary>
@@ -195,7 +197,7 @@ namespace CKAN.GUI
             UpdateSidePanels();
             if (hadFocus)
             {
-                ManageMods.FocusList();
+                FocusListOrPage();
             }
         }
 
@@ -249,6 +251,7 @@ namespace CKAN.GUI
 
         private QueuePanel? queuePanel;
         private QueueStrip? queueStrip;
+        private QueueModel? queueModel;
         private bool        queueReady;
         private bool        queueOpened;
         private bool        wantDetails;

@@ -1047,6 +1047,112 @@ namespace Tests.GUI
             moreMods: new string[] { @"{ ""identifier"": ""Kit"", ""version"": ""0.5"" }" });
         }
 
+        // CWAN fork: the buttons of the details page
+        private static GUIMod Mod(ModList list, string identifier)
+            => list.Modules.Single(m => m.Identifier == identifier);
+
+        [Test]
+        [Category("Display")]
+        public void SetInstalledBox_True_SameChangeSetAsTickingTheBox()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var cell = InstalledCell(manageMods, list, "Multi");
+                cell.Value = true;
+                var ticked = manageMods.PendingChangeSet.Select(Describe).ToArray();
+                cell.Value = false;
+
+                manageMods.SetInstalledBox(Mod(list, "Multi"), true);
+
+                Assert.IsNotEmpty(ticked);
+                CollectionAssert.AreEquivalent(ticked, manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetUpdateBox_True_SameChangeSetAsUpdateCell()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                manageMods.SetUpdateBox(Mod(list, "Kit"), true);
+
+                CollectionAssert.AreEquivalent(new string[] { "Update Kit 2.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetInstalledBox_False_QueuesRemoval()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                manageMods.SetInstalledBox(Mod(list, "Kit"), false);
+
+                CollectionAssert.AreEquivalent(new string[] { "Remove Kit 1.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetInstalledBox_ThenRemoveChangesetItem_ChangeSetEmpty()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                manageMods.SetInstalledBox(Mod(list, "Multi"), true);
+
+                manageMods.RemoveChangesetItem(
+                    manageMods.PendingChangeSet.Single(ch => ch.Mod.identifier == "Multi"));
+
+                Assert.IsEmpty(manageMods.PendingChangeSet);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetInstalledBox_RowFilteredOut_StillQueues()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetTab(ModTab.Installed);
+                Assert.IsNull(list.full_list_of_mod_rows["Multi"].DataGridView);
+
+                manageMods.SetInstalledBox(Mod(list, "Multi"), true);
+
+                Assert.IsTrue(manageMods.PendingChangeSet.Any(ch => ch.Mod.identifier == "Multi"
+                                                                    && ch.ChangeType == GUIModChangeType.Install));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetInstalledBox_NoBox_DoesNothing()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetInstalledBox(Mod(list, "Ancient"), true);
+
+                Assert.IsEmpty(manageMods.PendingChangeSet);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void DetailsActionsFor_EachKindOfRow()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                DetailsActionKind Kind(string identifier)
+                    => manageMods.DetailsActionsFor(Mod(list, identifier), null).Kind;
+
+                Assert.AreEqual(DetailsActionKind.Install,         Kind("Multi"));
+                Assert.AreEqual(DetailsActionKind.UpdateAndRemove, Kind("Kit"));
+                Assert.AreEqual(DetailsActionKind.None,            Kind("Ancient"));
+            });
+        }
+
         private static DataGridViewCell InstalledCell(ManageMods manageMods, ModList list, string identifier)
             => list.full_list_of_mod_rows[identifier]
                    .Cells[Column(manageMods, "Installed").Index];
