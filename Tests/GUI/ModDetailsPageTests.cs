@@ -389,6 +389,114 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        public void WhatsNew_Text_RowHasHeightAndPicturesMoveDown()
+        {
+            WithPage((page, mod) =>
+            {
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                var label = Named(page.Info, "WhatsNewLabel");
+                var tabs  = Named(page.Info, "ModInfoTabControl");
+                var top   = tabs.Top;
+
+                page.Info.SetWhatsNewText("a\nb\nc");
+                Application.DoEvents();
+
+                Assert.GreaterOrEqual(label.Height, 3 * label.Font.Height);
+                Assert.That(tabs.Top - top, Is.EqualTo(label.Height + label.Margin.Vertical)
+                                              .Within(label.Font.Height));
+            });
+        }
+
+        [Test]
+        public void WhatsNew_Empty_RowHeightZero_PageAsBefore()
+        {
+            WithPage((page, mod) =>
+            {
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                var label = Named(page.Info, "WhatsNewLabel");
+                var tabs  = Named(page.Info, "ModInfoTabControl");
+                var top   = tabs.Top;
+                var min   = page.Info.AutoScrollMinSize;
+
+                page.Info.SetWhatsNewText("a\nb\nc");
+                Application.DoEvents();
+                page.Info.SetWhatsNewText("");
+                Application.DoEvents();
+
+                var table = (TableLayoutPanel)label.Parent!;
+                Assert.AreEqual(0, table.GetRowHeights()[table.GetRow(label)]);
+                Assert.AreEqual(top, tabs.Top);
+                Assert.AreEqual(min, page.Info.AutoScrollMinSize);
+            });
+        }
+
+        [Test]
+        public void WhatsNew_LongTextInShortWindow_PageScrolls()
+        {
+            WithPage((page, mod) =>
+            {
+                page.SelectedModule = mod;
+                Application.DoEvents();
+
+                page.Info.SetWhatsNewText(string.Join("\n", Enumerable.Repeat("line", 60)));
+                Application.DoEvents();
+                var label = Named(page.Info, "WhatsNewLabel");
+
+                Assert.Greater(page.Info.AutoScrollMinSize.Height, page.Info.ClientSize.Height);
+                Assert.GreaterOrEqual(page.Info.AutoScrollMinSize.Height,
+                                      label.Height
+                                      + Named(page.Info, "ModInfoTabControl").Height);
+            });
+        }
+
+        [Test]
+        public void WhatsNew_Wide1400_StopsAtReadingWidth()
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(1400, 700));
+                page.SelectedModule = mod;
+                page.Info.SetWhatsNewText(string.Join(" ", Enumerable.Repeat("word", 400)));
+                Application.DoEvents();
+                var most = (int)Math.Round(900 * CKAN.GUI.Util.ScaleOf(page.Info) * CKAN.GUI.Util.TextScaleFactor);
+
+                Assert.LessOrEqual(Named(page.Info, "WhatsNewLabel").Width, most);
+            });
+        }
+
+        [Test]
+        public void SidePanel_WhatsNew_NeverShows()
+        {
+            using (var form = new Form() { ClientSize = new Size(400, 500) })
+            using (var info = new ModInfo() { Dock = DockStyle.Fill })
+            {
+                form.Controls.Add(info);
+                form.Show();
+                Application.DoEvents();
+
+                info.SetWhatsNewText("x");
+                Application.DoEvents();
+                var label = Named(info, "WhatsNewLabel");
+                var table = (TableLayoutPanel)label.Parent!;
+
+                Assert.AreEqual("", label.Text);
+                Assert.AreEqual(0, table.GetRowHeights()[table.GetRow(label)]);
+                form.Close();
+            }
+        }
+
+        [Test]
+        public void WhatsNew_Label_NoTabStop()
+        {
+            using (var info = new ModInfo())
+            {
+                Assert.IsFalse(Named(info, "WhatsNewLabel").TabStop);
+            }
+        }
+
         private static Control Named(Control parent, string name)
             => Descendants(parent).First(c => c.Name == name);
 

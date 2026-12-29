@@ -40,6 +40,7 @@ namespace CKAN.GUI
             tagsLabelsLinkList.AddRemoveModuleLabel += l => AddRemoveModuleLabel?.Invoke(l);
             // CWAN fork (D47)
             InitScreenshotStrip();
+            InitWhatsNew();
         }
 
         /// <summary>
@@ -91,6 +92,7 @@ namespace CKAN.GUI
                     LoadTab(value);
                     // CWAN fork (D47)
                     UpdateScreenshots(value);
+                    UpdateWhatsNew(value);
                 }
             }
             get => selectedModule;
@@ -126,7 +128,8 @@ namespace CKAN.GUI
         {
             var s    = IsHandleCreated ? Util.ScaleOf(this) * Util.TextScaleFactor : 1;
             var cell = ModInfoTable.Width - ModInfoTable.Padding.Horizontal;
-            foreach (var c in new Control[] { MetadataModuleAbstractLabel, MetadataModuleDescriptionTextBox })
+            foreach (var c in new Control[] { MetadataModuleAbstractLabel, MetadataModuleDescriptionTextBox,
+                                              WhatsNewLabel })
             {
                 var m     = c.Margin;
                 var extra = Math.Max(0, cell - (2 * m.Left) - (int)Math.Round(900 * s));
@@ -242,7 +245,7 @@ namespace CKAN.GUI
             }
             box.Height = height;
             ScreenshotStrip.Visible = strip;
-            ModInfoTable.RowStyles[4].Height = strip ? StripHeight : 0;
+            ModInfoTable.RowStyles[ModInfoTable.GetRow(ScreenshotStrip)].Height = strip ? StripHeight : 0;
             if (wide)
             {
                 var min = new Size(0, pageNeed > ClientSize.Height ? pageNeed : 0);
@@ -263,6 +266,7 @@ namespace CKAN.GUI
 
             // The rows above depend on how the abstract wraps
             ModInfoTable.PerformLayout();
+            var news = NewsHeight;
             var room = ClientSize.Height - ModInfoTable.GetRowHeights().Take(3).Sum()
                                          - box.Margin.Vertical;
             var full = TextBoxStringHeight(box);
@@ -278,7 +282,7 @@ namespace CKAN.GUI
                 // CWAN fork: the page scrolls rather than squeeze the tabs or drop its pictures
                 var top   = ModInfoTable.GetRowHeights().Take(3).Sum() + box.Margin.Vertical;
                 strip     = stripWanted;
-                pageNeed  = top + least + (strip ? StripHeight : 0) + tabsGood;
+                pageNeed  = top + least + news + (strip ? StripHeight : 0) + tabsGood;
                 room      = Math.Max(ClientSize.Height, pageNeed) - top;
                 tabsLeast = tabsGood;
             }
@@ -290,6 +294,7 @@ namespace CKAN.GUI
             {
                 room -= StripHeight;
             }
+            room -= news;
             var height = Math.Max(box.Font.Height,
                                   Math.Min(Math.Min(full, Math.Max(least, room - tabsGood)),
                                            room - tabsLeast));

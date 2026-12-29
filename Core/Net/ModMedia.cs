@@ -12,18 +12,37 @@ using Newtonsoft.Json.Linq;
 using CKAN.Extensions;
 using CKAN.Games;
 using CKAN.IO;
+using CKAN.Versioning;
 
 namespace CKAN
 {
+    /// <summary>CWAN fork: what changed in one version of a mod, as plain text</summary>
+    public sealed class ModChangeNote
+    {
+        public ModChangeNote(ModuleVersion version, string text)
+        {
+            Version = version;
+            Text    = text;
+        }
+
+        public ModuleVersion Version { get; }
+
+        /// <summary>Lines split by \n</summary>
+        public string        Text    { get; }
+    }
+
     /// <summary>
-    /// CWAN fork (D47): a mod's icon and screenshots, as listed in the media index
+    /// CWAN fork (D47): a mod's icon, screenshots and release notes, as listed in the media index
     /// </summary>
     public sealed class ModMediaEntry
     {
-        public ModMediaEntry(Uri? icon, IReadOnlyList<Uri> screenshots)
+        public ModMediaEntry(Uri?                          icon,
+                             IReadOnlyList<Uri>            screenshots,
+                             IReadOnlyList<ModChangeNote>? changes = null)
         {
             Icon        = icon;
             Screenshots = screenshots;
+            Changes     = changes ?? Array.Empty<ModChangeNote>();
         }
 
         /// <summary>128×128 PNG, or null</summary>
@@ -31,6 +50,9 @@ namespace CKAN
 
         /// <summary>Up to 5 JPEGs, best first</summary>
         public IReadOnlyList<Uri> Screenshots { get; }
+
+        /// <summary>Release notes, in the index's order (newest first)</summary>
+        public IReadOnlyList<ModChangeNote> Changes { get; }
     }
 
     /// <summary>
@@ -265,9 +287,17 @@ namespace CKAN
                                 .OfType<Uri>()
                                 .Take(MaxScreenshots)
                                 .ToList();
-                if (icon != null || shots.Count > 0)
+                var changes = (mod["changes"] as JArray ?? new JArray())
+                                  .OfType<JObject>()
+                                  .Select(ChangeNote)
+                                  .OfType<ModChangeNote>()
+                                  .GroupBy(n => n.Version.ToString())
+                                  .Select(g => g.First())
+                                  .Take(MaxChanges)
+                                  .ToList();
+                if (icon != null || shots.Count > 0 || changes.Count > 0)
                 {
-                    result[prop.Name] = new ModMediaEntry(icon, shots);
+                    result[prop.Name] = new ModMediaEntry(icon, shots, changes);
                 }
             }
             return result;
@@ -275,6 +305,12 @@ namespace CKAN
 
         /// <summary>Screenshots shown per mod (D47)</summary>
         public const int MaxScreenshots = 5;
+
+        /// <summary>Release notes kept per mod; looser than the indexer's, so it can be tuned alone</summary>
+        public const int MaxChanges = 10;
+
+        /// <summary>Longest release note, in characters</summary>
+        public const int MaxChangeChars = 4000;
 
         /// <summary>Largest image file accepted, in bytes</summary>
         public const long MaxImageBytes = 2 * 1024 * 1024;
@@ -291,6 +327,42 @@ namespace CKAN
                && m.Groups["file"].Value.StartsWith("icon-") == icon
                    ? new Uri(new Uri(indexUrl, "."), path)
                    : null;
+
+        // A note that breaks the rules is skipped, like a bad image path
+        private static ModChangeNote? ChangeNote(JObject o)
+        {
+            if (o["version"] is not JValue { Value: string version }
+                || version.Length is < 1 or > 64
+                || o["text"] is not JValue { Value: string raw })
+            {
+                return null;
+            }
+            // No control characters but the line breaks, and nothing that reorders the text
+            var text = new string(raw.Replace("\r\n", "\n")
+                                     .Replace('\r', '\n')
+                                     .Where(c => c == '\n'
+                                                 || !(char.IsControl(c)
+                                                      || c is (>= '\u2028' and <= '\u202E')
+                                                           or (>= '\u2066' and <= '\u2069')))
+                                     .ToArray())
+                           .Trim();
+            if (text.Length > MaxChangeChars)
+            {
+                text = text.Substring(0, MaxChangeChars);
+            }
+            if (text.Length == 0)
+            {
+                return null;
+            }
+            try
+            {
+                return new ModChangeNote(new ModuleVersion(version), text);
+            }
+            catch (FormatException)
+            {
+                return null;
+            }
+        }
 
         private string? DownloadImage(Uri url, string dest)
         {

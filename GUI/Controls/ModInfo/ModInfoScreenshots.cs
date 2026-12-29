@@ -36,7 +36,11 @@ namespace CKAN.GUI
         /// </summary>
         public void MediaChanged()
         {
-            Util.Invoke(this, () => UpdateScreenshots(selectedModule));
+            Util.Invoke(this, () =>
+            {
+                UpdateScreenshots(selectedModule);
+                UpdateWhatsNew(selectedModule);
+            });
         }
 
         private void InitScreenshotStrip()

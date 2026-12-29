@@ -51,6 +51,12 @@ namespace Tests.Core.Net
         private static readonly string GoodIndex
             = IndexJson($"\"SomeMod\": {{\"icon\": \"{Icon}\", \"screenshots\": [\"{Shot1}\", \"{Shot2}\"]}}");
 
+        private static string Note(string version, string text)
+            => $"{{\"version\": \"{version}\", \"text\": \"{text}\"}}";
+
+        private static string ChangesJson(params string[] notes)
+            => $"\"changes\": [{string.Join(", ", notes)}]";
+
         /// <summary>
         /// A fake server: URL to content, counting requests. Missing URLs throw like a 404.
         /// </summary>
@@ -142,6 +148,121 @@ namespace Tests.Core.Net
             Assert.That(parsed["SomeMod"].Screenshots.Select(u => u.Segments.Last()),
                         Is.EqualTo(Enumerable.Range(1, 5).Select(i => $"{i:x12}.jpg")));
             Assert.That(parsed["SomeMod"].Icon, Is.Null);
+        }
+
+        [Test]
+        public void Parse_Changes_ReadInOrder()
+        {
+            var changes = ChangesJson(Note("0.3.1", "one\\ntwo"), Note("0.3.0", "three"));
+            var parsed  = ModMedia.Parse(IndexJson($"\"SomeMod\": {{{changes}}}"), IndexUrl)!;
+
+            Assert.That(parsed["SomeMod"].Changes.Select(n => n.Version.ToString()),
+                        Is.EqualTo(new[] { "0.3.1", "0.3.0" }));
+            Assert.That(parsed["SomeMod"].Changes.Select(n => n.Text),
+                        Is.EqualTo(new[] { "one\ntwo", "three" }));
+        }
+
+        [Test]
+        public void Parse_ChangesOnly_EntryKept()
+        {
+            var changes = ChangesJson(Note("1.0", "new"));
+            var parsed  = ModMedia.Parse(IndexJson($"\"SomeMod\": {{{changes}}}"), IndexUrl)!;
+
+            Assert.That(parsed["SomeMod"].Icon, Is.Null);
+            Assert.That(parsed["SomeMod"].Screenshots, Is.Empty);
+            Assert.That(parsed["SomeMod"].Changes, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Parse_NoChangesField_EmptyList()
+        {
+            Assert.That(ModMedia.Parse(GoodIndex, IndexUrl)!["SomeMod"].Changes, Is.Empty);
+        }
+
+        [Test]
+        public void Parse_WithChanges_IconAndScreenshotsAsBefore()
+        {
+            var changes = ChangesJson(Note("1.0", "new"));
+            var json    = IndexJson($"\"SomeMod\": {{\"icon\": \"{Icon}\", "
+                                    + $"\"screenshots\": [\"{Shot1}\", \"{Shot2}\"], {changes}}}");
+
+            var before = ModMedia.Parse(GoodIndex, IndexUrl)!["SomeMod"];
+            var after  = ModMedia.Parse(json, IndexUrl)!["SomeMod"];
+
+            Assert.That(after.Icon, Is.EqualTo(before.Icon));
+            Assert.That(after.Screenshots, Is.EqualTo(before.Screenshots));
+        }
+
+        [TestCase("\"changes\": {\"version\": \"2.0\", \"text\": \"x\"}", 0),
+         TestCase("\"changes\": [\"a string\", {0}]", 1),
+         TestCase("\"changes\": [{\"version\": \"2.0\"}, {0}]", 1),
+         TestCase("\"changes\": [{\"version\": 42, \"text\": \"x\"}, {0}]", 1),
+         TestCase("\"changes\": [{\"version\": \"2.0\", \"text\": \"\"}, {0}]", 1),
+         TestCase("\"changes\": [{\"version\": \"11111111111111111111111111111111111111111111111111111111111111111\", \"text\": \"x\"}, {0}]", 1)]
+        public void Parse_BadNote_SkippedOthersKept(string changes, int kept)
+        {
+            var json = IndexJson($"\"SomeMod\": {{\"icon\": \"{Icon}\", "
+                                 + changes.Replace("{0}", Note("1.0", "good")) + "}");
+
+            var entry = ModMedia.Parse(json, IndexUrl)!["SomeMod"];
+
+            Assert.That(entry.Icon, Is.Not.Null);
+            Assert.That(entry.Changes.Select(n => n.Text),
+                        Is.EqualTo(Enumerable.Repeat("good", kept)));
+        }
+
+        [Test]
+        public void Parse_NoteText_ControlCharsOutAndCut()
+        {
+            var text    = "a\\r\\nb\\tc\\u202Ed" + new string('x', 5000);
+            var changes = ChangesJson(Note("1.0", text));
+
+            var note = ModMedia.Parse(IndexJson($"\"SomeMod\": {{{changes}}}"), IndexUrl)!
+                               ["SomeMod"].Changes.Single();
+
+            Assert.That(note.Text, Does.StartWith("a\nbcdxx"));
+            Assert.That(note.Text, Has.Length.EqualTo(ModMedia.MaxChangeChars));
+        }
+
+        [Test]
+        public void Parse_SameVersionTwice_FirstWins()
+        {
+            var changes = ChangesJson(Note("1.0", "first"), Note("1.0", "second"));
+
+            var entry = ModMedia.Parse(IndexJson($"\"SomeMod\": {{{changes}}}"), IndexUrl)!["SomeMod"];
+
+            Assert.That(entry.Changes.Select(n => n.Text), Is.EqualTo(new[] { "first" }));
+        }
+
+        [Test]
+        public void Parse_ElevenNotes_FirstTen()
+        {
+            var changes = ChangesJson(Enumerable.Range(1, 11)
+                                                .Select(i => Note($"1.{i}", "x"))
+                                                .ToArray());
+
+            var entry = ModMedia.Parse(IndexJson($"\"SomeMod\": {{{changes}}}"), IndexUrl)!["SomeMod"];
+
+            Assert.That(entry.Changes.Select(n => n.Version.ToString()),
+                        Is.EqualTo(Enumerable.Range(1, 10).Select(i => $"1.{i}")));
+        }
+
+        [Test]
+        public void Refresh_IndexWithChanges_SavedAndServedOffline()
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                var server  = new FakeServer();
+                var changes = ChangesJson(Note("1.0", "new"));
+                server.Put("index.json", IndexJson($"\"SomeMod\": {{{changes}}}"));
+                new ModMedia(IndexUrl, dir.Directory.FullName, server.Download).Refresh();
+
+                server.Offline = true;
+                var later = new ModMedia(IndexUrl, dir.Directory.FullName, server.Download);
+                later.Refresh();
+
+                Assert.That(later.For("SomeMod")?.Changes.Single().Text, Is.EqualTo("new"));
+            }
         }
 
         [TestCase("https://other.example/CWAN-media/SomeMod/0123456789ab.jpg")]

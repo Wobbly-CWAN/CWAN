@@ -803,4 +803,7 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModDetailsRemove" xml:space="preserve"><value>Remove</value></data>
   <data name="ModDetailsQueued" xml:space="preserve"><value>Queued: {0}</value></data>
   <data name="ModDetailsComesAlong" xml:space="preserve"><value>Comes along with another change</value></data>
+  <data name="ModInfoWhatsNewIn" xml:space="preserve"><value>What's new in version {0}</value></data>
+  <data name="ModInfoWhatsNew" xml:space="preserve"><value>What's new</value></data>
+  <data name="ModInfoWhatsNewVersion" xml:space="preserve"><value>Version {0}</value></data>
 </root>
