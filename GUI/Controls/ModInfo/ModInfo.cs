@@ -110,10 +110,32 @@ namespace CKAN.GUI
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
+            if (wide)
+            {
+                FitReadingWidth();
+                RefitThumbs();
+            }
             ModInfoTable.RowStyles[1].Height = ModInfoTable.Padding.Vertical
                                                + ModInfoTable.Margin.Vertical
                                                + tagsLabelsLinkList.TagsHeight;
             FitDescription();
+        }
+
+        // CWAN fork: on the wide page, text lines stop at about 900 px (at 100%)
+        private void FitReadingWidth()
+        {
+            var s    = IsHandleCreated ? Util.ScaleOf(this) * Util.TextScaleFactor : 1;
+            var cell = ModInfoTable.Width - ModInfoTable.Padding.Horizontal;
+            foreach (var c in new Control[] { MetadataModuleAbstractLabel, MetadataModuleDescriptionTextBox })
+            {
+                var m     = c.Margin;
+                var extra = Math.Max(0, cell - (2 * m.Left) - (int)Math.Round(900 * s));
+                var want  = new Padding(m.Left, m.Top, m.Left + extra, m.Bottom);
+                if (m != want)
+                {
+                    c.Margin = want;
+                }
+            }
         }
 
         private GUIMod? selectedModule;

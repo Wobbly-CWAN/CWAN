@@ -67,11 +67,67 @@ namespace CKAN.GUI
             ModInfoTable.ResumeLayout();
         }
 
-        private int StripHeight => ThumbSize.Height + ScreenshotStrip.Padding.Vertical
+        private Size thumbSize = new Size(160, 90);
+
+        /// <summary>CWAN fork: the side panel's pictures stay as they were; the page's follow its height and scale</summary>
+        internal static Size ThumbSizeFor(bool wide, float s, int visibleHeight)
+        {
+            if (wide)
+            {
+                var big    = (int)Math.Round(180 * s);
+                var medium = (int)Math.Round(135 * s);
+                var small  = (int)Math.Round(90  * s);
+                var h = big * 5 <= visibleHeight * 2 ? big       // up to 40% of what is visible
+                      : medium * 2 <= visibleHeight  ? medium    // up to half
+                      :                                small;
+                return new Size(h * 16 / 9, h);
+            }
+            return new Size(160, 90);
+        }
+
+        private Size WantedThumbSize()
+            => ThumbSizeFor(wide, wide && IsHandleCreated ? Util.ScaleOf(this) * Util.TextScaleFactor : 1,
+                            ClientSize.Height);
+
+        private bool refitting;
+
+        // The window got taller or shorter: the pictures may change size
+        private void RefitThumbs()
+        {
+            if (!wide || refitting || ScreenshotStrip == null || WantedThumbSize() == thumbSize)
+            {
+                return;
+            }
+            refitting = true;
+            try
+            {
+                var hadFocus = ScreenshotStrip.ContainsFocus;
+                if (ScreenshotStrip.Controls.Count > 0)
+                {
+                    UpdateScreenshots(selectedModule);
+                    if (hadFocus && ScreenshotStrip.Controls.Count > 0)
+                    {
+                        ScreenshotStrip.Controls[0].Focus();
+                    }
+                }
+                else
+                {
+                    thumbSize = WantedThumbSize();
+                }
+            }
+            finally
+            {
+                refitting = false;
+            }
+        }
+
+        private int StripHeight => thumbSize.Height + ScreenshotStrip.Padding.Vertical
                                    + SystemInformation.HorizontalScrollBarHeight + 8;
 
         private void UpdateScreenshots(GUIMod? gmod)
         {
+            thumbSize = WantedThumbSize();
+            var size = thumbSize;
             screenshotsCancel?.Cancel();
             screenshotsCancel = null;
             foreach (var old in ScreenshotStrip.Controls.OfType<Control>().ToArray())
@@ -87,7 +143,7 @@ namespace CKAN.GUI
                 return;
             }
 
-            var buttons = urls.Select((url, i) => MakeThumbButton(gmod, urls, i)).ToArray();
+            var buttons = urls.Select((url, i) => MakeThumbButton(gmod, urls, i, size)).ToArray();
             ScreenshotStrip.Controls.AddRange(buttons);
             ShowStrip(true);
 
@@ -107,7 +163,7 @@ namespace CKAN.GUI
                     {
                         return;
                     }
-                    var thumb = ThumbFor(m, url);
+                    var thumb = ThumbFor(m, url, size);
                     Util.AsyncInvoke(this, () =>
                     {
                         if (!cancel.IsCancellationRequested && !button.IsDisposed)
@@ -131,11 +187,11 @@ namespace CKAN.GUI
             }
         }
 
-        private Button MakeThumbButton(GUIMod gmod, IReadOnlyList<Uri> urls, int index)
+        private Button MakeThumbButton(GUIMod gmod, IReadOnlyList<Uri> urls, int index, Size size)
         {
             var button = new Button()
             {
-                Size                  = ThumbSize,
+                Size                  = size,
                 Margin                = new Padding(0, 0, 6, 0),
                 FlatStyle             = FlatStyle.Flat,
                 BackgroundImageLayout = ImageLayout.Zoom,
@@ -168,28 +224,27 @@ namespace CKAN.GUI
         }
 
         [ForbidGUICalls]
-        private Image? ThumbFor(ModMedia m, Uri url)
+        private Image? ThumbFor(ModMedia m, Uri url, Size size)
         {
-            if (thumbs.TryGetValue(url, out var thumb))
+            if (thumbs.TryGetValue((url, size), out var thumb))
             {
                 return thumb;
             }
-            thumb = ModMediaImages.FetchFitted(m, url, ThumbSize);
+            thumb = ModMediaImages.FetchFitted(m, url, size);
             if (thumb != null)
             {
-                if (thumbs.Count >= MaxThumbs)
+                // CWAN fork: fewer of the large ones, about 24 MB of pictures
+                if (thumbs.Count >= Math.Max(10, Math.Min(MaxThumbs, 24_000_000 / (size.Width * size.Height * 4))))
                 {
                     // Not disposed: some may be on screen; the rest go with the garbage collector
                     thumbs.Clear();
                 }
-                thumbs[url] = thumb;
+                thumbs[(url, size)] = thumb;
             }
             return thumb;
         }
 
-        private static readonly Size ThumbSize = new Size(160, 90);
-
-        // About 60 KB each
+        // About 60 KB each at 160x90
         private const int MaxThumbs = 100;
 
         private ModMedia?                media;
@@ -197,6 +252,6 @@ namespace CKAN.GUI
         // There are screenshots to show, if there's room
         private bool                     stripWanted = false;
         private CancellationTokenSource? screenshotsCancel;
-        private readonly ConcurrentDictionary<Uri, Image> thumbs = new ConcurrentDictionary<Uri, Image>();
+        private readonly ConcurrentDictionary<(Uri, Size), Image> thumbs = new ConcurrentDictionary<(Uri, Size), Image>();
     }
 }

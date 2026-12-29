@@ -321,6 +321,77 @@ namespace Tests.GUI
             });
         }
 
+        [TestCase(1),
+         TestCase(3)]
+        public void ThumbSizeFor_SidePanel_Always160x90(int s)
+        {
+            Assert.AreEqual(new Size(160, 90), ModInfo.ThumbSizeFor(false, s, 2000));
+        }
+
+        [TestCase(1,  245, 160,  90),
+         TestCase(1,  345, 240, 135),
+         TestCase(1,  745, 320, 180),
+         TestCase(3, 1035, 720, 405),
+         TestCase(3, 1700, 960, 540)]
+        public void ThumbSizeFor_Wide_ThreeSteps(int s, int visible, int width, int height)
+        {
+            Assert.AreEqual(new Size(width, height), ModInfo.ThumbSizeFor(true, s, visible));
+        }
+
+        [Test]
+        public void Page_Wide1400_TextStopsAt900_TabsFullWidth()
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(1400, 700));
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                var most = (int)Math.Round(900 * CKAN.GUI.Util.ScaleOf(page.Info) * CKAN.GUI.Util.TextScaleFactor);
+
+                Assert.LessOrEqual(Named(page.Info, "MetadataModuleAbstractLabel").Width, most);
+                Assert.LessOrEqual(Named(page.Info, "MetadataModuleDescriptionLabel").Width, most);
+                Assert.Greater(Named(page.Info, "ModInfoTabControl").Width, 1300);
+            });
+        }
+
+        [Test]
+        public void Page_Narrow_TextFullWidth()
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(700, 500));
+                page.SelectedModule = mod;
+                Application.DoEvents();
+
+                foreach (var name in new string[] { "MetadataModuleAbstractLabel",
+                                                    "MetadataModuleDescriptionLabel" })
+                {
+                    var margin = Named(page.Info, name).Margin;
+                    Assert.AreEqual(margin.Left, margin.Right, name);
+                }
+            });
+        }
+
+        [Test]
+        public void SidePanel_Margins_Unchanged()
+        {
+            using (var form = new Form() { ClientSize = new Size(1400, 700) })
+            using (var info = new ModInfo() { Dock = DockStyle.Fill })
+            {
+                var names  = new string[] { "MetadataModuleAbstractLabel", "MetadataModuleDescriptionLabel" };
+                var before = names.Select(n => Named(info, n).Margin).ToArray();
+                form.Controls.Add(info);
+                form.Show();
+                Application.DoEvents();
+
+                CollectionAssert.AreEqual(before, names.Select(n => Named(info, n).Margin));
+                form.Close();
+            }
+        }
+
+        private static Control Named(Control parent, string name)
+            => Descendants(parent).First(c => c.Name == name);
+
         private static readonly string[] actionNames = new string[]
         {
             "StatusLabel", "InstallButton", "UpdateButton", "RemoveButton", "UndoButton",
