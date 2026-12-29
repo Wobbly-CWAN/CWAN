@@ -17,7 +17,7 @@ namespace CKAN.GUI
     {
         protected override void OnDrawItem(DrawItemEventArgs e)
         {
-            if (!DarkTheme.Active || e.Index < 0)
+            if (!(DarkTheme.Active || DarkTheme.MonoDark) || e.Index < 0)
             {
                 base.OnDrawItem(e);
                 return;

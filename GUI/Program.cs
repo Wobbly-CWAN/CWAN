@@ -55,6 +55,8 @@ namespace CKAN.GUI
             }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            // CWAN fork: before any window or control of ours is made
+            DarkTheme.CompleteMonoPalette();
 
             if (args.Contains(URLHandlers.UrlRegistrationArgument))
             {

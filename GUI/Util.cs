@@ -491,7 +491,8 @@ namespace CKAN.GUI
 
         #endregion
 
-        /// CWAN fork: whether windows really are dark (Mono keeps light ones on a dark desktop)
+        /// CWAN fork: whether windows really are dark. On Mono that is so only after
+        /// DarkTheme.CompleteMonoPalette.
         internal static bool DarkColors => SystemColors.Window.GetBrightness() < 0.5f;
 
         /// CWAN fork: a test switch, so dark windows can be checked without changing Windows' settings
@@ -512,6 +513,9 @@ namespace CKAN.GUI
                                            #else
                                            ? false
                                            #endif
+                                     : Platform.IsMono
+                                           // CWAN fork: what the window looks like, not what gsettings says
+                                           ? DarkColors
                                      : Platform.IsUnix
                                            ? (CommandOutputContains("gsettings",
                                                                     "get org.gnome.desktop.interface color-scheme",

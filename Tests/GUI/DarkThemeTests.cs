@@ -27,6 +27,63 @@ namespace Tests.GUI
     [Category("Display")]
     public class DarkThemeTests
     {
+        [TestCase(0x202326, 0xFFFFFF, true),
+         TestCase(0xECE9D8, 0xFFFFFF, false),
+         TestCase(0x202326, 0x141618, false),
+         TestCase(0xFFFFFF, 0x141618, false)]
+        public void NeedsMonoPalette_OnlyDarkControlWithLightWindow(int control, int window, bool expected)
+        {
+            Assert.AreEqual(expected, DarkTheme.NeedsMonoPalette(Rgb(control), Rgb(window)));
+        }
+
+        [Test]
+        public void MonoPalette_BreezeDark_GivesReadableColours()
+        {
+            var control = Rgb(0x202326);
+            var palette = DarkTheme.MonoPalette(control, Rgb(0xFCFCFC));
+
+            CollectionAssert.AreEquivalent(
+                new string[]
+                {
+                    "Window", "AppWorkspace", "WindowText", "InfoText", "WindowFrame", "GrayText",
+                    "ScrollBar", "Info", "HotTrack", "ControlDark", "ControlDarkDark",
+                    "ControlLight", "ControlLightLight",
+                },
+                palette.Keys);
+            Assert.AreEqual(Color.FromArgb(20, 22, 24), palette["Window"]);
+            Assert.AreEqual(Color.FromArgb(142, 143, 145), palette["GrayText"]);
+            Assert.AreEqual(Color.FromArgb(120, 121, 123), palette["ControlDark"]);
+            Assert.GreaterOrEqual(Contrast(palette["WindowText"], palette["Window"]), 7);
+            Assert.GreaterOrEqual(Contrast(palette["InfoText"], palette["Info"]), 7);
+            Assert.GreaterOrEqual(Contrast(palette["GrayText"], control), 4.5);
+        }
+
+        [Test]
+        public void Blend_TakesTheShareOfTheFirst()
+        {
+            Assert.AreEqual(Color.FromArgb(165, 165, 165),
+                            DarkTheme.Blend(Color.White, Color.Black, 65));
+        }
+
+        private static Color Rgb(int rgb) => Color.FromArgb(unchecked((int)0xFF000000) | rgb);
+
+        private static double Contrast(Color a, Color b)
+        {
+            var light = Math.Max(Luminance(a), Luminance(b));
+            var dark  = Math.Min(Luminance(a), Luminance(b));
+            return (light + 0.05) / (dark + 0.05);
+        }
+
+        private static double Luminance(Color c)
+        {
+            double Channel(byte value)
+            {
+                var v = value / 255.0;
+                return v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+            }
+            return 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+        }
+
         [TestCase(FlatStyle.Standard, true,  true),
          TestCase(FlatStyle.System,   true,  true),
          TestCase(FlatStyle.Flat,     true,  false),

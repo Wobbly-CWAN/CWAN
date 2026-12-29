@@ -1,4 +1,7 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -44,6 +47,174 @@ namespace CKAN.GUI
 
         private static readonly ILog log = LogManager.GetLogger(typeof(DarkTheme));
 
+        /// <summary>
+        /// CWAN fork: true on Mono when the desktop's windows are dark, after CompleteMonoPalette
+        /// </summary>
+        internal static bool MonoDark { get; private set; }
+
+        private static readonly Dictionary<int, ImageList> monoChecks = new Dictionary<int, ImageList>();
+
+        /// <summary>
+        /// CWAN fork: Mono reads only a few colours from the desktop's theme and keeps the light
+        /// ones for the rest, so on a dark desktop we set those too. Call before any window or
+        /// control of ours is made.
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        internal static void CompleteMonoPalette()
+        {
+            if (!Platform.IsMono)
+            {
+                return;
+            }
+            try
+            {
+                // This starts Mono's X11 back end, which is what reads GTK
+                _ = SystemInformation.DoubleClickTime;
+                var theme = typeof(Control).Assembly
+                    .GetType("System.Windows.Forms.ThemeEngine")
+                    ?.GetProperty("Current", BindingFlags.Static | BindingFlags.Public
+                                             | BindingFlags.NonPublic)
+                    ?.GetValue(null, null);
+                if (theme == null || Util.ForcedColorMode == false)
+                {
+                    return;
+                }
+                if (Util.ForcedColorMode == true)
+                {
+                    // Breeze-Dark's values, for where there is no dark desktop to read
+                    var back = Color.FromArgb(0x20, 0x23, 0x26);
+                    var fore = Color.FromArgb(0xFC, 0xFC, 0xFC);
+                    if (!SetColors(theme, new Dictionary<string, Color>
+                        {
+                            { "Control",     back },
+                            { "ButtonFace",  back },
+                            { "Menu",        back },
+                            { "ControlText", fore },
+                            { "MenuText",    fore },
+                        }))
+                    {
+                        return;
+                    }
+                }
+                if (!NeedsMonoPalette(SystemColors.Control, SystemColors.Window))
+                {
+                    MonoDark = Util.DarkColors;
+                    return;
+                }
+                if (!SetColors(theme, MonoPalette(SystemColors.Control, SystemColors.ControlText)))
+                {
+                    return;
+                }
+                DarkenScrollBarTrack(theme);
+                MonoDark = true;
+            }
+            catch (Exception exc)
+            {
+                log.Debug("Could not set Mono's dark colours", exc);
+            }
+        }
+
+        /// <summary>CWAN fork: set all of them, or none when one can't be set</summary>
+        [ExcludeFromCodeCoverage]
+        private static bool SetColors(object theme, IReadOnlyDictionary<string, Color> colors)
+        {
+            var properties = colors.Keys
+                                   .Select(key => theme.GetType().GetProperty("Color" + key))
+                                   .ToArray();
+            if (properties.Any(p => p == null || !p.CanWrite))
+            {
+                log.Debug("Mono's theme lacks a colour we would set");
+                return false;
+            }
+            foreach (var property in properties)
+            {
+                property!.SetValue(theme, colors[property.Name.Substring("Color".Length)], null);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// CWAN fork: Mono fills a scroll bar's track with a hatch of the bar's colour and white,
+        /// kept in a cache, so we swap that one brush
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        private static void DarkenScrollBarTrack(object theme)
+        {
+            try
+            {
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public
+                                           | BindingFlags.NonPublic;
+                object? pool = null;
+                for (var type = theme.GetType(); type != null && pool == null; type = type.BaseType)
+                {
+                    pool = type.GetField("ResPool", flags | BindingFlags.DeclaredOnly)?.GetValue(theme);
+                }
+                if (pool == null)
+                {
+                    return;
+                }
+                var brush = pool.GetType()
+                                .GetMethod("GetHatchBrush", flags, null,
+                                           new Type[] { typeof(HatchStyle), typeof(Color), typeof(Color) },
+                                           null)
+                                ?.Invoke(pool, new object[]
+                                  {
+                                      HatchStyle.Percent50, SystemColors.ScrollBar, Color.White
+                                  });
+                if (brush != null
+                    && pool.GetType().GetField("hatchbrushes", flags)?.GetValue(pool) is Hashtable table)
+                {
+                    var key = table.Keys.Cast<object>()
+                                        .FirstOrDefault(k => ReferenceEquals(table[k], brush));
+                    if (key != null)
+                    {
+                        table[key] = new HatchBrush(HatchStyle.Percent50,
+                                                    SystemColors.ScrollBar, SystemColors.ScrollBar);
+                    }
+                }
+            }
+            catch (Exception exc)
+            {
+                log.Debug("Could not darken the scroll bar tracks", exc);
+            }
+        }
+
+        /// <summary>CWAN fork: a dark window whose lists and text boxes would stay light</summary>
+        internal static bool NeedsMonoPalette(Color control, Color window)
+            => control.GetBrightness() < 0.5f && window.GetBrightness() >= 0.5f;
+
+        /// <summary>
+        /// CWAN fork: the colours Mono doesn't read, made from the desktop's two. Its four shades
+        /// are replaced too, the dark one hides disabled text and our outlines.
+        /// </summary>
+        internal static IReadOnlyDictionary<string, Color> MonoPalette(Color control, Color text)
+        {
+            var window = Blend(control, Color.Black, 65);
+            var line   = Blend(text, control, 40);
+            return new Dictionary<string, Color>
+            {
+                { "Window",            window },
+                { "AppWorkspace",      window },
+                { "WindowText",        text },
+                { "InfoText",          text },
+                { "WindowFrame",       line },
+                { "GrayText",          Blend(text, control, 50) },
+                { "ScrollBar",         Blend(control, Color.Black, 80) },
+                { "Info",              Blend(control, Color.White, 88) },
+                { "HotTrack",          Color.FromArgb(0x6C, 0xB4, 0xFF) },
+                { "ControlDark",       line },
+                { "ControlDarkDark",   Blend(control, Color.Black, 40) },
+                { "ControlLight",      Blend(control, Color.White, 90) },
+                { "ControlLightLight", Blend(control, Color.White, 80) },
+            };
+        }
+
+        /// <summary>CWAN fork: p percent of a, the rest of b</summary>
+        internal static Color Blend(Color a, Color b, int p)
+            => Color.FromArgb((a.R * p + b.R * (100 - p)) / 100,
+                              (a.G * p + b.G * (100 - p)) / 100,
+                              (a.B * p + b.B * (100 - p)) / 100);
+
         private static readonly ConditionalWeakTable<Control, object> seen =
             new ConditionalWeakTable<Control, object>();
 
@@ -53,7 +224,7 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: darken every window that opens from now on, modal ones too</summary>
         internal static void Watch()
         {
-            if (Active)
+            if (Active || MonoDark)
             {
                 Application.Idle += (sender, e) =>
                 {
@@ -68,7 +239,7 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: darken a control, its children and the ones added later, once</summary>
         internal static void Apply(Control root)
         {
-            if (!Active || seen.TryGetValue(root, out _))
+            if (!(Active || MonoDark) || seen.TryGetValue(root, out _))
             {
                 return;
             }
@@ -89,6 +260,11 @@ namespace CKAN.GUI
 
         private static void StyleOne(Control c)
         {
+            if (MonoDark)
+            {
+                StyleOneMono(c);
+                return;
+            }
             if (c is Button b && WantsFlat(b.FlatStyle, b.GetType() == typeof(Button)))
             {
                 Flatten(b);
@@ -144,6 +320,52 @@ namespace CKAN.GUI
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// CWAN fork: Mono paints the rest from the palette; only its black ticks and tree lines
+        /// are left
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        private static void StyleOneMono(Control c)
+        {
+            if (c is DataGridView grid)
+            {
+                grid.CellPainting += PaintCheckBoxCell;
+                grid.Invalidate();
+            }
+            if (c is ListView { CheckBoxes: true, StateImageList: null } list)
+            {
+                // Mono needs a handle to tell the DPI
+                if (list.IsHandleCreated)
+                {
+                    SetMonoCheckImages(list);
+                }
+                else
+                {
+                    void OnHandle(object? sender, EventArgs e)
+                    {
+                        list.HandleCreated -= OnHandle;
+                        SetMonoCheckImages(list);
+                    }
+                    list.HandleCreated += OnHandle;
+                }
+            }
+            if (c is TreeView tree)
+            {
+                tree.LineColor = SystemColors.GrayText;
+            }
+        }
+
+        [ExcludeFromCodeCoverage]
+        private static void SetMonoCheckImages(ListView list)
+        {
+            var dpi = Util.DpiOf(list);
+            if (!monoChecks.TryGetValue(dpi, out ImageList? images))
+            {
+                monoChecks.Add(dpi, images = CheckImages(dpi));
+            }
+            list.StateImageList ??= images;
         }
 
         private static void FlattenCheckBoxes(DataGridViewColumn column)
