@@ -29,7 +29,6 @@ namespace CKAN.GUI
             InitializeComponent();
             // CWAN fork: the widths at 96 DPI, to scale from
             RememberColumnWidths();
-            Toolbar.ScaleFonts();
             ModGrid.ScaleFonts();
             // CWAN fork (D47)
             InitIconColumn();
@@ -52,22 +51,14 @@ namespace CKAN.GUI
             // CWAN fork: one click here would mark every mod for removal
             InstallAllCheckbox.Visible = false;
             ToolTip.ScaleFonts();
-            FilterCompatibleButton.ToolTipText      = Properties.Resources.FilterLinkToolTip;
-            FilterInstalledButton.ToolTipText       = Properties.Resources.FilterLinkToolTip;
-            FilterInstalledUpdateButton.ToolTipText = Properties.Resources.FilterLinkToolTip;
             FilterReplaceableButton.ToolTipText     = Properties.Resources.FilterLinkToolTip;
             FilterCachedButton.ToolTipText          = Properties.Resources.FilterLinkToolTip;
             FilterUncachedButton.ToolTipText        = Properties.Resources.FilterLinkToolTip;
             FilterNewButton.ToolTipText             = Properties.Resources.FilterLinkToolTip;
-            FilterNotInstalledButton.ToolTipText    = Properties.Resources.FilterLinkToolTip;
             FilterIncompatibleButton.ToolTipText    = Properties.Resources.FilterLinkToolTip;
 
-            // CWAN fork: keep Update all and Apply on the bar
-            Toolbar.LayoutCompleted += (sender, args) => FitToolbar();
-            Toolbar.GotFocus += new EventHandler((sender, args) => ModGrid.Select());
-            FilterToolButton.MouseHover += (sender, args) => FilterToolButton.ShowDropDown();
-            ApplyToolButton.MouseHover += (sender, args) => ApplyToolButton.ShowDropDown();
-            ApplyToolButton.Enabled = false;
+            // CWAN fork: the buttons over the list, and the tabs
+            InitBars();
             ModGrid.SelectionChanged += new EventHandler(
                                             Util.Debounce<EventArgs>((sender, e) => {},
                                                                      (sender, e) => false,
@@ -104,11 +95,8 @@ namespace CKAN.GUI
             // possible, once the UI is "settled" from its initial load.
             NavInit();
 
-            Toolbar.Renderer = new FlatToolStripRenderer();
-            FilterToolButton.DropDown.Renderer = new FlatToolStripRenderer();
             FilterTagsToolButton.DropDown.Renderer = new FlatToolStripRenderer();
             FilterLabelsToolButton.DropDown.Renderer = new FlatToolStripRenderer();
-            LaunchGameToolStripMenuItem.DropDown.Renderer = new FlatToolStripRenderer();
             ModListContextMenuStrip.Renderer = new FlatToolStripRenderer();
             ModListHeaderContextMenuStrip.Renderer = new FlatToolStripRenderer();
             LabelsContextMenuStrip.Renderer = new FlatToolStripRenderer();
@@ -242,8 +230,6 @@ namespace CKAN.GUI
         {
             Util.Invoke(this, () =>
             {
-                // CWAN fork: Apply installs at once, so not with conflicts
-                ApplyToolButton.Enabled = ChangeSet is { Count: > 0 } && !HasConflicts;
                 if (ChangeSet == null || ChangeSet.Count == 0)
                 {
                     InstallAllCheckbox.Checked = true;
@@ -404,7 +390,7 @@ namespace CKAN.GUI
 
         #region Filter dropdown
 
-        private void FilterToolButton_DropDown_Opening(object? sender, CancelEventArgs? e)
+        private void FilterMenu_Opening(object? sender, CancelEventArgs? e)
         {
             // The menu items' dropdowns can't be accessed if they're empty
             FilterTagsToolButton_DropDown_Opening(null, null);
@@ -531,9 +517,9 @@ namespace CKAN.GUI
                                                   currentInstance, registry);
                     }
                     UpdateHiddenTagsAndLabels();
-                    UpdateAllToolButton.Enabled =
-                        MainModList.ResetHasUpdate(currentInstance, registry, ChangeSet, ModGrid.Rows);
-                    UpdateCol.Visible = UpdateAllToolButton.Enabled || AnyHeldUpdate;
+                    MainModList.ResetHasUpdate(currentInstance, registry, ChangeSet, ModGrid.Rows);
+                    SetUpdateAll(UnheldUpdateCount);
+                    UpdateCol.Visible = UpdateAllButton.Enabled || AnyHeldUpdate;
                     // CWAN fork: holds may have changed
                     UpdateChangeSetAndConflicts(currentInstance, registry);
                 }
@@ -562,24 +548,6 @@ namespace CKAN.GUI
             Filter(ModList.FilterToSavedSearch(currentInstance!, GUIModFilter.CustomLabel, ModuleLabelList.ModuleLabels, null, clicked?.Tag as ModuleLabel), merge);
         }
 
-        private void FilterCompatibleButton_Click(object? sender, MouseEventArgs? e)
-        {
-            var merge = ModifierKeys.HasAnyFlag(Keys.Control, Keys.Shift) || e?.Button == MouseButtons.Middle;
-            Filter(ModList.FilterToSavedSearch(currentInstance!, GUIModFilter.Compatible, ModuleLabelList.ModuleLabels), merge);
-        }
-
-        private void FilterInstalledButton_Click(object? sender, MouseEventArgs? e)
-        {
-            var merge = ModifierKeys.HasAnyFlag(Keys.Control, Keys.Shift) || e?.Button == MouseButtons.Middle;
-            Filter(ModList.FilterToSavedSearch(currentInstance!, GUIModFilter.Installed, ModuleLabelList.ModuleLabels), merge);
-        }
-
-        private void FilterInstalledUpdateButton_Click(object? sender, MouseEventArgs? e)
-        {
-            var merge = ModifierKeys.HasAnyFlag(Keys.Control, Keys.Shift) || e?.Button == MouseButtons.Middle;
-            Filter(ModList.FilterToSavedSearch(currentInstance!, GUIModFilter.InstalledUpdateAvailable, ModuleLabelList.ModuleLabels), merge);
-        }
-
         private void FilterReplaceableButton_Click(object? sender, MouseEventArgs? e)
         {
             var merge = ModifierKeys.HasAnyFlag(Keys.Control, Keys.Shift) || e?.Button == MouseButtons.Middle;
@@ -604,12 +572,6 @@ namespace CKAN.GUI
             Filter(ModList.FilterToSavedSearch(currentInstance!, GUIModFilter.NewInRepository, ModuleLabelList.ModuleLabels), merge);
         }
 
-        private void FilterNotInstalledButton_Click(object? sender, MouseEventArgs? e)
-        {
-            var merge = ModifierKeys.HasAnyFlag(Keys.Control, Keys.Shift) || e?.Button == MouseButtons.Middle;
-            Filter(ModList.FilterToSavedSearch(currentInstance!, GUIModFilter.NotInstalled, ModuleLabelList.ModuleLabels), merge);
-        }
-
         private void FilterIncompatibleButton_Click(object? sender, MouseEventArgs? e)
         {
             var merge = ModifierKeys.HasAnyFlag(Keys.Control, Keys.Shift) || e?.Button == MouseButtons.Middle;
@@ -618,7 +580,9 @@ namespace CKAN.GUI
 
         private void FilterAllButton_Click(object? sender, MouseEventArgs? e)
         {
+            // CWAN fork: no tab, so also the mods for other game versions. Filter goes to All mods.
             Filter(ModList.FilterToSavedSearch(currentInstance!, GUIModFilter.All, ModuleLabelList.ModuleLabels), false);
+            SetTab(ModTab.Everything);
         }
 
         /// <summary>
@@ -643,6 +607,11 @@ namespace CKAN.GUI
                     }
                     else
                     {
+                        // CWAN fork: show all of what was asked for
+                        if (currentTab != ModTab.All)
+                        {
+                            SetTab(ModTab.All);
+                        }
                         EditModSearches.SetSearches(searches);
                     }
                     ShowHideColumns(searches);
@@ -797,11 +766,6 @@ namespace CKAN.GUI
             MarkAllUpdates();
         }
 
-        private void ApplyToolButton_Click(object? sender, EventArgs? e)
-        {
-            ApplyPending();
-        }
-
         /// <summary>
         /// CWAN fork: install what waits, or show why that can't be done
         /// </summary>
@@ -830,13 +794,13 @@ namespace CKAN.GUI
 
         internal void FocusList() => ModGrid.Focus();
 
-        private void LaunchGameToolStripMenuItem_DropDown_Opening(object? sender, CancelEventArgs? e)
+        private void FillPlayMenu()
         {
             if (guiConfig != null)
             {
                 var cmdLines = guiConfig.CommandLines;
-                LaunchGameToolStripMenuItem.DropDownItems.Clear();
-                LaunchGameToolStripMenuItem.DropDownItems.AddRange(
+                PlayMenu.Items.Clear();
+                PlayMenu.Items.AddRange(
                     cmdLines.Select(cmdLine => (ToolStripItem)
                                                new ToolStripMenuItem(CmdLineLabel(cmdLine), null,
                                                                      LaunchGameToolStripMenuItem_Click)
@@ -898,11 +862,12 @@ namespace CKAN.GUI
 
         private void SetPlayButtonActiveInactive(bool playing)
         {
-            LaunchGameToolStripMenuItem.Text = playing
+            PlayButton.Text = playing
                 ? Properties.Resources.ManageModsPlaying
-                : new SingleAssemblyComponentResourceManager(typeof(ManageMods))
-                      .GetString($"{LaunchGameToolStripMenuItem.Name}.{nameof(LaunchGameToolStripMenuItem.Text)}");
-            LaunchGameToolStripMenuItem.Enabled = !playing;
+                : OldText("LaunchGameToolStripMenuItem.Text");
+            PlayButton.Enabled     = !playing;
+            PlayMenuButton.Enabled = !playing;
+            ActionBar.PerformLayout();
         }
 
         private void EditCommandLinesToolStripMenuItem_Click(object? sender, EventArgs? e)
@@ -1042,13 +1007,10 @@ namespace CKAN.GUI
         }
 
         // CWAN fork: the columns, without having to know about the header's right click
-        private void ColumnsToolButton_Click(object? sender, EventArgs? e)
+        private void ColumnsButton_Click(object? sender, EventArgs? e)
         {
             ShowHeaderContextMenu(tags: false,
-                                  at: ColumnsToolButton.IsOnOverflow
-                                          ? (Point?)null
-                                          : Toolbar.PointToScreen(new Point(ColumnsToolButton.Bounds.Left,
-                                                                            ColumnsToolButton.Bounds.Bottom)));
+                                  at: ColumnsButton.PointToScreen(new Point(0, ColumnsButton.Height)));
         }
 
         /// <summary>
@@ -1907,6 +1869,13 @@ namespace CKAN.GUI
             ApplyHeaderGlyphs();
             ModGrid.Rows.AddRange(Sort(rows.Where(row => row.Visible)).ToArray());
 
+            // CWAN fork: how many updates wait, on their tab
+            var updates = MainModList.CountModsByFilter(currentInstance, GUIModFilter.InstalledUpdateAvailable);
+            TabUpdatesButton.Text = updates > 0
+                ? string.Format(Properties.Resources.ManageModsTabUpdatesCount, updates)
+                : Properties.Resources.ManageModsTabUpdates;
+            TabBar.PerformLayout();
+
             // Find and select the previously selected row
             if (selected_mod != null)
             {
@@ -2014,22 +1983,18 @@ namespace CKAN.GUI
                                       ModuleLabelList.ModuleLabels, ModuleTagList.ModuleTags,
                                       guiConfig,
                                       CreateGraphics(), ChangeSet);
+            // CWAN fork: the chosen tab outlives the list
+            MainModList.SetTab(ModTabs.SearchFor(currentTab, ModuleLabelList.ModuleLabels, currentInstance));
             MainModList.ModFiltersUpdated += UpdateFilters;
 
             UpdateChangeSetAndConflicts(currentInstance, registry);
 
             RaiseMessage?.Invoke(Properties.Resources.MainModListUpdatingFilters);
 
-            var has_unheld_updates = MainModList.Modules.Any(mod => mod.HasUpdate
-                                                                    && (!Main.Instance?.LabelsHeld(mod.Identifier) ?? true));
-            Util.Invoke(Toolbar, () =>
+            var unheldUpdates      = UnheldUpdateCount;
+            var has_unheld_updates = unheldUpdates > 0;
+            Util.Invoke(this, () =>
             {
-                FilterCompatibleButton.Text = string.Format(Properties.Resources.MainModListCompatible,
-                    MainModList.CountModsByFilter(currentInstance, GUIModFilter.Compatible));
-                FilterInstalledButton.Text = string.Format(Properties.Resources.MainModListInstalled,
-                    MainModList.CountModsByFilter(currentInstance, GUIModFilter.Installed));
-                FilterInstalledUpdateButton.Text = string.Format(Properties.Resources.MainModListUpgradeable,
-                    MainModList.CountModsByFilter(currentInstance, GUIModFilter.InstalledUpdateAvailable));
                 FilterReplaceableButton.Text = string.Format(Properties.Resources.MainModListReplaceable,
                     MainModList.CountModsByFilter(currentInstance, GUIModFilter.Replaceable));
                 FilterCachedButton.Text = string.Format(Properties.Resources.MainModListCached,
@@ -2038,14 +2003,12 @@ namespace CKAN.GUI
                     MainModList.CountModsByFilter(currentInstance, GUIModFilter.Uncached));
                 FilterNewButton.Text = string.Format(Properties.Resources.MainModListNewlyCompatible,
                     MainModList.CountModsByFilter(currentInstance, GUIModFilter.NewInRepository));
-                FilterNotInstalledButton.Text = string.Format(Properties.Resources.MainModListNotInstalled,
-                    MainModList.CountModsByFilter(currentInstance, GUIModFilter.NotInstalled));
                 FilterIncompatibleButton.Text = string.Format(Properties.Resources.MainModListIncompatible,
                     MainModList.CountModsByFilter(currentInstance, GUIModFilter.Incompatible));
                 FilterAllButton.Text = string.Format(Properties.Resources.MainModListAll,
                     MainModList.CountModsByFilter(currentInstance, GUIModFilter.All));
 
-                UpdateAllToolButton.Enabled = has_unheld_updates;
+                SetUpdateAll(unheldUpdates);
             });
 
             UpdateFilters();
@@ -2075,36 +2038,38 @@ namespace CKAN.GUI
                                                              : repoData.LastUpdate(registry.Repositories.Values);
             Util.Invoke(this, () =>
             {
+                string tip;
                 if (timeSinceUpdate < RepositoryDataManager.TimeTillStale)
                 {
-                    RefreshToolButton.Image = EmbeddedImages.refresh;
-                    RefreshToolButton.ToolTipText = new SingleAssemblyComponentResourceManager(typeof(ManageMods))
-                                                    .GetString($"{RefreshToolButton.Name}.ToolTipText");
+                    RefreshButton.Glyph = EmbeddedImages.refresh;
+                    tip = OldText("tip");
                 }
                 else if (timeSinceUpdate < RepositoryDataManager.TimeTillVeryStale)
                 {
                     // Gradually turn the dot from yellow to red as the user ignores it longer and longer
-                    RefreshToolButton.Image = Util.LerpBitmaps(
+                    RefreshButton.Glyph = Util.LerpBitmaps(
                         EmbeddedImages.refreshStale,
                         EmbeddedImages.refreshVeryStale,
                         (float)((timeSinceUpdate - RepositoryDataManager.TimeTillStale).TotalSeconds
                                 / (RepositoryDataManager.TimeTillVeryStale
                                    - RepositoryDataManager.TimeTillStale).TotalSeconds));
-                    RefreshToolButton.ToolTipText = string.Format(Properties.Resources.ManageModsRefreshStaleToolTip,
+                    tip = string.Format(Properties.Resources.ManageModsRefreshStaleToolTip,
                                                                   Math.Round(timeSinceUpdate.TotalDays));
                 }
                 else
                 {
-                    RefreshToolButton.Image = EmbeddedImages.refreshVeryStale;
-                    RefreshToolButton.ToolTipText = string.Format(Properties.Resources.ManageModsRefreshVeryStaleToolTip,
+                    RefreshButton.Glyph = EmbeddedImages.refreshVeryStale;
+                    tip = string.Format(Properties.Resources.ManageModsRefreshVeryStaleToolTip,
                                                                   Math.Round(timeSinceUpdate.TotalDays));
                 }
                 // CWAN fork: also when it's refreshed at every start
                 if (repoData.SavedListTime(registry.Repositories.Values) is DateTime checkedAt)
                 {
-                    RefreshToolButton.ToolTipText += Environment.NewLine
+                    tip += Environment.NewLine
                         + string.Format(Properties.Resources.ManageModsLastChecked, checkedAt.ToString("g"));
                 }
+                ToolTip.SetToolTip(RefreshButton, tip);
+                ActionBar.PerformLayout();
             });
 
             ClearStatusBar?.Invoke();
@@ -2318,6 +2283,14 @@ namespace CKAN.GUI
         public void ResetFilterAndSelectModOnList(CkanModule module)
         {
             EditModSearches.Clear();
+            // CWAN fork: go to a tab that has it
+            SetTab(ModTab.All);
+            if (MainModList != null
+                && MainModList.full_list_of_mod_rows.TryGetValue(module.identifier, out DataGridViewRow? row)
+                && !row.Visible)
+            {
+                SetTab(ModTab.Everything);
+            }
             FocusMod(module.identifier, true);
         }
 
@@ -2429,9 +2402,9 @@ namespace CKAN.GUI
             UpdateHiddenTagsAndLabels();
             if (label.HoldVersion || label.IgnoreMissingFiles)
             {
-                UpdateAllToolButton.Enabled =
-                    MainModList?.ResetHasUpdate(instance, registry, ChangeSet, ModGrid.Rows) ?? false;
-                UpdateCol.Visible = UpdateAllToolButton.Enabled || AnyHeldUpdate;
+                MainModList?.ResetHasUpdate(instance, registry, ChangeSet, ModGrid.Rows);
+                SetUpdateAll(UnheldUpdateCount);
+                UpdateCol.Visible = UpdateAllButton.Enabled || AnyHeldUpdate;
                 // CWAN fork: a hold changes which versions of new mods are picked
                 UpdateChangeSetAndConflicts(instance, registry);
             }
@@ -2487,8 +2460,8 @@ namespace CKAN.GUI
 
         private void NavOnHistoryChange()
         {
-            NavBackwardToolButton.Enabled = navHistory.CanNavigateBackward;
-            NavForwardToolButton.Enabled = navHistory.CanNavigateForward;
+            NavBackButton.Enabled    = navHistory.CanNavigateBackward;
+            NavForwardButton.Enabled = navHistory.CanNavigateForward;
         }
 
         #endregion
@@ -2501,9 +2474,26 @@ namespace CKAN.GUI
                     ApplyPending();
 
                     return true;
+
+                // CWAN fork: the tabs
+                case Keys.Control | Keys.D1:
+                    return ShowTabByKey(ModTab.All);
+                case Keys.Control | Keys.D2:
+                    return ShowTabByKey(ModTab.Available);
+                case Keys.Control | Keys.D3:
+                    return ShowTabByKey(ModTab.Installed);
+                case Keys.Control | Keys.D4:
+                    return ShowTabByKey(ModTab.Updates);
             }
 
             return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private bool ShowTabByKey(ModTab tab)
+        {
+            SetTab(tab);
+            ModGrid.Focus();
+            return true;
         }
 
         public void FocusSearch(bool expandCollapse = false)

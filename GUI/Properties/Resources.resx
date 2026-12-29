@@ -296,7 +296,7 @@ If you suspect a bug in the client: https://github.com/Wobbly-CWAN/CWAN/issues/n
   <data name="MainModListNewlyCompatible" xml:space="preserve"><value>Newly compatible ({0})</value></data>
   <data name="MainModListNotInstalled" xml:space="preserve"><value>Not installed ({0})</value></data>
   <data name="MainModListIncompatible" xml:space="preserve"><value>Incompatible ({0})</value></data>
-  <data name="MainModListAll" xml:space="preserve"><value>All ({0})</value></data>
+  <data name="MainModListAll" xml:space="preserve"><value>All mods, also for other game versions ({0})</value></data>
   <data name="MainModListAutoDetected" xml:space="preserve"><value>AD</value></data>
   <data name="MainModListAutoInstalledToolTip" xml:space="preserve"><value>If checked, auto-uninstall this mod if everything that depends on it is removed</value></data>
   <data name="MainRecommendationsNoneFound" xml:space="preserve"><value>No recommended, suggested, or supporting mods found.</value></data>
@@ -784,4 +784,16 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="QueueStripAlongOne" xml:space="preserve"><value>1 more comes along</value></data>
   <data name="QueueStripAlongMany" xml:space="preserve"><value>{0} more come along</value></data>
   <data name="QueueStripConflict" xml:space="preserve"><value>These mods don't work together. Press Show.</value></data>
+  <data name="ManageModsTabAll" xml:space="preserve"><value>All mods</value></data>
+  <data name="ManageModsTabAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="ManageModsTabInstalled" xml:space="preserve"><value>Installed</value></data>
+  <data name="ManageModsTabUpdates" xml:space="preserve"><value>Updates</value></data>
+  <data name="ManageModsTabUpdatesCount" xml:space="preserve"><value>Updates ({0})</value></data>
+  <data name="ManageModsTabAllTip" xml:space="preserve"><value>Every mod that works with your game version</value></data>
+  <data name="ManageModsTabAvailableTip" xml:space="preserve"><value>Mods you can add to this instance</value></data>
+  <data name="ManageModsTabInstalledTip" xml:space="preserve"><value>Mods that are in this instance</value></data>
+  <data name="ManageModsTabUpdatesTip" xml:space="preserve"><value>Installed mods that have a newer version</value></data>
+  <data name="ManageModsMoreFilters" xml:space="preserve"><value>More filters</value></data>
+  <data name="ManageModsUpdateAllCount" xml:space="preserve"><value>Update all ({0})</value></data>
+  <data name="ManageModsPlayMenuName" xml:space="preserve"><value>More ways to start the game</value></data>
 </root>

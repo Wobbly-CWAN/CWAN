@@ -55,6 +55,7 @@ namespace CKAN.GUI
                                               .OfType<ModSearch>()
                                               .ToArray()
                                              ?? Array.Empty<ModSearch>();
+            mergedSearches        = activeSearches;
             Modules               = modules;
             HasAnyInstalled       = Modules.Any(m => m.IsInstalled);
             full_list_of_mod_rows = Modules.AsParallel()
@@ -363,11 +364,35 @@ namespace CKAN.GUI
             if (!SearchesEqual(activeSearches, newSearches))
             {
                 activeSearches = newSearches;
+                MergeTabSearch();
                 guiConfig.DefaultSearches = activeSearches.Select(s => s.Combined ?? "")
                                                           .ToList();
                 ModFiltersUpdated?.Invoke();
             }
         }
+
+        /// <summary>
+        /// CWAN fork: show one tab's mods, without changing the saved searches
+        /// </summary>
+        /// <param name="search">What the tab shows, or null for everything</param>
+        public void SetTab(ModSearch? search)
+        {
+            tabSearch = search;
+            MergeTabSearch();
+            ModFiltersUpdated?.Invoke();
+        }
+
+        /// <summary>
+        /// CWAN fork: the typed searches, each inside the chosen tab
+        /// </summary>
+        public IReadOnlyCollection<ModSearch> MergedSearches => mergedSearches;
+
+        // CWAN fork: MergedWith keeps the typed search's value where it has one
+        private void MergeTabSearch()
+            => mergedSearches = tabSearch == null         ? activeSearches
+                              : activeSearches.Count == 0 ? new ModSearch[] { tabSearch }
+                              : activeSearches.Select(s => s.MergedWith(allLabels, tabSearch))
+                                              .ToArray();
 
         public static SavedSearch FilterToSavedSearch(GameInstance    instance,
                                                       GUIModFilter    filter,
@@ -424,7 +449,7 @@ namespace CKAN.GUI
                                                        && row.Visible);
 
         public bool IsVisible(GUIMod mod, GameInstance instance, Registry registry)
-            => activeSearches.IsEmptyOrAny(s => s.Matches(mod))
+            => mergedSearches.IsEmptyOrAny(s => s.Matches(mod))
                && !HiddenByTagsOrLabels(mod, instance, registry);
 
         private bool HiddenByTagsOrLabels(GUIMod m, GameInstance instance, Registry registry)
@@ -928,6 +953,8 @@ namespace CKAN.GUI
         private readonly GUIConfiguration               guiConfig;
         private readonly Graphics                       graphics;
         private          IReadOnlyCollection<ModSearch> activeSearches;
+        private          ModSearch?                     tabSearch;
+        private          IReadOnlyCollection<ModSearch> mergedSearches;
 
         public  static readonly Color ConflictBackColor = Color.FromArgb(255, 64, 64);
         public  static readonly Color ConflictForeColor = ConflictBackColor.ForeColorForBackColor() ?? SystemColors.WindowText;

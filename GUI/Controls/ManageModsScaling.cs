@@ -9,7 +9,7 @@ using System.Runtime.Versioning;
 namespace CKAN.GUI
 {
     /// <summary>
-    /// CWAN fork: WinForms scales neither the grid's columns nor what fits on the toolbar
+    /// CWAN fork: WinForms doesn't scale the grid's columns
     /// </summary>
     public partial class ManageMods
     {
@@ -81,6 +81,7 @@ namespace CKAN.GUI
         {
             base.OnHandleCreated(e);
             ScaleColumnsForDisplay();
+            ScaleBars();
         }
 
         #if NET5_0_OR_GREATER
@@ -88,61 +89,11 @@ namespace CKAN.GUI
         {
             base.OnDpiChangedAfterParent(e);
             ScaleColumnsForDisplay();
-            // The buttons' sizes changed too, so try them with their texts again
-            compactBelow = 0;
-            SetCompactToolbar(false);
-            Toolbar.PerformLayout();
+            ScaleBars();
         }
         #endif
 
-        /// <summary>
-        /// Show Update all and Apply as pictures only if their texts don't fit
-        /// </summary>
-        private void FitToolbar()
-        {
-            if (fittingToolbar)
-            {
-                return;
-            }
-            fittingToolbar = true;
-            try
-            {
-                if (compactBelow > 0 && Toolbar.Width > compactBelow)
-                {
-                    SetCompactToolbar(false);
-                    Toolbar.PerformLayout();
-                    compactBelow = 0;
-                }
-                if (compactBelow == 0 && Toolbar.Width > 0
-                    && (UpdateAllToolButton.Placement != ToolStripItemPlacement.Main
-                        || ApplyToolButton.Placement  != ToolStripItemPlacement.Main)
-                    && UpdateAllToolButton.Available && ApplyToolButton.Available
-                    && Toolbar.IsHandleCreated)
-                {
-                    compactBelow = Toolbar.Width;
-                    SetCompactToolbar(true);
-                    Toolbar.PerformLayout();
-                }
-            }
-            finally
-            {
-                fittingToolbar = false;
-            }
-        }
-
-        private void SetCompactToolbar(bool compact)
-        {
-            foreach (var button in new ToolStripItem[] { UpdateAllToolButton, ApplyToolButton })
-            {
-                button.DisplayStyle = compact ? ToolStripItemDisplayStyle.Image
-                                              : ToolStripItemDisplayStyle.ImageAndText;
-                button.ToolTipText  = compact ? button.Text : null;
-            }
-        }
-
         private Dictionary<DataGridViewColumn, (int Width, int Minimum)> designWidths
             = new Dictionary<DataGridViewColumn, (int Width, int Minimum)>();
-        private bool fittingToolbar;
-        private int  compactBelow;
     }
 }

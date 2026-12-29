@@ -31,31 +31,18 @@ namespace CKAN.GUI
             this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new SingleAssemblyComponentResourceManager(typeof(ManageMods));
             this.ToolTip = new System.Windows.Forms.ToolTip();
-            this.Toolbar = new System.Windows.Forms.MenuStrip();
-            this.LaunchGameToolStripMenuItem = new System.Windows.Forms.ToolStripSplitButton();
             this.CommandLinesToolStripSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.EditCommandLinesToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
-            this.RefreshToolButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.UpdateAllToolButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.ApplyToolButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.ColumnsToolButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.FilterToolButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.FilterCompatibleButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.FilterInstalledButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.FilterInstalledUpdateButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterReplaceableButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterCachedButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterUncachedButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterNewButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.FilterNotInstalledButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterIncompatibleButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterAllButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterLabelsToolButton = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterLabelsToolStripSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.FilterLabelsEditToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.FilterTagsToolButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.NavBackwardToolButton = new System.Windows.Forms.ToolStripMenuItem();
-            this.NavForwardToolButton = new System.Windows.Forms.ToolStripMenuItem();
             this.EditModSearches = new CKAN.GUI.EditModSearches();
             this.ModGrid = new System.Windows.Forms.DataGridView();
             this.InstallAllCheckbox = new System.Windows.Forms.CheckBox();
@@ -87,7 +74,6 @@ namespace CKAN.GUI
             this.downloadContentsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.purgeContentsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.hiddenTagsLabelsLinkList = new CKAN.GUI.TagsLabelsLinkList();
-            this.Toolbar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.ModGrid)).BeginInit();
             this.ModListContextMenuStrip.SuspendLayout();
             this.ModListHeaderContextMenuStrip.SuspendLayout();
@@ -100,134 +86,12 @@ namespace CKAN.GUI
             this.ToolTip.ReshowDelay = 250;
             this.ToolTip.ShowAlways = true;
             //
-            // Toolbar
-            //
-            this.Toolbar.AutoSize = false;
-            this.Toolbar.Dock = System.Windows.Forms.DockStyle.Top;
-            this.Toolbar.ImageScalingSize = new System.Drawing.Size(24, 24);
-            this.Toolbar.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.LaunchGameToolStripMenuItem,
-            this.RefreshToolButton,
-            this.UpdateAllToolButton,
-            this.ApplyToolButton,
-            this.FilterToolButton,
-            this.ColumnsToolButton,
-            this.NavBackwardToolButton,
-            this.NavForwardToolButton});
-            this.Toolbar.CanOverflow = true;
-            this.Toolbar.Location = new System.Drawing.Point(0, 0);
-            this.Toolbar.Name = "Toolbar";
-            this.Toolbar.ShowItemToolTips = true;
-            this.Toolbar.Size = new System.Drawing.Size(5876, 48);
-            this.Toolbar.TabStop = false;
-            this.Toolbar.TabIndex = 4;
-            this.Toolbar.Text = "Toolbar";
-            //
-            // LaunchGameToolStripMenuItem
-            //
-            this.LaunchGameToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            EditCommandLinesToolStripMenuItem});
-            this.LaunchGameToolStripMenuItem.Image = global::CKAN.GUI.EmbeddedImages.ksp;
-            this.LaunchGameToolStripMenuItem.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.LaunchGameToolStripMenuItem.Name = "LaunchGameToolStripMenuItem";
-            this.LaunchGameToolStripMenuItem.Size = new System.Drawing.Size(146, 56);
-            this.LaunchGameToolStripMenuItem.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
-            this.LaunchGameToolStripMenuItem.ButtonClick += new System.EventHandler(this.LaunchGameToolStripMenuItem_Click);
-            this.LaunchGameToolStripMenuItem.DropDown.Opening += new System.ComponentModel.CancelEventHandler(LaunchGameToolStripMenuItem_DropDown_Opening);
-            resources.ApplyResources(this.LaunchGameToolStripMenuItem, "LaunchGameToolStripMenuItem");
-            //
             // EditCommandLinesToolStripMenuItem
             //
             this.EditCommandLinesToolStripMenuItem.Name = "EditCommandLinesToolStripMenuItem";
             this.EditCommandLinesToolStripMenuItem.Size = new System.Drawing.Size(179, 22);
             this.EditCommandLinesToolStripMenuItem.Click += new System.EventHandler(this.EditCommandLinesToolStripMenuItem_Click);
             resources.ApplyResources(this.EditCommandLinesToolStripMenuItem, "EditCommandLinesToolStripMenuItem");
-            //
-            // RefreshToolButton
-            //
-            this.RefreshToolButton.Image = global::CKAN.GUI.EmbeddedImages.refresh;
-            this.RefreshToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.RefreshToolButton.Name = "RefreshToolButton";
-            this.RefreshToolButton.Size = new System.Drawing.Size(114, 56);
-            this.RefreshToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
-            this.RefreshToolButton.Click += new System.EventHandler(this.RefreshToolButton_Click);
-            resources.ApplyResources(this.RefreshToolButton, "RefreshToolButton");
-            //
-            // UpdateAllToolButton
-            //
-            this.UpdateAllToolButton.Image = global::CKAN.GUI.EmbeddedImages.update;
-            this.UpdateAllToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.UpdateAllToolButton.Name = "UpdateAllToolButton";
-            this.UpdateAllToolButton.Size = new System.Drawing.Size(232, 56);
-            this.UpdateAllToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.Never;
-            this.UpdateAllToolButton.Click += new System.EventHandler(this.UpdateAllToolButton_Click);
-            resources.ApplyResources(this.UpdateAllToolButton, "UpdateAllToolButton");
-            //
-            // ApplyToolButton
-            //
-            this.ApplyToolButton.AutoToolTip = false;
-            this.ApplyToolButton.Image = global::CKAN.GUI.EmbeddedImages.apply;
-            this.ApplyToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.ApplyToolButton.Name = "ApplyToolButton";
-            this.ApplyToolButton.Size = new System.Drawing.Size(173, 56);
-            this.ApplyToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.Never;
-            this.ApplyToolButton.Click += new System.EventHandler(this.ApplyToolButton_Click);
-            resources.ApplyResources(this.ApplyToolButton, "ApplyToolButton");
-            //
-            // ColumnsToolButton
-            //
-            this.ColumnsToolButton.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
-            this.ColumnsToolButton.AutoToolTip = false;
-            this.ColumnsToolButton.Name = "ColumnsToolButton";
-            this.ColumnsToolButton.Size = new System.Drawing.Size(92, 56);
-            this.ColumnsToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
-            this.ColumnsToolButton.Click += new System.EventHandler(this.ColumnsToolButton_Click);
-            resources.ApplyResources(this.ColumnsToolButton, "ColumnsToolButton");
-            //
-            // FilterToolButton
-            //
-            this.FilterToolButton.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.FilterCompatibleButton,
-            this.FilterInstalledButton,
-            this.FilterInstalledUpdateButton,
-            this.FilterReplaceableButton,
-            this.FilterCachedButton,
-            this.FilterUncachedButton,
-            this.FilterNewButton,
-            this.FilterNotInstalledButton,
-            this.FilterIncompatibleButton,
-            this.FilterAllButton,
-            this.tagFilterToolStripSeparator,
-            this.FilterTagsToolButton,
-            this.FilterLabelsToolButton});
-            this.FilterToolButton.DropDown.Opening += new System.ComponentModel.CancelEventHandler(FilterToolButton_DropDown_Opening);
-            this.FilterToolButton.Image = global::CKAN.GUI.EmbeddedImages.filter;
-            this.FilterToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.FilterToolButton.Name = "FilterToolButton";
-            this.FilterToolButton.Size = new System.Drawing.Size(201, 56);
-            this.FilterToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
-            resources.ApplyResources(this.FilterToolButton, "FilterToolButton");
-            //
-            // FilterCompatibleButton
-            //
-            this.FilterCompatibleButton.Name = "FilterCompatibleButton";
-            this.FilterCompatibleButton.Size = new System.Drawing.Size(307, 30);
-            this.FilterCompatibleButton.MouseDown += new System.Windows.Forms.MouseEventHandler(this.FilterCompatibleButton_Click);
-            resources.ApplyResources(this.FilterCompatibleButton, "FilterCompatibleButton");
-            //
-            // FilterInstalledButton
-            //
-            this.FilterInstalledButton.Name = "FilterInstalledButton";
-            this.FilterInstalledButton.Size = new System.Drawing.Size(307, 30);
-            this.FilterInstalledButton.MouseDown += new System.Windows.Forms.MouseEventHandler(this.FilterInstalledButton_Click);
-            resources.ApplyResources(this.FilterInstalledButton, "FilterInstalledButton");
-            //
-            // FilterInstalledUpdateButton
-            //
-            this.FilterInstalledUpdateButton.Name = "FilterInstalledUpdateButton";
-            this.FilterInstalledUpdateButton.Size = new System.Drawing.Size(307, 30);
-            this.FilterInstalledUpdateButton.MouseDown += new System.Windows.Forms.MouseEventHandler(this.FilterInstalledUpdateButton_Click);
-            resources.ApplyResources(this.FilterInstalledUpdateButton, "FilterInstalledUpdateButton");
             //
             // FilterReplaceableButton
             //
@@ -256,13 +120,6 @@ namespace CKAN.GUI
             this.FilterNewButton.Size = new System.Drawing.Size(307, 30);
             this.FilterNewButton.MouseDown += new System.Windows.Forms.MouseEventHandler(this.FilterNewButton_Click);
             resources.ApplyResources(this.FilterNewButton, "FilterNewButton");
-            //
-            // FilterNotInstalledButton
-            //
-            this.FilterNotInstalledButton.Name = "FilterNotInstalledButton";
-            this.FilterNotInstalledButton.Size = new System.Drawing.Size(307, 30);
-            this.FilterNotInstalledButton.MouseDown += new System.Windows.Forms.MouseEventHandler(this.FilterNotInstalledButton_Click);
-            resources.ApplyResources(this.FilterNotInstalledButton, "FilterNotInstalledButton");
             //
             // FilterIncompatibleButton
             //
@@ -299,26 +156,6 @@ namespace CKAN.GUI
             this.FilterLabelsEditToolStripMenuItem.Click += new System.EventHandler(this.editLabelsToolStripMenuItem_Click);
             resources.ApplyResources(this.FilterLabelsEditToolStripMenuItem, "FilterLabelsEditToolStripMenuItem");
             //
-            // NavBackwardToolButton
-            //
-            this.NavBackwardToolButton.Image = global::CKAN.GUI.EmbeddedImages.backward;
-            this.NavBackwardToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.NavBackwardToolButton.Name = "NavBackwardToolButton";
-            this.NavBackwardToolButton.Size = new System.Drawing.Size(44, 56);
-            this.NavBackwardToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
-            this.NavBackwardToolButton.Click += new System.EventHandler(this.NavBackwardToolButton_Click);
-            resources.ApplyResources(this.NavBackwardToolButton, "NavBackwardToolButton");
-            //
-            // NavForwardToolButton
-            //
-            this.NavForwardToolButton.Image = global::CKAN.GUI.EmbeddedImages.forward;
-            this.NavForwardToolButton.ImageScaling = System.Windows.Forms.ToolStripItemImageScaling.None;
-            this.NavForwardToolButton.Name = "NavForwardToolButton";
-            this.NavForwardToolButton.Size = new System.Drawing.Size(44, 56);
-            this.NavForwardToolButton.Overflow = System.Windows.Forms.ToolStripItemOverflow.AsNeeded;
-            this.NavForwardToolButton.Click += new System.EventHandler(this.NavForwardToolButton_Click);
-            resources.ApplyResources(this.NavForwardToolButton, "NavForwardToolButton");
-            //
             // InstallAllCheckbox
             //
             this.InstallAllCheckbox.Location = new System.Drawing.Point(18, 57);
@@ -331,7 +168,6 @@ namespace CKAN.GUI
             //
             // EditModSearches
             //
-            this.EditModSearches.Dock = System.Windows.Forms.DockStyle.Top;
             this.EditModSearches.ApplySearches += this.EditModSearches_ApplySearches;
             this.EditModSearches.SurrenderFocus += this.EditModSearches_SurrenderFocus;
             this.EditModSearches.ShowError += this.EditModSearches_ShowError;
@@ -603,14 +439,10 @@ namespace CKAN.GUI
             this.Controls.Add(this.InstallAllCheckbox);
             this.Controls.Add(this.ModGrid);
             this.Controls.Add(this.hiddenTagsLabelsLinkList);
-            this.Controls.Add(this.EditModSearches);
-            this.Controls.Add(this.Toolbar);
             this.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.Name = "ManageMods";
             this.Size = new System.Drawing.Size(1544, 948);
             resources.ApplyResources(this, "$this");
-            this.Toolbar.ResumeLayout(false);
-            this.Toolbar.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.ModGrid)).EndInit();
             this.ModListContextMenuStrip.ResumeLayout(false);
             this.ModListHeaderContextMenuStrip.ResumeLayout(false);
@@ -622,32 +454,19 @@ namespace CKAN.GUI
         #endregion
 
         private System.Windows.Forms.ToolTip ToolTip;
-        private System.Windows.Forms.MenuStrip Toolbar;
         private System.Windows.Forms.CheckBox InstallAllCheckbox;
-        private System.Windows.Forms.ToolStripSplitButton LaunchGameToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator CommandLinesToolStripSeparator;
         private System.Windows.Forms.ToolStripMenuItem EditCommandLinesToolStripMenuItem;
-        private System.Windows.Forms.ToolStripMenuItem RefreshToolButton;
-        private System.Windows.Forms.ToolStripMenuItem UpdateAllToolButton;
-        private System.Windows.Forms.ToolStripMenuItem ApplyToolButton;
-        private System.Windows.Forms.ToolStripMenuItem ColumnsToolButton;
-        private System.Windows.Forms.ToolStripMenuItem FilterToolButton;
-        private System.Windows.Forms.ToolStripMenuItem FilterCompatibleButton;
-        private System.Windows.Forms.ToolStripMenuItem FilterInstalledButton;
-        private System.Windows.Forms.ToolStripMenuItem FilterInstalledUpdateButton;
         private System.Windows.Forms.ToolStripMenuItem FilterReplaceableButton;
         private System.Windows.Forms.ToolStripMenuItem FilterCachedButton;
         private System.Windows.Forms.ToolStripMenuItem FilterUncachedButton;
         private System.Windows.Forms.ToolStripMenuItem FilterNewButton;
-        private System.Windows.Forms.ToolStripMenuItem FilterNotInstalledButton;
         private System.Windows.Forms.ToolStripMenuItem FilterIncompatibleButton;
         private System.Windows.Forms.ToolStripMenuItem FilterAllButton;
         private System.Windows.Forms.ToolStripMenuItem FilterLabelsToolButton;
         private System.Windows.Forms.ToolStripSeparator FilterLabelsToolStripSeparator;
         private System.Windows.Forms.ToolStripMenuItem FilterLabelsEditToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem FilterTagsToolButton;
-        private System.Windows.Forms.ToolStripMenuItem NavBackwardToolButton;
-        private System.Windows.Forms.ToolStripMenuItem NavForwardToolButton;
         private CKAN.GUI.EditModSearches EditModSearches;
         public System.Windows.Forms.DataGridView ModGrid;
         private System.Windows.Forms.DataGridViewCheckBoxColumn Installed;

@@ -810,23 +810,33 @@ namespace CKAN.GUI
                 var def = configuration.DefaultSearches;
                 if (def == null || def.Count < 1)
                 {
-                    // Fall back to old setting
-                    ManageMods.Filter(
-                        ModList.FilterToSavedSearch(
-                            CurrentInstance,
-                            (GUIModFilter)configuration.ActiveFilter, ModuleLabelList.ModuleLabels,
-                            configuration.TagFilter == null
-                                ? null
-                                : registry.Tags.GetValueOrDefault(configuration.TagFilter),
-                            ModuleLabelList.ModuleLabels.LabelsFor(CurrentInstance.Name)
-                                .FirstOrDefault(l => l.Name == configuration.CustomLabelFilter)),
-                        false);
+                    // CWAN fork: the All mods tab is the default, with nothing to search for
+                    ManageMods.SetTab(ModTab.All);
+                    ManageMods.SetSearches(new List<ModSearch>());
+                    if (configuration.TagFilter != null || configuration.CustomLabelFilter != null)
+                    {
+                        // Fall back to old setting
+                        ManageMods.Filter(
+                            ModList.FilterToSavedSearch(
+                                CurrentInstance,
+                                (GUIModFilter)configuration.ActiveFilter, ModuleLabelList.ModuleLabels,
+                                configuration.TagFilter == null
+                                    ? null
+                                    : registry.Tags.GetValueOrDefault(configuration.TagFilter),
+                                ModuleLabelList.ModuleLabels.LabelsFor(CurrentInstance.Name)
+                                    .FirstOrDefault(l => l.Name == configuration.CustomLabelFilter)),
+                            false);
+                    }
                     // Clear the old filter so it doesn't get pulled forward again
                     configuration.ActiveFilter = (int)GUIModFilter.All;
                 }
                 else
                 {
-                    var searches = def.Select(s => ModSearch.Parse(ModuleLabelList.ModuleLabels, CurrentInstance, s))
+                    // CWAN fork: what used to be the default search is the All mods tab now
+                    var allTab   = new ModSearch(ModuleLabelList.ModuleLabels, CurrentInstance,
+                                                 GUIModFilter.Compatible, null, null).Combined;
+                    var searches = def.Where(s => s != allTab)
+                                      .Select(s => ModSearch.Parse(ModuleLabelList.ModuleLabels, CurrentInstance, s))
                                       .OfType<ModSearch>()
                                       .ToList();
                     ManageMods.SetSearches(searches);

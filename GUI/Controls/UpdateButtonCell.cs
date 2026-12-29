@@ -122,9 +122,9 @@ namespace CKAN.GUI
 
         private const int margin = 2;
 
-        private static readonly Color updateBack       = Color.FromArgb(0xFF, 0xBF, 0x2F);
-        private static readonly Color updateBorder     = Color.FromArgb(0xC9, 0x8F, 0x00);
-        private static readonly Color queuedBack       = Color.FromArgb(0x14, 0x21, 0x3D);
-        private static readonly Color queuedDarkBorder = Color.FromArgb(0x8F, 0xB3, 0xE8);
+        internal static readonly Color updateBack       = Color.FromArgb(0xFF, 0xBF, 0x2F);
+        internal static readonly Color updateBorder     = Color.FromArgb(0xC9, 0x8F, 0x00);
+        internal static readonly Color queuedBack       = Color.FromArgb(0x14, 0x21, 0x3D);
+        internal static readonly Color queuedDarkBorder = Color.FromArgb(0x8F, 0xB3, 0xE8);
     }
 }

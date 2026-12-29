@@ -376,10 +376,40 @@ namespace Tests.GUI
             }
         }
 
-        // CWAN fork (cwan.11)
+        // CWAN fork: the two rows of buttons over the list
+        [TestCase(650, false),
+         TestCase(300, true)]
+        [Category("Display")]
+        public void Bars_AtListWidth_EveryButtonInsideBar(int width, bool wraps)
+        {
+            WithShown(width, (manageMods, scale) =>
+            {
+                AssertInsideBars(manageMods);
+                if (wraps)
+                {
+                    var bar = Field<WrapBar>(manageMods, "ActionBar");
+                    Assert.Greater(bar.Height, 2 * Field<BarButton>(manageMods, "PlayButton").Height);
+                }
+            });
+        }
+
         [Test]
         [Category("Display")]
-        public void Toolbar_AtMinimumListWidth_UpdateAllAndApplyOnBar()
+        public void Bars_LongTexts_StayInside()
+        {
+            WithShown(650, (manageMods, scale) =>
+            {
+                foreach (var name in new string[] { "PlayButton", "RefreshButton", "UpdateAllButton" })
+                {
+                    Field<BarButton>(manageMods, name).Text = new string('W', 30);
+                }
+                Field<WrapBar>(manageMods, "ActionBar").PerformLayout();
+
+                AssertInsideBars(manageMods);
+            });
+        }
+
+        private static void WithShown(int width, Action<ManageMods, float> test)
         {
             using (var form = new Form() { StartPosition = FormStartPosition.Manual,
                                            Location      = new Point(0, 0) })
@@ -390,54 +420,204 @@ namespace Tests.GUI
                 {
                     scale = g.DpiX / 96;
                 }
-                form.ClientSize = new Size((int)(560 * scale), (int)(400 * scale));
+                form.ClientSize = new Size((int)(width * scale), (int)(400 * scale));
                 manageMods.Dock = DockStyle.Fill;
                 form.Controls.Add(manageMods);
                 form.Show();
                 Application.DoEvents();
-
-                foreach (var field in new string[] { "UpdateAllToolButton", "ApplyToolButton" })
-                {
-                    var button = (ToolStripItem)typeof(ManageMods)
-                                     .GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!
-                                     .GetValue(manageMods)!;
-                    Assert.AreEqual(ToolStripItemPlacement.Main, button.Placement, field);
-                }
+                test(manageMods, scale);
                 form.Close();
             }
         }
 
-        // CWAN fork: the Columns button
+        private static void AssertInsideBars(ManageMods manageMods)
+        {
+            var grid = Column(manageMods, "Installed").DataGridView!;
+            foreach (var name in new string[] { "ActionBar", "TabBar" })
+            {
+                var bar = Field<WrapBar>(manageMods, name);
+                foreach (Control child in bar.Controls)
+                {
+                    Assert.IsTrue(bar.ClientRectangle.Contains(child.Bounds),
+                                  $"{name} {child.GetType().Name} '{child.Text}' {child.Bounds} in {bar.ClientRectangle}");
+                }
+                Assert.LessOrEqual(bar.Bottom, grid.Top, name);
+            }
+        }
+
+        private static T Field<T>(ManageMods manageMods, string name)
+            => (T)typeof(ManageMods).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!
+                                    .GetValue(manageMods)!;
+
+        // CWAN fork: the tabs
         [Test]
         [Category("Display")]
-        public void Toolbar_AtDefaultListWidth_ColumnsOnBar()
+        public void TabClick_Installed_FiltersListAndLeavesSearchBoxEmpty()
         {
-            using (var form = new Form() { StartPosition = FormStartPosition.Manual,
-                                           Location      = new Point(0, 0) })
+            WithTabs((manageMods, list, grid) =>
+            {
+                typeof(Button).GetMethod("OnClick", BindingFlags.NonPublic | BindingFlags.Instance)!
+                              .Invoke(Field<BarButton>(manageMods, "TabInstalledButton"),
+                                      new object[] { EventArgs.Empty });
+
+                Assert.AreEqual(ModTab.Installed, manageMods.CurrentTab);
+                Assert.IsTrue(Field<BarButton>(manageMods, "TabInstalledButton").Selected);
+                Assert.IsFalse(Field<BarButton>(manageMods, "TabAllButton").Selected);
+                CollectionAssert.AreEquivalent(new string[] { "Kit" }, Shown(grid));
+                Assert.IsEmpty(list.MergedSearches.Where(s => s.Installed != true));
+            });
+        }
+
+        [TestCase(false, ModTab.All),
+         TestCase(true,  ModTab.Installed)]
+        [Category("Display")]
+        public void MoreFilter_ClickedOnInstalledTab_GoesToAllTab(bool merge, ModTab expected)
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetTab(ModTab.Installed);
+
+                #pragma warning disable CS0618
+                var inst = Main.Instance!.CurrentInstance!;
+                #pragma warning restore CS0618
+                manageMods.Filter(ModList.FilterToSavedSearch(inst,
+                                                              GUIModFilter.Uncached,
+                                                              ModuleLabelList.ModuleLabels),
+                                  merge);
+
+                Assert.AreEqual(expected, manageMods.CurrentTab);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void FilterAll_ShowsIncompatible_NoTabSelected()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetTab(ModTab.All);
+                CollectionAssert.DoesNotContain(Shown(grid), "Ancient");
+
+                typeof(ManageMods).GetMethod("FilterAllButton_Click",
+                                             BindingFlags.NonPublic | BindingFlags.Instance)!
+                                  .Invoke(manageMods, new object?[] { null, null });
+
+                Assert.AreEqual(ModTab.Everything, manageMods.CurrentTab);
+                CollectionAssert.Contains(Shown(grid), "Ancient");
+                foreach (var name in new string[] { "TabAllButton", "TabAvailableButton",
+                                                    "TabInstalledButton", "TabUpdatesButton" })
+                {
+                    Assert.IsFalse(Field<BarButton>(manageMods, name).Selected, name);
+                }
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void ResetFilterAndSelect_IncompatibleMod_Visible()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetTab(ModTab.Installed);
+
+                manageMods.ResetFilterAndSelectModOnList(
+                    ((GUIMod)list.full_list_of_mod_rows["Ancient"].Tag!).Module);
+
+                Assert.AreEqual(ModTab.Everything, manageMods.CurrentTab);
+                CollectionAssert.Contains(Shown(grid), "Ancient");
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void UpdateAll_NoUpdates_DisabledAndUncoloured()
+        {
             using (var manageMods = new ManageMods())
             {
-                float scale;
-                using (var g = form.CreateGraphics())
-                {
-                    scale = g.DpiX / 96;
-                }
-                form.ClientSize = new Size((int)(613 * scale), (int)(400 * scale));
-                manageMods.Dock = DockStyle.Fill;
-                form.Controls.Add(manageMods);
-                form.Show();
-                Application.DoEvents();
+                SetUpdateAll(manageMods, 0);
 
-                foreach (var field in new string[] { "ColumnsToolButton", "UpdateAllToolButton",
-                                                     "ApplyToolButton",   "FilterToolButton" })
-                {
-                    var button = (ToolStripItem)typeof(ManageMods)
-                                     .GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!
-                                     .GetValue(manageMods)!;
-                    Assert.AreEqual(ToolStripItemPlacement.Main, button.Placement, field);
-                }
-                form.Close();
+                var button = Field<BarButton>(manageMods, "UpdateAllButton");
+                Assert.IsFalse(button.Enabled);
+                Assert.AreEqual(SystemColors.Control, button.BackColor);
             }
         }
+
+        [Test]
+        [Category("Display")]
+        public void UpdateAll_TwoUpdates_TextHasCount()
+        {
+            using (var manageMods = new ManageMods())
+            {
+                SetUpdateAll(manageMods, 2);
+
+                var button = Field<BarButton>(manageMods, "UpdateAllButton");
+                Assert.AreEqual(string.Format(CKAN.GUI.Properties.Resources.ManageModsUpdateAllCount, 2),
+                                button.Text);
+                StringAssert.Contains("2", button.Text);
+            }
+        }
+
+        private static void SetUpdateAll(ManageMods manageMods, int count)
+            => typeof(ManageMods).GetMethod("SetUpdateAll", BindingFlags.NonPublic | BindingFlags.Instance)!
+                                 .Invoke(manageMods, new object[] { count });
+
+        [Test]
+        [Category("Display")]
+        public void BarButton_Selected_TextContrastsWithBack()
+        {
+            using (var button = new BarButton() { Selected = true })
+            {
+                Assert.Greater(Math.Abs(button.BackColor.GetBrightness() - button.ForeColor.GetBrightness()),
+                               0.5f);
+            }
+        }
+
+        [Test]
+        [Category("Display")]
+        public void BarButton_Accent_TextIsBlack()
+        {
+            using (var button = new BarButton() { Accent = Color.Yellow })
+            {
+                Assert.AreEqual(Color.Yellow, button.BackColor);
+                Assert.AreEqual(Color.Black, button.ForeColor);
+            }
+        }
+
+        [Test]
+        [Category("Display")]
+        public void BarButton_Disabled_SystemColours()
+        {
+            using (var button = new BarButton() { Accent = Color.Yellow, Selected = true })
+            {
+                button.Enabled = false;
+
+                Assert.AreEqual(SystemColors.Control, button.BackColor);
+                Assert.AreEqual(SystemColors.ControlText, button.ForeColor);
+            }
+        }
+
+        /// <summary>
+        /// The window's mod list with a mod for another game version, redrawn by the tabs
+        /// </summary>
+        private static void WithTabs(Action<ManageMods, ModList, DataGridView> test)
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var grid = Column(manageMods, "Installed").DataGridView!;
+                list.ModFiltersUpdated +=
+                    (Action)Delegate.CreateDelegate(typeof(Action), manageMods, "UpdateFilters");
+                test(manageMods, list, grid);
+            },
+            moreMods: new string[]
+            {
+                @"{ ""identifier"": ""Ancient"", ""version"": ""1.0"", ""ksp_version"": ""0.1"" }",
+            });
+        }
+
+        private static string[] Shown(DataGridView grid)
+            => grid.Rows.Cast<DataGridViewRow>()
+                        .Select(row => ((GUIMod)row.Tag!).Identifier)
+                        .ToArray();
 
         // CWAN fork: the update button
         [Test]
@@ -577,7 +757,6 @@ namespace Tests.GUI
                 Assert.IsEmpty(applied);
 
                 UpdateCell(manageMods, list, "Kit").Value = true;
-                Assert.IsTrue(ApplyButton(manageMods).Enabled);
                 manageMods.ApplyPending();
 
                 Assert.AreEqual(1, applied.Count);
@@ -602,7 +781,6 @@ namespace Tests.GUI
                 InstalledCell(manageMods, list, "Right").Value = true;
 
                 Assert.IsTrue(manageMods.HasConflicts);
-                Assert.IsFalse(ApplyButton(manageMods).Enabled);
                 manageMods.ApplyPending();
 
                 Assert.AreEqual(0, applied);
@@ -613,6 +791,23 @@ namespace Tests.GUI
                 @"{ ""identifier"": ""Left"", ""version"": ""1.0"",
                     ""conflicts"": [ { ""name"": ""Right"" } ] }",
                 @"{ ""identifier"": ""Right"", ""version"": ""1.0"" }",
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void CtrlS_StillApplies()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var applied = 0;
+                manageMods.ApplyChangeSet += changes => ++applied;
+                UpdateCell(manageMods, list, "Kit").Value = true;
+
+                typeof(ManageMods).GetMethod("ProcessCmdKey", BindingFlags.NonPublic | BindingFlags.Instance)!
+                                  .Invoke(manageMods, new object[] { new Message(), Keys.Control | Keys.S });
+
+                Assert.AreEqual(1, applied);
             });
         }
 
@@ -657,11 +852,6 @@ namespace Tests.GUI
             },
             moreMods: new string[] { @"{ ""identifier"": ""Kit"", ""version"": ""0.5"" }" });
         }
-
-        private static ToolStripItem ApplyButton(ManageMods manageMods)
-            => (ToolStripItem)typeof(ManageMods)
-                   .GetField("ApplyToolButton", BindingFlags.NonPublic | BindingFlags.Instance)!
-                   .GetValue(manageMods)!;
 
         private static DataGridViewCell InstalledCell(ManageMods manageMods, ModList list, string identifier)
             => list.full_list_of_mod_rows[identifier]
