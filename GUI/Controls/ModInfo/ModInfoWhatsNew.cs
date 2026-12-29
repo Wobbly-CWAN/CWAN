@@ -1,3 +1,4 @@
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
@@ -14,7 +15,12 @@ namespace CKAN.GUI
     #endif
     public partial class ModInfo
     {
-        private Label WhatsNewLabel = null!;
+        private Label  WhatsNewLabel = null!;
+        private Button WhatsNewMore  = null!;
+        /// <summary>Whether this mod's "Show all changes" was pressed</summary>
+        private bool   whatsNewAll;
+        // Kept apart from WhatsNewMore.Visible, which reads false under a hidden page
+        private bool   whatsNewCut;
 
         private void InitWhatsNew()
         {
@@ -32,23 +38,47 @@ namespace CKAN.GUI
                 TabStop     = false,
             };
             WhatsNewLabel.ScaleFontsNoHandle();
-            // A new row between the description and the pictures
-            ModInfoTable.RowCount = 7;
+            WhatsNewMore = new Button()
+            {
+                Name                    = "WhatsNewMore",
+                AutoSize                = true,
+                AutoSizeMode            = AutoSizeMode.GrowAndShrink,
+                Anchor                  = AnchorStyles.Top | AnchorStyles.Left,
+                Margin                  = new Padding(MetadataModuleAbstractLabel.Margin.Left, 4, 0, 8),
+                Text                    = Properties.Resources.ModInfoWhatsNewAll,
+                UseVisualStyleBackColor = true,
+                Visible                 = false,
+            };
+            WhatsNewMore.Click += WhatsNewMore_Click;
+            QueuePanel.StylePlainButton(WhatsNewMore);
+            WhatsNewMore.ScaleFontsNoHandle();
+            // Two new rows between the description and the pictures
+            ModInfoTable.RowCount = 8;
             ModInfoTable.RowStyles.Insert(4, new RowStyle(SizeType.Absolute, 0));
-            ModInfoTable.SetRow(ModInfoTabControl, 6);
-            ModInfoTable.SetRow(ScreenshotStrip, 5);
+            ModInfoTable.RowStyles.Insert(5, new RowStyle(SizeType.Absolute, 0));
+            ModInfoTable.SetRow(ModInfoTabControl, 7);
+            ModInfoTable.SetRow(ScreenshotStrip, 6);
+            // Tab reaches the button before the pictures and the tabs
+            WhatsNewMore.TabIndex = ScreenshotStrip.TabIndex;
+            ++ScreenshotStrip.TabIndex;
+            ++ModInfoTabControl.TabIndex;
             ModInfoTable.Controls.Add(WhatsNewLabel, 0, 4);
+            ModInfoTable.Controls.Add(WhatsNewMore, 0, 5);
             ModInfoTable.ResumeLayout();
         }
 
-        /// <summary>The row's text; "" takes the row away. Only the details page shows it.</summary>
-        internal void SetWhatsNewText(string text)
+        /// <summary>
+        /// The row's text; "" takes the row away. Only the details page shows it.
+        /// cut adds the button for the rest.
+        /// </summary>
+        internal void SetWhatsNewText(string text, bool cut = false)
         {
             if (!wide)
             {
                 text = "";
+                cut  = false;
             }
-            if (WhatsNewLabel.Text == text)
+            if (WhatsNewLabel.Text == text && whatsNewCut == cut)
             {
                 return;
             }
@@ -57,17 +87,50 @@ namespace CKAN.GUI
             ModInfoTable.RowStyles[ModInfoTable.GetRow(WhatsNewLabel)]
                 = text.Length > 0 ? new RowStyle(SizeType.AutoSize)
                                   : new RowStyle(SizeType.Absolute, 0);
+            ModInfoTable.RowStyles[ModInfoTable.GetRow(WhatsNewMore)]
+                = cut ? new RowStyle(SizeType.AutoSize)
+                      : new RowStyle(SizeType.Absolute, 0);
+            whatsNewCut          = cut;
+            WhatsNewMore.Visible = cut;
             ModInfoTable.ResumeLayout();
+            if (wide)
+            {
+                FitReadingWidth();
+            }
             FitDescription();
         }
 
         private void UpdateWhatsNew(GUIMod? gmod)
-            => SetWhatsNewText(WhatsNew.For(gmod, media));
+        {
+            var text = WhatsNew.For(gmod, media, whatsNewAll ? 0 : WhatsNew.ShortLines, out var cut);
+            SetWhatsNewText(text, cut);
+        }
 
-        // Height of the row as laid out; 0 without text and on the side panel
+        private void WhatsNewMore_Click(object? sender, EventArgs e)
+        {
+            whatsNewAll = true;
+            // Before the focused button is hidden, or WinForms moves the focus by itself
+            if (WhatsNewMore.Focused)
+            {
+                (ScreenshotStrip.Controls.Count > 0 ? ScreenshotStrip.Controls[0]
+                                                    : ModInfoTabControl).Focus();
+            }
+            UpdateWhatsNew(selectedModule);
+        }
+
+        // Height of the two rows as laid out; 0 without text and on the side panel
         private int NewsHeight
-            => WhatsNewLabel == null || WhatsNewLabel.Text.Length == 0
-                   ? 0
-                   : ModInfoTable.GetRowHeights()[ModInfoTable.GetRow(WhatsNewLabel)];
+        {
+            get
+            {
+                if (WhatsNewLabel == null || WhatsNewLabel.Text.Length == 0)
+                {
+                    return 0;
+                }
+                var heights = ModInfoTable.GetRowHeights();
+                return heights[ModInfoTable.GetRow(WhatsNewLabel)]
+                       + heights[ModInfoTable.GetRow(WhatsNewMore)];
+            }
+        }
     }
 }

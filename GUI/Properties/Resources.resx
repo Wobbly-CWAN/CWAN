@@ -806,4 +806,5 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModInfoWhatsNewIn" xml:space="preserve"><value>What's new in version {0}</value></data>
   <data name="ModInfoWhatsNew" xml:space="preserve"><value>What's new</value></data>
   <data name="ModInfoWhatsNewVersion" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="ModInfoWhatsNewAll" xml:space="preserve"><value>Show all changes</value></data>
 </root>

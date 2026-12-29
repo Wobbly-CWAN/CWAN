@@ -2,6 +2,7 @@
 
 using System;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -494,6 +495,140 @@ namespace Tests.GUI
             using (var info = new ModInfo())
             {
                 Assert.IsFalse(Named(info, "WhatsNewLabel").TabStop);
+            }
+        }
+
+        [Test]
+        public void WhatsNewMore_ShortNote_Hidden()
+        {
+            WithNews((page, mod, other, media) =>
+            {
+                page.SelectedModule = other;
+                Application.DoEvents();
+
+                Assert.That(Named(page.Info, "WhatsNewLabel").Text, Does.Contain("short note"));
+                Assert.IsFalse(Named(page.Info, "WhatsNewMore").Visible);
+            });
+        }
+
+        [Test]
+        public void WhatsNewMore_Click_ShowsAllUntilAnotherMod()
+        {
+            WithNews((page, mod, other, media) =>
+            {
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                var label = Named(page.Info, "WhatsNewLabel");
+                var more  = (Button)Named(page.Info, "WhatsNewMore");
+
+                Assert.IsTrue(more.Visible);
+                Assert.That(label.Text, Does.Not.Contain("line 9"));
+                Assert.AreEqual(0, label.Margin.Bottom);
+                Assert.GreaterOrEqual(Named(page.Info, "ModInfoTabControl").Top, more.Bottom);
+
+                more.PerformClick();
+                Application.DoEvents();
+
+                Assert.IsFalse(more.Visible);
+                Assert.That(label.Text, Does.Contain("line 9"));
+                var s = CKAN.GUI.Util.ScaleOf(page.Info) * CKAN.GUI.Util.TextScaleFactor;
+                Assert.AreEqual((int)Math.Round(8 * s), label.Margin.Bottom);
+
+                page.Info.MediaChanged();
+                Application.DoEvents();
+                Assert.That(label.Text, Does.Contain("line 9"));
+                Assert.IsFalse(more.Visible);
+
+                page.SelectedModule = other;
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                Assert.IsTrue(more.Visible);
+                Assert.That(label.Text, Does.Not.Contain("line 9"));
+            });
+        }
+
+        [Test]
+        public void WhatsNewMore_FocusedAndPressed_FocusMovesToTheTabs()
+        {
+            WithNews((page, mod, other, media) =>
+            {
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                var more = (Button)Named(page.Info, "WhatsNewMore");
+                var tabs = Named(page.Info, "ModInfoTabControl");
+                tabs.Enabled = true;
+                Assert.IsTrue(more.Focus());
+
+                more.PerformClick();
+                Application.DoEvents();
+
+                Assert.IsTrue(tabs.ContainsFocus);
+            });
+        }
+
+        [Test]
+        public void SidePanel_LongNote_NoButton()
+        {
+            WithNews((page, mod, other, media) =>
+            {
+                using (var form = new Form() { ClientSize = new Size(400, 500) })
+                using (var info = new ModInfo() { Dock = DockStyle.Fill })
+                {
+                    form.Controls.Add(info);
+                    form.Show();
+                    info.Media          = media;
+                    info.SelectedModule = mod;
+                    Application.DoEvents();
+
+                    Assert.AreEqual("", Named(info, "WhatsNewLabel").Text);
+                    Assert.IsFalse(Named(info, "WhatsNewMore").Visible);
+                    form.Close();
+                }
+            });
+        }
+
+        // An installed mod with a long note waiting, and one with a short note
+        private static void WithNews(Action<ModDetailsPage, GUIMod, GUIMod, ModMedia> test)
+        {
+            var longText  = string.Join("\\n", Enumerable.Range(1, 9).Select(n => $"line {n}"));
+            var shortJson = TestData.DogeCoinFlag_101().Replace("\"DogeCoinFlag\"", "\"OtherMod\"");
+            CkanModule Newer(string json)
+                => CkanModule.FromJson(json.Replace("\"1.01\"", "\"2.0\""));
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository(TestData.DogeCoinFlag_101()))
+            using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var mediaDir = new TemporaryDirectory())
+            using (var form     = new Form() { ClientSize = new Size(700, 500) })
+            using (var page     = new ModDetailsPage() { Dock = DockStyle.Fill })
+            {
+                var media = new ModMedia(
+                    new Uri("https://media.example/index.json"), mediaDir.Directory.FullName,
+                    (url, path) => File.WriteAllText(path,
+                        "{\"mods\": {\"DogeCoinFlag\": {\"changes\": [{\"version\": \"2.0\", \"text\": \""
+                        + longText + "\"}]}, \"OtherMod\": {\"changes\": "
+                        + "[{\"version\": \"2.0\", \"text\": \"short note\"}]}}}"));
+                media.Refresh();
+                GUIMod Installed(string json)
+                {
+                    var module = CkanModule.FromJson(json);
+                    regMgr.registry.RegisterModule(module, Array.Empty<string>(), inst.KSP, false);
+                    var mod = new GUIMod(regMgr.registry.InstalledModule(module.identifier)!,
+                                         repoData.Manager, regMgr.registry,
+                                         inst.KSP.StabilityToleranceConfig, inst.KSP,
+                                         cache, null, false, false);
+                    mod.SetUpdate(Newer(json), null, Array.Empty<CkanModule>());
+                    return mod;
+                }
+                page.Media = media;
+                form.Controls.Add(page);
+                form.Show();
+                Application.DoEvents();
+                test(page, Installed(TestData.DogeCoinFlag_101()), Installed(shortJson), media);
+                form.Close();
             }
         }
 

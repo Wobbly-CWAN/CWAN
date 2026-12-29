@@ -83,6 +83,11 @@ namespace CKAN.GUI
                 }
                 if (value != selectedModule)
                 {
+                    // CWAN fork: another mod starts with the short text again
+                    if (value?.Identifier != selectedModule?.Identifier)
+                    {
+                        whatsNewAll = false;
+                    }
                     selectedModule = value;
                     // CWAN fork: a new mod starts at the top of the page
                     if (wide)
@@ -133,7 +138,11 @@ namespace CKAN.GUI
             {
                 var m     = c.Margin;
                 var extra = Math.Max(0, cell - (2 * m.Left) - (int)Math.Round(900 * s));
-                var want  = new Padding(m.Left, m.Top, m.Left + extra, m.Bottom);
+                // The what's-new text keeps off the pictures, unless its button does that
+                var below = c != WhatsNewLabel ? m.Bottom
+                          : whatsNewCut        ? 0
+                          :                      (int)Math.Round(8 * s);
+                var want  = new Padding(m.Left, m.Top, m.Left + extra, below);
                 if (m != want)
                 {
                     c.Margin = want;

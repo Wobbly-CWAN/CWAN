@@ -72,6 +72,113 @@ namespace Tests.GUI
             }
         }
 
+        // The only update needs a held mod: there's no update target, but "Update to" still shows
+        [Test]
+        public void For_OnlyUpdateNeedsHeldMod_UpToThatVersion()
+        {
+            var installed = CkanModule.FromJson(TestData.DogeCoinFlag_101());
+            CkanModule Newer(string version)
+                => CkanModule.FromJson(TestData.DogeCoinFlag_101()
+                                               .Replace("\"1.01\"", $"\"{version}\""));
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository(TestData.DogeCoinFlag_101()))
+            using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
+            using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
+                                                           new Repository[] { repo.repo }))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var mediaDir = new TemporaryDirectory())
+            {
+                var media = new ModMedia(
+                    new Uri("https://media.example/index.json"), mediaDir.Directory.FullName,
+                    (url, path) => File.WriteAllText(path,
+                        "{\"mods\": {\"" + installed.identifier + "\": {\"changes\": ["
+                        + "{\"version\": \"3.0\", \"text\": \"notes of 3.0\"},"
+                        + "{\"version\": \"2.0\", \"text\": \"notes of 2.0\"}]}}}"));
+                media.Refresh();
+                regMgr.registry.RegisterModule(installed, Array.Empty<string>(), inst.KSP, false);
+                var mod = new GUIMod(regMgr.registry.InstalledModule(installed.identifier)!,
+                                     repoData.Manager, regMgr.registry,
+                                     inst.KSP.StabilityToleranceConfig, inst.KSP,
+                                     cache, null, false, false);
+
+                mod.SetUpdate(null, Newer("3.0"), Array.Empty<CkanModule>());
+
+                Assert.IsFalse(mod.HasUpdate);
+                Assert.AreEqual("What's new\nVersion 3.0\nnotes of 3.0\n\nVersion 2.0\nnotes of 2.0",
+                                WhatsNew.For(mod, media));
+            }
+        }
+
+        private static string Limited(int maxLines, out bool cut, params ModChangeNote[] notes)
+            => WhatsNew.Text(notes, new ModuleVersion("1.0"), new ModuleVersion("9.0"),
+                             maxLines, out cut);
+
+        private static ModChangeNote LongNote(string version, params string[] lines)
+            => new ModChangeNote(new ModuleVersion(version), string.Join("\n", lines));
+
+        [Test]
+        public void Text_ThreeShortLines_NotCut()
+        {
+            var text = Limited(WhatsNew.ShortLines, out var cut, LongNote("2.0", "a", "b", "c"));
+
+            Assert.IsFalse(cut);
+            Assert.AreEqual("What's new in version 2.0\na\nb\nc", text);
+        }
+
+        [Test]
+        public void Text_TwoNotesTooLong_CutWithoutDanglingHeading()
+        {
+            var one  = new string('x', 200);
+            var two  = new string('y', 135);
+            var text = Limited(WhatsNew.ShortLines, out var cut,
+                               LongNote("3.0", one, two), LongNote("2.0", "older"));
+
+            Assert.IsTrue(cut);
+            Assert.AreEqual($"What's new\nVersion 3.0\n{one}\n{two}", text);
+        }
+
+        [Test]
+        public void Text_NextNotesFirstLineDoesNotFit_NoDanglingHeading()
+        {
+            var text = Limited(6, out var cut,
+                               LongNote("3.0", "a"), LongNote("2.0", new string('y', 135)));
+
+            Assert.IsTrue(cut);
+            Assert.AreEqual("What's new\nVersion 3.0\na", text);
+        }
+
+        [Test]
+        public void Text_FirstLineTooLong_ShownWhole()
+        {
+            var first = new string('x', 900);
+            var text  = Limited(WhatsNew.ShortLines, out var cut, LongNote("2.0", first, "more"));
+
+            Assert.IsTrue(cut);
+            Assert.AreEqual($"What's new in version 2.0\n{first}", text);
+        }
+
+        [Test]
+        public void Text_OnlyOneHugeLine_NothingLeftOut()
+        {
+            var first = new string('x', 900);
+            var text  = Limited(WhatsNew.ShortLines, out var cut, LongNote("2.0", first));
+
+            Assert.IsFalse(cut);
+            Assert.AreEqual($"What's new in version 2.0\n{first}", text);
+        }
+
+        [Test]
+        public void Text_NoLimit_SameAsThreeArguments()
+        {
+            var notes = new[] { LongNote("3.0", "a", "b", "c", "d", "e", "f", "g"), Note("2.0") };
+            var text  = Limited(0, out var cut, notes);
+
+            Assert.IsFalse(cut);
+            Assert.AreEqual(WhatsNew.Text(notes, new ModuleVersion("1.0"), new ModuleVersion("9.0")),
+                            text);
+        }
+
         [Test]
         public void Text_NullNotesOrVersions_Empty()
         {
