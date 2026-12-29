@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
@@ -72,6 +73,22 @@ namespace CKAN.GUI
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<string, Image?>? IconSource { get; set; }
+
+        /// <summary>The media index the pictures are listed in, or null</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Func<ModMedia?>? MediaSource { get; set; }
+
+        /// <summary>Loads and keeps the pictures; disposed with the view</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public ModTileImages? Images
+        {
+            get => images;
+            set
+            {
+                images = value;
+                Relayout();
+            }
+        }
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int IconSize
@@ -258,6 +275,10 @@ namespace CKAN.GUI
                                         Font.Height, iconSize, items.Count);
             scroll.MinThumb = (int)Math.Round(24 * scale);
             scroll.SetSizes(layout.ContentH, ClientSize.Height);
+            if (images != null)
+            {
+                images.Bucket = TileLayout.Bucket(layout.TileW);
+            }
             Invalidate();
         }
 
@@ -307,6 +328,7 @@ namespace CKAN.GUI
 
         protected override void OnPaint(PaintEventArgs e)
         {
+            images?.BeginPaint();
             var g       = e.Graphics;
             var palette = DarkTheme.Tiles;
             using (var brush = new SolidBrush(palette.Page))
@@ -352,13 +374,16 @@ namespace CKAN.GUI
             if (layout.PicH > 0)
             {
                 Fill(g, palette.Placeholder, parts.Picture);
-                // Pictures come later, for now the mod's abbreviation
-                using (var font = new Font(Font.FontFamily, Math.Max(1f, layout.PicH / 3f),
-                                           FontStyle.Bold, GraphicsUnit.Pixel))
+                if (!PaintPicture(g, mod, parts.Picture))
                 {
-                    TextRenderer.DrawText(g, mod.Abbrevation, font, parts.Picture,
-                                          palette.PlaceholderText,
-                                          textFlags | TextFormatFlags.HorizontalCenter);
+                    // No picture, or not loaded yet: the mod's abbreviation
+                    using (var font = new Font(Font.FontFamily, Math.Max(1f, layout.PicH / 3f),
+                                               FontStyle.Bold, GraphicsUnit.Pixel))
+                    {
+                        TextRenderer.DrawText(g, mod.Abbrevation, font, parts.Picture,
+                                              palette.PlaceholderText,
+                                              textFlags | TextFormatFlags.HorizontalCenter);
+                    }
                 }
             }
             if (IconSource?.Invoke(mod.Identifier) is Image icon)
@@ -390,6 +415,49 @@ namespace CKAN.GUI
                 }
             }
             PaintBorder(g, palette, index, tile);
+        }
+
+        /// <summary>
+        /// The mod's first screenshot, else its icon enlarged. Starts loading what's missing.
+        /// </summary>
+        /// <returns>false if there's nothing to draw (yet)</returns>
+        private bool PaintPicture(Graphics g, GUIMod mod, Rectangle bounds)
+        {
+            if (images == null
+                || MediaSource?.Invoke() is not ModMedia media
+                || media.For(mod.Identifier) is not ModMediaEntry entry)
+            {
+                return false;
+            }
+            if (entry.Screenshots.FirstOrDefault() is Uri shot)
+            {
+                var bucket = TileLayout.Bucket(layout.TileW);
+                if (images.Get(media, shot, new Size(bucket, bucket * 9 / 16), true) is not Image picture)
+                {
+                    return false;
+                }
+                var state = g.Save();
+                g.InterpolationMode = Platform.IsMono ? InterpolationMode.Bilinear
+                                                      : InterpolationMode.HighQualityBilinear;
+                g.PixelOffsetMode   = PixelOffsetMode.HighQuality;
+                g.DrawImage(picture, bounds, ModMediaImages.CoverSource(picture.Size, bounds.Size),
+                            GraphicsUnit.Pixel);
+                g.Restore(state);
+                return true;
+            }
+            if (entry.Icon is Uri url && layout.PicH >= (int)Math.Round(48 * scale))
+            {
+                var side = Math.Min(layout.PicH * 6 / 10, (int)Math.Round(72 * scale));
+                if (images.Get(media, url, new Size(side, side), false) is not Image big)
+                {
+                    return false;
+                }
+                g.DrawImage(big, new Rectangle(bounds.X + ((bounds.Width  - big.Width)  / 2),
+                                               bounds.Y + ((bounds.Height - big.Height) / 2),
+                                               big.Width, big.Height));
+                return true;
+            }
+            return false;
         }
 
         private void PaintBand(Graphics g, TilePalette palette, TileInfo info, Rectangle band, int pad)
@@ -764,6 +832,7 @@ namespace CKAN.GUI
             if (disposing)
             {
                 boldFont?.Dispose();
+                images?.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -785,6 +854,7 @@ namespace CKAN.GUI
         private bool       overThumb;
         private int?       dragFrom;
         private int        iconSize = 20;
+        private ModTileImages? images;
         private float      scale    = 1;
         private Font       boldFont;
         private TileLayout layout;

@@ -43,6 +43,7 @@ namespace CKAN.GUI
             Util.Invoke(this, () =>
             {
                 icons.Clear();
+                TileView.Images?.Clear();
                 if (IconColumn.Visible)
                 {
                     ModGrid.InvalidateColumn(IconColumn.Index);

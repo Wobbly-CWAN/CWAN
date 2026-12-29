@@ -29,6 +29,8 @@ namespace CKAN.GUI
             };
             TileView.InfoSource = TileInfoFor;
             TileView.IconSource = IconFor;
+            TileView.MediaSource = () => media;
+            TileView.Images      = new ModTileImages(TileView, url => TileView.Invalidate());
             Controls.Add(TileView);
             Controls.SetChildIndex(TileView, Controls.GetChildIndex(ModGrid));
 
