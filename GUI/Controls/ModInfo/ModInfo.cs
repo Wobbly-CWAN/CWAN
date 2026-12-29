@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
@@ -43,6 +44,8 @@ namespace CKAN.GUI
             set
             {
                 wide = value;
+                // CWAN fork: the page scrolls when the window is too short for it
+                AutoScroll = value;
                 MetadataModuleNameTextBox.Visible = !value;
                 ModInfoTable.RowStyles[0] = value ? new RowStyle(SizeType.Absolute, 0)
                                                   : new RowStyle(SizeType.AutoSize, 20F);
@@ -50,6 +53,8 @@ namespace CKAN.GUI
         }
 
         private bool wide;
+        /// <summary>CWAN fork: the height the page needs before it scrolls</summary>
+        private int  pageNeed;
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public GUIMod? SelectedModule
@@ -70,6 +75,11 @@ namespace CKAN.GUI
                 if (value != selectedModule)
                 {
                     selectedModule = value;
+                    // CWAN fork: a new mod starts at the top of the page
+                    if (wide)
+                    {
+                        AutoScrollPosition = Point.Empty;
+                    }
                     LoadTab(value);
                     // CWAN fork (D47)
                     UpdateScreenshots(value);
@@ -172,6 +182,14 @@ namespace CKAN.GUI
             box.Height = height;
             ScreenshotStrip.Visible = strip;
             ModInfoTable.RowStyles[4].Height = strip ? StripHeight : 0;
+            if (wide)
+            {
+                var min = new Size(0, pageNeed > ClientSize.Height ? pageNeed : 0);
+                if (AutoScrollMinSize != min)
+                {
+                    AutoScrollMinSize = min;
+                }
+            }
         }
 
         private int FittedDescriptionHeight(out bool scroll, out bool strip)
@@ -193,7 +211,19 @@ namespace CKAN.GUI
                                                           ? 0
                                                           : box.GetLineFromCharIndex(noticeLength - 1) + 1)
                                           * box.Font.Height));
-            strip = stripWanted && room - StripHeight - least >= tabsLeast;
+            if (wide)
+            {
+                // CWAN fork: the page scrolls rather than squeeze the tabs or drop its pictures
+                var top   = ModInfoTable.GetRowHeights().Take(3).Sum() + box.Margin.Vertical;
+                strip     = stripWanted;
+                pageNeed  = top + least + (strip ? StripHeight : 0) + tabsGood;
+                room      = Math.Max(ClientSize.Height, pageNeed) - top;
+                tabsLeast = tabsGood;
+            }
+            else
+            {
+                strip = stripWanted && room - StripHeight - least >= tabsLeast;
+            }
             if (strip)
             {
                 room -= StripHeight;

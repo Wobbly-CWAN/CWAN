@@ -16,7 +16,8 @@ namespace CKAN.GUI
     public static class QueueLayout
     {
         /// <summary>Width the mod list keeps when everything is side by side, at 100%</summary>
-        private const int listWidth = 600;
+        // 880 wide outside is 864 inside on Windows, 872 on Mono; less the 280 queue
+        private const int listWidth = 570;
 
         /// <param name="width">Width of the window</param>
         /// <param name="detailsWidth">Width of the mod details when open</param>

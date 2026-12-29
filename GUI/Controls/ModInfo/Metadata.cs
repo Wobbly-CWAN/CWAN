@@ -238,8 +238,31 @@ namespace CKAN.GUI
         private void WrapRows()
         {
             const int bottomMargin = 10;
+            // CWAN fork: the label column fits its longest label, in any language and at any scale
+            var labels = Enumerable.Range(0, MetadataTable.RowCount)
+                                   .Select(r => MetadataTable.GetControlFromPosition(0, r))
+                                   .OfType<Label>().ToArray();
+            var floor  = IsHandleCreated ? (int)Math.Round(100 * Util.ScaleOf(this)) : 100;
+            var want   = labels.Length == 0 ? floor
+                       : Math.Max(floor, labels.Max(l => TextRenderer.MeasureText(l.Text, l.Font).Width
+                                                         + l.Margin.Horizontal));
+            var whole  = MetadataTable.ClientSize.Width - MetadataTable.Padding.Horizontal;
+            if (whole > 0)
+            {
+                want = Math.Min(want, (int)(whole * 0.4));
+            }
+            if ((int)MetadataTable.ColumnStyles[0].Width != want)
+            {
+                MetadataTable.ColumnStyles[0].Width = want;
+            }
             if (MetadataTable.GetColumnWidths() is { Length: >= 2 } colWidths)
             {
+                // CWAN fork: these are from the last layout
+                if (whole > 0)
+                {
+                    colWidths[0] = want;
+                    colWidths[1] = Math.Max(0, whole - want);
+                }
                 for (int col = 0; col < MetadataTable.ColumnCount; ++col)
                 {
                     for (int row = 0; row < MetadataTable.RowCount; ++row)

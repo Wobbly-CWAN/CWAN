@@ -95,6 +95,118 @@ namespace Tests.GUI
             });
         }
 
+        [Test]
+        public void Page_ShortWindow_ScrollsAndTabsKeepRoom()
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(700, 260));
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                var font = Descendants(page.Info).First(c => c.Name == "MetadataModuleDescriptionLabel").Font;
+
+                Assert.Greater(page.Info.AutoScrollMinSize.Height, page.Info.ClientSize.Height);
+                Assert.GreaterOrEqual(Descendants(page.Info).First(c => c.Name == "ModInfoTabControl").Height,
+                                      14 * font.Height);
+            });
+        }
+
+        [Test]
+        public void Page_TallWindow_NoScroll()
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(700, 900));
+                page.SelectedModule = mod;
+                Application.DoEvents();
+
+                Assert.AreEqual(Size.Empty, page.Info.AutoScrollMinSize);
+            });
+        }
+
+        [Test]
+        public void SidePanel_ShortWindow_NeverScrolls()
+        {
+            using (var form = new Form() { ClientSize = new Size(400, 260) })
+            using (var info = new ModInfo() { Dock = DockStyle.Fill })
+            {
+                form.Controls.Add(info);
+                form.Show();
+                Application.DoEvents();
+
+                Assert.IsFalse(info.AutoScroll);
+                Assert.AreEqual(Size.Empty, info.AutoScrollMinSize);
+                form.Close();
+            }
+        }
+
+        [Test]
+        public void Metadata_LabelColumn_FitsLongLabel()
+        {
+            WithMetadata((metadata, mod) =>
+            {
+                var label = Descendants(metadata).First(c => c.Name == "VersionLabel");
+                label.Text = "Modpack-Version:";
+                label.Font = new Font(label.Font.FontFamily, label.Font.Size * 3);
+                metadata.UpdateModInfo(mod);
+                Application.DoEvents();
+                var width = Column0(metadata);
+
+                Assert.GreaterOrEqual(width, TextRenderer.MeasureText(label.Text, label.Font).Width);
+                Assert.LessOrEqual(width, 0.4 * metadata.Width);
+            });
+        }
+
+        [Test]
+        public void Metadata_LabelColumn_EnglishUnchanged()
+        {
+            WithMetadata((metadata, mod) =>
+            {
+                using (var g = metadata.CreateGraphics())
+                {
+                    Assume.That(g.DpiX, Is.EqualTo(96f));
+                }
+                metadata.UpdateModInfo(mod);
+                Application.DoEvents();
+                var table  = (TableLayoutPanel)Descendants(metadata).First(c => c.Name == "MetadataTable");
+                var labels = Enumerable.Range(0, table.RowCount)
+                                       .Select(r => table.GetControlFromPosition(0, r))
+                                       .OfType<Label>().ToArray();
+                var widest = labels.Max(l => TextRenderer.MeasureText(l.Text, l.Font).Width
+                                             + l.Margin.Horizontal);
+
+                // 100 unless a label needs more (Mono's "Max game ver.:" does), and no label cut
+                Assert.AreEqual(Math.Max(100, widest), Column0(metadata));
+                Assert.IsTrue(labels.All(l => l.Right <= Column0(metadata)));
+            });
+        }
+
+        private static int Column0(Metadata metadata)
+            => ((TableLayoutPanel)Descendants(metadata).First(c => c.Name == "MetadataTable"))
+                                                       .GetColumnWidths()[0];
+
+        private static void Resize(ModDetailsPage page, Size size)
+        {
+            page.FindForm()!.ClientSize = size;
+            Application.DoEvents();
+        }
+
+        private static void WithMetadata(Action<Metadata, GUIMod> test)
+        {
+            WithPage((page, mod) =>
+            {
+                using (var form     = new Form() { ClientSize = new Size(800, 600) })
+                using (var metadata = new Metadata() { Dock = DockStyle.Fill })
+                {
+                    form.Controls.Add(metadata);
+                    form.Show();
+                    Application.DoEvents();
+                    test(metadata, mod);
+                    form.Close();
+                }
+            });
+        }
+
         private static System.Collections.Generic.IEnumerable<Control> Descendants(Control parent)
             => parent.Controls.Cast<Control>()
                               .SelectMany(c => Enumerable.Repeat(c, 1).Concat(Descendants(c)));
