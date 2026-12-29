@@ -431,6 +431,35 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: the detailed search is wide enough for its toggles
+        [TestCase(650),
+         TestCase(300)]
+        [Category("Display")]
+        public void SearchDetails_AtListWidth_TogglesWhole(int width)
+        {
+            WithShown(width, (manageMods, scale) =>
+            {
+                var search = Field<EditModSearches>(manageMods, "EditModSearches");
+                // The first search row comes with the instance's saved searches
+                search.SetSearches(new List<ModSearch>());
+                Application.DoEvents();
+                var editor = Descendants(search).OfType<EditModSearch>().First();
+                editor.ExpandCollapse();
+                Application.DoEvents();
+                var details = (EditModSearchDetails)typeof(EditModSearch)
+                    .GetField("SearchDetails", BindingFlags.NonPublic | BindingFlags.Instance)!
+                    .GetValue(editor)!;
+                var toggles = details.Controls.OfType<TriStateToggle>().ToArray();
+
+                Assert.IsNotEmpty(toggles);
+                foreach (var t in toggles)
+                {
+                    Assert.LessOrEqual(t.Right, details.ClientSize.Width, t.Name);
+                }
+                editor.ExpandCollapse();
+            });
+        }
+
         private static IEnumerable<Control> Descendants(Control parent)
             => parent.Controls.Cast<Control>()
                               .SelectMany(c => Enumerable.Repeat(c, 1).Concat(Descendants(c)));

@@ -39,6 +39,11 @@ namespace CKAN.GUI
         /// </summary>
         public event Action? SurrenderFocus;
 
+        /// <summary>CWAN fork: the narrowest width that shows the toggles whole (the search box can be shorter)</summary>
+        internal int NeededWidth
+            => Controls.OfType<TriStateToggle>().Max(t => t.Right)
+               + FilterByNameLabel.Left + (Width - ClientSize.Width);
+
         public void SetFocus()
         {
             FilterByNameTextBox.Focus();

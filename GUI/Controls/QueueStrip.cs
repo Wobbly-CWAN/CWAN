@@ -37,6 +37,7 @@ namespace CKAN.GUI
                 TextAlign    = ContentAlignment.TopLeft,
             };
             ShowButton  = MakeButton(Properties.Resources.QueueShow, 0);
+            QueuePanel.StylePlainButton(ShowButton);
             ApplyButton = MakeButton(Properties.Resources.QueueStripApply, 1);
             ShowButton.Click  += (sender, e) => ShowQueue?.Invoke();
             ApplyButton.Click += (sender, e) => Apply?.Invoke();

@@ -222,7 +222,7 @@ namespace CKAN.GUI
                 FilterCombinedTextBox.Top + FilterCombinedTextBox.Height - 1
             ));
             // Fit dropdown from left edge of text box to right edge of button
-            SearchDetails.Width = Math.Max(200,
+            SearchDetails.Width = Math.Max(SearchDetails.NeededWidth,
                 ExpandButton.Left + ExpandButton.Width
                     - FilterCombinedTextBox.Left);
         }

@@ -46,6 +46,7 @@ namespace CKAN.GUI
                 Visible                 = false,
             };
             HideButton.Click += (sender, e) => HideQueue?.Invoke();
+            StylePlainButton(HideButton);
 
             IconColumn = new DataGridViewImageColumn()
             {
@@ -493,6 +494,19 @@ namespace CKAN.GUI
             StyleApplyButton(ApplyButton);
         }
 
+        /// <summary>CWAN fork: a themed button stays light on a dark window where the theme has no dark look</summary>
+        internal static void StylePlainButton(Button button)
+        {
+            if (Util.DarkColors)
+            {
+                button.FlatStyle = FlatStyle.Flat;
+                button.UseVisualStyleBackColor = false;
+                button.BackColor = SystemColors.Control;
+                button.ForeColor = SystemColors.ControlText;
+                button.FlatAppearance.BorderColor = SystemColors.ControlDark;
+            }
+        }
+
         /// <summary>Blue while it can be pressed. Grey text on blue can't be read.</summary>
         internal static void StyleApplyButton(Button button)
         {
@@ -501,6 +515,10 @@ namespace CKAN.GUI
                 button.FlatStyle = FlatStyle.Flat;
                 button.BackColor = Color.FromArgb(0x1D, 0x5C, 0xB8);
                 button.ForeColor = Color.White;
+            }
+            else if (Util.DarkColors)
+            {
+                StylePlainButton(button);
             }
             else
             {
@@ -566,10 +584,11 @@ namespace CKAN.GUI
                                            e.CellBounds.Top + ((e.CellBounds.Height - height) / 2),
                                            e.CellBounds.Width - (2 * Px(4)),
                                            height);
-                e.Graphics.FillRectangle(Brushes.White, button);
+                e.Graphics.FillRectangle(Util.DarkColors ? SystemBrushes.Control : Brushes.White, button);
                 ControlPaint.DrawBorder(e.Graphics, button, SystemColors.ControlDark,
                                         ButtonBorderStyle.Solid);
-                TextRenderer.DrawText(e.Graphics, UndoText(change), ListFont, button, Color.Black,
+                TextRenderer.DrawText(e.Graphics, UndoText(change), ListFont, button,
+                                      Util.DarkColors ? SystemColors.ControlText : Color.Black,
                                       TextFormatFlags.SingleLine
                                       | TextFormatFlags.HorizontalCenter
                                       | TextFormatFlags.VerticalCenter
