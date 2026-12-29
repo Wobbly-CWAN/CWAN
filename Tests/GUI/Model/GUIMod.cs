@@ -328,6 +328,48 @@ namespace Tests.GUI
                 Assert.AreEqual(GUIModChangeType.Update, changes[0].ChangeType);
             }
         }
+
+        // CWAN fork
+        [TestCase("MapOverlay",        CKAN.Games.WobblyLife.ModEdition.Steam,    false),
+         TestCase("MapOverlay-IL2CPP", CKAN.Games.WobblyLife.ModEdition.GamePass, true),
+         TestCase("Either",            null,                                      false)]
+        public void Edition_OnASteamInstance(string identifier,
+                                             CKAN.Games.WobblyLife.ModEdition? edition,
+                                             bool other)
+        {
+            EditionMods.With("WobblyLife-Mono", (registry, inst, repoData) =>
+            {
+                using (var cacheDir = new TemporaryDirectory())
+                using (var cache    = new NetModuleCache(cacheDir))
+                {
+                    var mod = new GUIMod(EditionMods.Module(identifier), repoData, registry,
+                                         inst.StabilityToleranceConfig, inst, cache,
+                                         null, false, false);
+
+                    Assert.AreEqual(edition, mod.Edition);
+                    Assert.AreEqual(other, mod.OtherEdition);
+                }
+            });
+        }
+
+        [Test]
+        public void Edition_OtherGame_None()
+        {
+            using (var inst     = new DisposableKSP())
+            using (var repoData = new TemporaryRepositoryData(new NullUser()))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                var mod = new GUIMod(EditionMods.Module("BepInEx"), repoData.Manager,
+                                     new Registry(repoData.Manager),
+                                     inst.KSP.StabilityToleranceConfig, inst.KSP, cache,
+                                     null, false, false);
+
+                Assert.IsNull(mod.Edition);
+                Assert.IsFalse(mod.OtherEdition);
+                Assert.AreEqual("", mod.SearchableEdition);
+            }
+        }
     }
 }
 

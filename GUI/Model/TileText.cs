@@ -31,6 +31,32 @@ namespace CKAN.GUI
             return (first, second.TrimEnd() + Ellipsis);
         }
 
+        /// <summary>
+        /// The text if it fits, else its longest start that fits with "…" after it
+        /// </summary>
+        public static string OneLine(string text, Func<string, int> measure, int width)
+        {
+            if (measure(text) <= width)
+            {
+                return text;
+            }
+            var low  = 0;
+            var high = text.Length - 1;
+            while (low < high)
+            {
+                var mid = (low + high + 1) / 2;
+                if (measure(text.Substring(0, mid).TrimEnd() + Ellipsis) <= width)
+                {
+                    low = mid;
+                }
+                else
+                {
+                    high = mid - 1;
+                }
+            }
+            return text.Substring(0, low).TrimEnd() + Ellipsis;
+        }
+
         /// <summary>Take the words that fit on a line, breaking a word that is wider than the line</summary>
         private static string TakeLine(ref string rest, Func<string, int> measure, int width)
         {

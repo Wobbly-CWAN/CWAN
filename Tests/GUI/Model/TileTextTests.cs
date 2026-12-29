@@ -13,6 +13,14 @@ namespace Tests.GUI
         private static (string, string) Wrap(string text, int width)
             => TileText.TwoLines(text, s => s.Length, width);
 
+        [TestCase("abcde",      5, "abcde"),
+         TestCase("abcdefgh",   5, "abcd…"),
+         TestCase("abc defgh",  5, "abc…"),
+         TestCase("",           5, ""),
+         TestCase("abc",        0, "…")]
+        public void OneLine_FitsOrCut(string text, int width, string expected)
+            => Assert.AreEqual(expected, TileText.OneLine(text, s => s.Length, width));
+
         [Test]
         public void TwoLines_Short_OneLine()
             => Assert.AreEqual(("abc def", ""), Wrap("abc def", 10));

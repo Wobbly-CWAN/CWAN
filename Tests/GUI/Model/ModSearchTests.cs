@@ -19,6 +19,31 @@ namespace Tests.GUI
     [TestFixture]
     public class ModSearchTests
     {
+        // CWAN fork: the edition of an entry can be searched for
+        [TestCase("steam",     "MapOverlay",        true),
+         TestCase("steam",     "Either",            false),
+         TestCase("steam",     "MapOverlay-IL2CPP", false),
+         TestCase("game pass", "MapOverlay-IL2CPP", true),
+         TestCase("-steam",    "MapOverlay",        false),
+         TestCase("-steam",    "MapOverlay-IL2CPP", true)]
+        public void Matches_Edition(string search, string identifier, bool expected)
+        {
+            EditionMods.With("WobblyLife-Mono", (registry, inst, repoData) =>
+            {
+                using (var cacheDir = new TemporaryDirectory())
+                using (var cache    = new NetModuleCache(cacheDir))
+                {
+                    var mod = new GUIMod(EditionMods.Module(identifier), repoData, registry,
+                                         inst.StabilityToleranceConfig, inst, cache,
+                                         null, false, false);
+
+                    Assert.AreEqual(expected,
+                                    ModSearch.Parse(ModuleLabelList.GetDefaultLabels(), inst, search)!
+                                             .Matches(mod));
+                }
+            });
+        }
+
         [Test]
         public void Constructor_AllProperties_CombinedCorrect()
         {

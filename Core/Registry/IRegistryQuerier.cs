@@ -10,6 +10,7 @@ using log4net;
 using CKAN.Configuration;
 using CKAN.Versioning;
 using CKAN.Games;
+using CKAN.Games.WobblyLife;
 
 namespace CKAN
 {
@@ -409,6 +410,18 @@ namespace CKAN
             {
                 return null;
             }
+            // CWAN fork: an entry for the other edition of the game says so, whatever else is in the way
+            if (instance.Game is CKAN.Games.WobblyLife.WobblyLife
+                && ModEditions.OfInstance(querier.InstalledDlc.Keys) is ModEdition mine
+                && ModEditions.Of(any, id => Utilities.DefaultIfThrows(
+                                           () => querier.LatestAvailable(id, stability, null)))
+                   is ModEdition its
+                && its != mine)
+            {
+                return string.Format(its == ModEdition.GamePass ? Properties.Resources.NotInstallableGamePass
+                                                                : Properties.Resources.NotInstallableSteam,
+                                     any.name);
+            }
             var game = $"{instance.Game.ShortName} {instance.Version()}";
             if (querier.LatestAvailable(identifier, stability, crit) is not CkanModule module)
             {
@@ -484,7 +497,7 @@ namespace CKAN
         }
 
         // Il2CppFlavourDetector's identifier. Every Game Pass entry of the catalog depends on it.
-        private const string Il2CppFlavour = "WobblyLife-IL2CPP";
+        private const string Il2CppFlavour = ModEditions.Il2CppFlavour;
 
         public static IEnumerable<CkanModule> UpgradeableModulesWithConstraints(
                 this IRegistryQuerier           querier,

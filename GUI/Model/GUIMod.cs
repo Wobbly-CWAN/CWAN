@@ -11,6 +11,7 @@ using System.Runtime.Versioning;
 using Autofac;
 
 using CKAN.Configuration;
+using CKAN.Games.WobblyLife;
 using CKAN.Versioning;
 
 namespace CKAN.GUI
@@ -210,6 +211,11 @@ namespace CKAN.GUI
         public string Abbrevation { get; private set; }
 
         public string SearchableName { get; private set; }
+        /// <summary>CWAN fork: the edition of the game the entry is for, if it says</summary>
+        public ModEdition? Edition { get; private set; }
+        /// <summary>CWAN fork: the instance has the other edition</summary>
+        public bool OtherEdition { get; private set; }
+        public string SearchableEdition { get; private set; }
         public string SearchableIdentifier { get; private set; }
         public string SearchableAbstract { get; private set; }
         public string SearchableDescription { get; private set; }
@@ -373,6 +379,17 @@ namespace CKAN.GUI
             SearchableIdentifier = CkanModule.nonAlphaNums.Replace(Identifier, "");
 
             Mod           = mod;
+
+            // CWAN fork: which edition of the game the entry is for, if it says
+            if (instance.Game is CKAN.Games.WobblyLife.WobblyLife)
+            {
+                Edition      = ModEditions.Of(mod, id => Utilities.DefaultIfThrows(
+                                                             () => registry.LatestAvailable(id, stabilityTolerance, null)));
+                OtherEdition = Edition is ModEdition e
+                               && ModEditions.OfInstance(registry.InstalledDlc.Keys) is ModEdition mine
+                               && e != mine;
+            }
+            SearchableEdition = CkanModule.nonAlphaNumsAnyLanguage.Replace(EditionTexts.Label(Edition), "");
 
             Name          = mod.name.Trim();
             Abstract      = mod.@abstract.Trim();

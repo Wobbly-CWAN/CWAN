@@ -150,6 +150,37 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: only the other edition's entry says its edition in the table
+        [Test]
+        [Category("Display")]
+        public void MakeRow_OtherEdition_NameHasEdition()
+        {
+            EditionMods.With("WobblyLife-Mono", (registry, inst, repoData) =>
+            {
+                using (var config   = new FakeConfiguration(inst, inst.Name))
+                using (var cacheDir = new TemporaryDirectory())
+                using (var cache    = new NetModuleCache(cacheDir))
+                {
+                    var list = new ModList(
+                        new string[] { "MapOverlay", "MapOverlay-IL2CPP" }
+                            .Select(id => new GUIMod(EditionMods.Module(id), repoData, registry,
+                                                     inst.StabilityToleranceConfig, inst, cache,
+                                                     null, false, false))
+                            .ToList(),
+                        inst, ModuleLabelList.GetDefaultLabels(), new ModuleTagList(),
+                        new GUIConfiguration(), graphics);
+                    var names = list.full_list_of_mod_rows.Values
+                                    .Select(row => row.Cells.Cast<DataGridViewCell>()
+                                                            .Select(c => c.Value as string)
+                                                            .First(v => v?.StartsWith("Map Overlay") ?? false))
+                                    .ToArray();
+
+                    CollectionAssert.AreEquivalent(
+                        new string[] { "Map Overlay", "Map Overlay (PC Game Pass)" }, names);
+                }
+            });
+        }
+
         [Test]
         public void SetSearches_WithSearches_ModFiltersUpdatedInvoked()
         {

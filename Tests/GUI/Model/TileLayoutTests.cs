@@ -103,6 +103,46 @@ namespace Tests.GUI
             Assert.AreEqual(halves.Left.Width, halves.Right.Width);
         }
 
+        [Test]
+        public void Parts_Edition_InThePicturesCorner()
+        {
+            var layout = TileLayout.Measure(730, 322, 1, 15, 20, 1);
+            var tile   = layout.TileBounds(0);
+            var parts  = layout.Parts(tile, 40, 50, true, 76);
+
+            Assert.AreEqual(new Rectangle(tile.X + 8, tile.Y + 6, 88, 19), parts.Edition);
+            Assert.IsTrue(parts.Picture.Contains(parts.Edition));
+            Assert.AreEqual(layout.Parts(tile, 40, 50, true).Name, parts.Name);
+            Assert.IsTrue(layout.Parts(tile, 40, 50, true).Edition.IsEmpty);
+        }
+
+        [Test]
+        public void Parts_Edition_TextTileEndOfNameRow()
+        {
+            var layout = TileLayout.Measure(1008, 110, 2, 30, 40, 1);
+            var tile   = layout.TileBounds(0);
+            var plain  = layout.Parts(tile, 40, 50, true);
+            var parts  = layout.Parts(tile, 40, 50, true, 76);
+
+            Assert.AreEqual(TileLevel.Text, layout.Level);
+            Assert.Greater(parts.Edition.Width, 0);
+            Assert.AreEqual(plain.Name.Right, parts.Edition.Right);
+            Assert.Less(parts.Name.Width, plain.Name.Width);
+            Assert.IsFalse(parts.Name.IntersectsWith(parts.Edition));
+        }
+
+        [Test]
+        public void Parts_Edition_NarrowTextTile_None()
+        {
+            var layout = TileLayout.Measure(100, 40, 1, 15, 20, 1);
+            var tile   = layout.TileBounds(0);
+            var parts  = layout.Parts(tile, 40, 50, true, 76);
+
+            Assert.AreEqual(140, layout.TileW);
+            Assert.IsTrue(parts.Edition.IsEmpty);
+            Assert.AreEqual(layout.Parts(tile, 40, 50, true).Name, parts.Name);
+        }
+
         [TestCase(228, 256),
          TestCase(256, 256),
          TestCase(257, 288)]

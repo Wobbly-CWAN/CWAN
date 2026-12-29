@@ -254,7 +254,7 @@ namespace CKAN.GUI
             return TileInfo.For(gm.Name + gm.Delisted?.Suffix(gm.IsInstalled), gm.Abstract,
                                 gm.InstalledVersion, gm.LatestVersion, gm.IsIncompatible,
                                 gm.IsAutodetected, DetailsActionsFor(gm, queued), conflict,
-                                TintOf(row));
+                                TintOf(row), gm.Edition, gm.OtherEdition);
         }
 
         private static Color? TintOf(DataGridViewRow? row)

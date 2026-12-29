@@ -563,7 +563,8 @@ namespace CKAN.GUI
                 || ShouldNegateTerm(Name, out string subName) ^ (
                     mod.Abbrevation.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1
                     || mod.SearchableName.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1
-                    || mod.SearchableIdentifier.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1);
+                    || mod.SearchableIdentifier.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1
+                    || mod.SearchableEdition.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1);
 
         private bool MatchesAuthors(GUIMod mod)
             => Authors.Count < 1

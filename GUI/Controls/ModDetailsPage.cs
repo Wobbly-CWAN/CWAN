@@ -122,7 +122,8 @@ namespace CKAN.GUI
             get => Info.SelectedModule;
             set
             {
-                TitleLabel.Text    = value?.Name ?? "";
+                TitleLabel.Text    = value == null ? ""
+                                                   : EditionTexts.WithName(value.Name, value.Edition);
                 Info.SelectedModule = value;
             }
         }

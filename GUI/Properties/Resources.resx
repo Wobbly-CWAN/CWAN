@@ -819,6 +819,12 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModTileAutodetected" xml:space="preserve"><value>Added by hand, CWAN doesn't manage it</value></data>
   <data name="ModTileIncompatible" xml:space="preserve"><value>Doesn't work with your game version</value></data>
   <data name="ModTileUnavailable" xml:space="preserve"><value>Can't be installed</value></data>
+  <data name="EditionSteam" xml:space="preserve"><value>Steam</value></data>
+  <data name="EditionGamePass" xml:space="preserve"><value>PC Game Pass</value></data>
+  <data name="ModNameWithEdition" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="ModTileOnlyFor" xml:space="preserve"><value>Only for {0}</value></data>
+  <data name="ModTileOnlyForTip" xml:space="preserve"><value>This entry is for the {0} version of the game. Yours is the {1} version, so it can't be installed here.</value></data>
+  <data name="ModTileEditionTip" xml:space="preserve"><value>For the {0} version of the game</value></data>
   <data name="ModTilesEmpty" xml:space="preserve"><value>No mods to show here</value></data>
   <data name="ModTilesName" xml:space="preserve"><value>Mods</value></data>
 </root>

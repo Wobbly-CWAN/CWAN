@@ -47,6 +47,10 @@ namespace CKAN.GUI
         public Color PlainHot        { get; private set; }
         public Color PlainPressed    { get; private set; }
 
+        /// <summary>The tag that says which edition of the game an entry is for</summary>
+        public Color EditionBack     { get; private set; }
+        public Color EditionText     { get; private set; }
+
         public Color Thumb           { get; private set; }
         public Color ThumbHot        { get; private set; }
 
@@ -71,6 +75,7 @@ namespace CKAN.GUI
                     UpdateBack = highlight, UpdateBorder = windowText, UpdateText = highlightText,
                     PlainBack = window, PlainBorder = windowText, PlainText = windowText,
                     PlainHot = window, PlainPressed = window,
+                    EditionBack = window, EditionText = windowText,
                     Thumb = windowText, ThumbHot = highlight,
                 };
             }
@@ -107,6 +112,8 @@ namespace CKAN.GUI
                 PlainText       = controlText,
                 PlainHot        = Blend(card, controlText, 0.08f),
                 PlainPressed    = Blend(card, controlText, 0.16f),
+                EditionBack     = Blend(card, controlText, 0.80f),
+                EditionText     = card,
                 Thumb           = Blend(control, controlText, 0.35f),
                 ThumbHot        = Blend(control, controlText, 0.5f),
             };

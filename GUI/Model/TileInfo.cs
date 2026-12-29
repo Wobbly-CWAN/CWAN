@@ -1,4 +1,5 @@
 using System.Drawing;
+using CKAN.Games.WobblyLife;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
 #endif
@@ -19,7 +20,7 @@ namespace CKAN.GUI
     {
         private TileInfo(string name, string abstr, string status, string statusTip, TileBand band,
                          TileButton left, TileButton right, string updateLong,
-                         ModChange? undo, Color? tint)
+                         ModChange? undo, Color? tint, string edition, string editionTip)
         {
             Name       = name;
             Abstract   = abstr;
@@ -31,6 +32,8 @@ namespace CKAN.GUI
             UpdateLong = updateLong;
             Undo       = undo;
             Tint       = tint;
+            Edition    = edition;
+            EditionTip = editionTip;
         }
 
         public string     Name       { get; }
@@ -46,8 +49,12 @@ namespace CKAN.GUI
         public ModChange? Undo       { get; }
         /// <summary>The colour of a label or conflict, if any</summary>
         public Color?     Tint       { get; }
+        /// <summary>"Steam", "PC Game Pass" or ""</summary>
+        public string     Edition    { get; }
+        public string     EditionTip { get; }
 
-        public string AccessibleName => $"{Name}, {Status}";
+        public string AccessibleName => Edition.Length > 0 ? $"{Name}, {Edition}, {Status}"
+                                                           : $"{Name}, {Status}";
 
         public static TileInfo For(string         name,
                                    string         abstr,
@@ -57,8 +64,13 @@ namespace CKAN.GUI
                                    bool           autodetected,
                                    DetailsActions a,
                                    string?        conflictText,
-                                   Color?         tint)
+                                   Color?         tint,
+                                   ModEdition?    edition      = null,
+                                   bool           otherEdition = false)
         {
+            var label      = EditionTexts.Label(edition);
+            var editionTip = edition == null ? ""
+                                             : string.Format(Properties.Resources.ModTileEditionTip, label);
             var (status, band, left, right) = a.Kind switch
             {
                 DetailsActionKind.Queued when a.Undo != null
@@ -75,16 +87,24 @@ namespace CKAN.GUI
                     => (string.Format(Properties.Resources.ModTileInstalled, installedVersion),
                         TileBand.Neutral, TileButton.Details, TileButton.Remove),
                 _   => (autodetected ? Properties.Resources.ModTileAutodetected
+                        : otherEdition ? string.Format(Properties.Resources.ModTileOnlyFor, label)
                         : incompatible ? Properties.Resources.ModTileIncompatible
                         : Properties.Resources.ModTileUnavailable,
                         TileBand.Neutral, TileButton.Details, TileButton.None),
             };
+            var statusTip = status;
+            if (a.Kind == DetailsActionKind.None && otherEdition && !autodetected
+                && edition is ModEdition its)
+            {
+                statusTip = string.Format(Properties.Resources.ModTileOnlyForTip, label,
+                                          EditionTexts.Label(EditionTexts.Other(its)));
+            }
             if (a.Conflict || conflictText != null)
             {
                 band = TileBand.Conflict;
             }
-            return new TileInfo(name, abstr, status, conflictText ?? status, band,
-                                left, right, a.UpdateText, a.Undo, tint);
+            return new TileInfo(name, abstr, status, conflictText ?? statusTip, band,
+                                left, right, a.UpdateText, a.Undo, tint, label, editionTip);
         }
     }
 }

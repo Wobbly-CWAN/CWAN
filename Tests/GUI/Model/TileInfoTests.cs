@@ -8,6 +8,7 @@ using System.Runtime.Versioning;
 using NUnit.Framework;
 
 using CKAN.GUI;
+using CKAN.Games.WobblyLife;
 
 namespace Tests.GUI
 {
@@ -93,6 +94,48 @@ namespace Tests.GUI
             Assert.AreEqual(string.Format(CKAN.GUI.Properties.Resources.ModTileInstalled, "1.0"),
                             info.Status);
         }
+
+        private static TileInfo ForEdition(DetailsActions a, ModEdition edition, bool other,
+                                           bool incompatible = true)
+            => TileInfo.For("Mod", "Abstract", "1.0", "1.2", incompatible, false, a,
+                            null, null, edition, other);
+
+        private static DetailsActions NoBox()
+            => DetailsActions.For(false, false, false, "1.2", null);
+
+        [Test]
+        public void For_Edition_TextTipAndAccessibleName()
+        {
+            var info = ForEdition(DetailsActions.For(false, true, false, "1.2", null),
+                                  ModEdition.GamePass, false, false);
+
+            Assert.AreEqual("PC Game Pass", info.Edition);
+            Assert.AreEqual("For the PC Game Pass version of the game", info.EditionTip);
+            Assert.AreEqual("Mod, PC Game Pass, " + info.Status, info.AccessibleName);
+            Assert.AreEqual("", Info(NoBox()).Edition);
+            Assert.AreEqual("", Info(NoBox()).EditionTip);
+        }
+
+        [Test]
+        public void For_OtherEditionNoBox_OnlyFor()
+        {
+            var info = ForEdition(NoBox(), ModEdition.GamePass, true);
+
+            Assert.AreEqual("Only for PC Game Pass", info.Status);
+            Assert.AreEqual("This entry is for the PC Game Pass version of the game. Yours is the Steam version, so it can't be installed here.",
+                            info.StatusTip);
+        }
+
+        [Test]
+        public void For_OtherEditionWithBox_OldText()
+            => StringAssert.DoesNotStartWith("Only for",
+                                             ForEdition(DetailsActions.For(false, true, false, "1.2", null),
+                                                        ModEdition.GamePass, true).Status);
+
+        [Test]
+        public void For_SameEditionIncompatible_OldText()
+            => Assert.AreEqual(CKAN.GUI.Properties.Resources.ModTileIncompatible,
+                               ForEdition(NoBox(), ModEdition.Steam, false).Status);
 
         [TestCase(false, true,  "ModTileAutodetected"),
          TestCase(true,  false, "ModTileIncompatible"),

@@ -775,6 +775,28 @@ namespace Tests.GUI
             => (T)typeof(ModDetailsPage).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!
                                         .GetValue(page)!;
 
+        [TestCase("MapOverlay",        "Map Overlay (Steam)"),
+         TestCase("MapOverlay-IL2CPP", "Map Overlay (PC Game Pass)"),
+         TestCase("Either",            "Either")]
+        public void Page_Title_SaysTheEdition(string identifier, string expected)
+        {
+            EditionMods.With("WobblyLife-Mono", (registry, inst, repoData) =>
+            {
+                using (var cacheDir = new TemporaryDirectory())
+                using (var cache    = new NetModuleCache(cacheDir))
+                using (var page     = new ModDetailsPage())
+                {
+                    var mod = new GUIMod(EditionMods.Module(identifier), repoData, registry,
+                                         inst.StabilityToleranceConfig, inst, cache,
+                                         null, false, false);
+                    page.SelectedModule = mod;
+
+                    Assert.AreEqual(expected, Field<Label>(page, "TitleLabel").Text);
+                    page.SelectedModule = null;
+                }
+            });
+        }
+
         private static void WithPage(Action<ModDetailsPage, GUIMod> test)
         {
             // Links enough that the Metadata tab needs more than 15 lines

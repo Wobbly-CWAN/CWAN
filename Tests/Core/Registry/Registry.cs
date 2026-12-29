@@ -452,6 +452,18 @@ namespace Tests.Core.Registry
             });
         }
 
+        // CWAN fork: an entry for the other edition of the game says which it is
+        [TestCase("WobblyLife-Mono",   "MapOverlay-IL2CPP",
+                  "Map Overlay can't be installed: it's made for the PC Game Pass version of the game, and yours is the Steam version."),
+         TestCase("WobblyLife-IL2CPP", "MapOverlay",
+                  "Map Overlay can't be installed: it's made for the Steam version of the game, and yours is the PC Game Pass version."),
+         TestCase("WobblyLife-Mono",   "MapOverlay", null)]
+        public void WhyNotInstallable_OtherEdition_SaysSo(string flavour, string identifier, string? expected)
+        {
+            EditionMods.With(flavour, (registry, inst, repoData) =>
+                Assert.AreEqual(expected, registry.WhyNotInstallable(inst, identifier)));
+        }
+
         private static void WithNewMods(Action<CKAN.Registry, GameInstance> test)
         {
             var installed = new string[]

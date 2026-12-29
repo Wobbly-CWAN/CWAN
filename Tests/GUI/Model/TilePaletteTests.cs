@@ -44,6 +44,7 @@ namespace Tests.GUI
                 ("plain",    p.PlainText,      p.PlainBack),
                 ("hot",      p.PlainText,      p.PlainHot),
                 ("pressed",  p.PlainText,      p.PlainPressed),
+                ("edition",  p.EditionText,    p.EditionBack),
             })
             {
                 Assert.GreaterOrEqual(Contrast(text, back), 4.5, name);

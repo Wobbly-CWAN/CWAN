@@ -295,7 +295,11 @@ namespace CKAN.GUI
                     Value = "-"
                 };
 
-            var name           = new DataGridViewTextBoxCell { Value = ToGridText(mod.Name + mod.Delisted?.Suffix(mod.IsInstalled)) };
+            var name           = new DataGridViewTextBoxCell { Value = ToGridText(
+                                                 // CWAN fork: tells an other edition's entry from its twin
+                                                 (mod.OtherEdition ? EditionTexts.WithName(mod.Name, mod.Edition)
+                                                                   : mod.Name)
+                                                 + mod.Delisted?.Suffix(mod.IsInstalled)) };
             var author         = new DataGridViewTextBoxCell { Value = ToGridText(string.Join(", ", mod.Authors))            };
             var installVersion = new DataGridViewTextBoxCell { Value = mod.InstalledVersion ?? ""                            };
             var latestVersion  = new DataGridViewTextBoxCell();

@@ -17,7 +17,7 @@ namespace CKAN.GUI
     /// <summary>CWAN fork: the parts of one tile, in the coordinates of its bounds</summary>
     public struct TileParts
     {
-        public Rectangle Picture, Icon, Name, Abstract, Band, Left, Right;
+        public Rectangle Picture, Icon, Name, Abstract, Band, Left, Right, Edition;
     }
 
     /// <summary>CWAN fork: sizes and places of the mod tiles</summary>
@@ -45,7 +45,7 @@ namespace CKAN.GUI
         /// <summary>Width of the scroll strip at the right edge</summary>
         public int Strip   { get; private set; }
 
-        private int nameH, abstractH, bandH, buttonH, g4, g6, icon;
+        private int nameH, abstractH, bandH, buttonH, pillH, g4, g6, icon;
         private float scale;
 
         /// <param name="viewW">Width of the view in pixels</param>
@@ -72,6 +72,7 @@ namespace CKAN.GUI
                 abstractH = 2 * fh,
                 bandH   = fh + Sc(8),
                 buttonH = fh + Sc(12),
+                pillH   = Math.Min(icon + Sc(4), fh + Sc(4)),
             };
             var avail = viewW - t.Strip - (2 * t.Margin);
             t.Columns = Math.Max(1, (avail + t.Gap) / Math.Max(1, Sc(200) + t.Gap));
@@ -134,7 +135,8 @@ namespace CKAN.GUI
         /// Where the parts of a tile are. The right button is as wide as its text, the left one
         /// takes the rest; if that's too little for its text, they share the row equally.
         /// </summary>
-        public TileParts Parts(Rectangle tile, int leftTextW, int rightTextW, bool hasRight)
+        public TileParts Parts(Rectangle tile, int leftTextW, int rightTextW, bool hasRight,
+                               int editionTextW = 0)
         {
             var parts = new TileParts()
             {
@@ -145,6 +147,21 @@ namespace CKAN.GUI
             var y = tile.Y + PicH + Padding;
             parts.Icon = new Rectangle(x, y + ((nameH - icon) / 2), icon, icon);
             parts.Name = new Rectangle(x + icon + g6, y, w - icon - g6, nameH);
+            if (editionTextW > 0)
+            {
+                var pillW = Math.Min(editionTextW + (2 * g6), w);
+                if (PicH >= pillH + (2 * g6))
+                {
+                    // In the top left corner of the picture
+                    parts.Edition = new Rectangle(x, tile.Y + g6, pillW, pillH);
+                }
+                else if (parts.Name.Width - pillW - g6 >= (int)Math.Round(56 * scale))
+                {
+                    // No picture: at the right end of the name row, if the name keeps some room
+                    parts.Edition = new Rectangle(x + w - pillW, y + ((nameH - pillH) / 2), pillW, pillH);
+                    parts.Name.Width -= pillW + g6;
+                }
+            }
             y += nameH;
             if (Level == TileLevel.Full)
             {

@@ -15,6 +15,7 @@ using System.Runtime.Versioning;
 using NUnit.Framework;
 
 using CKAN.GUI;
+using CKAN.Games.WobblyLife;
 
 // The WinForms designer namespaces have a CategoryAttribute too
 using CategoryAttribute = NUnit.Framework.CategoryAttribute;
@@ -273,6 +274,35 @@ namespace Tests.GUI
                 StringAssert.StartsWith("A name far", view.TipFor(new TileHit(0, TilePart.Name)));
                 Assert.AreEqual("", view.TipFor(new TileHit(0, TilePart.Left)));
                 Assert.AreEqual("", view.TipFor(new TileHit(-1, TilePart.None)));
+            });
+        }
+
+        [TestCase(0),
+         TestCase(1),
+         TestCase(300)]
+        [Category("Display")]
+        public void Edition_TagTipClickAndPaint(int count)
+        {
+            WithView(count, (view, form) =>
+            {
+                view.InfoSource = m => TileInfo.For(m.Name, m.Abstract, null, "1.0", false, false,
+                                                    DetailsActions.For(false, true, false, "1.0", null),
+                                                    null, null, ModEdition.GamePass, true);
+                using (var bitmap = new Bitmap(view.Width, view.Height))
+                {
+                    view.DrawToBitmap(bitmap, view.ClientRectangle);
+                }
+                if (count > 0)
+                {
+                    var at      = Middle(view.PartBounds(0, TilePart.Edition));
+                    var pressed = new List<TileButton>();
+                    view.ButtonClicked += (mod, button) => pressed.Add(button);
+                    Assert.AreEqual(TilePart.Edition, view.HitTest(at).Part);
+                    Assert.AreEqual("For the PC Game Pass version of the game",
+                                    view.TipFor(new TileHit(0, TilePart.Edition)));
+                    Click(view, at);
+                    CollectionAssert.AreEqual(new TileButton[] { TileButton.Details }, pressed);
+                }
             });
         }
 

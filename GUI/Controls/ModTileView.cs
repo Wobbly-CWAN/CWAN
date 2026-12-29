@@ -12,7 +12,7 @@ using System.Runtime.Versioning;
 namespace CKAN.GUI
 {
     /// <summary>CWAN fork: the parts of a tile that can be hit</summary>
-    internal enum TilePart { None, Tile, Picture, Icon, Name, Abstract, Band, Left, Right }
+    internal enum TilePart { None, Tile, Picture, Icon, Name, Abstract, Band, Left, Right, Edition }
 
     /// <summary>CWAN fork: what is at a place of the view: a tile and its part, or index -1</summary>
     internal struct TileHit
@@ -206,6 +206,7 @@ namespace CKAN.GUI
                 TilePart.Band     => parts.Band,
                 TilePart.Left     => parts.Left,
                 TilePart.Right    => parts.Right,
+                TilePart.Edition  => parts.Edition,
                 _                 => Rectangle.Empty,
             };
         }
@@ -235,7 +236,7 @@ namespace CKAN.GUI
 
         private static readonly TilePart[] hitParts =
         {
-            TilePart.Left, TilePart.Right, TilePart.Picture, TilePart.Icon,
+            TilePart.Left, TilePart.Right, TilePart.Edition, TilePart.Picture, TilePart.Icon,
             TilePart.Name, TilePart.Abstract, TilePart.Band,
         };
 
@@ -266,7 +267,8 @@ namespace CKAN.GUI
             return layout.Parts(tile,
                                 info == null ? 0 : TextWidth(ButtonText(info.Left)),
                                 hasRight ? TextWidth(ButtonText(info!.Right)) : 0,
-                                hasRight);
+                                hasRight,
+                                info != null && info.Edition.Length > 0 ? TextWidth(info.Edition) : 0);
         }
 
         private void Relayout()
@@ -386,6 +388,10 @@ namespace CKAN.GUI
                     }
                 }
             }
+            if (info != null && parts.Edition.Width > 0)
+            {
+                PaintEdition(g, palette, info, parts.Edition, pad);
+            }
             if (IconSource?.Invoke(mod.Identifier) is Image icon)
             {
                 g.DrawImage(icon, parts.Icon);
@@ -458,6 +464,18 @@ namespace CKAN.GUI
                 return true;
             }
             return false;
+        }
+
+        private void PaintEdition(Graphics g, TilePalette palette, TileInfo info, Rectangle tag, int pad)
+        {
+            Fill(g, palette.EditionBack, tag);
+            if (palette.BandBorder is Color border)
+            {
+                Outline(g, border, tag);
+            }
+            TextRenderer.DrawText(g, TileText.OneLine(info.Edition, TextWidth, tag.Width - pad), Font, tag,
+                                  palette.EditionText,
+                                  textFlags | TextFormatFlags.HorizontalCenter);
         }
 
         private void PaintBand(Graphics g, TilePalette palette, TileInfo info, Rectangle band, int pad)
@@ -619,6 +637,9 @@ namespace CKAN.GUI
                 case TilePart.Name:
                     var width = TextRenderer.MeasureText(info.Name, boldFont, Size.Empty, textSize).Width;
                     return width > PartBounds(hit.Index, TilePart.Name).Width ? info.Name : "";
+
+                case TilePart.Edition:
+                    return info.EditionTip;
 
                 default:
                     return "";
