@@ -478,11 +478,21 @@ namespace CKAN.GUI
         /// CWAN fork: whether windows really are dark (Mono keeps light ones on a dark desktop)
         internal static bool DarkColors => SystemColors.Window.GetBrightness() < 0.5f;
 
+        /// CWAN fork: a test switch, so dark windows can be checked without changing Windows' settings
+        internal static bool? ForcedColorMode
+            => Environment.GetEnvironmentVariable("CWAN_COLOR_MODE") switch
+            {
+                "dark"  => true,
+                "light" => false,
+                _       => null,
+            };
+
         #pragma warning disable IDE0075
         public static bool DarkMode => Platform.IsWindows
                                            #if NET10_0_OR_GREATER
                                            ? Platform.IsWindows11
-                                             && WinReg.GetValue(DarkModeKey, "AppsUseLightTheme", 1) is not 1
+                                             && (ForcedColorMode
+                                                 ?? WinReg.GetValue(DarkModeKey, "AppsUseLightTheme", 1) is not 1)
                                            #else
                                            ? false
                                            #endif

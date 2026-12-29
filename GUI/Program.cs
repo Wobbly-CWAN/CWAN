@@ -79,10 +79,15 @@ namespace CKAN.GUI
                 #if NET10_0_OR_GREATER
                 if (Platform.IsWindows && Util.DarkMode)
                 {
-                    Application.SetColorMode(SystemColorMode.System);
+                    // CWAN fork: CWAN_COLOR_MODE=dark gives dark windows on a light Windows too
+                    Application.SetColorMode(Util.ForcedColorMode == true ? SystemColorMode.Dark
+                                                                          : SystemColorMode.System);
                 }
                 #endif
+                DarkTheme.Watch();
                 var main = new Main(args, manager, userAgent);
+                // CWAN fork: no light first frame
+                DarkTheme.Apply(main);
                 if (Platform.IsWindows && Util.DarkMode)
                 {
                     int val = 1;

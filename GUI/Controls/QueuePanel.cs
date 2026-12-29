@@ -499,11 +499,9 @@ namespace CKAN.GUI
         {
             if (Util.DarkColors)
             {
-                button.FlatStyle = FlatStyle.Flat;
-                button.UseVisualStyleBackColor = false;
-                button.BackColor = SystemColors.Control;
-                button.ForeColor = SystemColors.ControlText;
-                button.FlatAppearance.BorderColor = SystemColors.ControlDark;
+                // Give up any colour it had, or a disabled Apply button would stay blue
+                button.UseVisualStyleBackColor = true;
+                DarkTheme.Flatten(button);
             }
         }
 

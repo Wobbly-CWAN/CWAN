@@ -1,4 +1,6 @@
+using System;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -20,6 +22,10 @@ namespace CKAN.GUI
             // Tell the base class that we want to draw things ourselves
             OwnerDraw = true;
             #endif
+            #if NET10_0_OR_GREATER
+            // CWAN fork: the native header can stay light in dark mode
+            OwnerDraw = DarkTheme.Active;
+            #endif
 
             // Don't flicker the entire listview when we change one row's background
             DoubleBuffered = true;
@@ -36,6 +42,87 @@ namespace CKAN.GUI
             }
         }
 
+        private HeaderFill? headerFill;
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            if (DarkTheme.Active)
+            {
+                var header = SendMessage(Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
+                if (header != IntPtr.Zero)
+                {
+                    headerFill = new HeaderFill();
+                    headerFill.AssignHandle(header);
+                }
+            }
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            headerFill?.ReleaseHandle();
+            headerFill = null;
+            base.OnHandleDestroyed(e);
+        }
+
+        /// <summary>
+        /// CWAN fork: the part of the header right of the last column is not a column,
+        /// so nothing owner draws it and the system paints it white
+        /// </summary>
+        private sealed class HeaderFill : NativeWindow
+        {
+            protected override void WndProc(ref Message m)
+            {
+                base.WndProc(ref m);
+                if (m.Msg == WM_PAINT)
+                {
+                    Fill();
+                }
+            }
+
+            private void Fill()
+            {
+                var count = (int)SendMessage(Handle, HDM_GETITEMCOUNT, IntPtr.Zero, IntPtr.Zero);
+                var right = 0;
+                for (int i = 0; i < count; ++i)
+                {
+                    var item = new RECT();
+                    SendMessage(Handle, HDM_GETITEMRECT, (IntPtr)i, ref item);
+                    right = Math.Max(right, item.Right);
+                }
+                if (GetClientRect(Handle, out RECT client) && right < client.Right)
+                {
+                    using (var g = Graphics.FromHwnd(Handle))
+                    {
+                        g.FillRectangle(SystemBrushes.Control,
+                                        Rectangle.FromLTRB(right, 0, client.Right, client.Bottom));
+                        g.DrawLine(SystemPens.ControlDark,
+                                   right, client.Bottom - 1, client.Right, client.Bottom - 1);
+                    }
+                }
+            }
+        }
+
+        private const int WM_PAINT         = 0x000F,
+                          LVM_GETHEADER    = 0x101F,
+                          HDM_GETITEMCOUNT = 0x1200,
+                          HDM_GETITEMRECT  = 0x1207;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT
+        {
+            public int Left, Top, Right, Bottom;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, ref RECT lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+
         protected override void OnDrawColumnHeader(DrawListViewColumnHeaderEventArgs e)
         {
             // Background
@@ -48,7 +135,10 @@ namespace CKAN.GUI
             // Text
             var replacementEventArgs = new DrawListViewColumnHeaderEventArgs(
                                            e.Graphics, e.Bounds, e.ColumnIndex, e.Header, e.State,
-                                           e.BackColor.ForeColorForBackColor() ?? e.ForeColor, e.BackColor,
+                                           // CWAN fork: the background is ours in dark mode, so the text is too
+                                           DarkTheme.Active ? SystemColors.ControlText
+                                               : e.BackColor.ForeColorForBackColor() ?? e.ForeColor,
+                                           e.BackColor,
                                            Platform.IsMono
                                            && (int)e.Graphics.DpiX is int dpi
                                            && dpi != 96

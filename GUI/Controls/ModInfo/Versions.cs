@@ -31,6 +31,12 @@ namespace CKAN.GUI
             InitializeComponent();
             InstalledLabel.ScaleFonts();
             PrereleaseLabel.ScaleFonts();
+            // CWAN fork: the light green and gold rows glare on a dark window
+            if (Util.DarkColors)
+            {
+                CompatibleLabel.BackColor = Color.FromArgb(0x1E, 0x4D, 0x2B);
+                PrereleaseLabel.BackColor = Color.FromArgb(0x6B, 0x55, 0x00);
+            }
             CompatibleLabel.NormalizeForeColor();
             PrereleaseLabel.NormalizeForeColor();
             repoData = ServiceLocator.Container.Resolve<RepositoryDataManager>();
