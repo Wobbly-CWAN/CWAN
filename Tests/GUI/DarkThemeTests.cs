@@ -37,6 +37,26 @@ namespace Tests.GUI
             Assert.AreEqual(expected, DarkTheme.WantsFlat(style, plain));
         }
 
+        [TestCase(FlatStyle.Standard, true),
+         TestCase(FlatStyle.System,   true),
+         TestCase(FlatStyle.Flat,     false),
+         TestCase(FlatStyle.Popup,    false)]
+        public void WantsFlatBox_OnlyThemedBoxes(FlatStyle style, bool expected)
+        {
+            Assert.AreEqual(expected, DarkTheme.WantsFlatBox(style));
+        }
+
+        [Test]
+        public void NeedsSolidBack_OnlySeeThroughOverControl()
+        {
+            Assert.IsTrue(DarkTheme.NeedsSolidBack(Color.Transparent, SystemColors.Control));
+            Assert.IsFalse(DarkTheme.NeedsSolidBack(Color.Transparent, SystemColors.Window));
+            Assert.IsFalse(DarkTheme.NeedsSolidBack(Color.Transparent, null));
+            Assert.IsFalse(DarkTheme.NeedsSolidBack(SystemColors.Control, SystemColors.Control));
+            // Not the named colour, so .NET would not take it for Control
+            Assert.IsFalse(DarkTheme.NeedsSolidBack(Color.Transparent, Color.FromArgb(32, 32, 32)));
+        }
+
         [Test]
         public void Flatten_ThemedButton_FlatInSystemColours()
         {

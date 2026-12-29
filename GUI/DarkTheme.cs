@@ -10,6 +10,8 @@ using System.Windows.Forms;
 using System.Runtime.Versioning;
 #endif
 
+using log4net;
+
 namespace CKAN.GUI
 {
     /// <summary>
@@ -32,6 +34,8 @@ namespace CKAN.GUI
             #else
             () => false);
             #endif
+
+        private static readonly ILog log = LogManager.GetLogger(typeof(DarkTheme));
 
         private static readonly ConditionalWeakTable<Control, object> seen =
             new ConditionalWeakTable<Control, object>();
@@ -87,6 +91,27 @@ namespace CKAN.GUI
                                         || combo.FlatStyle == FlatStyle.System))
             {
                 combo.FlatStyle = FlatStyle.Flat;
+            }
+            // A flat box is dark only on the system's own Control colour
+            if (c is CheckBox { Appearance: Appearance.Normal }
+                  or RadioButton { Appearance: Appearance.Normal })
+            {
+                var box = (ButtonBase)c;
+                if (WantsFlatBox(box.FlatStyle))
+                {
+                    box.FlatStyle = FlatStyle.Flat;
+                }
+                if (box.FlatStyle == FlatStyle.Flat)
+                {
+                    if (NeedsSolidBack(box.BackColor, SolidBehind(box)))
+                    {
+                        box.BackColor = SystemColors.Control;
+                    }
+                    else if (box.BackColor.A == 255 && box.BackColor != SystemColors.Control)
+                    {
+                        log.DebugFormat("{0} stays light on {1}", box.Name, box.BackColor);
+                    }
+                }
             }
             if (c is DataGridView grid)
             {
@@ -247,6 +272,30 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: subclasses of Button draw themselves</summary>
         internal static bool WantsFlat(FlatStyle style, bool isPlainButton)
             => isPlainButton && (style == FlatStyle.Standard || style == FlatStyle.System);
+
+        /// <summary>CWAN fork: a check box or radio button the theme would draw</summary>
+        internal static bool WantsFlatBox(FlatStyle style)
+            => style == FlatStyle.Standard || style == FlatStyle.System;
+
+        /// <summary>CWAN fork: see-through over Control, so naming that colour changes no pixel behind it</summary>
+        internal static bool NeedsSolidBack(Color own, Color? behind)
+            => own.A < 255 && behind == SystemColors.Control;
+
+        private static Color? SolidBehind(Control c)
+        {
+            for (var parent = c.Parent; parent != null; parent = parent.Parent)
+            {
+                if (parent.BackgroundImage != null)
+                {
+                    return null;
+                }
+                if (parent.BackColor.A == 255)
+                {
+                    return parent.BackColor;
+                }
+            }
+            return null;
+        }
 
         /// <summary>CWAN fork: a themed button stays light on a dark window where the theme has no dark look</summary>
         internal static void Flatten(Button b)

@@ -198,7 +198,18 @@ namespace CKAN.GUI
         /// </summary>
         private void DrawHeaderText(DrawListViewColumnHeaderEventArgs e)
         {
-            var box = Rectangle.Inflate(e.Bounds, -6 * Util.DpiOf(this) / 96, 0);
+            var flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
+            var width = TextRenderer.MeasureText(e.Graphics, e.Header?.Text, e.Font, Size.Empty, flags).Width;
+            // The margin gives way before the text is cut
+            var pad = Math.Min(6 * Util.DpiOf(this) / 96, Math.Max(2, e.Bounds.Width - width - 2));
+            var box = e.Header?.TextAlign switch
+            {
+                HorizontalAlignment.Right  => Rectangle.FromLTRB(e.Bounds.Left + 1, e.Bounds.Top,
+                                                                 e.Bounds.Right - pad, e.Bounds.Bottom),
+                HorizontalAlignment.Center => Rectangle.Inflate(e.Bounds, -1, 0),
+                _                          => Rectangle.FromLTRB(e.Bounds.Left + pad, e.Bounds.Top,
+                                                                 e.Bounds.Right - 1, e.Bounds.Bottom),
+            };
             var align = e.Header?.TextAlign switch
             {
                 HorizontalAlignment.Right  => TextFormatFlags.Right,
