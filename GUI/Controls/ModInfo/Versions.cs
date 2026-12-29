@@ -32,7 +32,7 @@ namespace CKAN.GUI
             InstalledLabel.ScaleFonts();
             PrereleaseLabel.ScaleFonts();
             // CWAN fork: the light green and gold rows glare on a dark window
-            if (Util.DarkColors)
+            if (Util.DarkColors && !SystemInformation.HighContrast)
             {
                 CompatibleLabel.BackColor = Color.FromArgb(0x1E, 0x4D, 0x2B);
                 PrereleaseLabel.BackColor = Color.FromArgb(0x6B, 0x55, 0x00);
@@ -357,7 +357,7 @@ namespace CKAN.GUI
                     if (startingModule.Equals(visibleGuiModule))
                     {
                         // Only show checkboxes for non-DLC modules
-                        VersionsListView.CheckBoxes = interactive && !gmod.Module.IsDLC;
+                        VersionsListView.SetCheckBoxes(interactive && !gmod.Module.IsDLC);
                         ignoreItemCheck = true;
                         VersionsListView.Items.AddRange(items);
                         VersionsListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);

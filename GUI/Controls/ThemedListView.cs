@@ -44,6 +44,42 @@ namespace CKAN.GUI
 
         private HeaderFill? headerFill;
 
+        private ImageList? darkChecks;
+
+        /// <summary>
+        /// CWAN fork: the system's check boxes stay white on a dark window, ours are a state image list
+        /// </summary>
+        protected override void CreateHandle()
+        {
+            if (DarkTheme.Active && (StateImageList == null || StateImageList == darkChecks))
+            {
+                // Before the handle exists this only stores the list; with a handle it would recreate it
+                StateImageList = CheckBoxes ? (darkChecks ??= DarkTheme.CheckImages(Util.DpiOf(this)))
+                                            : null;
+            }
+            base.CreateHandle();
+        }
+
+        /// <summary>CWAN fork: use this instead of CheckBoxes when it changes after the list is shown</summary>
+        internal void SetCheckBoxes(bool value)
+        {
+            if (DarkTheme.Active && value && !CheckBoxes && IsHandleCreated && StateImageList == null)
+            {
+                // Check boxes are off, so this is a plain message, no new handle
+                StateImageList = darkChecks ??= DarkTheme.CheckImages(Util.DpiOf(this));
+            }
+            CheckBoxes = value;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                darkChecks?.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);

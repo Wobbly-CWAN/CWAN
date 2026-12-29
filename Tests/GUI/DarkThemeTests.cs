@@ -2,6 +2,7 @@
 
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -80,7 +81,57 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        public void Mix_SixtyForty()
+        {
+            var mixed = DarkTheme.Mix(Color.White, Color.Black);
+            Assert.AreEqual(Color.FromArgb(153, 153, 153), mixed);
+        }
+
+        [TestCase(typeof(DataGridViewCheckBoxCell), true),
+         TestCase(typeof(UpdateButtonCell),         false),
+         TestCase(typeof(DataGridViewTextBoxCell),  false)]
+        public void IsPlainCheckCell_OnlyTheCheckBoxCellItself(Type type, bool expected)
+        {
+            Assert.AreEqual(expected, DarkTheme.IsPlainCheckCell(type));
+        }
+
+        [Test]
+        public void DrawTick_DrawsSomething()
+        {
+            using (var bitmap = new Bitmap(16, 16))
+            using (var g = Graphics.FromImage(bitmap))
+            {
+                g.Clear(Color.Black);
+                DarkTheme.DrawTick(g, new Rectangle(0, 0, 16, 16), Color.White);
+                Assert.IsTrue(Enumerable.Range(0, 16 * 16)
+                                        .Any(i => bitmap.GetPixel(i % 16, i / 16).R > 0));
+            }
+        }
+
+        [TestCase(96,  16),
+         TestCase(288, 48)]
+        public void CheckImages_TwoScaledByDpi(int dpi, int size)
+        {
+            using (var images = DarkTheme.CheckImages(dpi))
+            {
+                Assert.AreEqual(2,                    images.Images.Count);
+                Assert.AreEqual(new Size(size, size), images.ImageSize);
+            }
+        }
+
         #if !NET10_0_OR_GREATER
+        [Test]
+        public void SetCheckBoxes_NotActive_OnlyCheckBoxes()
+        {
+            using (var list = new ThemedListView())
+            {
+                list.SetCheckBoxes(true);
+                Assert.IsTrue(list.CheckBoxes);
+                Assert.IsNull(list.StateImageList);
+            }
+        }
+
         [Test]
         public void Active_Net481_Never()
         {

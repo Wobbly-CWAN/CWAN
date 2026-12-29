@@ -1,5 +1,7 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -80,6 +82,12 @@ namespace CKAN.GUI
             {
                 Flatten(b);
             }
+            // A flat combo box is painted by .NET, frame and drop button too
+            if (c is ComboBox combo && (combo.FlatStyle == FlatStyle.Standard
+                                        || combo.FlatStyle == FlatStyle.System))
+            {
+                combo.FlatStyle = FlatStyle.Flat;
+            }
             if (c is DataGridView grid)
             {
                 grid.EnableHeadersVisualStyles = false;
@@ -88,6 +96,7 @@ namespace CKAN.GUI
                     FlattenCheckBoxes(column);
                 }
                 grid.ColumnAdded += (sender, e) => FlattenCheckBoxes(e.Column);
+                grid.CellPainting += PaintCheckBoxCell;
             }
             var ours = typeof(DarkTheme).Assembly;
             for (var type = c.GetType(); type != null && type.Assembly == ours; type = type.BaseType)
@@ -110,6 +119,127 @@ namespace CKAN.GUI
                 // A flat box is drawn in the cell's own colours
                 checkBoxes.FlatStyle = FlatStyle.Flat;
             }
+        }
+
+        /// <summary>
+        /// CWAN fork: a flat check box cell is filled with a very light version of the cell colour,
+        /// so .NET paints the rest of the cell and we draw the box
+        /// </summary>
+        private static void PaintCheckBoxCell(object? sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.Handled
+                || sender is not DataGridView grid
+                || e.RowIndex < 0 || e.ColumnIndex < 0
+                || e.Graphics == null
+                || e.CellStyle == null)
+            {
+                return;
+            }
+            var cell = grid.Rows.SharedRow(e.RowIndex).Cells[e.ColumnIndex];
+            if (!IsPlainCheckCell(cell.GetType()))
+            {
+                return;
+            }
+            var content = cell.GetContentBounds(e.RowIndex);
+            if (content.Width <= 0 || content.Height <= 0)
+            {
+                return;
+            }
+            e.Paint(e.ClipBounds, e.PaintParts & ~DataGridViewPaintParts.ContentForeground);
+            if ((e.PaintParts & DataGridViewPaintParts.ContentForeground) != 0)
+            {
+                var selected = (e.State & DataGridViewElementStates.Selected) != 0;
+                var fore = selected ? e.CellStyle.SelectionForeColor : e.CellStyle.ForeColor;
+                var back = selected ? e.CellStyle.SelectionBackColor : e.CellStyle.BackColor;
+                // Where .NET puts its box, so the click target doesn't move
+                var box = new Rectangle(e.CellBounds.X + content.X - 1,
+                                        e.CellBounds.Y + content.Y - 1,
+                                        content.Width + 1,
+                                        content.Height + 1);
+                using (var pen = new Pen(Mix(fore, back)))
+                {
+                    e.Graphics.DrawRectangle(pen, box.X, box.Y, box.Width - 1, box.Height - 1);
+                }
+                if (e.FormattedValue is true || e.FormattedValue is CheckState.Checked)
+                {
+                    DrawTick(e.Graphics, box, fore);
+                }
+                else if (e.FormattedValue is CheckState.Indeterminate)
+                {
+                    using (var brush = new SolidBrush(Mix(fore, back)))
+                    {
+                        e.Graphics.FillRectangle(brush, Rectangle.Inflate(box, -3, -3));
+                    }
+                }
+            }
+            e.Handled = true;
+        }
+
+        /// <summary>CWAN fork: subclasses of the check box cell paint themselves</summary>
+        internal static bool IsPlainCheckCell(Type type)
+            => type == typeof(DataGridViewCheckBoxCell);
+
+        /// <summary>CWAN fork: 60% of a, 40% of b</summary>
+        internal static Color Mix(Color a, Color b)
+            => Color.FromArgb((a.R * 3 + b.R * 2) / 5,
+                              (a.G * 3 + b.G * 2) / 5,
+                              (a.B * 3 + b.B * 2) / 5);
+
+        /// <summary>CWAN fork: a check mark inside box</summary>
+        internal static void DrawTick(Graphics g, Rectangle box, Color color)
+        {
+            var mode = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var pen = new Pen(color, Math.Max(1.6f, box.Width / 7f))
+                             {
+                                 StartCap = LineCap.Round,
+                                 EndCap   = LineCap.Round,
+                                 LineJoin = LineJoin.Round,
+                             })
+            {
+                g.DrawLines(pen, new PointF[]
+                {
+                    new PointF(box.X + 0.22f * box.Width, box.Y + 0.52f * box.Height),
+                    new PointF(box.X + 0.42f * box.Width, box.Y + 0.72f * box.Height),
+                    new PointF(box.X + 0.80f * box.Width, box.Y + 0.28f * box.Height),
+                });
+            }
+            g.SmoothingMode = mode;
+        }
+
+        /// <summary>CWAN fork: the unchecked and checked images of a list's check boxes</summary>
+        internal static ImageList CheckImages(int dpi)
+        {
+            var s = 16 * dpi / 96;
+            var images = new ImageList()
+            {
+                ImageSize  = new Size(s, s),
+                ColorDepth = ColorDepth.Depth32Bit,
+            };
+            // Without a handle the list only keeps a reference to each bitmap, and we dispose them
+            _ = images.Handle;
+            var m = Math.Max(1, s / 8);
+            var box = new Rectangle(m, m, s - 2 * m, s - 2 * m);
+            foreach (var isChecked in new bool[] { false, true })
+            {
+                using (var bitmap = new Bitmap(s, s, PixelFormat.Format32bppArgb))
+                {
+                    using (var g = Graphics.FromImage(bitmap))
+                    using (var pen = new Pen(Mix(SystemColors.WindowText, SystemColors.Window)))
+                    {
+                        g.Clear(Color.Transparent);
+                        // Filled, not just an outline, because list rows are coloured
+                        g.FillRectangle(SystemBrushes.Window, box);
+                        g.DrawRectangle(pen, box.X, box.Y, box.Width - 1, box.Height - 1);
+                        if (isChecked)
+                        {
+                            DrawTick(g, box, SystemColors.WindowText);
+                        }
+                    }
+                    images.Images.Add(bitmap);
+                }
+            }
+            return images;
         }
 
         /// <summary>CWAN fork: subclasses of Button draw themselves</summary>
@@ -150,12 +280,15 @@ namespace CKAN.GUI
             {
                 e.DrawBackground();
                 e.DrawBorder();
-                var size = TextRenderer.MeasureText(e.Graphics, e.ToolTipText, e.Font);
+                // Without the padding the tip window has no room for
+                const TextFormatFlags flags = TextFormatFlags.Left
+                                              | TextFormatFlags.NoPrefix
+                                              | TextFormatFlags.NoPadding;
+                var size = TextRenderer.MeasureText(e.Graphics, e.ToolTipText, e.Font, Size.Empty, flags);
                 var box  = new Rectangle(e.Bounds.X + Math.Max(0, (e.Bounds.Width  - size.Width)  / 2),
                                          e.Bounds.Y + Math.Max(0, (e.Bounds.Height - size.Height) / 2),
                                          size.Width, size.Height);
-                TextRenderer.DrawText(e.Graphics, e.ToolTipText, e.Font, box, tip.ForeColor,
-                                      TextFormatFlags.Left | TextFormatFlags.NoPrefix);
+                TextRenderer.DrawText(e.Graphics, e.ToolTipText, e.Font, box, tip.ForeColor, flags);
             }
         }
     }
