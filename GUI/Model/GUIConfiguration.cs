@@ -69,8 +69,26 @@ namespace CKAN.GUI
 
         // CWAN fork: the mod list as tiles instead of the table
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
+        [DefaultValue(true)]
+        public bool ModListTiles = true;
+
+        // CWAN fork: whether a settings file from before has been moved to tiles
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
         [DefaultValue(false)]
-        public bool ModListTiles = false;
+        public bool ModListTilesOffered = false;
+
+        /// <summary>
+        /// CWAN fork: show tiles once, also to who used the table before they were the default.
+        /// The player's switch afterwards stays.
+        /// </summary>
+        private void OfferTilesOnce()
+        {
+            if (!ModListTilesOffered)
+            {
+                ModListTiles        = true;
+                ModListTilesOffered = true;
+            }
+        }
 
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
         [DefaultValue(true)]
@@ -208,6 +226,7 @@ namespace CKAN.GUI
                                 ?? new GUIConfiguration { CommandLines = defaultCommandLines };
             // CWAN fork: the window saves it with its other settings
             configuration.HideExtraColumnsOnce();
+            configuration.OfferTilesOnce();
             return configuration;
         }
 

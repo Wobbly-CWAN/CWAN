@@ -173,6 +173,115 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: every button of every state
+        [TestCase(false, false, TileButton.Install, TileButton.Details, TestName = "Click_NotInstalled"),
+         TestCase(true,  true,  TileButton.Update,  TileButton.Remove,  TestName = "Click_UpdateWaiting"),
+         TestCase(true,  false, TileButton.Details, TileButton.Remove,  TestName = "Click_Installed")]
+        [Category("Display")]
+        public void Click_EachButtonPart_RaisesItsButton(bool installed, bool update,
+                                                         TileButton left, TileButton right)
+        {
+            WithView(3, (view, form) =>
+            {
+                Offer(view, installed, update);
+                var clicks = new List<TileButton>();
+                view.ButtonClicked += (mod, button) => clicks.Add(button);
+
+                Click(view, Middle(view.PartBounds(0, TilePart.Left)));
+                Click(view, Middle(view.PartBounds(0, TilePart.Right)));
+
+                CollectionAssert.AreEqual(new TileButton[] { left, right }, clicks);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Press_ThatLeavesTheButton_RaisesNothing()
+        {
+            WithView(3, (view, form) =>
+            {
+                var clicks = new List<TileButton>();
+                view.ButtonClicked += (mod, button) => clicks.Add(button);
+                var from = Middle(view.PartBounds(0, TilePart.Left));
+                var to   = Middle(view.PartBounds(0, TilePart.Right));
+
+                Call(view, "OnMouseDown", new MouseEventArgs(MouseButtons.Left, 1, from.X, from.Y, 0));
+                Call(view, "OnMouseMove", new MouseEventArgs(MouseButtons.Left, 0, to.X, to.Y, 0));
+                Call(view, "OnMouseUp",   new MouseEventArgs(MouseButtons.Left, 1, to.X, to.Y, 0));
+
+                Assert.IsEmpty(clicks);
+            });
+        }
+
+        // Space does the main action but never removes, Delete removes
+        [TestCase(false, false, Keys.Space,  new TileButton[] { TileButton.Install }, TestName = "Key_Space_Installs"),
+         TestCase(true,  true,  Keys.Space,  new TileButton[] { TileButton.Update },  TestName = "Key_Space_Updates"),
+         TestCase(true,  false, Keys.Space,  new TileButton[] { },                    TestName = "Key_Space_NeverRemoves"),
+         TestCase(true,  false, Keys.Delete, new TileButton[] { TileButton.Remove },  TestName = "Key_Delete_Removes"),
+         TestCase(true,  true,  Keys.Delete, new TileButton[] { TileButton.Remove },  TestName = "Key_Delete_RemovesWithUpdate"),
+         TestCase(false, false, Keys.Delete, new TileButton[] { },                    TestName = "Key_Delete_NothingToRemove")]
+        [Category("Display")]
+        public void ActionKeys(bool installed, bool update, Keys key, TileButton[] expected)
+        {
+            WithView(3, (view, form) =>
+            {
+                Offer(view, installed, update);
+                var clicks = new List<TileButton>();
+                view.ButtonClicked += (mod, button) => clicks.Add(button);
+                view.Current = 0;
+
+                Press(view, key);
+
+                CollectionAssert.AreEqual(expected, clicks);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void ContextRequested_MouseAndKeys()
+        {
+            WithView(5, (view, form) =>
+            {
+                var requests = new List<Point?>();
+                view.ContextRequested += (mod, at) => requests.Add(at);
+                var name = view.PartBounds(1, TilePart.Name);
+                var mid  = Middle(name);
+
+                Call(view, "OnMouseDown", new MouseEventArgs(MouseButtons.Right, 1, mid.X, mid.Y, 0));
+                Assert.AreEqual(1, view.Current);
+                Press(view, Keys.Apps);
+                Press(view, Keys.Shift | Keys.F10);
+
+                var at = view.PointToScreen(name.Location);
+                CollectionAssert.AreEqual(new Point?[] { null, at, at }, requests);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TipFor_StateAndCutName()
+        {
+            WithView(2, (view, form) =>
+            {
+                view.InfoSource = m => TileInfo.For("A name far too long for one line of any tile at all",
+                                                    "", null, "1.0", false, false,
+                                                    DetailsActions.For(false, true, false, "1.0", null),
+                                                    null, null);
+
+                Assert.AreEqual(string.Format(CKAN.GUI.Properties.Resources.ModTileNotInstalled, "1.0"),
+                                view.TipFor(new TileHit(0, TilePart.Band)));
+                StringAssert.StartsWith("A name far", view.TipFor(new TileHit(0, TilePart.Name)));
+                Assert.AreEqual("", view.TipFor(new TileHit(0, TilePart.Left)));
+                Assert.AreEqual("", view.TipFor(new TileHit(-1, TilePart.None)));
+            });
+        }
+
+        private static void Offer(ModTileView view, bool installed, bool update)
+            => view.InfoSource = m => TileInfo.For(m.Name, m.Abstract, installed ? "1.0" : null, "2.0",
+                                                   false, false,
+                                                   DetailsActions.For(installed, true, update, "2.0", null),
+                                                   null, null);
+
         private static Point Middle(Rectangle r)
             => new Point(r.X + (r.Width / 2), r.Y + (r.Height / 2));
 

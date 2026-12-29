@@ -15,16 +15,35 @@ namespace Tests.GUI
     public class GuiConfigurationTests
     {
         [Test]
-        public void Save_ModListTiles_RoundTrip()
+        public void Save_ModListTiles_TableChoiceStays()
         {
             using (var inst = new DisposableKSP())
             {
                 var steamLib = new SteamLibrary(null);
+                var fresh = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, steamLib);
+                Assert.IsTrue(fresh.ModListTiles);
+
+                fresh.ModListTiles = false;
+                fresh.Save(inst.KSP);
+
                 Assert.IsFalse(GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, steamLib).ModListTiles);
+            }
+        }
 
-                new GUIConfiguration() { ModListTiles = true }.Save(inst.KSP);
+        // CWAN fork: tiles became the default, also for settings from before
+        [TestCase("{}",                                                       true,  TestName = "OldFile_NoFields_Tiles"),
+         TestCase(@"{ ""ModListTiles"": false }",                             true,  TestName = "OldFile_Table_MovedOnce"),
+         TestCase(@"{ ""ModListTiles"": false, ""ModListTilesOffered"": true }", false, TestName = "TableChosen_Stays")]
+        public void LoadOrCreateConfiguration_Tiles(string json, bool tiles)
+        {
+            using (var inst = new DisposableKSP())
+            {
+                File.WriteAllText(Path.Combine(inst.KSP.CkanDir, "GUIConfig.json"), json);
 
-                Assert.IsTrue(GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, steamLib).ModListTiles);
+                var result = GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, new SteamLibrary(null));
+
+                Assert.AreEqual(tiles, result.ModListTiles);
+                Assert.IsTrue(result.ModListTilesOffered);
             }
         }
 

@@ -13,13 +13,23 @@ namespace CKAN.GUI
 
         private void InitDetails()
         {
-            ManageMods.OpenDetails += ShowModDetails;
+            ManageMods.OpenDetails   += ShowModDetails;
+            // CWAN fork: the tiles' Undo does what the page's does
+            ManageMods.UndoRequested += UndoFromList;
             ManageMods.NavChanged  += (back, forward) =>
             {
                 navBack    = back;
                 navForward = forward;
                 detailsPage?.SetNav(back, forward);
             };
+        }
+
+        private void UndoFromList(ModChange change)
+        {
+            if (!Wait.Busy)
+            {
+                QueuePanel_Undo(change);
+            }
         }
 
         private bool DetailsPageSelected
@@ -52,13 +62,7 @@ namespace CKAN.GUI
             page.InstallClicked       += () => DetailsAction(mod => ManageMods.SetInstalledBox(mod, true));
             page.UpdateClicked        += () => DetailsAction(mod => ManageMods.SetUpdateBox(mod, true));
             page.RemoveClicked        += () => DetailsAction(mod => ManageMods.SetInstalledBox(mod, false));
-            page.UndoClicked          += change =>
-            {
-                if (!Wait.Busy)
-                {
-                    QueuePanel_Undo(change);
-                }
-            };
+            page.UndoClicked          += UndoFromList;
             page.SetNav(navBack, navForward);
 
             ModDetailsTabPage = new TabPage()

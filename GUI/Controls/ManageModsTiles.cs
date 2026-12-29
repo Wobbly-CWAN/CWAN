@@ -25,6 +25,7 @@ namespace CKAN.GUI
                 TabIndex = ModGrid.TabIndex,
                 Visible  = false,
                 IconSize = IconSize,
+                Tips     = ToolTip,
             };
             TileView.InfoSource = TileInfoFor;
             TileView.IconSource = IconFor;
@@ -32,13 +33,8 @@ namespace CKAN.GUI
             Controls.SetChildIndex(TileView, Controls.GetChildIndex(ModGrid));
 
             TileView.CurrentChanged += SelectRow;
-            TileView.ButtonClicked  += (mod, button) =>
-            {
-                if (button == TileButton.Details)
-                {
-                    OpenDetailsOf(mod);
-                }
-            };
+            TileView.ButtonClicked    += TileButtonClicked;
+            TileView.ContextRequested += (mod, at) => ShowModContextMenu(at);
             if (Platform.IsMono)
             {
                 // Mono sends the wheel to the focused control only
@@ -70,6 +66,36 @@ namespace CKAN.GUI
                 button.Click         += (sender, e) => SetView(tiles);
                 ToolTip.SetToolTip(button, tip);
             }
+        }
+
+        /// <summary>The player wants a queued change out of the queue</summary>
+        internal event Action<ModChange>? UndoRequested;
+
+        /// <summary>A tile's button does what the same button of the details page does</summary>
+        private void TileButtonClicked(GUIMod mod, TileButton button)
+        {
+            switch (button)
+            {
+                case TileButton.Install:
+                    SetInstalledBox(mod, true);
+                    break;
+                case TileButton.Update:
+                    SetUpdateBox(mod, true);
+                    break;
+                case TileButton.Remove:
+                    SetInstalledBox(mod, false);
+                    break;
+                case TileButton.Details:
+                    OpenDetailsOf(mod);
+                    break;
+                case TileButton.Undo:
+                    if (TileInfoFor(mod).Undo is ModChange change)
+                    {
+                        UndoRequested?.Invoke(change);
+                    }
+                    break;
+            }
+            TileView.Invalidate();
         }
 
         private void GridMoved(object? sender, EventArgs e)

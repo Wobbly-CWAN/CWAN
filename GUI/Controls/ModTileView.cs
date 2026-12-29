@@ -57,6 +57,16 @@ namespace CKAN.GUI
         /// <summary>A click on one of a tile's buttons; Details also for the rest of the tile</summary>
         public event Action<GUIMod, TileButton>? ButtonClicked;
 
+        /// <summary>
+        /// A right click or the menu keys on the current tile. The place is where to open the menu
+        /// on screen, null for the mouse pointer.
+        /// </summary>
+        public event Action<GUIMod, Point?>? ContextRequested;
+
+        /// <summary>Shows the whole state or name of the tile under the pointer</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public ToolTip? Tips { get; set; }
+
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Func<GUIMod, TileInfo>? InfoSource { get; set; }
 
@@ -82,7 +92,9 @@ namespace CKAN.GUI
             if (!same)
             {
                 hot     = -1;
+                hotPart = TilePart.None;
                 pressed = new TileHit(-1, TilePart.None);
+                SetTip("");
             }
             if (current >= items.Count)
             {
@@ -370,8 +382,12 @@ namespace CKAN.GUI
                                           textFlags | TextFormatFlags.NoPadding);
                 }
                 PaintBand(g, palette, info, parts.Band, pad);
-                PaintButton(g, palette, info, info.Left, parts.Left);
-                PaintButton(g, palette, info, info.Right, parts.Right);
+                PaintButton(g, palette, info, info.Left,  index, TilePart.Left,  parts.Left);
+                PaintButton(g, palette, info, info.Right, index, TilePart.Right, parts.Right);
+                if (info.Tint is Color tint)
+                {
+                    Fill(g, tint, new Rectangle(tile.X, tile.Y, (int)Math.Round(4 * scale), tile.Height));
+                }
             }
             PaintBorder(g, palette, index, tile);
         }
@@ -396,7 +412,7 @@ namespace CKAN.GUI
         }
 
         private void PaintButton(Graphics g, TilePalette palette, TileInfo info,
-                                 TileButton button, Rectangle bounds)
+                                 TileButton button, int index, TilePart part, Rectangle bounds)
         {
             if (button == TileButton.None || bounds.Width <= 0)
             {
@@ -408,6 +424,14 @@ namespace CKAN.GUI
                 TileButton.Update  => (palette.UpdateBack,  palette.UpdateBorder, palette.UpdateText),
                 _                  => (palette.PlainBack,   palette.PlainBorder,  palette.PlainText),
             };
+            var over = index == hot && part == hotPart;
+            var down = over && pressed.Index == index && pressed.Part == part;
+            if (over)
+            {
+                back = button is TileButton.Install or TileButton.Update
+                    ? down ? ControlPaint.Dark(back, 0.05f) : ControlPaint.Light(back, 0.3f)
+                    : down ? palette.PlainPressed           : palette.PlainHot;
+            }
             Fill(g, back, bounds);
             Outline(g, border, bounds);
             var text = ButtonText(button);
@@ -477,7 +501,7 @@ namespace CKAN.GUI
             base.OnMouseWheel(e);
             var step = Math.Max((int)Math.Round(48 * scale), layout.TileH / 3);
             ScrollTo(scroll.Value - (int)Math.Round(e.Delta / 120.0 * step));
-            SetHot(HitTest(e.Location).Index);
+            SetHot(HitTest(e.Location));
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -495,24 +519,57 @@ namespace CKAN.GUI
                 Invalidate();
             }
             var hit = HitTest(e.Location);
-            SetHot(hit.Index);
+            SetHot(hit);
             Cursor = hit.Index >= 0 ? Cursors.Hand : Cursors.Default;
         }
 
-        private void SetHot(int index)
+        private void SetHot(TileHit hit)
         {
-            if (index != hot)
+            if (hit.Index != hot || hit.Part != hotPart)
             {
                 InvalidateTile(hot);
-                hot = index;
+                hot     = hit.Index;
+                hotPart = hit.Part;
                 InvalidateTile(hot);
+                SetTip(TipFor(hit));
+            }
+        }
+
+        /// <summary>The whole state line, or a name that's cut off, else nothing</summary>
+        internal string TipFor(TileHit hit)
+        {
+            if (hit.Index < 0 || hit.Index >= items.Count
+                || InfoSource?.Invoke(items[hit.Index]) is not TileInfo info)
+            {
+                return "";
+            }
+            switch (hit.Part)
+            {
+                case TilePart.Band:
+                    return info.StatusTip;
+
+                case TilePart.Name:
+                    var width = TextRenderer.MeasureText(info.Name, boldFont, Size.Empty, textSize).Width;
+                    return width > PartBounds(hit.Index, TilePart.Name).Width ? info.Name : "";
+
+                default:
+                    return "";
+            }
+        }
+
+        private void SetTip(string text)
+        {
+            if (text != tip)
+            {
+                tip = text;
+                Tips?.SetToolTip(this, text);
             }
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            SetHot(-1);
+            SetHot(new TileHit(-1, TilePart.None));
             if (overThumb)
             {
                 overThumb = false;
@@ -532,8 +589,14 @@ namespace CKAN.GUI
             pressed = e.Button == MouseButtons.Left ? hit : new TileHit(-1, TilePart.None);
             if (hit.Index >= 0 && (e.Button == MouseButtons.Left || e.Button == MouseButtons.Right))
             {
+                SetHot(hit);
+                InvalidateTile(hit.Index);
                 Focus();
                 MoveTo(hit.Index, false);
+                if (e.Button == MouseButtons.Right && hit.Index < items.Count)
+                {
+                    ContextRequested?.Invoke(items[hit.Index], null);
+                }
             }
         }
 
@@ -567,6 +630,7 @@ namespace CKAN.GUI
             }
             var was = pressed;
             pressed = new TileHit(-1, TilePart.None);
+            InvalidateTile(was.Index);
             if (e.Button != MouseButtons.Left || was.Index < 0 || was.Index >= items.Count)
             {
                 return;
@@ -611,8 +675,27 @@ namespace CKAN.GUI
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
+            if (e.KeyData == Keys.Apps || e.KeyData == (Keys.Shift | Keys.F10))
+            {
+                if (CurrentMod is GUIMod menuMod)
+                {
+                    EnsureVisible(current);
+                    ContextRequested?.Invoke(menuMod,
+                                             PointToScreen(PartBounds(current, TilePart.Name).Location));
+                }
+                e.Handled          = true;
+                e.SuppressKeyPress = true;
+                return;
+            }
             if (e.Modifiers != Keys.None || items.Count == 0)
             {
+                return;
+            }
+            if (e.KeyCode is Keys.Space or Keys.Delete)
+            {
+                PressButton(e.KeyCode);
+                e.Handled          = true;
+                e.SuppressKeyPress = true;
                 return;
             }
             var page = Math.Max(1, ClientSize.Height / Math.Max(1, layout.TileH + layout.Gap))
@@ -641,6 +724,26 @@ namespace CKAN.GUI
                 }
                 MoveTo(index, true);
                 e.Handled = true;
+            }
+        }
+
+        /// <summary>
+        /// Space does the tile's main action, but never removes; Delete removes.
+        /// </summary>
+        private void PressButton(Keys key)
+        {
+            if (CurrentMod is GUIMod mod && InfoSource?.Invoke(mod) is TileInfo info)
+            {
+                if (key == Keys.Space
+                    && info.Left is TileButton.Install or TileButton.Update or TileButton.Undo)
+                {
+                    ButtonClicked?.Invoke(mod, info.Left);
+                }
+                else if (key == Keys.Delete
+                         && (info.Left == TileButton.Remove || info.Right == TileButton.Remove))
+                {
+                    ButtonClicked?.Invoke(mod, TileButton.Remove);
+                }
             }
         }
 
@@ -676,6 +779,8 @@ namespace CKAN.GUI
         private IReadOnlyList<GUIMod> items = Array.Empty<GUIMod>();
         private int        current = -1;
         private int        hot     = -1;
+        private TilePart   hotPart = TilePart.None;
+        private string     tip     = "";
         private TileHit    pressed = new TileHit(-1, TilePart.None);
         private bool       overThumb;
         private int?       dragFrom;

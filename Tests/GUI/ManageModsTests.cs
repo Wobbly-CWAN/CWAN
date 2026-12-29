@@ -1377,6 +1377,123 @@ namespace Tests.GUI
             });
         }
 
+        [Test]
+        [Category("Display")]
+        public void TileInstall_TicksTheBox()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+
+                ClickTile(tiles, "Multi", TilePart.Left);
+
+                Assert.AreEqual(true, InstalledCell(manageMods, list, "Multi").Value);
+                Assert.IsTrue(manageMods.PendingChangeSet.Any(ch => ch.Mod.identifier == "Multi"
+                                                                    && ch.ChangeType == GUIModChangeType.Install));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TileUpdate_PressesTheUpdateButton()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+
+                ClickTile(tiles, "Kit", TilePart.Left);
+
+                Assert.AreEqual(UpdateButtonCell.Look.Queued, UpdateCell(manageMods, list, "Kit").CurrentLook);
+                CollectionAssert.AreEquivalent(new string[] { "Update Kit 2.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TileRemove_UnticksTheBox()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+
+                ClickTile(tiles, "Kit", TilePart.Right);
+
+                Assert.AreEqual(false, InstalledCell(manageMods, list, "Kit").Value);
+                CollectionAssert.AreEquivalent(new string[] { "Remove Kit 1.0" },
+                                               manageMods.PendingChangeSet.Select(Describe));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TileUndo_RaisesTheQueuedChange()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+                var undone = new List<ModChange>();
+                manageMods.UndoRequested += undone.Add;
+                ClickTile(tiles, "Kit", TilePart.Left);
+                var model = QueueModel.Build(manageMods.PendingChangeSet, null,
+                                             Array.Empty<ModuleLabel>(), null,
+                                             manageMods.InstalledVersionOf, m => false);
+                manageMods.SetQueue(model);
+
+                ClickTile(tiles, "Kit", TilePart.Left);
+
+                Assert.AreSame(model.Own.Single().UndoChange, undone.Single());
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TileAction_RowFilteredOut_StillQueues()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+                var multi = Mod(list, "Multi");
+                manageMods.SetTab(ModTab.Installed);
+                Assert.IsNull(list.full_list_of_mod_rows["Multi"].DataGridView);
+
+                typeof(ManageMods).GetMethod("TileButtonClicked",
+                                             BindingFlags.NonPublic | BindingFlags.Instance)!
+                                  .Invoke(manageMods, new object[] { multi, TileButton.Install });
+
+                Assert.IsTrue(manageMods.PendingChangeSet.Any(ch => ch.Mod.identifier == "Multi"));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TileMenuKey_OpensTheListMenu()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+                manageMods.FocusMod("Multi", true);
+                var menu = Field<ContextMenuStrip>(manageMods, "ModListContextMenuStrip");
+
+                Press(tiles, Keys.Apps);
+
+                Assert.IsTrue(menu.Visible);
+                menu.Close();
+            });
+        }
+
+        private static void ClickTile(ModTileView tiles, string identifier, TilePart part)
+        {
+            var bounds = tiles.PartBounds(tiles.IndexOf(identifier), part);
+            var args   = new MouseEventArgs(MouseButtons.Left, 1, bounds.X + (bounds.Width / 2),
+                                            bounds.Y + (bounds.Height / 2), 0);
+            foreach (var method in new string[] { "OnMouseDown", "OnMouseUp" })
+            {
+                typeof(Control).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Instance)!
+                               .Invoke(tiles, new object[] { args });
+            }
+        }
+
         private static string Identifier(ModTileView tiles, int index)
         {
             tiles.Current = index;

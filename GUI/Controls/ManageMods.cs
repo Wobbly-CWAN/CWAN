@@ -355,6 +355,7 @@ namespace CKAN.GUI
                     }
                 }
             }
+            TileView.Invalidate();
         }
 
         private void SetUnsetRowConflicted(GUIMod       guiMod,
@@ -1750,7 +1751,7 @@ namespace CKAN.GUI
             }
         }
 
-        private bool ShowModContextMenu()
+        private bool ShowModContextMenu(Point? at = null)
         {
             if (SelectedModules.ToArray() is { Length: > 0 } and var modules)
             {
@@ -1760,7 +1761,7 @@ namespace CKAN.GUI
                 downloadContentsToolStripMenuItem.Enabled = downloadable.Any(m => !m.IsCached);
                 purgeContentsToolStripMenuItem.Enabled    = downloadable.Any(m =>  m.IsCached);
                 reinstallToolStripMenuItem.Enabled        = modules.Any(m => m.IsInstalled && !m.IsAutodetected);
-                ModListContextMenuStrip.Show(Cursor.Position);
+                ModListContextMenuStrip.Show(at ?? Cursor.Position);
                 return true;
             }
             return false;
@@ -2434,6 +2435,7 @@ namespace CKAN.GUI
                 // CWAN fork: a hold changes which versions of new mods are picked
                 UpdateChangeSetAndConflicts(instance, registry);
             }
+            TileView.Invalidate();
         }
 
         private void ToggleModuleLabel(ModuleLabel label, GameInstance instance,
