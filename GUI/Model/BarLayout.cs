@@ -9,6 +9,9 @@ namespace CKAN.GUI
     /// </summary>
     public static class BarLayout
     {
+        /// <summary>How far a joined item lies on its partner: the buttons' border, 1 px at every scale</summary>
+        public const int JoinOverlap = 1;
+
         /// <summary>
         /// Lay out items left to right, starting a new row for what doesn't fit
         /// </summary>
@@ -19,19 +22,26 @@ namespace CKAN.GUI
         /// <param name="rightFrom">The first item of the group at the right end, or -1</param>
         /// <param name="gap">Between items and rows</param>
         /// <param name="pad">Around the whole</param>
+        /// <param name="joined">The item glued to the one before it, or -1</param>
         public static (Rectangle[] bounds, int height) Arrange(int                 width,
                                                                IReadOnlyList<Size> items,
                                                                int                 stretch,
                                                                int                 minStretch,
                                                                int                 rightFrom,
                                                                int                 gap,
-                                                               int                 pad)
+                                                               int                 pad,
+                                                               int                 joined = -1)
         {
             var bounds = new Rectangle[items.Count];
             var rows   = new List<List<int>>();
             var leftCount = rightFrom < 0 ? items.Count : rightFrom;
             var row = new List<int>();
             var x   = pad;
+            // Only between two plain items of the left group
+            if (joined <= 0 || joined >= leftCount || joined == stretch || joined - 1 == stretch)
+            {
+                joined = -1;
+            }
 
             void NewRow()
             {
@@ -52,7 +62,15 @@ namespace CKAN.GUI
 
             void PlaceWrapping(int i)
             {
-                if (x + items[i].Width > width - pad)
+                if (i == joined)
+                {
+                    // Glued: on the border of the one before it, never on a row of its own
+                    x -= gap + JoinOverlap;
+                    Place(i, items[i].Width);
+                    return;
+                }
+                var need = items[i].Width + (i + 1 == joined ? items[joined].Width - JoinOverlap : 0);
+                if (x + need > width - pad)
                 {
                     NewRow();
                 }

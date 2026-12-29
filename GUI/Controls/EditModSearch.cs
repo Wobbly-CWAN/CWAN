@@ -32,6 +32,10 @@ namespace CKAN.GUI
             // to line up the button with it
             ExpandButton.Top    = FilterCombinedTextBox.Top;
             ExpandButton.Height = ExpandButton.Width = FilterCombinedTextBox.Height;
+            // CWAN fork: CentreRow places them up and down
+            FilterCombinedTextBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            ExpandButton.Anchor          = AnchorStyles.Top | AnchorStyles.Right;
+            FilterCombinedTextBox.SizeChanged += (sender, e) => CentreRow();
 
             handler = Util.Debounce<EventArgs>(ImmediateHandler,
                                                SkipDelayIf,
@@ -113,9 +117,64 @@ namespace CKAN.GUI
             FormGeometryChanged();
         }
 
+        /// <summary>
+        /// CWAN fork: the height of the toolbar's buttons; the label, the box and its button sit in the middle
+        /// </summary>
+        internal void AlignRow(int rowHeight)
+        {
+            rowH = rowHeight;
+            CentreRow();
+        }
+
+        private void CentreRow()
+        {
+            if (rowH <= 0 || centring)
+            {
+                return;
+            }
+            centring = true;
+            try
+            {
+                var h = Math.Max(rowH, FilterCombinedTextBox.Height);
+                if (Height != h)
+                {
+                    Height = h;
+                }
+                var top = (h - FilterCombinedTextBox.Height) / 2;
+                if (FilterCombinedTextBox.Top != top)
+                {
+                    FilterCombinedTextBox.Top = top;
+                }
+                if (ExpandButton.Top != top)
+                {
+                    ExpandButton.Top = top;
+                }
+                if (ExpandButton.Height != FilterCombinedTextBox.Height)
+                {
+                    ExpandButton.Height = FilterCombinedTextBox.Height;
+                }
+                foreach (var label in new Label[] { FilterCombinedLabel, FilterOrLabel })
+                {
+                    var y = (h - label.Height) / 2;
+                    if (label.Top != y)
+                    {
+                        label.Top = y;
+                    }
+                }
+            }
+            finally
+            {
+                centring = false;
+            }
+        }
+
+        private int  rowH;
+        private bool centring;
+
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
+            CentreRow();
             FormGeometryChanged();
         }
 

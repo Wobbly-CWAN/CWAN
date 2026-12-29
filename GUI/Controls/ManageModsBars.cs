@@ -16,6 +16,9 @@ namespace CKAN.GUI
     {
         internal ModTab CurrentTab => currentTab;
 
+        /// <summary>The toolbar's "Manage instances..." was pressed</summary>
+        public event Action? ManageInstances;
+
         /// <summary>
         /// Show a tab's mods. The search box keeps what's typed, so it searches inside the tab.
         /// </summary>
@@ -100,11 +103,15 @@ namespace CKAN.GUI
             RefreshButton.Glyph  = EmbeddedImages.refresh;
             RefreshButton.Click += RefreshToolButton_Click;
             ToolTip.SetToolTip(RefreshButton, OldText("RefreshToolButton.ToolTipText"));
+            InstancesButton.Text   = Properties.Resources.ManageModsInstancesButton;
+            InstancesButton.Click += (sender, e) => ManageInstances?.Invoke();
+            ToolTip.SetToolTip(InstancesButton, Properties.Resources.ManageModsInstancesButtonTip);
             EditModSearches.Dock = DockStyle.None;
-            AddInOrder(ActionBar, PlayButton, PlayMenuButton, UpdateAllButton,
-                       RefreshButton, EditModSearches);
+            AddInOrder(ActionBar, PlayButton, PlayMenuButton, InstancesButton,
+                       UpdateAllButton, RefreshButton, EditModSearches);
+            ActionBar.JoinToPrevious = PlayMenuButton;
             ActionBar.Stretch    = EditModSearches;
-            ActionBar.MinStretch = 260;
+            ActionBar.MinStretch = 220;
 
             foreach (var (button, tab, text, tip) in new (BarButton, ModTab, string, string)[]
             {
@@ -173,6 +180,8 @@ namespace CKAN.GUI
         {
             var s = Util.ScaleOf(this) * Util.TextScaleFactor;
             ActionBar.ApplyScale(s);
+            EditModSearches.AlignRows(PlayButton.Measure().Height);
+            ActionBar.PerformLayout();
             TabBar.ApplyScale(s);
             TileView.ApplyScale(s);
         }
@@ -197,6 +206,7 @@ namespace CKAN.GUI
         private readonly WrapBar   ActionBar          = new WrapBar();
         private readonly BarButton PlayButton         = new BarButton();
         private readonly BarButton PlayMenuButton     = new BarButton();
+        private readonly BarButton InstancesButton    = new BarButton();
         private readonly BarButton UpdateAllButton    = new BarButton();
         private readonly BarButton RefreshButton      = new BarButton();
         private readonly WrapBar   TabBar             = new WrapBar();

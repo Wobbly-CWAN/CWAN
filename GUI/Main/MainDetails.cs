@@ -16,6 +16,14 @@ namespace CKAN.GUI
             ManageMods.OpenDetails   += ShowModDetails;
             // CWAN fork: the tiles' Undo does what the page's does
             ManageMods.UndoRequested += UndoFromList;
+            // CWAN fork: the toolbar's button does what the File menu's entry does
+            ManageMods.ManageInstances += () =>
+            {
+                if (MainMenu.Enabled && !Wait.Busy)
+                {
+                    ManageGameInstancesToolStripMenuItem_Click(null, null);
+                }
+            };
         }
 
         private void UndoFromList(ModChange change)

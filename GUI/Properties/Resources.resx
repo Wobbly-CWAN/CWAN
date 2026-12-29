@@ -811,6 +811,8 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ManageModsViewTable" xml:space="preserve"><value>Table</value></data>
   <data name="ManageModsViewTilesTip" xml:space="preserve"><value>Show mods as tiles with pictures</value></data>
   <data name="ManageModsViewTableTip" xml:space="preserve"><value>Show mods as a table with columns</value></data>
+  <data name="ManageModsInstancesButton" xml:space="preserve"><value>Manage instances...</value></data>
+  <data name="ManageModsInstancesButtonTip" xml:space="preserve"><value>Create, add, duplicate or switch instances</value></data>
   <data name="ModTileNotInstalled" xml:space="preserve"><value>Not installed ({0})</value></data>
   <data name="ModTileUpdate" xml:space="preserve"><value>You have {0}. New: {1}</value></data>
   <data name="ModTileInstalled" xml:space="preserve"><value>Installed: {0}</value></data>

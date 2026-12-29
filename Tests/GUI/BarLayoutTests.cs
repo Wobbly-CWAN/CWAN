@@ -24,7 +24,39 @@ namespace Tests.GUI
                                                                int rightFrom, params Size[] items)
             => BarLayout.Arrange(width, items, stretch, minStretch, rightFrom, 6, 4);
 
-        private static readonly Size item = new Size(100, 30);
+        private static readonly Size item  = new Size(100, 30);
+        private static readonly Size arrow = new Size(22, 30);
+
+        private static Rectangle[] Joined(int width, int stretch, int rightFrom, int joined, params Size[] items)
+            => BarLayout.Arrange(width, items, stretch, 0, rightFrom, 6, 4, joined).bounds;
+
+        [Test]
+        public void Arrange_Joined_TouchesThePreviousItem()
+        {
+            var bounds = Joined(400, -1, -1, 1, item, arrow, item);
+
+            CollectionAssert.AreEqual(new int[] { 4, 103, 131 }, bounds.Select(b => b.X));
+            Assert.AreEqual(1, bounds.Select(b => b.Y).Distinct().Count());
+        }
+
+        [Test]
+        public void Arrange_Joined_WrapsWithItsPartner()
+        {
+            var bounds = Joined(220, -1, -1, 2, item, item, arrow);
+
+            Assert.AreEqual(new Point(4, 40), bounds[1].Location);
+            Assert.AreEqual(new Point(103, 40), bounds[2].Location);
+        }
+
+        [TestCase(-1, -1, 0),
+         TestCase( 2, -1, 2),
+         TestCase( 1, -1, 2),
+         TestCase(-1,  1, 2)]
+        public void Arrange_JoinedInvalid_SameAsNone(int stretch, int rightFrom, int joined)
+        {
+            CollectionAssert.AreEqual(Joined(600, stretch, rightFrom, -1,     item, item, item),
+                                      Joined(600, stretch, rightFrom, joined, item, item, item));
+        }
 
         [Test]
         public void Arrange_AllFit_OneRow()

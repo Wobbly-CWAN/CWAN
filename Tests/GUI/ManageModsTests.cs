@@ -485,6 +485,80 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: the toolbar
+        [TestCase(650),
+         TestCase(300)]
+        [Category("Display")]
+        public void Bars_PlayAndItsMenu_Touch(int width)
+        {
+            WithShown(width, (manageMods, scale) =>
+            {
+                var play  = Field<BarButton>(manageMods, "PlayButton");
+                var arrow = Field<BarButton>(manageMods, "PlayMenuButton");
+
+                Assert.AreEqual(play.Right - 1, arrow.Left);
+                Assert.AreEqual(play.Top, arrow.Top);
+                Assert.AreEqual(play.Height, arrow.Height);
+            });
+        }
+
+        [TestCase(900, false),
+         TestCase(300, true)]
+        [Category("Display")]
+        public void Bars_SearchRow_CentredOnButtons(int width, bool ownRow)
+        {
+            WithShown(width, (manageMods, scale) =>
+            {
+                var search = Field<EditModSearches>(manageMods, "EditModSearches");
+                search.SetSearches(new List<ModSearch>());
+                Application.DoEvents();
+                var bar    = Field<WrapBar>(manageMods, "ActionBar");
+                var play   = Field<BarButton>(manageMods, "PlayButton");
+                var all    = Descendants(search).ToArray();
+                var box    = all.OfType<TextBox>().First();
+                var editor = (Control)all.OfType<EditModSearch>().First();
+                var label  = Descendants(editor).OfType<Label>().First(l => l.Visible);
+                var expand = Descendants(editor).OfType<CheckBox>().First();
+                var plus   = all.First(c => c.Name == "AddSearchButton");
+
+                Rectangle In(Control c, Control where)
+                    => where.RectangleToClient(c.Parent!.RectangleToScreen(c.Bounds));
+                double Middle(Rectangle r) => r.Top + (r.Height / 2.0);
+
+                if (ownRow)
+                {
+                    Assert.AreEqual(Middle(editor.ClientRectangle), Middle(box.Bounds), 1);
+                }
+                else
+                {
+                    Assert.AreEqual(Middle(In(play, bar)), Middle(In(box, bar)), 1);
+                    Assert.AreEqual(Middle(In(play, bar)), Middle(In(label, bar)), 2);
+                }
+                Assert.AreEqual(box.Top, expand.Top);
+                Assert.AreEqual(In(box, search).Top, In(plus, search).Top);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Bars_ManageInstances_RaisesEvent()
+        {
+            WithShown(900, (manageMods, scale) =>
+            {
+                var raised = 0;
+                manageMods.ManageInstances += () => ++raised;
+                var button = Field<BarButton>(manageMods, "InstancesButton");
+                var bar    = Field<WrapBar>(manageMods, "ActionBar");
+
+                button.PerformClick();
+
+                Assert.AreEqual(1, raised);
+                Assert.AreEqual(bar.Controls.IndexOf(Field<BarButton>(manageMods, "PlayMenuButton")) + 1,
+                                bar.Controls.IndexOf(button));
+                Assert.AreEqual(CKAN.GUI.Properties.Resources.ManageModsInstancesButton, button.Text);
+            });
+        }
+
         private static void AssertInsideBars(ManageMods manageMods)
         {
             var grid = Column(manageMods, "Installed").DataGridView!;

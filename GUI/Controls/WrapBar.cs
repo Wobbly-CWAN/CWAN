@@ -36,6 +36,10 @@ namespace CKAN.GUI
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Control? RightFrom { get; set; }
 
+        /// <summary>A control glued to the one before it, like a split button's arrow</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Control? JoinToPrevious { get; set; }
+
         /// <summary>Set the sizes for a display scale</summary>
         internal void ApplyScale(float s)
         {
@@ -61,6 +65,13 @@ namespace CKAN.GUI
                 var items = Controls.Cast<Control>()
                                     .Where(c => !Visible || c.Visible)
                                     .ToArray();
+                var joined = JoinToPrevious == null ? -1 : Array.IndexOf(items, JoinToPrevious);
+                // Not if the control it belongs to is hidden
+                if (joined > 0 && Controls.GetChildIndex(items[joined - 1])
+                                  != Controls.GetChildIndex(items[joined]) - 1)
+                {
+                    joined = -1;
+                }
                 var (bounds, height) = BarLayout.Arrange(
                     ClientSize.Width,
                     items.Select(c => c is BarButton b ? b.Measure() : c.Size).ToArray(),
@@ -68,7 +79,8 @@ namespace CKAN.GUI
                     (int)(MinStretch * scale),
                     RightFrom == null ? -1 : Array.IndexOf(items, RightFrom),
                     (int)(6 * scale),
-                    (int)(4 * scale));
+                    (int)(4 * scale),
+                    joined);
                 for (int i = 0; i < items.Length; ++i)
                 {
                     if (items[i].Bounds != bounds[i])

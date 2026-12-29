@@ -112,6 +112,20 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>CWAN fork: every search row as high as the toolbar's buttons</summary>
+        internal void AlignRows(int rowHeight)
+        {
+            rowH = rowHeight;
+            foreach (var editor in editors)
+            {
+                editor.AlignRow(rowHeight);
+            }
+            Height = editors.Sum(ems => ems.Height);
+            PlaceAddButton();
+        }
+
+        private int rowH;
+
         private void AddSearchButton_Click(object? sender, EventArgs? e)
         {
             AddSearch().Focus();
@@ -140,6 +154,10 @@ namespace CKAN.GUI
             // Put it at the end of the tab order
             ++AddSearchButton.TabIndex;
 
+            if (rowH > 0)
+            {
+                ctl.AlignRow(rowH);
+            }
             Height = editors.Sum(ems => ems.Height);
 
             return ctl;
@@ -148,6 +166,11 @@ namespace CKAN.GUI
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
+            PlaceAddButton();
+        }
+
+        private void PlaceAddButton()
+        {
             if (editors.LastOrDefault() is EditModSearch ctl)
             {
                 // Try to fit its size to the search box next to it
