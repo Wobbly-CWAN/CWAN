@@ -409,6 +409,32 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: the search shares the row with the buttons
+        [TestCase(650),
+         TestCase(300)]
+        [Category("Display")]
+        public void Bars_AtListWidth_SearchBoxWideEnough(int width)
+        {
+            WithShown(width, (manageMods, scale) =>
+            {
+                var search = Field<EditModSearches>(manageMods, "EditModSearches");
+                // The first search row comes with the instance's saved searches
+                search.SetSearches(new List<ModSearch>());
+                Application.DoEvents();
+                var all    = Descendants(search).ToArray();
+                var box    = all.OfType<TextBox>().First();
+                var plus   = all.First(c => c.Name == "AddSearchButton");
+
+                Assert.GreaterOrEqual(box.Width, (int)(120 * scale));
+                Assert.LessOrEqual(search.PointToClient(plus.Parent!.PointToScreen(plus.Location)).X + plus.Width,
+                                   search.Width);
+            });
+        }
+
+        private static IEnumerable<Control> Descendants(Control parent)
+            => parent.Controls.Cast<Control>()
+                              .SelectMany(c => Enumerable.Repeat(c, 1).Concat(Descendants(c)));
+
         private static void WithShown(int width, Action<ManageMods, float> test)
         {
             using (var form = new Form() { StartPosition = FormStartPosition.Manual,

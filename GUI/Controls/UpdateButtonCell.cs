@@ -76,7 +76,7 @@ namespace CKAN.GUI
                 graphics.FillRectangle(brush, button);
             }
             using (var pen = new Pen(!queued       ? updateBorder
-                                     : Util.DarkMode ? queuedDarkBorder
+                                     : Util.DarkColors ? queuedDarkBorder
                                                      : queuedBack))
             {
                 graphics.DrawRectangle(pen, button.X, button.Y, button.Width - 1, button.Height - 1);

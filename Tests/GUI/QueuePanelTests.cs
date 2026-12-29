@@ -46,6 +46,28 @@ namespace Tests.GUI
             inst?.Dispose();
         }
 
+        // CWAN fork: Mono keeps light windows on a dark desktop, the accent must follow the window
+        [Test]
+        [Category("Display")]
+        public void ConflictColor_ReadableOnWindow()
+        {
+            var a = Luminance(QueuePanel.ConflictColor);
+            var b = Luminance(SystemColors.Window);
+
+            Assert.GreaterOrEqual((Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05), 4.5);
+        }
+
+        // WCAG relative luminance
+        private static double Luminance(Color color)
+        {
+            double Channel(byte v)
+            {
+                var c = v / 255.0;
+                return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+            }
+            return (0.2126 * Channel(color.R)) + (0.7152 * Channel(color.G)) + (0.0722 * Channel(color.B));
+        }
+
         [Test]
         [Category("Display")]
         public void Load_Rows_TextAndButtons()

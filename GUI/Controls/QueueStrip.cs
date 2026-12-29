@@ -17,8 +17,8 @@ namespace CKAN.GUI
     {
         public QueueStrip()
         {
-            BackColor = SystemColors.Info;
-            ForeColor = SystemColors.InfoText;
+            BackColor = Util.DarkColors ? UpdateButtonCell.queuedBack : SystemColors.Info;
+            ForeColor = Util.DarkColors ? Color.White : SystemColors.InfoText;
 
             CountLabel = new Label()
             {
@@ -81,8 +81,8 @@ namespace CKAN.GUI
                              : model.Along.Count == 0 ? ""
                              : model.Along.Count == 1 ? Properties.Resources.QueueStripAlongOne
                              : string.Format(Properties.Resources.QueueStripAlongMany, model.Along.Count);
-            DetailLabel.ForeColor = !model.HasConflicts ? SystemColors.InfoText
-                                  : Util.DarkMode       ? Color.FromArgb(0xFF, 0x8A, 0x8A)
+            DetailLabel.ForeColor = !model.HasConflicts ? ForeColor
+                                  : Util.DarkColors     ? Color.FromArgb(0xFF, 0x8A, 0x8A)
                                                         : Color.FromArgb(0xB0, 0x00, 0x20);
             SetApplyEnabled(model.CanApply);
         }

@@ -475,6 +475,9 @@ namespace CKAN.GUI
 
         #endregion
 
+        /// CWAN fork: whether windows really are dark (Mono keeps light ones on a dark desktop)
+        internal static bool DarkColors => SystemColors.Window.GetBrightness() < 0.5f;
+
         #pragma warning disable IDE0075
         public static bool DarkMode => Platform.IsWindows
                                            #if NET10_0_OR_GREATER

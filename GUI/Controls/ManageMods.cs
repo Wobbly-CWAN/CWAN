@@ -2042,7 +2042,7 @@ namespace CKAN.GUI
                 if (timeSinceUpdate < RepositoryDataManager.TimeTillStale)
                 {
                     RefreshButton.Glyph = EmbeddedImages.refresh;
-                    tip = OldText("tip");
+                    tip = OldText("RefreshToolButton.ToolTipText");
                 }
                 else if (timeSinceUpdate < RepositoryDataManager.TimeTillVeryStale)
                 {

@@ -92,7 +92,7 @@ namespace CKAN.GUI
             {
                 width += Image.Width + (width > 0 ? (int)(6 * scale) : 0);
             }
-            width += (int)(20 * scale) + (Menu != null ? (int)(14 * scale) : 0);
+            width += (int)(16 * scale) + (Menu != null ? (int)(14 * scale) : 0);
             return new Size(width, height);
         }
 
@@ -123,7 +123,7 @@ namespace CKAN.GUI
             UseVisualStyleBackColor = false;
             if (Enabled && selected)
             {
-                var dark  = Util.DarkMode;
+                var dark  = Util.DarkColors;
                 BackColor = dark ? UpdateButtonCell.queuedDarkBorder : UpdateButtonCell.queuedBack;
                 ForeColor = dark ? Color.Black : Color.White;
                 FlatAppearance.BorderColor = BackColor;

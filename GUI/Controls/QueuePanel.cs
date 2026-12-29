@@ -391,8 +391,8 @@ namespace CKAN.GUI
             }
         }
 
-        private static Color ConflictColor => Util.DarkMode ? Color.FromArgb(0xFF, 0x8A, 0x8A)
-                                                            : Color.FromArgb(0xB0, 0x00, 0x20);
+        internal static Color ConflictColor => Util.DarkColors ? Color.FromArgb(0xFF, 0x8A, 0x8A)
+                                                               : Color.FromArgb(0xB0, 0x00, 0x20);
 
         private Font ListFont => List.DefaultCellStyle.Font ?? List.Font;
 
