@@ -35,6 +35,10 @@ namespace CKAN.GUI
                     // The whole button, however wide its text
                     newWidth = Math.Max(newWidth, UpdateButtonWidth(factor));
                 }
+                if (column == DetailsCol)
+                {
+                    newWidth = Math.Max(newWidth, DetailsButtonWidth(factor));
+                }
                 newWidth = Math.Max(newWidth, newMinimum);
                 // A width under the minimum is raised to it
                 if (newWidth >= column.Width)

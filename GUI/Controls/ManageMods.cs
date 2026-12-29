@@ -32,10 +32,12 @@ namespace CKAN.GUI
             ModGrid.ScaleFonts();
             // CWAN fork (D47)
             InitIconColumn();
+            // CWAN fork: the button that opens a mod's details, before the columns are put in order
+            InitDetailsColumn();
             // CWAN fork: the installed and latest versions right after the name. Only on screen,
             // the columns stay where they are.
-            InstalledVersion.DisplayIndex = ModName.DisplayIndex + 1;
-            LatestVersion.DisplayIndex    = ModName.DisplayIndex + 2;
+            InstalledVersion.DisplayIndex = DetailsCol.DisplayIndex + 1;
+            LatestVersion.DisplayIndex    = DetailsCol.DisplayIndex + 2;
             ModListContextMenuStrip.ScaleFonts();
             ModListHeaderContextMenuStrip.ScaleFonts();
             if (Util.DarkMode)
@@ -875,16 +877,6 @@ namespace CKAN.GUI
             EditCommandLines?.Invoke();
         }
 
-        private void NavBackwardToolButton_Click(object? sender, EventArgs? e)
-        {
-            NavGoBackward();
-        }
-
-        private void NavForwardToolButton_Click(object? sender, EventArgs? e)
-        {
-            NavGoForward();
-        }
-
         private void ModGrid_SelectionChanged(object? sender, EventArgs? e)
         {
             // Skip if already disposed (i.e. after the form has been closed).
@@ -911,9 +903,9 @@ namespace CKAN.GUI
             // Left click -> sort by new column / change sorting direction.
             if (e?.Button == MouseButtons.Left)
             {
-                if (IsIconColumn(e.ColumnIndex))
+                if (IsIconColumn(e.ColumnIndex) || e.ColumnIndex == DetailsCol.Index)
                 {
-                    // CWAN fork (D47): icons don't sort
+                    // CWAN fork (D47): icons and Details buttons don't sort
                     return;
                 }
                 if (ModifierKeys.HasFlag(Keys.Shift))
@@ -971,7 +963,9 @@ namespace CKAN.GUI
                            .Select(col => new ToolStripMenuItem()
                            {
                                Name    = col.Name,
-                               Text    = col.HeaderText,
+                               // CWAN fork: the Details column has no header text
+                               Text    = col == DetailsCol ? Properties.Resources.ManageModsDetailsButton
+                                                           : col.HeaderText,
                                Checked = col.Visible,
                                Tag     = col
                            })
@@ -1134,6 +1128,12 @@ namespace CKAN.GUI
                     }
                     break;
 
+                // CWAN fork: the current row's details
+                case { KeyCode: Keys.Enter, Modifiers: Keys.None }:
+                    OpenDetailsOf(ModGrid.CurrentRow?.Tag as GUIMod);
+                    e.Handled = true;
+                    break;
+
                 case { KeyCode: Keys.Apps }:
                     ShowModContextMenu();
                     e.Handled = true;
@@ -1205,6 +1205,12 @@ namespace CKAN.GUI
             }
 
             DataGridViewRow row = ModGrid.Rows[e.RowIndex];
+            // CWAN fork: anywhere else than the boxes, a double click opens the details
+            if (e.ColumnIndex != Installed.Index)
+            {
+                OpenDetailsOf(row.Tag as GUIMod);
+                return;
+            }
             if (//row.Cells is not [DataGridViewCheckBoxCell cell, ..]
                 row.Cells.Count < 1
                 || row.Cells[0] is not DataGridViewCheckBoxCell cell)
@@ -2460,8 +2466,7 @@ namespace CKAN.GUI
 
         private void NavOnHistoryChange()
         {
-            NavBackButton.Enabled    = navHistory.CanNavigateBackward;
-            NavForwardButton.Enabled = navHistory.CanNavigateForward;
+            NavChanged?.Invoke(navHistory.CanNavigateBackward, navHistory.CanNavigateForward);
         }
 
         #endregion

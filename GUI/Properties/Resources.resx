@@ -796,4 +796,6 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ManageModsMoreFilters" xml:space="preserve"><value>More filters</value></data>
   <data name="ManageModsUpdateAllCount" xml:space="preserve"><value>Update all ({0})</value></data>
   <data name="ManageModsPlayMenuName" xml:space="preserve"><value>More ways to start the game</value></data>
+  <data name="ManageModsDetailsButton" xml:space="preserve"><value>Details</value></data>
+  <data name="ModDetailsBack" xml:space="preserve"><value>Back to the mod list</value></data>
 </root>

@@ -33,6 +33,24 @@ namespace CKAN.GUI
             InitScreenshotStrip();
         }
 
+        /// <summary>
+        /// CWAN fork: the details page's kind, whose header has the name already
+        /// </summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        internal bool Wide
+        {
+            get => wide;
+            set
+            {
+                wide = value;
+                MetadataModuleNameTextBox.Visible = !value;
+                ModInfoTable.RowStyles[0] = value ? new RowStyle(SizeType.Absolute, 0)
+                                                  : new RowStyle(SizeType.AutoSize, 20F);
+            }
+        }
+
+        private bool wide;
+
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public GUIMod? SelectedModule
         {

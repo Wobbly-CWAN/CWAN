@@ -60,6 +60,9 @@ namespace CKAN.GUI
             // Exactly the leftover height. An auto-sized row wouldn't get smaller than
             // the tabs' own size, and that ends below the window's edge.
             ModInfoTable.RowStyles[5] = new RowStyle(SizeType.Percent, 100);
+            // CWAN fork: Tab goes through the screenshots before the tabs
+            ScreenshotStrip.TabIndex = ModInfoTabControl.TabIndex;
+            ++ModInfoTabControl.TabIndex;
             ModInfoTable.Controls.Add(ScreenshotStrip, 0, 4);
             ModInfoTable.ResumeLayout();
         }

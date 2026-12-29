@@ -33,6 +33,7 @@ namespace CKAN.GUI
         /// </summary>
         private void OpenInPlaceGame(GameInstance inst)
         {
+            DiscardModDetails();
             ActiveModInfo = null;
             HideModsOffStrip();
             tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainInPlaceChecking);
@@ -138,6 +139,7 @@ namespace CKAN.GUI
                 return;
             }
             var rewrites = InPlaceHealth.MayRewrite(inst);
+            DiscardModDetails();
             ActiveModInfo = null;
             HideModsOffStrip();
             tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainInPlaceChecking);

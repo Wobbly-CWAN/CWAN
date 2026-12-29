@@ -319,7 +319,10 @@ namespace CKAN.GUI
             item.Cells.AddRange(selecting, autoInstalled, updating, replacing,
                                 // CWAN fork (D47): the icon, filled in by ManageMods from the media index
                                 new DataGridViewImageCell(),
-                                name, author, installVersion, latestVersion, compat, downloadSize, installSize, releaseDate, installDate, downloadCount, desc);
+                                name,
+                                // CWAN fork: the button that opens the details
+                                new DetailsButtonCell() { Value = Properties.Resources.ManageModsDetailsButton },
+                                author, installVersion, latestVersion, compat, downloadSize, installSize, releaseDate, installDate, downloadCount, desc);
             SetLatestVersionCell(item, mod);
 
             selecting.ReadOnly     = selecting     is DataGridViewTextBoxCell;
@@ -350,7 +353,7 @@ namespace CKAN.GUI
                    : null;
 
         // The cell's place in MakeRow
-        private const int latestVersionCellIndex = 8;
+        private const int latestVersionCellIndex = 9;
 
         private static string ToGridText(string text)
             => Platform.IsMono ? text.Replace("&", "&&") : text;

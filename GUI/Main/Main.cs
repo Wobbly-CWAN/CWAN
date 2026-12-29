@@ -189,6 +189,7 @@ namespace CKAN.GUI
 
             // CWAN fork
             InitQueue();
+            InitDetails();
 
             // Disable the modinfo controls until a mod has been choosen. This has an effect if the modlist is empty.
             ActiveModInfo = null;
@@ -469,6 +470,8 @@ namespace CKAN.GUI
 
         private void Manager_InstanceChanged(GameInstance? previous, GameInstance? current)
         {
+            // CWAN fork: the details page is about the old instance
+            DiscardModDetails();
             if (previous != null)
             {
                 if (needRegistrySave)
@@ -772,15 +775,25 @@ namespace CKAN.GUI
                   .Concat(!splitContainer1.Panel2Collapsed
                           && ModInfo is T t
                               ? Enumerable.Repeat(t, 1)
+                              : Enumerable.Empty<T>())
+                  // CWAN fork: the details page
+                  .Concat(DetailsPageSelected && detailsPage?.Info is T d
+                              ? Enumerable.Repeat(d, 1)
                               : Enumerable.Empty<T>());
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
             switch (e.KeyData)
             {
-                // CWAN fork: the mod list takes this key itself; this is for the queue
+                // CWAN fork: the page's Esc, also with the focus in the queue beside it
+                case Keys.Escape when DetailsPageSelected:
+                    CloseModDetails();
+                    e.Handled = true;
+                    break;
+                // CWAN fork: the mod list takes this key itself; this is for the queue and the details
                 case Keys.Control | Keys.S
-                    when (queuePanel?.ContainsFocus ?? false) || (queueStrip?.ContainsFocus ?? false):
+                    when DetailsPageSelected
+                         || (queuePanel?.ContainsFocus ?? false) || (queueStrip?.ContainsFocus ?? false):
                     ManageMods.ApplyPending();
                     e.Handled = true;
                     break;
@@ -1075,9 +1088,10 @@ namespace CKAN.GUI
 
         private void ManageMods_OnSelectedModuleChanged(GUIMod? m)
         {
-            if (MainTabControl.SelectedTab == ManageModsTabPage)
+            // CWAN fork: the list shows no details; the page follows the history and relationships
+            if (m != null && DetailsPageSelected)
             {
-                ActiveModInfo = m;
+                LoadModDetails(m);
             }
         }
 
@@ -1165,8 +1179,13 @@ namespace CKAN.GUI
             switch (MainTabControl.SelectedTab?.Name)
             {
                 case "ManageModsTabPage":
-                    ActiveModInfo = ManageMods.SelectedModule;
+                    ActiveModInfo = null;
                     ManageMods.ModGrid.Focus();
+                    break;
+
+                // CWAN fork
+                case detailsTabName:
+                    ActiveModInfo = null;
                     break;
 
                 case "ChangesetTabPage":
@@ -1323,6 +1342,7 @@ namespace CKAN.GUI
         {
             tabController.RenameTab(WaitTabPage.Name,
                                     Properties.Resources.MainModListWaitTitle);
+            DiscardModDetails();
             ShowWaitDialog();
             DisableMainWindow();
             ActiveModInfo = null;

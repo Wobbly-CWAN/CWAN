@@ -30,6 +30,10 @@ namespace CKAN.GUI
                 }
                 ManageMods.Media = media;
                 ModInfo.Media    = media;
+                if (detailsPage != null)
+                {
+                    detailsPage.Media = media;
+                }
             }
             if (media is ModMedia m)
             {
@@ -74,6 +78,7 @@ namespace CKAN.GUI
             {
                 ManageMods.MediaChanged();
                 ModInfo.MediaChanged();
+                detailsPage?.MediaChanged();
             });
         }
 

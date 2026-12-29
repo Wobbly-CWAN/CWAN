@@ -127,12 +127,14 @@ namespace CKAN.GUI
                 }
                 var width      = ClientSize.Width;
                 var queueWidth = Math.Min((int)Math.Round(280 * s), (int)(width * 0.35));
-                var onModList  = MainTabControl.SelectedTab == ManageModsTabPage;
+                // The list and the details page have the queue beside them, never the side details
+                var onModList  = MainTabControl.SelectedTab == ManageModsTabPage || DetailsPageSelected;
+                var sideDetails = wantDetails && !onModList;
                 var changes    = ManageMods.PendingChangeSet.Count;
                 var (mode, details) = QueueLayout.For(width, detailsWidth, queueWidth, s, onModList,
-                                                      wantDetails, changes, queueOpened);
+                                                      sideDetails, changes, queueOpened);
                 var roomy = QueueLayout.For(width, detailsWidth, queueWidth, s, onModList,
-                                            wantDetails, changes, false)
+                                            sideDetails, changes, false)
                                        .mode == QueueMode.Column;
 
                 SuspendLayout();

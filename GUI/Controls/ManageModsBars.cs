@@ -142,23 +142,8 @@ namespace CKAN.GUI
                     ColumnsButton_Click(sender, e);
                 }
             };
-            foreach (var (button, glyph, key, click) in new (BarButton, Image, string, EventHandler)[]
-            {
-                (NavBackButton,    EmbeddedImages.backward,
-                 "NavBackwardToolButton.ToolTipText", NavBackwardToolButton_Click),
-                (NavForwardButton, EmbeddedImages.forward,
-                 "NavForwardToolButton.ToolTipText",  NavForwardToolButton_Click),
-            })
-            {
-                button.Glyph          = glyph;
-                button.AccessibleName = OldText(key);
-                button.Enabled        = false;
-                button.Click         += click;
-                ToolTip.SetToolTip(button, OldText(key));
-            }
             AddInOrder(TabBar, TabAllButton, TabAvailableButton, TabInstalledButton,
-                       TabUpdatesButton, MoreFiltersButton, ColumnsButton,
-                       NavBackButton, NavForwardButton);
+                       TabUpdatesButton, MoreFiltersButton, ColumnsButton);
             TabBar.RightFrom = ColumnsButton;
 
             // Docked controls are laid out last to first, so the actions end up on top
@@ -179,7 +164,7 @@ namespace CKAN.GUI
         }
 
         /// <summary>A text of the old toolbar, which is translated already</summary>
-        private static string OldText(string key)
+        internal static string OldText(string key)
             => (new SingleAssemblyComponentResourceManager(typeof(ManageMods)).GetString(key) ?? "")
                    .Replace("&", "");
 
@@ -219,8 +204,6 @@ namespace CKAN.GUI
         private readonly BarButton TabUpdatesButton   = new BarButton();
         private readonly BarButton MoreFiltersButton  = new BarButton();
         private readonly BarButton ColumnsButton      = new BarButton();
-        private readonly BarButton NavBackButton      = new BarButton();
-        private readonly BarButton NavForwardButton   = new BarButton();
         private readonly ContextMenuStrip PlayMenu        = new ContextMenuStrip();
         private readonly ContextMenuStrip MoreFiltersMenu = new ContextMenuStrip();
     }

@@ -1587,7 +1587,8 @@ namespace Tests.GUI
 
         private const int numCheckboxCols = 4;
 
-        private const int numTextCols     = 11;
+        // CWAN fork: one more for the Details button after the name
+        private const int numTextCols     = 12;
 
         private readonly Graphics graphics;
 

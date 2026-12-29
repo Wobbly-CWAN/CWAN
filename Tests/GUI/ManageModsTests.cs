@@ -710,33 +710,164 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: the details page is opened from the list
         [Test]
         [Category("Display")]
-        public void DoubleClick_OnUpdateCell_NotRemoved()
+        public void DoubleClick_OnName_RaisesOpenDetails_InstalledUnchanged()
         {
             WithWindow((manageMods, list, registry) =>
             {
-                var installed = Column(manageMods, "Installed");
-                var grid      = installed.DataGridView!;
-                var row       = list.full_list_of_mod_rows["Kit"];
-                void DoubleClick(string column)
-                    => typeof(ManageMods).GetMethod("ModGrid_CellMouseDoubleClick",
+                var opened = Opened(manageMods);
+                var row    = list.full_list_of_mod_rows["Kit"];
+
+                DoubleClick(manageMods, row, "ModName");
+
+                CollectionAssert.AreEqual(new string[] { "Kit" }, opened);
+                Assert.AreEqual(true, InstalledCell(manageMods, list, "Kit").Value);
+                Assert.IsEmpty(manageMods.PendingChangeSet);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void DoubleClick_OnInstalledBox_StillToggles()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var opened = Opened(manageMods);
+
+                DoubleClick(manageMods, list.full_list_of_mod_rows["Kit"], "Installed");
+
+                Assert.AreEqual(false, InstalledCell(manageMods, list, "Kit").Value);
+                Assert.IsEmpty(opened);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void DoubleClick_OnUpdateCell_NoOpenDetails()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var opened = Opened(manageMods);
+
+                DoubleClick(manageMods, list.full_list_of_mod_rows["Kit"], "UpdateCol");
+
+                Assert.AreEqual(true, InstalledCell(manageMods, list, "Kit").Value);
+                Assert.IsEmpty(opened);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Enter_InList_RaisesOpenDetails()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetTab(ModTab.All);
+                var opened = Opened(manageMods);
+                grid.CurrentCell = list.full_list_of_mod_rows["Multi"]
+                                       .Cells[Column(manageMods, "ModName").Index];
+                var key = new KeyEventArgs(Keys.Enter);
+
+                typeof(ManageMods).GetMethod("ModGrid_KeyDown",
+                                             BindingFlags.NonPublic | BindingFlags.Instance)!
+                                  .Invoke(manageMods, new object[] { grid, key });
+
+                CollectionAssert.AreEqual(new string[] { "Multi" }, opened);
+                Assert.IsTrue(key.Handled);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void DetailsCell_Click_RaisesOpenDetails()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetTab(ModTab.All);
+                var opened = Opened(manageMods);
+                var row    = list.full_list_of_mod_rows["Multi"];
+                Assert.IsInstanceOf<DetailsButtonCell>(row.Cells[Column(manageMods, "DetailsCol").Index]);
+                void Click(MouseButtons button)
+                    => typeof(ManageMods).GetMethod("ModGrid_DetailsClick",
                                                     BindingFlags.NonPublic | BindingFlags.Instance)!
                                          .Invoke(manageMods, new object[]
                                          {
-                                             grid,
-                                             new DataGridViewCellMouseEventArgs(
-                                                 Column(manageMods, column).Index, row.Index, 0, 0,
-                                                 new MouseEventArgs(MouseButtons.Left, 2, 0, 0, 0)),
+                                             grid, CellMouse(manageMods, row, "DetailsCol", button),
                                          });
 
-                DoubleClick("UpdateCol");
-                Assert.AreEqual(true, row.Cells[installed.Index].Value);
+                Click(MouseButtons.Right);
+                Assert.IsEmpty(opened);
+                Click(MouseButtons.Left);
 
-                DoubleClick("ModName");
-                Assert.AreEqual(false, row.Cells[installed.Index].Value);
+                CollectionAssert.AreEqual(new string[] { "Multi" }, opened);
             });
         }
+
+        [Test]
+        [Category("Display")]
+        public void ContextMenu_FirstItemIsDetails()
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                manageMods.SetTab(ModTab.All);
+                var opened = Opened(manageMods);
+                grid.ClearSelection();
+                list.full_list_of_mod_rows["Multi"].Selected = true;
+                var menu = Field<ContextMenuStrip>(manageMods, "ModListContextMenuStrip");
+
+                Assert.AreEqual(CKAN.GUI.Properties.Resources.ManageModsDetailsButton, menu.Items[0].Text);
+                Assert.IsInstanceOf<ToolStripSeparator>(menu.Items[1]);
+                menu.Items[0].PerformClick();
+
+                CollectionAssert.AreEqual(new string[] { "Multi" }, opened);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void DetailsColumn_AfterNameAndFitsTextAtScales()
+        {
+            using (var manageMods = new ManageMods())
+            {
+                var details = Column(manageMods, "DetailsCol");
+                var name    = Column(manageMods, "ModName");
+                Assert.AreEqual(name.Index + 1, details.Index);
+                Assert.AreEqual(name.DisplayIndex + 1, details.DisplayIndex);
+                foreach (var factor in new float[] { 1, 1.5f, 3 })
+                {
+                    manageMods.ApplyColumnScale(factor);
+
+                    var text = TextRenderer.MeasureText(CKAN.GUI.Properties.Resources.ManageModsDetailsButton,
+                                                        details.DataGridView!.Font).Width;
+                    Assert.AreEqual(text + (int)Math.Round(20 * factor), details.Width, $"factor {factor}");
+                }
+            }
+        }
+
+        private static List<string> Opened(ManageMods manageMods)
+        {
+            var opened = new List<string>();
+            manageMods.OpenDetails += mod => opened.Add(mod.Identifier);
+            return opened;
+        }
+
+        private static DataGridViewCellMouseEventArgs CellMouse(ManageMods      manageMods,
+                                                                DataGridViewRow row,
+                                                                string          column,
+                                                                MouseButtons    button)
+            => new DataGridViewCellMouseEventArgs(Column(manageMods, column).Index, row.Index, 0, 0,
+                                                  new MouseEventArgs(button, 1, 0, 0, 0));
+
+        private static void DoubleClick(ManageMods manageMods, DataGridViewRow row, string column)
+            => typeof(ManageMods).GetMethod("ModGrid_CellMouseDoubleClick",
+                                            BindingFlags.NonPublic | BindingFlags.Instance)!
+                                 .Invoke(manageMods, new object[]
+                                 {
+                                     Column(manageMods, "Installed").DataGridView!,
+                                     CellMouse(manageMods, row, column, MouseButtons.Left),
+                                 });
 
         [Test]
         [Category("Display")]
