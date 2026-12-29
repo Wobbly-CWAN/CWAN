@@ -28,31 +28,9 @@ namespace CKAN.GUI
             };
             Header = new WrapBar() { TabIndex = 0 };
 
-            BackButton.Text   = Properties.Resources.ModDetailsBack;
+            PageHeader.StyleBack(BackButton, toolTip);
             BackButton.Click += (sender, e) => Back?.Invoke();
-            foreach (var (button, glyph, key, click) in new (BarButton, Image, string, Action)[]
-            {
-                (NavBackButton,    EmbeddedImages.backward,
-                 "NavBackwardToolButton.ToolTipText", () => NavBack?.Invoke()),
-                (NavForwardButton, EmbeddedImages.forward,
-                 "NavForwardToolButton.ToolTipText",  () => NavForward?.Invoke()),
-            })
-            {
-                button.Glyph          = glyph;
-                button.AccessibleName = ManageMods.OldText(key);
-                button.Enabled        = false;
-                button.Click         += (sender, e) => click();
-                toolTip.SetToolTip(button, ManageMods.OldText(key));
-            }
-            TitleLabel.AutoSize     = false;
-            TitleLabel.AutoEllipsis = true;
-            TitleLabel.UseMnemonic  = false;
-            TitleLabel.TextAlign    = ContentAlignment.MiddleLeft;
-            TitleLabel.ForeColor    = SystemColors.ControlText;
-            // Bigger before scaling, or Mono measures it short
-            TitleLabel.Font = new Font(TitleLabel.Font.FontFamily, TitleLabel.Font.Size * 1.3f,
-                                       FontStyle.Bold);
-            TitleLabel.ScaleFontsNoHandle();
+            PageHeader.StyleTitle(TitleLabel);
             toolTip.ScaleFonts();
 
             // No tooltips and nothing that needs a window here (Mono)
@@ -81,8 +59,7 @@ namespace CKAN.GUI
 
             var headerItems = new Control[]
             {
-                BackButton, NavBackButton, NavForwardButton, TitleLabel,
-                StatusLabel, InstallButton, UpdateButton, RemoveButton, UndoButton,
+                BackButton, TitleLabel, StatusLabel, InstallButton, UpdateButton, RemoveButton, UndoButton,
             };
             for (int i = 0; i < headerItems.Length; ++i)
             {
@@ -99,8 +76,6 @@ namespace CKAN.GUI
         }
 
         public event Action? Back;
-        public event Action? NavBack;
-        public event Action? NavForward;
         public event Action? InstallClicked;
         public event Action? UpdateClicked;
         public event Action? RemoveClicked;
@@ -160,13 +135,6 @@ namespace CKAN.GUI
         }
 
         public void MediaChanged() => Info.MediaChanged();
-
-        /// <summary>Whether the arrows have somewhere to go</summary>
-        public void SetNav(bool back, bool forward)
-        {
-            NavBackButton.Enabled    = back;
-            NavForwardButton.Enabled = forward;
-        }
 
         public void FocusBack() => BackButton.Focus();
 
@@ -312,15 +280,8 @@ namespace CKAN.GUI
             switch (keyData)
             {
                 case Keys.Escape:
-                    Back?.Invoke();
-                    return true;
-
                 case Keys.Alt | Keys.Left:
-                    NavBack?.Invoke();
-                    return true;
-
-                case Keys.Alt | Keys.Right:
-                    NavForward?.Invoke();
+                    Back?.Invoke();
                     return true;
 
                 default:
@@ -339,8 +300,6 @@ namespace CKAN.GUI
 
         private readonly WrapBar   Header;
         private readonly BarButton BackButton       = new BarButton();
-        private readonly BarButton NavBackButton    = new BarButton();
-        private readonly BarButton NavForwardButton = new BarButton();
         private readonly Label     TitleLabel       = new Label();
         private readonly ToolTip   toolTip          = new ToolTip();
         private readonly Label     StatusLabel      = new Label();

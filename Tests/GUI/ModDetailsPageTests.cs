@@ -54,16 +54,13 @@ namespace Tests.GUI
         }
 
         [TestCase(Keys.Escape,             "Back"),
-         TestCase(Keys.Alt | Keys.Left,    "NavBack"),
-         TestCase(Keys.Alt | Keys.Right,   "NavForward")]
+         TestCase(Keys.Alt | Keys.Left,    "Back")]
         public void Page_Keys_Raise(Keys keys, string expected)
         {
             WithPage((page, mod) =>
             {
                 var raised = "";
-                page.Back       += () => raised += "Back";
-                page.NavBack    += () => raised += "NavBack";
-                page.NavForward += () => raised += "NavForward";
+                page.Back += () => raised += "Back";
 
                 var handled = (bool)typeof(ModDetailsPage)
                                     .GetMethod("ProcessCmdKey", BindingFlags.NonPublic | BindingFlags.Instance)!
@@ -75,18 +72,51 @@ namespace Tests.GUI
         }
 
         [Test]
-        public void Page_BackAndArrows_FocusableAndInsideHeader()
+        public void Page_AltRight_NotHandled()
+        {
+            WithPage((page, mod) =>
+            {
+                var raised = 0;
+                page.Back += () => ++raised;
+
+                var handled = (bool)typeof(ModDetailsPage)
+                                    .GetMethod("ProcessCmdKey", BindingFlags.NonPublic | BindingFlags.Instance)!
+                                    .Invoke(page, new object[] { new Message(), Keys.Alt | Keys.Right })!;
+
+                Assert.IsFalse(handled);
+                Assert.AreEqual(0, raised);
+            });
+        }
+
+        [Test]
+        public void Page_NoForwardOrHistoryButtons()
+        {
+            WithPage((page, mod) =>
+            {
+                foreach (var name in new string[] { "NavBackButton", "NavForwardButton" })
+                {
+                    Assert.IsNull(typeof(ModDetailsPage).GetField(name, BindingFlags.NonPublic
+                                                                        | BindingFlags.Instance));
+                }
+                var title = Field<Label>(page, "TitleLabel");
+                Assert.AreEqual(1, title.Parent!.Controls.OfType<BarButton>()
+                                                .Count(b => b.TabIndex < title.TabIndex));
+            });
+        }
+
+        [Test]
+        public void Page_Back_FocusableAndInsideHeader()
         {
             WithPage((page, mod) =>
             {
                 page.SelectedModule = mod;
-                page.SetNav(true, false);
                 page.FocusBack();
                 var back = Field<BarButton>(page, "BackButton");
 
                 Assert.IsTrue(back.Focused);
-                Assert.IsTrue(Field<BarButton>(page, "NavBackButton").Enabled);
-                Assert.IsFalse(Field<BarButton>(page, "NavForwardButton").Enabled);
+                Assert.AreEqual("", back.Text);
+                Assert.IsNotNull(back.Image);
+                Assert.AreEqual(CKAN.GUI.Properties.Resources.ModDetailsBack, back.AccessibleName);
                 var header = back.Parent!;
                 foreach (Control child in header.Controls)
                 {
@@ -313,10 +343,9 @@ namespace Tests.GUI
         {
             WithPage((page, mod) =>
             {
-                var names = new string[] { "BackButton", "NavBackButton", "NavForwardButton",
-                                           "TitleLabel" }.Concat(actionNames);
+                var names = new string[] { "BackButton", "TitleLabel" }.Concat(actionNames);
 
-                CollectionAssert.AreEqual(Enumerable.Range(0, 9),
+                CollectionAssert.AreEqual(Enumerable.Range(0, 7),
                                           names.Select(n => Field<Control>(page, n).TabIndex));
                 Assert.Less(Field<BarButton>(page, "BackButton").Parent!.TabIndex, page.Info.TabIndex);
             });

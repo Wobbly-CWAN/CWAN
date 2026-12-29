@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -32,19 +33,36 @@ namespace CKAN.GUI
         // Not with ControlStyles.UserPaint, which stops the font reaching the native control.
         private readonly bool selfPaint;
 
+        /// <summary>
+        /// CWAN fork: no row of tabs; the selected page takes the whole control.
+        /// Set before the control is shown.
+        /// </summary>
+        [DefaultValue(false)]
+        public bool HideHeaders { get; set; }
+
+        public override Rectangle DisplayRectangle
+            => HideHeaders ? ClientRectangle : base.DisplayRectangle;
+
         /// <summary>The tab under the pointer, or -1</summary>
         private int hot = -1;
 
         private const int WM_PAINT       = 0x000F,
                           WM_ERASEBKGND  = 0x0014,
-                          WM_PRINTCLIENT = 0x0318;
+                          WM_PRINTCLIENT = 0x0318,
+                          TCM_ADJUSTRECT = 0x1328;
 
         [DllImport("user32.dll")]
         private static extern bool ValidateRect(IntPtr hWnd, IntPtr lpRect);
 
         protected override void WndProc(ref Message m)
         {
-            if (selfPaint)
+            if (HideHeaders && m.Msg == TCM_ADJUSTRECT)
+            {
+                m.Result = (IntPtr)1;
+                return;
+            }
+            // Without the row, don't let Windows paint it under the page either
+            if (selfPaint || (HideHeaders && Platform.IsWindows))
             {
                 switch (m.Msg)
                 {
@@ -89,7 +107,7 @@ namespace CKAN.GUI
         private void PaintDark(Graphics g)
         {
             g.FillRectangle(SystemBrushes.Control, ClientRectangle);
-            if (TabCount == 0)
+            if (HideHeaders || TabCount == 0)
             {
                 return;
             }
@@ -173,6 +191,15 @@ namespace CKAN.GUI
                 textRect.Width -= image.Width;
             }
             return textRect;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs ke)
+        {
+            // CWAN fork: nothing switches pages that have no visible tabs
+            if (!HideHeaders)
+            {
+                base.OnKeyDown(ke);
+            }
         }
 
         protected override void OnMouseMove(MouseEventArgs e)

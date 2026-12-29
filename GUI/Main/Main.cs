@@ -184,8 +184,12 @@ namespace CKAN.GUI
             OnCacheChanged(null);
             Manager.InstanceChanged += Manager_InstanceChanged;
 
+            // CWAN fork: the pages switch without a row of tabs
+            MainTabControl.HideHeaders = true;
+            MainTabControl.TabStop     = false;
             tabController = new TabController(MainTabControl);
             tabController.ShowTab(ManageModsTabPage.Name);
+            InitPageHeader();
 
             // CWAN fork
             InitQueue();
@@ -1074,11 +1078,22 @@ namespace CKAN.GUI
                     switch (m.WParam.ToInt32() & 0xffff)
                     {
                         case MK_XBUTTON1:
-                            ManageMods.NavGoBackward();
+                            // CWAN fork: on a mod's page it is the back arrow
+                            if (DetailsPageSelected)
+                            {
+                                CloseModDetails();
+                            }
+                            else
+                            {
+                                ManageMods.NavGoBackward();
+                            }
                             break;
 
                         case MK_XBUTTON2:
-                            ManageMods.NavGoForward();
+                            if (!DetailsPageSelected)
+                            {
+                                ManageMods.NavGoForward();
+                            }
                             break;
                     }
                     break;
@@ -1204,6 +1219,8 @@ namespace CKAN.GUI
                     ShowSelectionModInfo(null as CkanModule);
                     break;
             }
+            // CWAN fork
+            UpdatePageHeader();
             // CWAN fork: the queue is only on the mod list
             UpdateSidePanels();
         }

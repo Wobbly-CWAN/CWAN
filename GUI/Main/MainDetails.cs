@@ -16,12 +16,6 @@ namespace CKAN.GUI
             ManageMods.OpenDetails   += ShowModDetails;
             // CWAN fork: the tiles' Undo does what the page's does
             ManageMods.UndoRequested += UndoFromList;
-            ManageMods.NavChanged  += (back, forward) =>
-            {
-                navBack    = back;
-                navForward = forward;
-                detailsPage?.SetNav(back, forward);
-            };
         }
 
         private void UndoFromList(ModChange change)
@@ -48,8 +42,6 @@ namespace CKAN.GUI
                 Media = media,
             };
             page.Back                 += CloseModDetails;
-            page.NavBack              += ManageMods.NavGoBackward;
-            page.NavForward           += ManageMods.NavGoForward;
             page.OnDownloadClick      += ModInfo_OnDownloadClick;
             page.AddRemoveModuleLabel += ManageMods.TagsLabelsLinkList_AddRemoveModuleLabel;
             page.ShowHideTag          += ManageMods.TagsLabelsLinkList_ShowHideTag;
@@ -63,7 +55,6 @@ namespace CKAN.GUI
             page.UpdateClicked        += () => DetailsAction(mod => ManageMods.SetUpdateBox(mod, true));
             page.RemoveClicked        += () => DetailsAction(mod => ManageMods.SetInstalledBox(mod, false));
             page.UndoClicked          += UndoFromList;
-            page.SetNav(navBack, navForward);
 
             ModDetailsTabPage = new TabPage()
             {
@@ -160,7 +151,5 @@ namespace CKAN.GUI
 
         private TabPage?        ModDetailsTabPage;
         private ModDetailsPage? detailsPage;
-        private bool            navBack;
-        private bool            navForward;
     }
 }
