@@ -1128,12 +1128,6 @@ namespace CKAN.GUI
                     }
                     break;
 
-                // CWAN fork: the current row's details
-                case { KeyCode: Keys.Enter, Modifiers: Keys.None }:
-                    OpenDetailsOf(ModGrid.CurrentRow?.Tag as GUIMod);
-                    e.Handled = true;
-                    break;
-
                 case { KeyCode: Keys.Apps }:
                     ShowModContextMenu();
                     e.Handled = true;
@@ -2475,6 +2469,12 @@ namespace CKAN.GUI
         {
             switch (keyData)
             {
+                // CWAN fork: the current row's details. Here, because Mono's grid moves
+                // to the next row before it raises KeyDown.
+                case Keys.Enter when ModGrid.Focused:
+                    OpenDetailsOf(ModGrid.CurrentRow?.Tag as GUIMod);
+                    return true;
+
                 case Keys.Control | Keys.S:
                     ApplyPending();
 

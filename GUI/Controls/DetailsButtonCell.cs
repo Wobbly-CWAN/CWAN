@@ -37,7 +37,9 @@ namespace CKAN.GUI
             {
                 return;
             }
-            var selected = (elementState & DataGridViewElementStates.Selected) != 0;
+            // Mono doesn't say in elementState that the row is selected
+            var selected = (elementState & DataGridViewElementStates.Selected) != 0
+                           || (DataGridView?.Rows.GetRowState(rowIndex) & DataGridViewElementStates.Selected) > 0;
             using (var brush = new SolidBrush(selected ? cellStyle.SelectionBackColor
                                                        : cellStyle.BackColor))
             {

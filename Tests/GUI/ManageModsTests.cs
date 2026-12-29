@@ -764,18 +764,26 @@ namespace Tests.GUI
         {
             WithTabs((manageMods, list, grid) =>
             {
-                manageMods.SetTab(ModTab.All);
-                var opened = Opened(manageMods);
-                grid.CurrentCell = list.full_list_of_mod_rows["Multi"]
-                                       .Cells[Column(manageMods, "ModName").Index];
-                var key = new KeyEventArgs(Keys.Enter);
+                using (var form = new Form() { ClientSize = new Size(700, 400) })
+                {
+                    manageMods.Dock = DockStyle.Fill;
+                    form.Controls.Add(manageMods);
+                    form.Show();
+                    manageMods.SetTab(ModTab.All);
+                    var opened = Opened(manageMods);
+                    grid.CurrentCell = list.full_list_of_mod_rows["Multi"]
+                                           .Cells[Column(manageMods, "ModName").Index];
+                    grid.Focus();
 
-                typeof(ManageMods).GetMethod("ModGrid_KeyDown",
-                                             BindingFlags.NonPublic | BindingFlags.Instance)!
-                                  .Invoke(manageMods, new object[] { grid, key });
+                    var handled = (bool)typeof(ManageMods)
+                                        .GetMethod("ProcessCmdKey",
+                                                   BindingFlags.NonPublic | BindingFlags.Instance)!
+                                        .Invoke(manageMods, new object[] { new Message(), Keys.Enter })!;
 
-                CollectionAssert.AreEqual(new string[] { "Multi" }, opened);
-                Assert.IsTrue(key.Handled);
+                    Assert.IsTrue(handled);
+                    CollectionAssert.AreEqual(new string[] { "Multi" }, opened);
+                    form.Controls.Remove(manageMods);
+                }
             });
         }
 
