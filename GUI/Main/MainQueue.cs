@@ -93,6 +93,7 @@ namespace CKAN.GUI
             {
                 FocusListOrPage();
             }
+            ManageMods.SetQueue(model);
             RefreshDetailsActions();
         }
 

@@ -15,6 +15,20 @@ namespace Tests.GUI
     public class GuiConfigurationTests
     {
         [Test]
+        public void Save_ModListTiles_RoundTrip()
+        {
+            using (var inst = new DisposableKSP())
+            {
+                var steamLib = new SteamLibrary(null);
+                Assert.IsFalse(GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, steamLib).ModListTiles);
+
+                new GUIConfiguration() { ModListTiles = true }.Save(inst.KSP);
+
+                Assert.IsTrue(GUIConfiguration.LoadOrCreateConfiguration(inst.KSP, steamLib).ModListTiles);
+            }
+        }
+
+        [Test]
         public void LoadOrCreateConfiguration_EmptyJSON_NoFirstStartQuestions()
         {
             // CWAN fork (D27): no refresh or update questions on first start

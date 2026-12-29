@@ -214,7 +214,7 @@ namespace CKAN.GUI
             configuration    = null;
             HideModsOffStrip();
             Manager.SetCurrentInstance((GameInstance?)null);
-            ManageMods.ModGrid.Rows.Clear();
+            ManageMods.ClearList();
             ManageMods.Enabled = false;
             Text = $"{Meta.ProductName} {Meta.GetVersion()}";
             minimizeNotifyIcon.Text = Meta.ProductName;

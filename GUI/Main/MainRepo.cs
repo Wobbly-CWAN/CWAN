@@ -257,7 +257,7 @@ namespace CKAN.GUI
                             // Nothing changed, just go back
                             EnableMainWindow();
                             HideWaitDialog();
-                            Util.Invoke(this, ManageMods.ModGrid.Select);
+                            Util.Invoke(this, ManageMods.FocusList);
                             // CWAN fork: the list isn't reloaded, so this is the chance to show it
                             ShowVersionNotice();
                         }

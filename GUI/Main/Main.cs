@@ -1180,7 +1180,7 @@ namespace CKAN.GUI
             {
                 case "ManageModsTabPage":
                     ActiveModInfo = null;
-                    ManageMods.ModGrid.Focus();
+                    ManageMods.FocusList();
                     break;
 
                 // CWAN fork

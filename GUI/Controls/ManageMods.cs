@@ -61,6 +61,8 @@ namespace CKAN.GUI
 
             // CWAN fork: the buttons over the list, and the tabs
             InitBars();
+            // CWAN fork: the other view of the list
+            InitTiles();
             ModGrid.SelectionChanged += new EventHandler(
                                             Util.Debounce<EventArgs>((sender, e) => {},
                                                                      (sender, e) => false,
@@ -650,6 +652,11 @@ namespace CKAN.GUI
                                        && MainModList.HasVisibleInstalled());
             // CWAN fork (D47)
             ShowHideIconColumn();
+            // CWAN fork: the view the player chose
+            if (guiConfig != null)
+            {
+                SetView(guiConfig.ModListTiles, save: false);
+            }
         }
 
         private DataGridViewColumn[] installedColumns => new DataGridViewColumn[]
@@ -794,7 +801,7 @@ namespace CKAN.GUI
                    ? gmod.InstalledMod?.Module.version
                    : null;
 
-        internal void FocusList() => ModGrid.Focus();
+        internal void FocusList() => (TilesShown ? (Control)TileView : ModGrid).Focus();
 
         private void FillPlayMenu()
         {
@@ -1420,6 +1427,7 @@ namespace CKAN.GUI
                             // UpdateFilters only adds visible rows, so we may need to add if newly visible
                             ModGrid.Rows.Add(row);
                         }
+                        SyncTiles();
                         break;
                 }
             }
@@ -1656,8 +1664,10 @@ namespace CKAN.GUI
 
         public void FocusMod(string key, bool exactMatch, bool showAsFirst = false)
         {
-            if (ModGrid.CurrentRow is { Index: var currentIndex })
+            // CWAN fork: the hidden grid under the tiles may have no current row
+            if (ModGrid.CurrentRow != null || TilesShown)
             {
+                var currentIndex = ModGrid.CurrentRow?.Index ?? -1;
                 DataGridViewRow? first_match = null;
 
                 var does_name_begin_with_key = new Func<DataGridViewRow, bool>(row =>
@@ -1837,7 +1847,7 @@ namespace CKAN.GUI
 
         private void EditModSearches_SurrenderFocus()
         {
-            Util.Invoke(this, () => ModGrid.Focus());
+            Util.Invoke(this, FocusList);
         }
 
         [ForbidGUICalls]
@@ -1868,6 +1878,8 @@ namespace CKAN.GUI
             }
 
             var registry = RegistryManager.Instance(currentInstance, repoData).registry;
+            // The tiles follow once the new rows are in
+            syncingSelection = true;
             ModGrid.Rows.Clear();
             var instName = currentInstance.Name;
             var instGame = currentInstance.Game;
@@ -1893,6 +1905,12 @@ namespace CKAN.GUI
                 {
                     ModGrid.CurrentCell = selected_row.Cells[scroll_col];
                 }
+            }
+            syncingSelection = false;
+            SyncTiles();
+            if (TilesShown && selected_mod != null)
+            {
+                TileView.EnsureVisible(TileView.Current);
             }
         }
 
@@ -2081,7 +2099,7 @@ namespace CKAN.GUI
             });
 
             ClearStatusBar?.Invoke();
-            Util.Invoke(this, () => ModGrid.Focus());
+            Util.Invoke(this, FocusList);
             // CWAN fork
             LoadedInstance = currentInstance;
             return true;
@@ -2483,6 +2501,10 @@ namespace CKAN.GUI
                     OpenDetailsOf(ModGrid.CurrentRow?.Tag as GUIMod);
                     return true;
 
+                case Keys.Enter when TileView.Focused:
+                    OpenDetailsOf(TileView.CurrentMod);
+                    return true;
+
                 case Keys.Control | Keys.S:
                     ApplyPending();
 
@@ -2505,7 +2527,7 @@ namespace CKAN.GUI
         private bool ShowTabByKey(ModTab tab)
         {
             SetTab(tab);
-            ModGrid.Focus();
+            FocusList();
             return true;
         }
 
@@ -2558,7 +2580,7 @@ namespace CKAN.GUI
             {
                 MainModList    = null;
                 LoadedInstance = null;
-                ModGrid.Rows.Clear();
+                ClearList();
             }
             SetPlayButtonActiveInactive(false);
         }

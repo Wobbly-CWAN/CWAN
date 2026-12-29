@@ -67,6 +67,11 @@ namespace CKAN.GUI
         [DefaultValue(false)]
         public bool RefreshPaused = false;
 
+        // CWAN fork: the mod list as tiles instead of the table
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
+        [DefaultValue(false)]
+        public bool ModListTiles = false;
+
         [JsonProperty(DefaultValueHandling = DefaultValueHandling.IgnoreAndPopulate)]
         [DefaultValue(true)]
         public bool AutoSortByUpdate = true;

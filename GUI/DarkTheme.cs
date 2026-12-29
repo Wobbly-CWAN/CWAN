@@ -35,6 +35,13 @@ namespace CKAN.GUI
             () => false);
             #endif
 
+        /// <summary>CWAN fork: the mod tiles' colours, built per paint so a theme change shows</summary>
+        internal static TilePalette Tiles
+            => TilePalette.From(SystemColors.Control, SystemColors.ControlText,
+                                SystemInformation.HighContrast,
+                                SystemColors.Window, SystemColors.WindowText,
+                                SystemColors.Highlight, SystemColors.HighlightText);
+
         private static readonly ILog log = LogManager.GetLogger(typeof(DarkTheme));
 
         private static readonly ConditionalWeakTable<Control, object> seen =

@@ -1169,7 +1169,243 @@ namespace Tests.GUI
         /// <summary>
         /// The mod list with Kit 1.0 installed, Kit 2.0 and two versions of Multi to be had
         /// </summary>
-        private static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test,
+        // CWAN fork: the tiles view
+        [Test]
+        [Category("Display")]
+        public void SetView_TilesAndBack_ShowsOneOfTheTwo()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                var columns = Field<BarButton>(manageMods, "ColumnsButton");
+                Assert.IsTrue(grid.Visible);
+                Assert.IsFalse(tiles.Visible);
+
+                manageMods.SetView(true);
+
+                Assert.IsTrue(tiles.Visible);
+                Assert.IsFalse(grid.Visible);
+                Assert.IsFalse(columns.Visible);
+                Assert.IsTrue(Field<BarButton>(manageMods, "ViewTilesButton").Selected);
+                Assert.IsFalse(Field<BarButton>(manageMods, "ViewTableButton").Selected);
+                Assert.AreEqual(grid.Rows.Count, tiles.ItemCount);
+
+                manageMods.SetView(false);
+
+                Assert.IsTrue(grid.Visible);
+                Assert.IsFalse(tiles.Visible);
+                Assert.IsTrue(columns.Visible);
+                Assert.IsTrue(Field<BarButton>(manageMods, "ViewTableButton").Selected);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TileMove_SelectedModuleFollows()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+                Press(tiles, Keys.Home);
+                Press(tiles, Keys.Right);
+                Press(tiles, Keys.Right);
+
+                Assert.AreEqual(2, tiles.Current);
+                Assert.AreEqual(tiles.CurrentMod!.Identifier, manageMods.SelectedModule!.Identifier);
+                Assert.AreEqual(1, manageMods.SelectedModules.Count());
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void FocusMod_TilesShown_CurrentTileMoves()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+
+                manageMods.FocusMod("Multi", true);
+
+                Assert.AreEqual("Multi", tiles.CurrentMod!.Identifier);
+                Assert.AreEqual("Multi", manageMods.SelectedModule!.Identifier);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetTab_TilesShown_SameModsAsGrid()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+                manageMods.FocusMod("Kit", true);
+
+                manageMods.SetTab(ModTab.Installed);
+
+                Assert.AreEqual(1, tiles.ItemCount);
+                Assert.AreEqual("Kit", tiles.CurrentMod!.Identifier);
+
+                manageMods.SetTab(ModTab.All);
+
+                Assert.AreEqual("Kit", tiles.CurrentMod!.Identifier);
+                // Reading the identifiers moves the current tile
+                CollectionAssert.AreEqual(Shown(grid),
+                                          Enumerable.Range(0, tiles.ItemCount)
+                                                    .Select(i => Identifier(tiles, i))
+                                                    .ToArray());
+            });
+        }
+
+        // Mono's grid moves to the first row when it appears for the first time
+        [Test]
+        [Category("Display")]
+        public void SetView_TilesFirstThenTable_SelectionKept()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var grid = Column(manageMods, "Installed").DataGridView!;
+                using (var form = new Form() { ClientSize = new Size(700, 400) })
+                {
+                    manageMods.SetView(true);
+                    manageMods.Dock = DockStyle.Fill;
+                    form.Controls.Add(manageMods);
+                    form.Show();
+                    Application.DoEvents();
+                    manageMods.FocusMod("Multi", true);
+
+                    manageMods.SetView(false);
+                    Application.DoEvents();
+
+                    Assert.AreEqual("Multi", (grid.CurrentRow!.Tag as GUIMod)!.Identifier);
+                    Assert.AreEqual("Multi", manageMods.SelectedModule!.Identifier);
+                    form.Close();
+                }
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetView_PlayersChoice_Remembered()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var config = new GUIConfiguration();
+                #pragma warning disable CS0618
+                var window = Main.Instance!;
+                #pragma warning restore CS0618
+                window.configuration = config;
+
+                manageMods.SetView(true);
+                Assert.IsTrue(config.ModListTiles);
+
+                manageMods.SetView(false, save: false);
+                Assert.IsTrue(config.ModListTiles);
+
+                manageMods.SetView(true, save: false);
+                manageMods.SetView(false);
+                Assert.IsFalse(config.ModListTiles);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Enter_OnTile_RaisesOpenDetails()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                var opened = Opened(manageMods);
+                manageMods.SetView(true);
+                manageMods.FocusMod("Multi", true);
+                manageMods.FocusList();
+                Application.DoEvents();
+                Assert.IsTrue(tiles.Focused);
+
+                var args = new object[] { new Message(), Keys.Enter };
+                typeof(ManageMods).GetMethod("ProcessCmdKey", BindingFlags.NonPublic | BindingFlags.Instance)!
+                                  .Invoke(manageMods, args);
+
+                CollectionAssert.AreEqual(new string[] { "Multi" }, opened);
+            });
+        }
+
+        // Mono sends the wheel to the focused control only
+        [Test]
+        [Category("Display")]
+        public void MouseEnter_Tiles_FocusOnMonoUnlessSearching()
+        {
+            Assume.That(Platform.IsMono);
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                manageMods.SetView(true);
+                var enter = typeof(Control).GetMethod("OnMouseEnter",
+                                                      BindingFlags.NonPublic | BindingFlags.Instance)!;
+                manageMods.FocusSearch();
+                Application.DoEvents();
+                enter.Invoke(tiles, new object[] { EventArgs.Empty });
+                Assert.IsFalse(tiles.Focused);
+
+                Field<BarButton>(manageMods, "TabAllButton").Focus();
+                enter.Invoke(tiles, new object[] { EventArgs.Empty });
+                Assert.IsTrue(tiles.Focused);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TileInfoFor_QueuedUpdate_UndoAndActionText()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var kit = list.Modules.Single(m => m.Identifier == "Kit");
+
+                var before = manageMods.TileInfoFor(kit);
+
+                Assert.AreEqual(TileButton.Update, before.Left);
+                Assert.AreEqual(TileButton.Remove, before.Right);
+                Assert.AreEqual(TileBand.Update, before.Band);
+
+                UpdateCell(manageMods, list, "Kit").Value = true;
+                manageMods.SetQueue(QueueModel.Build(manageMods.PendingChangeSet, null,
+                                                     Array.Empty<ModuleLabel>(), null,
+                                                     manageMods.InstalledVersionOf, m => false));
+
+                var after = manageMods.TileInfoFor(kit);
+
+                Assert.AreEqual(TileBand.Queued, after.Band);
+                Assert.AreEqual(TileButton.Undo, after.Left);
+                Assert.IsNotNull(after.Undo);
+                StringAssert.Contains("2.0", after.Status);
+            });
+        }
+
+        private static string Identifier(ModTileView tiles, int index)
+        {
+            tiles.Current = index;
+            return tiles.CurrentMod!.Identifier;
+        }
+
+        private static void Press(Control control, Keys key)
+            => typeof(Control).GetMethod("OnKeyDown", BindingFlags.NonPublic | BindingFlags.Instance)!
+                              .Invoke(control, new object[] { new KeyEventArgs(key) });
+
+        /// <summary>The list in a shown window, with its tiles</summary>
+        private static void WithTiles(Action<ManageMods, ModList, DataGridView, ModTileView> test)
+        {
+            WithTabs((manageMods, list, grid) =>
+            {
+                using (var form = new Form() { ClientSize = new Size(700, 500) })
+                {
+                    manageMods.Dock = DockStyle.Fill;
+                    form.Controls.Add(manageMods);
+                    form.Show();
+                    Application.DoEvents();
+                    test(manageMods, list, grid,
+                         Field<ModTileView>(manageMods, "TileView"));
+                    form.Close();
+                }
+            });
+        }
+
+        internal static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test,
                                        string? held = null, string? installedToo = null,
                                        params string[] moreMods)
         {

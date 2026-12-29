@@ -143,8 +143,9 @@ namespace CKAN.GUI
                 }
             };
             AddInOrder(TabBar, TabAllButton, TabAvailableButton, TabInstalledButton,
-                       TabUpdatesButton, MoreFiltersButton, ColumnsButton);
-            TabBar.RightFrom = ColumnsButton;
+                       TabUpdatesButton, MoreFiltersButton, ViewTilesButton, ViewTableButton,
+                       ColumnsButton);
+            TabBar.RightFrom = ViewTilesButton;
 
             // Docked controls are laid out last to first, so the actions end up on top
             ActionBar.TabIndex = 0;
@@ -173,6 +174,7 @@ namespace CKAN.GUI
             var s = Util.ScaleOf(this) * Util.TextScaleFactor;
             ActionBar.ApplyScale(s);
             TabBar.ApplyScale(s);
+            TileView.ApplyScale(s);
         }
 
         private void SetUpdateAll(int count)

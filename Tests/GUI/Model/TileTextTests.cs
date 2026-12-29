@@ -1,0 +1,39 @@
+#if NETFRAMEWORK || WINDOWS
+
+using NUnit.Framework;
+
+using CKAN.GUI;
+
+namespace Tests.GUI
+{
+    [TestFixture]
+    public class TileTextTests
+    {
+        // Every character is one wide
+        private static (string, string) Wrap(string text, int width)
+            => TileText.TwoLines(text, s => s.Length, width);
+
+        [Test]
+        public void TwoLines_Short_OneLine()
+            => Assert.AreEqual(("abc def", ""), Wrap("abc def", 10));
+
+        [Test]
+        public void TwoLines_ExactFit_NoEllipsis()
+            => Assert.AreEqual(("abcde", "fghij"), Wrap("abcde fghij", 5));
+
+        [Test]
+        public void TwoLines_TooLong_SecondEndsWithEllipsis()
+            => Assert.AreEqual(("abcde", "fgh…"), Wrap("abcde fgh ij klm", 6));
+
+        [Test]
+        public void TwoLines_OneLongWord_Broken()
+            => Assert.AreEqual(("abcde", "fghi…"), Wrap("abcdefghijklmnop", 5));
+
+        [TestCase(""),
+         TestCase("   ")]
+        public void TwoLines_Empty(string text)
+            => Assert.AreEqual(("", ""), Wrap(text, 5));
+    }
+}
+
+#endif

@@ -1,0 +1,63 @@
+using System;
+
+namespace CKAN.GUI
+{
+    /// <summary>
+    /// CWAN fork: wraps a text onto two lines with "…", which Mono doesn't do by itself
+    /// </summary>
+    public static class TileText
+    {
+        private const string Ellipsis = "…";
+
+        /// <param name="text">What to wrap</param>
+        /// <param name="measure">The width of a string</param>
+        /// <param name="width">The width of a line</param>
+        public static (string First, string Second) TwoLines(string text, Func<string, int> measure, int width)
+        {
+            var rest = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            var first = TakeLine(ref rest, measure, width);
+            if (measure(rest) <= width)
+            {
+                return (first, rest);
+            }
+            // Text is left over: the second line ends with "…"
+            var second = rest;
+            while (second.Length > 0 && measure(second + Ellipsis) > width)
+            {
+                var space = second.LastIndexOf(' ');
+                second = space > 0 ? second.Substring(0, space)
+                                   : second.Substring(0, second.Length - 1);
+            }
+            return (first, second.TrimEnd() + Ellipsis);
+        }
+
+        /// <summary>Take the words that fit on a line, breaking a word that is wider than the line</summary>
+        private static string TakeLine(ref string rest, Func<string, int> measure, int width)
+        {
+            if (measure(rest) <= width)
+            {
+                var all = rest;
+                rest = "";
+                return all;
+            }
+            var end = 0;
+            for (var space = rest.IndexOf(' ');
+                 space >= 0 && measure(rest.Substring(0, space)) <= width;
+                 space = rest.IndexOf(' ', space + 1))
+            {
+                end = space;
+            }
+            if (end == 0)
+            {
+                end = 1;
+                while (end < rest.Length && measure(rest.Substring(0, end + 1)) <= width)
+                {
+                    ++end;
+                }
+            }
+            var line = rest.Substring(0, end);
+            rest = rest.Substring(end).TrimStart();
+            return line;
+        }
+    }
+}

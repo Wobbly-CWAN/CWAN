@@ -807,4 +807,16 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModInfoWhatsNew" xml:space="preserve"><value>What's new</value></data>
   <data name="ModInfoWhatsNewVersion" xml:space="preserve"><value>Version {0}</value></data>
   <data name="ModInfoWhatsNewAll" xml:space="preserve"><value>Show all changes</value></data>
+  <data name="ManageModsViewTiles" xml:space="preserve"><value>Tiles</value></data>
+  <data name="ManageModsViewTable" xml:space="preserve"><value>Table</value></data>
+  <data name="ManageModsViewTilesTip" xml:space="preserve"><value>Show mods as tiles with pictures</value></data>
+  <data name="ManageModsViewTableTip" xml:space="preserve"><value>Show mods as a table with columns</value></data>
+  <data name="ModTileNotInstalled" xml:space="preserve"><value>Not installed ({0})</value></data>
+  <data name="ModTileUpdate" xml:space="preserve"><value>You have {0}. New: {1}</value></data>
+  <data name="ModTileInstalled" xml:space="preserve"><value>Installed: {0}</value></data>
+  <data name="ModTileAutodetected" xml:space="preserve"><value>Added by hand, CWAN doesn't manage it</value></data>
+  <data name="ModTileIncompatible" xml:space="preserve"><value>Doesn't work with your game version</value></data>
+  <data name="ModTileUnavailable" xml:space="preserve"><value>Can't be installed</value></data>
+  <data name="ModTilesEmpty" xml:space="preserve"><value>No mods to show here</value></data>
+  <data name="ModTilesName" xml:space="preserve"><value>Mods</value></data>
 </root>
