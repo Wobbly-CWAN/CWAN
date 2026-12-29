@@ -169,21 +169,49 @@ namespace CKAN.GUI
             rect.Offset(0, -1);
             e.Graphics.DrawRectangle(SystemPens.ControlDark, rect);
             // Text
-            var replacementEventArgs = new DrawListViewColumnHeaderEventArgs(
-                                           e.Graphics, e.Bounds, e.ColumnIndex, e.Header, e.State,
-                                           // CWAN fork: the background is ours in dark mode, so the text is too
-                                           DarkTheme.Active ? SystemColors.ControlText
-                                               : e.BackColor.ForeColorForBackColor() ?? e.ForeColor,
-                                           e.BackColor,
-                                           Platform.IsMono
-                                           && (int)e.Graphics.DpiX is int dpi
-                                           && dpi != 96
-                                           && e.Font is Font f
-                                               ? f.Scale(dpi)
-                                               : e.Font);
-            replacementEventArgs.DrawText(TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            if (DarkTheme.Active)
+            {
+                DrawHeaderText(e);
+            }
+            else
+            {
+                var replacementEventArgs = new DrawListViewColumnHeaderEventArgs(
+                                               e.Graphics, e.Bounds, e.ColumnIndex, e.Header, e.State,
+                                               e.BackColor.ForeColorForBackColor() ?? e.ForeColor,
+                                               e.BackColor,
+                                               Platform.IsMono
+                                               && (int)e.Graphics.DpiX is int dpi
+                                               && dpi != 96
+                                               && e.Font is Font f
+                                                   ? f.Scale(dpi)
+                                                   : e.Font);
+                replacementEventArgs.DrawText(TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            }
             // Alert event subscribers
             base.OnDrawColumnHeader(e);
+        }
+
+        /// <summary>
+        /// CWAN fork: .NET's DrawText pads a header's text far more than the native header does,
+        /// which cuts titles the columns were sized for. The background is ours here, so the
+        /// text is in the system's colour.
+        /// </summary>
+        private void DrawHeaderText(DrawListViewColumnHeaderEventArgs e)
+        {
+            var box = Rectangle.Inflate(e.Bounds, -6 * Util.DpiOf(this) / 96, 0);
+            var align = e.Header?.TextAlign switch
+            {
+                HorizontalAlignment.Right  => TextFormatFlags.Right,
+                HorizontalAlignment.Center => TextFormatFlags.HorizontalCenter,
+                _                          => TextFormatFlags.Left,
+            };
+            TextRenderer.DrawText(e.Graphics, e.Header?.Text, e.Font, box, SystemColors.ControlText,
+                                  align
+                                  | TextFormatFlags.VerticalCenter
+                                  | TextFormatFlags.SingleLine
+                                  | TextFormatFlags.NoPrefix
+                                  | TextFormatFlags.NoPadding
+                                  | TextFormatFlags.EndEllipsis);
         }
 
         protected override void OnDrawItem(DrawListViewItemEventArgs e)

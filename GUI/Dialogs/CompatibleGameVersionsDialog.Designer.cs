@@ -37,7 +37,7 @@ namespace CKAN.GUI
             this.GameVersionLabel = new System.Windows.Forms.Label();
             this.ActualGameVersionLabel = new System.Windows.Forms.Label();
             this.ListHeaderLabel = new System.Windows.Forms.Label();
-            this.SelectedVersionsCheckedListBox = new System.Windows.Forms.CheckedListBox();
+            this.SelectedVersionsCheckedListBox = new CKAN.GUI.ThemedCheckedListBox();
             this.ClearSelectionButton = new System.Windows.Forms.Button();
             this.AddVersionLabel = new System.Windows.Forms.Label();
             this.AddVersionToListTextBox = new System.Windows.Forms.TextBox();
@@ -291,7 +291,7 @@ namespace CKAN.GUI
         private System.Windows.Forms.Label GameVersionLabel;
         private System.Windows.Forms.Label ActualGameVersionLabel;
         private System.Windows.Forms.Label ListHeaderLabel;
-        private System.Windows.Forms.CheckedListBox SelectedVersionsCheckedListBox;
+        private CKAN.GUI.ThemedCheckedListBox SelectedVersionsCheckedListBox;
         private System.Windows.Forms.Button ClearSelectionButton;
         private System.Windows.Forms.Label AddVersionLabel;
         private System.Windows.Forms.TextBox AddVersionToListTextBox;

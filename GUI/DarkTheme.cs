@@ -97,6 +97,8 @@ namespace CKAN.GUI
                 }
                 grid.ColumnAdded += (sender, e) => FlattenCheckBoxes(e.Column);
                 grid.CellPainting += PaintCheckBoxCell;
+                // A dialog is styled after its first paint, and a new handler repaints nothing
+                grid.Invalidate();
             }
             var ours = typeof(DarkTheme).Assembly;
             for (var type = c.GetType(); type != null && type.Assembly == ours; type = type.BaseType)
