@@ -44,8 +44,21 @@ namespace Tests.GUI
 
         private static void AssertLinksAndButtons(float layout, float font)
         {
+            AssertLinksAndButtons(layout, font, false);
+            AssertLinksAndButtons(layout, font, true);
+        }
+
+        private static void AssertLinksAndButtons(float layout, float font, bool select)
+        {
             WithDialog(layout, font, dialog =>
             {
+                if (select)
+                {
+                    // The copy's row, so its status and links show
+                    Find<ListView>(dialog, "GameInstancesListView").Items.Cast<ListViewItem>()
+                        .Last().Selected = true;
+                    Application.DoEvents();
+                }
                 var list     = Find<ListView>(dialog, "GameInstancesListView");
                 var upgrade  = Find<LinkLabel>(dialog, "UpgradeLinkLabel");
                 var rollback = Find<LinkLabel>(dialog, "RollbackLinkLabel");
@@ -54,6 +67,7 @@ namespace Tests.GUI
                 Assert.GreaterOrEqual(rollback.Height, rollback.Font.Height, "roll back link's line");
                 Assert.GreaterOrEqual(upgrade.Top,  list.Bottom,    "upgrade link under the list");
                 Assert.GreaterOrEqual(rollback.Top, upgrade.Bottom, "roll back link under upgrade");
+                Assert.GreaterOrEqual(list.Height, 40, "the list keeps some rows");
                 AssertButtons(dialog);
                 AssertCheckbox(dialog);
                 var area = Screen.FromControl(dialog).WorkingArea;
@@ -182,11 +196,18 @@ namespace Tests.GUI
                 Assert.LessOrEqual(button.Bottom, list.Top, button.Name + " above the list");
             }
             Assert.LessOrEqual(header.Bottom, list.Top, "header above the list");
-            Assert.GreaterOrEqual(header.Height,
-                                  TextRenderer.MeasureText(header.Text, header.Font,
-                                                           new Size(header.Width, int.MaxValue),
-                                                           TextFormatFlags.WordBreak).Height,
-                                  "the whole header");
+            var whole = TextRenderer.MeasureText(header.Text, header.Font,
+                                                 new Size(header.Width, int.MaxValue),
+                                                 TextFormatFlags.WordBreak).Height;
+            // Large text on a small screen: the header gives way to the list, and only then
+            if (header.Height == 0)
+            {
+                Assert.Less(list.Height - 40, whole, "no room for the header");
+            }
+            else
+            {
+                Assert.GreaterOrEqual(header.Height, whole, "the whole header");
+            }
         }
 
         private static void AssertButtons(ManageGameInstancesDialog dialog)
@@ -210,15 +231,23 @@ namespace Tests.GUI
         {
             var checkbox = Find<CheckBox>(dialog, "SetAsDefaultCheckbox");
             Assert.IsTrue(dialog.ClientRectangle.Contains(checkbox.Bounds), "checkbox inside the window");
-            Assert.GreaterOrEqual(checkbox.Top, Find<LinkLabel>(dialog, "RollbackLinkLabel").Bottom,
-                                  "links above the checkbox");
+            var under = UnderList(dialog);
+            Assert.GreaterOrEqual(checkbox.Top, under, "links above the checkbox");
             foreach (var button in BottomButtons(dialog))
             {
                 Assert.IsFalse(button.Bounds.IntersectsWith(checkbox.Bounds), button.Name + " covers the checkbox");
-                Assert.GreaterOrEqual(button.Top, Find<LinkLabel>(dialog, "RollbackLinkLabel").Bottom,
-                                      "links above " + button.Name);
+                Assert.GreaterOrEqual(button.Top, under, "links above " + button.Name);
             }
         }
+
+        /// <summary>Where the list, the status under it and the links that show end</summary>
+        private static int UnderList(ManageGameInstancesDialog dialog)
+            => new string[] { "SelectedStatusLabel", "UpgradeLinkLabel", "RollbackLinkLabel", "RemoveAllLinkLabel" }
+                   .Select(name => Find<Control>(dialog, name))
+                   .Where(c => c.Visible && c.Height > 0)
+                   .Select(c => c.Bottom)
+                   .Append(Find<ListView>(dialog, "GameInstancesListView").Bottom)
+                   .Max();
 
         private static Button[] Buttons(ManageGameInstancesDialog dialog)
             => BottomButtons(dialog).Concat(new string[] { "CreateButton", "AddNewButton" }

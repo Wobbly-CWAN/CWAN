@@ -7,6 +7,7 @@ using NUnit.Framework;
 
 using CKAN;
 using CKAN.Instances;
+using CKAN.IO;
 using CKAN.Versioning;
 
 using Tests.Data;
@@ -351,7 +352,7 @@ namespace Tests.Core.Instances
             {
                 var manager = f.Manager;
                 var folder  = f.Game;
-                var dir     = Path.Combine(f.Root, "copy");
+                var dir     = CKANPathUtils.NormalizePath(Path.Combine(f.Root, "copy"));
                 var game    = steam.Manager.FindSources().Single().Game;
 
                 void Add(string where)

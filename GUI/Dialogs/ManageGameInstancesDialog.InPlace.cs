@@ -122,7 +122,26 @@ namespace CKAN.GUI
             // One spare line in case the label wraps a little differently
             var status = text + font.Height;
             var link   = Math.Max(20, UpgradeLinkLabel.Font.Height + 4);
-            GameInstancesListView.Height = Math.Max(bottom - top - status - (2 * link) - 4, 40);
+            var links  = 2 * link;
+            if (bottom - top - status - links - 4 < MinListHeight)
+            {
+                // Large text on a small screen: room only for what shows now,
+                // and if that is still too much, the header gives way
+                status = SelectedStatusLabel.Text.Length == 0
+                             ? 0
+                             : TextRenderer.MeasureText(SelectedStatusLabel.Text, font,
+                                                        new Size(width, int.MaxValue),
+                                                        TextFormatFlags.WordBreak).Height;
+                links  = link * (RollbackLinkLabel.Visible || RemovingBar.Visible ? 2
+                                 : UpgradeLinkLabel.Visible || RemoveAllLinkLabel.Visible ? 1
+                                 : 0);
+                if (bottom - top - status - links - 4 < MinListHeight)
+                {
+                    top = LayoutTop(false);
+                    GameInstancesListView.Top = top;
+                }
+            }
+            GameInstancesListView.Height = Math.Max(bottom - top - status - links - 4, MinListHeight);
             SelectedStatusLabel.SetBounds(left, GameInstancesListView.Bottom + 4, width, status);
             UpgradeLinkLabel.SetBounds(left, SelectedStatusLabel.Bottom, width, link);
             RollbackLinkLabel.SetBounds(left, UpgradeLinkLabel.Bottom, width, link);
@@ -142,7 +161,7 @@ namespace CKAN.GUI
         /// their own below it if the header would get too narrow
         /// </summary>
         /// <returns>Where the list starts</returns>
-        private int LayoutTop()
+        private int LayoutTop(bool header = true)
         {
             var margin = GameInstancesListView.Left;
             var scale  = margin / 12f;
@@ -160,8 +179,8 @@ namespace CKAN.GUI
             var text = TextRenderer.MeasureText(HeaderLabel.Text, HeaderLabel.Font,
                                                 new Size(Math.Max(width - (int)(8 * scale), 1), int.MaxValue),
                                                 TextFormatFlags.WordBreak).Height + 2;
-            HeaderLabel.SetBounds(margin, top, width, text);
-            var buttonTop = beside ? top : HeaderLabel.Bottom + ButtonGap;
+            HeaderLabel.SetBounds(margin, top, width, header ? text : 0);
+            var buttonTop = beside || !header ? top : HeaderLabel.Bottom + ButtonGap;
             AddNewButton.SetBounds(right - add.Width, buttonTop, add.Width, high);
             CreateButton.SetBounds(AddNewButton.Left - ButtonGap - create.Width, buttonTop, create.Width, high);
             return Math.Max(HeaderLabel.Bottom, AddNewButton.Bottom) + (int)(8 * scale);
@@ -238,6 +257,8 @@ namespace CKAN.GUI
             => new Button[] { SelectButton, RenameButton, ForgetButton };
 
         private const int ButtonGap = 6;
+
+        private const int MinListHeight = 40;
 
         private void UpdateInPlaceControls(GameRow? row)
         {

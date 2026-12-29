@@ -148,7 +148,12 @@ namespace CKAN.GUI
                     c.Margin = want;
                 }
             }
+            FitWhatsNewButton(s);
         }
+
+        // CWAN fork: opening the full what's-new text must not move the page
+        protected override Point ScrollToControl(Control activeControl)
+            => holdScroll ? DisplayRectangle.Location : base.ScrollToControl(activeControl);
 
         private GUIMod? selectedModule;
 

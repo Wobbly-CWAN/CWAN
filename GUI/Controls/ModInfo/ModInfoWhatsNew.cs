@@ -21,6 +21,8 @@ namespace CKAN.GUI
         private bool   whatsNewAll;
         // Kept apart from WhatsNewMore.Visible, which reads false under a hidden page
         private bool   whatsNewCut;
+        // Keeps the page still while the button's press moves the focus
+        private bool   holdScroll;
 
         private void InitWhatsNew()
         {
@@ -41,8 +43,7 @@ namespace CKAN.GUI
             WhatsNewMore = new Button()
             {
                 Name                    = "WhatsNewMore",
-                AutoSize                = true,
-                AutoSizeMode            = AutoSizeMode.GrowAndShrink,
+                AutoSize                = false,
                 Anchor                  = AnchorStyles.Top | AnchorStyles.Left,
                 Margin                  = new Padding(MetadataModuleAbstractLabel.Margin.Left, 4, 0, 8),
                 Text                    = Properties.Resources.ModInfoWhatsNewAll,
@@ -109,13 +110,44 @@ namespace CKAN.GUI
         private void WhatsNewMore_Click(object? sender, EventArgs e)
         {
             whatsNewAll = true;
-            // Before the focused button is hidden, or WinForms moves the focus by itself
-            if (WhatsNewMore.Focused)
+            var top = -AutoScrollPosition.Y;
+            holdScroll = true;
+            try
             {
-                (ScreenshotStrip.Controls.Count > 0 ? ScreenshotStrip.Controls[0]
-                                                    : ModInfoTabControl).Focus();
+                // Before the focused button is hidden, or WinForms moves the focus by itself.
+                // The description is the stop before the button and is on screen with it.
+                if (WhatsNewMore.ContainsFocus && MetadataModuleDescriptionTextBox.Focus())
+                {
+                    MetadataModuleDescriptionTextBox.Select(0, 0);
+                }
+                UpdateWhatsNew(selectedModule);
             }
-            UpdateWhatsNew(selectedModule);
+            finally
+            {
+                holdScroll = false;
+            }
+            if (wide && -AutoScrollPosition.Y != top)
+            {
+                AutoScrollPosition = new Point(0, top);
+            }
+        }
+
+        // The button's padding doesn't scale by itself
+        private void FitWhatsNewButton(float s)
+        {
+            var margin = new Padding(MetadataModuleAbstractLabel.Margin.Left,
+                                     (int)Math.Round(4 * s), 0, (int)Math.Round(8 * s));
+            var size   = new Size(TextRenderer.MeasureText(WhatsNewMore.Text, WhatsNewMore.Font).Width
+                                  + (int)Math.Round(14 * s),
+                                  WhatsNewMore.Font.Height + (int)Math.Round(10 * s));
+            if (WhatsNewMore.Margin != margin)
+            {
+                WhatsNewMore.Margin = margin;
+            }
+            if (WhatsNewMore.Size != size)
+            {
+                WhatsNewMore.Size = size;
+            }
         }
 
         // Height of the two rows as laid out; 0 without text and on the side panel

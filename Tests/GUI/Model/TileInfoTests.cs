@@ -28,8 +28,10 @@ namespace Tests.GUI
                                                own, withUndo ? Change() : null));
 
         private static ModChange Change()
+            #pragma warning disable SYSLIB0050
             => (ModChange)System.Runtime.Serialization.FormatterServices
                                  .GetUninitializedObject(typeof(ModChange));
+            #pragma warning restore SYSLIB0050
 
         private static void Check(TileInfo info, TileBand band, TileButton left, TileButton right)
         {

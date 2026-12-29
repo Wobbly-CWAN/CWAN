@@ -373,7 +373,10 @@ namespace Tests.GUI
         {
             WithPage((page, mod) =>
             {
-                Resize(page, new Size(1400, 700));
+                // The page, not the form: Windows caps a form at the screen's size
+                page.Dock = DockStyle.None;
+                page.Size = new Size(1400, 700);
+                Application.DoEvents();
                 page.SelectedModule = mod;
                 Application.DoEvents();
                 var most = (int)Math.Round(900 * CKAN.GUI.Util.ScaleOf(page.Info) * CKAN.GUI.Util.TextScaleFactor);
@@ -577,7 +580,7 @@ namespace Tests.GUI
         }
 
         [Test]
-        public void WhatsNewMore_FocusedAndPressed_FocusMovesToTheTabs()
+        public void WhatsNewMore_FocusedAndPressed_FocusStaysAbove()
         {
             WithNews((page, mod, other, media) =>
             {
@@ -591,7 +594,10 @@ namespace Tests.GUI
                 more.PerformClick();
                 Application.DoEvents();
 
-                Assert.IsTrue(tabs.ContainsFocus);
+                // Not to a picture or the tabs, which could scroll the page to them
+                Assert.IsFalse(tabs.ContainsFocus);
+                Assert.IsFalse(Named(page.Info, "ScreenshotStrip").ContainsFocus);
+                Assert.IsTrue(Named(page.Info, "MetadataModuleDescriptionLabel").Focused);
             });
         }
 

@@ -121,7 +121,8 @@ jobs:
       - name: Build and run tests on Linux
         run: |
           sudo apt-get install -y xvfb
-          xvfb-run ./build.sh test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork" --labels=After --coverage=${{ github.repository_owner == 'KSP-CKAN' && 'On' || 'Off' }}
+          # CWAN fork: a hang inside the job's limit says where: Mono prints every thread on SIGQUIT
+          timeout --signal=QUIT --kill-after=60 30m xvfb-run ./build.sh test --configuration=${{ inputs.configuration }} --where="Category!=FlakyNetwork" --labels=BeforeAndAfter --coverage=${{ github.repository_owner == 'KSP-CKAN' && 'On' || 'Off' }}
       - name: Report Coveralls
         # CWAN fork: Coveralls is only set up for upstream
         if: github.repository_owner == 'KSP-CKAN'

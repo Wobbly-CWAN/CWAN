@@ -122,6 +122,22 @@ namespace CKAN.GUI
             };
         }
 
+        /// <summary>
+        /// CWAN fork: lay a grid out again when it comes back on screen.
+        /// Mono's DataGridView moves its scroll bars only while they read as visible, which they
+        /// don't under a hidden parent, so a resize in the meantime leaves them at the old place.
+        /// </summary>
+        public static void RelayoutWhenShown(DataGridView grid)
+        {
+            grid.VisibleChanged += (sender, e) =>
+            {
+                if (grid.Visible)
+                {
+                    grid.PerformLayout();
+                }
+            };
+        }
+
         #endregion
 
         #region Link handling

@@ -1,6 +1,7 @@
 #if NETFRAMEWORK || WINDOWS
 
 using System;
+using System.Linq;
 using System.Threading;
 using System.Drawing;
 using System.Windows.Forms;
@@ -22,6 +23,46 @@ namespace Tests.GUI
     [TestFixture]
     public class UtilTests
     {
+        [Test]
+        [Category("Display")]
+        public void RelayoutWhenShown_ResizedWhileHidden_ScrollBarFollows()
+        {
+            if (!CKAN.Platform.IsMono)
+            {
+                Assert.Ignore("Mono only: .NET lays a hidden grid out itself");
+            }
+            using (var form = new Form() { Size = new Size(600, 400), StartPosition = FormStartPosition.Manual,
+                                           Location = Point.Empty })
+            using (var tabs  = new TabControl() { Dock = DockStyle.Fill })
+            using (var first = new TabPage("list"))
+            using (var second = new TabPage("page"))
+            using (var grid  = new DataGridView() { Dock = DockStyle.Fill, AllowUserToAddRows = false,
+                                                    RowHeadersVisible = false })
+            using (var column = new DataGridViewTextBoxColumn() { Name = "c", Width = 3000 })
+            {
+                grid.Columns.Add(column);
+                Util.RelayoutWhenShown(grid);
+                first.Controls.Add(grid);
+                tabs.TabPages.Add(first);
+                tabs.TabPages.Add(second);
+                form.Controls.Add(tabs);
+                form.Show();
+                Application.DoEvents();
+                var bar = grid.Controls.OfType<HScrollBar>().First();
+                Assert.IsTrue(bar.Visible, "precondition");
+
+                tabs.SelectedTab = second;
+                form.Size = new Size(1000, 700);
+                tabs.SelectedTab = first;
+                Application.DoEvents();
+
+                Assert.IsTrue(bar.Visible);
+                Assert.GreaterOrEqual(bar.Right,  grid.Width - 4);
+                Assert.GreaterOrEqual(bar.Bottom, grid.Height - 4);
+                form.Close();
+            }
+        }
+
         [Test]
         public void Debounce_Called_CallsBack()
         {

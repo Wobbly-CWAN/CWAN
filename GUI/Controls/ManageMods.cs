@@ -113,6 +113,8 @@ namespace CKAN.GUI
                 ModGrid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
                 ResizeColumnHeaders();
                 ModGrid.ColumnWidthChanged += (sender, e) => ResizeColumnHeaders();
+                // Mono leaves the scroll bars behind when the window is resized under a mod's page
+                Util.RelayoutWhenShown(ModGrid);
             }
         }
 
