@@ -34,6 +34,9 @@ namespace CKAN.GUI
                                  bool                 warnAdministrator = false)
         {
             Logging.Initialize();
+            // CWAN fork: before anything that can touch System.Drawing
+            MonoTextDpi.Apply();
+            MonoTextDpi.Restore();
 
             AppDomain.CurrentDomain.UnhandledException += UnhandledExceptionEventHandler;
             if (Platform.IsWindows)
