@@ -21,6 +21,8 @@ namespace CKAN.GUI
 
         private void StartDownloads(IReadOnlyCollection<GUIMod> modules)
         {
+            // CWAN fork: the page's title, not the last job's
+            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainDownloadWaitTitle);
             ShowWaitDialog();
             if (downloader != null)
             {

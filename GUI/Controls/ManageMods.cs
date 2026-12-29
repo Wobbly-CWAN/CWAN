@@ -1883,37 +1883,51 @@ namespace CKAN.GUI
             var registry = RegistryManager.Instance(currentInstance, repoData).registry;
             // The tiles follow once the new rows are in
             syncingSelection = true;
-            ModGrid.Rows.Clear();
-            var instName = currentInstance.Name;
-            var instGame = currentInstance.Game;
-            rows.AsParallel().ForAll(row =>
-                row.Visible = row.Tag is GUIMod gmod
-                && MainModList.IsVisible(gmod, currentInstance, registry));
-            ApplyHeaderGlyphs();
-            ModGrid.Rows.AddRange(Sort(rows.Where(row => row.Visible)).ToArray());
-
-            // CWAN fork: how many updates wait, on their tab
-            var updates = MainModList.CountModsByFilter(currentInstance, GUIModFilter.InstalledUpdateAvailable);
-            TabUpdatesButton.Text = updates > 0
-                ? string.Format(Properties.Resources.ManageModsTabUpdatesCount, updates)
-                : Properties.Resources.ManageModsTabUpdates;
-            TabBar.PerformLayout();
-
-            // Find and select the previously selected row
-            if (selected_mod != null)
+            try
             {
-                var selected_row = ModGrid.Rows.Cast<DataGridViewRow>()
-                    .FirstOrDefault(row => selected_mod.Identifier.Equals((row.Tag as GUIMod)?.Identifier));
-                if (selected_row != null)
+                ModGrid.Rows.Clear();
+                var instName = currentInstance.Name;
+                var instGame = currentInstance.Game;
+                rows.AsParallel().ForAll(row =>
+                    row.Visible = row.Tag is GUIMod gmod
+                    && MainModList.IsVisible(gmod, currentInstance, registry));
+                ApplyHeaderGlyphs();
+                ModGrid.Rows.AddRange(Sort(rows.Where(row => row.Visible)).ToArray());
+
+                // CWAN fork: how many updates wait, on their tab
+                var updates = MainModList.CountModsByFilter(currentInstance, GUIModFilter.InstalledUpdateAvailable);
+                TabUpdatesButton.Text = updates > 0
+                    ? string.Format(Properties.Resources.ManageModsTabUpdatesCount, updates)
+                    : Properties.Resources.ManageModsTabUpdates;
+                TabBar.PerformLayout();
+
+                // Find and select the previously selected row
+                if (selected_mod != null)
                 {
-                    ModGrid.CurrentCell = selected_row.Cells[scroll_col];
+                    var selected_row = ModGrid.Rows.Cast<DataGridViewRow>()
+                        .FirstOrDefault(row => selected_mod.Identifier.Equals((row.Tag as GUIMod)?.Identifier));
+                    if (selected_row != null)
+                    {
+                        ModGrid.CurrentCell = selected_row.Cells[scroll_col];
+                    }
                 }
             }
-            syncingSelection = false;
-            SyncTiles();
-            if (TilesShown && selected_mod != null)
+            finally
             {
-                TileView.EnsureVisible(TileView.Current);
+                syncingSelection = false;
+            }
+            SyncTiles();
+            if (TilesShown)
+            {
+                if (TileView.Current >= 0)
+                {
+                    TileView.EnsureVisible(TileView.Current);
+                }
+                else
+                {
+                    // Nothing selected: start at the top, as the table does
+                    TileView.ScrollToTop();
+                }
             }
         }
 

@@ -100,6 +100,11 @@ namespace CKAN.GUI
                 && Manager.Cache != null
                 && e?.Argument is (List<ModChange> changes, RelationshipResolverOptions options))
             {
+                // CWAN fork: name the page right away (the resources need the GUI thread)
+                Util.Invoke(this, () =>
+                {
+                    tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainInstallWaitTitle);
+                });
                 lastInstall = e.Argument as InstallArgument;
                 var cancelTokenSrc = new CancellationTokenSource();
                 Wait.OnCancel += () =>

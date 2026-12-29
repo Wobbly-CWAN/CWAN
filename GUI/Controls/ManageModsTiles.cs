@@ -37,17 +37,6 @@ namespace CKAN.GUI
             TileView.CurrentChanged += SelectRow;
             TileView.ButtonClicked    += TileButtonClicked;
             TileView.ContextRequested += (mod, at) => ShowModContextMenu(at);
-            if (Platform.IsMono)
-            {
-                // Mono sends the wheel to the focused control only
-                TileView.MouseEnter += (sender, e) =>
-                {
-                    if (!EditModSearches.ContainsFocus)
-                    {
-                        TileView.Focus();
-                    }
-                };
-            }
             // Typing a name works as in the list
             TileView.KeyPress += ModGrid_KeyPress;
             IconsChanged      += () => TileView.Invalidate();
@@ -69,6 +58,10 @@ namespace CKAN.GUI
                 ToolTip.SetToolTip(button, tip);
             }
         }
+
+        /// <summary>A wheel turn over the tiles that another control was sent</summary>
+        internal bool WheelOverTiles(IntPtr target, int delta)
+            => TilesShown && TileView.WheelFromElsewhere(target, MousePosition, delta);
 
         /// <summary>The player wants a queued change out of the queue</summary>
         internal event Action<ModChange>? UndoRequested;
@@ -118,6 +111,8 @@ namespace CKAN.GUI
                 var hadFocus = (TilesShown ? (Control)TileView : ModGrid).Focused;
                 var row      = ModGrid.CurrentRow;
                 TilesShown = tiles;
+                // The hidden grid would show its own tool tip for the current cell (.NET)
+                ModGrid.ShowCellToolTips = !tiles;
                 SuspendLayout();
                 // The incoming one first, so the parent never shows through
                 if (tiles)
@@ -133,6 +128,11 @@ namespace CKAN.GUI
                 ResumeLayout();
                 if (tiles)
                 {
+                    // The tiles show one current mod, so it's the only selected one
+                    if (ModGrid.SelectedRows.Count > 1 && row != null)
+                    {
+                        SelectRow(row);
+                    }
                     SyncTiles();
                     TileView.EnsureVisible(TileView.Current);
                 }

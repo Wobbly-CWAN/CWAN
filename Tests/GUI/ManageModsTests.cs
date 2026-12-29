@@ -1401,25 +1401,99 @@ namespace Tests.GUI
             });
         }
 
-        // Mono sends the wheel to the focused control only
+        // CWAN fork: a changed list opens at its top, unless the current mod is still in it
+        [TestCase("M0", false, false),
+         TestCase("M",  true,  false),
+         TestCase("M",  false, true)]
+        [Category("Display")]
+        public void UpdateFilters_Tiles_TopWhenTheCurrentModIsGone(string search, bool stays,
+                                                                   bool noneSelected)
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                list.ModFiltersUpdated +=
+                    (Action)Delegate.CreateDelegate(typeof(Action), manageMods, "UpdateFilters");
+                using (var form = new Form() { ClientSize = new Size(300, 250) })
+                {
+                    manageMods.Dock = DockStyle.Fill;
+                    form.Controls.Add(manageMods);
+                    form.Show();
+                    Application.DoEvents();
+                    var tiles = Field<ModTileView>(manageMods, "TileView");
+                    var grid  = Column(manageMods, "Installed").DataGridView!;
+                    manageMods.SetView(true);
+                    var row = grid.Rows.Cast<DataGridViewRow>()
+                                       .Single(r => ((GUIMod)r.Tag!).Identifier == "M15");
+                    grid.CurrentCell = row.Cells[((DataGridViewColumn)Field<DataGridViewColumn>(manageMods, "ModName")).Index];
+                    tiles.EnsureVisible(tiles.ItemCount - 1);
+                    Assert.Greater(tiles.ScrollValue, 0);
+                    if (noneSelected)
+                    {
+                        grid.CurrentCell = null;
+                    }
+
+                    manageMods.Filter(new SavedSearch() { Values = new List<string>() { search } }, false);
+                    Application.DoEvents();
+
+                    if (stays)
+                    {
+                        Assert.AreEqual("M15", tiles.CurrentMod?.Identifier);
+                        var tile = tiles.PartBounds(tiles.Current, TilePart.Tile);
+                        Assert.IsTrue(tile.Bottom > 0 && tile.Top < tiles.ClientSize.Height, tile.ToString());
+                    }
+                    else
+                    {
+                        // The grid may make its first row current; the list still opens at its top
+                        Assert.AreEqual(0, tiles.ScrollValue);
+                    }
+                    form.Close();
+                }
+            },
+            moreMods: Enumerable.Range(1, 20)
+                                .Select(i => $@"{{ ""identifier"": ""M{i:00}"", ""version"": ""1.0"" }}")
+                                .ToArray());
+        }
+
+        // CWAN fork: the hidden grid shows no tool tips over the tiles
         [Test]
         [Category("Display")]
-        public void MouseEnter_Tiles_FocusOnMonoUnlessSearching()
+        public void SetView_GridToolTipsOnlyInTheTable()
         {
-            Assume.That(Platform.IsMono);
             WithTiles((manageMods, list, grid, tiles) =>
             {
                 manageMods.SetView(true);
-                var enter = typeof(Control).GetMethod("OnMouseEnter",
-                                                      BindingFlags.NonPublic | BindingFlags.Instance)!;
-                manageMods.FocusSearch();
-                Application.DoEvents();
-                enter.Invoke(tiles, new object[] { EventArgs.Empty });
-                Assert.IsFalse(tiles.Focused);
+                Assert.IsFalse(grid.ShowCellToolTips);
+                manageMods.SetView(false);
+                Assert.IsTrue(grid.ShowCellToolTips);
+            });
+        }
 
-                Field<BarButton>(manageMods, "TabAllButton").Focus();
-                enter.Invoke(tiles, new object[] { EventArgs.Empty });
-                Assert.IsTrue(tiles.Focused);
+        // CWAN fork: the wheel goes to the tiles only while they're shown
+        [Test]
+        [Category("Display")]
+        public void WheelOverTiles_TableShown_False()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                Assert.IsFalse(manageMods.WheelOverTiles(IntPtr.Zero, -120));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void SetViewTiles_SeveralRowsSelected_OnlyTheCurrentStays()
+        {
+            WithTiles((manageMods, list, grid, tiles) =>
+            {
+                grid.CurrentCell = grid.Rows[0].Cells[grid.CurrentCell?.ColumnIndex ?? 1];
+                grid.Rows[0].Selected = true;
+                grid.Rows[1].Selected = true;
+                Assert.AreEqual(2, grid.SelectedRows.Count);
+
+                manageMods.SetView(true);
+
+                Assert.AreEqual(1, grid.SelectedRows.Count);
+                Assert.AreSame(tiles.CurrentMod, grid.SelectedRows[0].Tag);
             });
         }
 
@@ -1508,6 +1582,9 @@ namespace Tests.GUI
                 manageMods.SetView(true);
                 var undone = new List<ModChange>();
                 manageMods.UndoRequested += undone.Add;
+                // Far apart, else the second is a double click's
+                var now = 0L;
+                tiles.Clock = () => now += 10000;
                 ClickTile(tiles, "Kit", TilePart.Left);
                 var model = QueueModel.Build(manageMods.PendingChangeSet, null,
                                              Array.Empty<ModuleLabel>(), null,

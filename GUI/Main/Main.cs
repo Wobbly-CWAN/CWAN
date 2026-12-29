@@ -1069,6 +1069,7 @@ namespace CKAN.GUI
         private const int WM_XBUTTONDOWN = 0x20b;
         private const int MK_XBUTTON1    = 0x20;
         private const int MK_XBUTTON2    = 0x40;
+        private const int WM_MOUSEWHEEL  = 0x020A;
 
         public bool PreFilterMessage(ref Message m)
         {
@@ -1095,6 +1096,16 @@ namespace CKAN.GUI
                                 ManageMods.NavGoForward();
                             }
                             break;
+                    }
+                    break;
+
+                case WM_MOUSEWHEEL:
+                    // CWAN fork: the wheel scrolls the tiles under the pointer, whatever has the focus
+                    // (Mono sends it to the focused control, Windows may too)
+                    if (ActiveForm == this
+                        && ManageMods.WheelOverTiles(m.HWnd, (short)((m.WParam.ToInt64() >> 16) & 0xffff)))
+                    {
+                        return true;
                     }
                     break;
             }

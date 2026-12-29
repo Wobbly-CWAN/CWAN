@@ -149,6 +149,8 @@ namespace Tests.GUI
             {
                 var clicks = new List<TileButton>();
                 view.ButtonClicked += (mod, button) => clicks.Add(button);
+                var now = 0L;
+                view.Clock = () => now += 10000;
 
                 foreach (var part in new TilePart[] { TilePart.Name, TilePart.Left, TilePart.Right })
                 {
@@ -187,6 +189,10 @@ namespace Tests.GUI
                 Offer(view, installed, update);
                 var clicks = new List<TileButton>();
                 view.ButtonClicked += (mod, button) => clicks.Add(button);
+
+                // Far apart, else the second is a double click's
+                var now = 0L;
+                view.Clock = () => now += 10000;
 
                 Click(view, Middle(view.PartBounds(0, TilePart.Left)));
                 Click(view, Middle(view.PartBounds(0, TilePart.Right)));
@@ -303,6 +309,118 @@ namespace Tests.GUI
                     Click(view, at);
                     CollectionAssert.AreEqual(new TileButton[] { TileButton.Details }, pressed);
                 }
+            });
+        }
+
+        // CWAN fork: the second half of a double click and a held key do nothing
+        [Test]
+        [Category("Display")]
+        public void Tile_DoubleClickOnButton_ActsOnce()
+        {
+            WithButtons(2, false, (view, clicks) =>
+            {
+                var now = 0L;
+                view.Clock = () => now;
+                var at = Middle(view.PartBounds(0, TilePart.Left));
+
+                Click(view, at);
+                Click(view, at);
+                Assert.AreEqual(1, clicks.Count);
+
+                now += SystemInformation.DoubleClickTime;
+                Click(view, at);
+                Assert.AreEqual(2, clicks.Count);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Tile_QuickClickOnAnotherTile_Counts()
+        {
+            WithButtons(2, false, (view, clicks) =>
+            {
+                view.Clock = () => 0;
+
+                Click(view, Middle(view.PartBounds(0, TilePart.Left)));
+                Click(view, Middle(view.PartBounds(1, TilePart.Left)));
+
+                Assert.AreEqual(2, clicks.Count);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Tile_BodyClickRightAfterButton_OpensDetails()
+        {
+            WithButtons(1, false, (view, clicks) =>
+            {
+                view.Clock = () => 0;
+
+                Click(view, Middle(view.PartBounds(0, TilePart.Left)));
+                Click(view, Middle(view.PartBounds(0, TilePart.Picture)));
+
+                CollectionAssert.AreEqual(new TileButton[] { TileButton.Install, TileButton.Details }, clicks);
+            });
+        }
+
+        [TestCase(false, Keys.Space),
+         TestCase(true,  Keys.Delete)]
+        [Category("Display")]
+        public void Tile_KeyHeld_ActsOnce(bool installed, Keys key)
+        {
+            WithButtons(1, installed, (view, clicks) =>
+            {
+                var now = 0L;
+                view.Clock   = () => now;
+                view.Current = 0;
+
+                for (var i = 0; i < 5; ++i, now += 30)
+                {
+                    Press(view, key);
+                }
+                Assert.AreEqual(1, clicks.Count);
+
+                now += SystemInformation.DoubleClickTime + 100;
+                Press(view, key);
+                Assert.AreEqual(2, clicks.Count);
+            });
+        }
+
+        // CWAN fork: the wheel sent to another control while the pointer is over the tiles
+        [Test]
+        [Category("Display")]
+        public void WheelFromElsewhere_OnlyOverTheTiles()
+        {
+            WithView(30, (view, form) =>
+            {
+                var inside  = view.PointToScreen(new Point(20, 20));
+                var outside = view.PointToScreen(new Point(-20, 20));
+
+                Assert.IsFalse(view.WheelFromElsewhere(view.Handle, inside, -120));
+                Assert.IsFalse(view.WheelFromElsewhere(IntPtr.Zero, outside, -120));
+                Assert.AreEqual(0, view.ScrollValue);
+                Assert.IsTrue(view.WheelFromElsewhere(IntPtr.Zero, inside, -120));
+                Assert.Greater(view.ScrollValue, 0);
+
+                view.ScrollToTop();
+                Assert.AreEqual(0, view.ScrollValue);
+                view.Enabled = false;
+                Assert.IsFalse(view.WheelFromElsewhere(IntPtr.Zero, inside, -120));
+                view.Enabled = true;
+                view.Visible = false;
+                Assert.IsFalse(view.WheelFromElsewhere(IntPtr.Zero, inside, -120));
+            });
+        }
+
+        private static void WithButtons(int count, bool installed,
+                                        Action<ModTileView, List<TileButton>> test)
+        {
+            WithView(count, (view, form) =>
+            {
+                Offer(view, installed, false);
+                var clicks = new List<TileButton>();
+                view.ButtonClicked += (mod, button) => clicks.Add(button);
+                test(view, clicks);
             });
         }
 

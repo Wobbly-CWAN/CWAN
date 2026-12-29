@@ -48,6 +48,8 @@ namespace CKAN.GUI
             AccessibleRole = AccessibleRole.List;
             AccessibleName = Properties.Resources.ModTilesName;
             this.ScaleFontsNoHandle();
+            // Scaling may already have made one through OnFontChanged
+            boldFont?.Dispose();
             boldFont = new Font(Font, FontStyle.Bold);
             layout   = TileLayout.Measure(0, 0, scale, Font.Height, iconSize, 0);
         }
@@ -99,6 +101,25 @@ namespace CKAN.GUI
                 iconSize = value;
                 Relayout();
             }
+        }
+
+        /// <summary>Milliseconds; tests replace it</summary>
+        internal Func<long> Clock = () => DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+        private string? lastPressId;
+        private long    lastPressAt = long.MinValue / 2;
+
+        /// <summary>
+        /// The second half of a double click, or a key held down: the buttons have changed under the
+        /// pointer by then, so it would do something the player didn't ask for
+        /// </summary>
+        private bool Repeated(GUIMod mod)
+        {
+            var now   = Clock();
+            var again = lastPressId == mod.Identifier
+                        && now - lastPressAt < SystemInformation.DoubleClickTime;
+            lastPressId = mod.Identifier;
+            lastPressAt = now;
+            return again;
         }
 
         public void SetItems(IReadOnlyList<GUIMod> mods)
@@ -184,6 +205,8 @@ namespace CKAN.GUI
             ScrollTo(value);
         }
 
+        public void ScrollToTop() => ScrollTo(0);
+
         /// <summary>Where a part of a tile is, in client coordinates</summary>
         internal Rectangle PartBounds(int index, TilePart part)
         {
@@ -259,6 +282,11 @@ namespace CKAN.GUI
 
         private int TextWidth(string text)
             => TextRenderer.MeasureText(text, Font, Size.Empty, textSize).Width;
+
+        /// <summary>The name with our own "…" if it's too long, as Mono draws none for bold text</summary>
+        private string CutName(string name, int width)
+            => TileText.OneLine(name, t => TextRenderer.MeasureText(t, boldFont, Size.Empty, textSize).Width,
+                                width);
 
         /// <summary>The places of a tile's parts; for Update, the short text decides the room</summary>
         private TileParts PartsOf(Rectangle tile, TileInfo? info)
@@ -396,7 +424,8 @@ namespace CKAN.GUI
             {
                 g.DrawImage(icon, parts.Icon);
             }
-            TextRenderer.DrawText(g, info?.Name ?? mod.Name, boldFont, parts.Name, palette.Text,
+            TextRenderer.DrawText(g, CutName(info?.Name ?? mod.Name, parts.Name.Width), boldFont,
+                                  parts.Name, palette.Text,
                                   textFlags | TextFormatFlags.NoPadding);
             if (info != null)
             {
@@ -404,13 +433,13 @@ namespace CKAN.GUI
                 {
                     var lines  = TileText.TwoLines(info.Abstract, TextWidth, parts.Abstract.Width);
                     var lineH  = parts.Abstract.Height / 2;
-                    var line   = new Rectangle(parts.Abstract.X, parts.Abstract.Y,
-                                               parts.Abstract.Width, lineH);
-                    TextRenderer.DrawText(g, lines.First, Font, line, palette.Dim,
-                                          textFlags | TextFormatFlags.NoPadding);
+                    // Top aligned with spare height, so that Mono keeps the descenders
+                    var line   = new Rectangle(parts.Abstract.X, parts.Abstract.Y, parts.Abstract.Width,
+                                               lineH + (int)Math.Round(4 * scale));
+                    var flags  = (textFlags & ~TextFormatFlags.VerticalCenter) | TextFormatFlags.NoPadding;
+                    TextRenderer.DrawText(g, lines.First, Font, line, palette.Dim, flags);
                     line.Y += lineH;
-                    TextRenderer.DrawText(g, lines.Second, Font, line, palette.Dim,
-                                          textFlags | TextFormatFlags.NoPadding);
+                    TextRenderer.DrawText(g, lines.Second, Font, line, palette.Dim, flags);
                 }
                 PaintBand(g, palette, info, parts.Band, pad);
                 PaintButton(g, palette, info, info.Left,  index, TilePart.Left,  parts.Left);
@@ -494,7 +523,8 @@ namespace CKAN.GUI
             }
             var text = band;
             text.Inflate(-pad, 0);
-            TextRenderer.DrawText(g, info.Status, Font, text, fore, textFlags | TextFormatFlags.NoPadding);
+            TextRenderer.DrawText(g, TileText.OneLine(info.Status, TextWidth, text.Width), Font, text, fore,
+                                  textFlags | TextFormatFlags.NoPadding);
         }
 
         private void PaintButton(Graphics g, TilePalette palette, TileInfo info,
@@ -526,7 +556,9 @@ namespace CKAN.GUI
             {
                 text = info.UpdateLong;
             }
-            TextRenderer.DrawText(g, text, Font, bounds, fore,
+            TextRenderer.DrawText(g, TileText.OneLine(text, TextWidth,
+                                                      bounds.Width - (int)Math.Round(8 * scale)),
+                                  Font, bounds, fore,
                                   textFlags | TextFormatFlags.HorizontalCenter);
         }
 
@@ -585,9 +617,31 @@ namespace CKAN.GUI
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             base.OnMouseWheel(e);
+            // Mono's wheel message has the position relative to another window, not e.Location
+            Wheel(e.Delta, PointToClient(MousePosition));
+        }
+
+        private void Wheel(int delta, Point client)
+        {
             var step = Math.Max((int)Math.Round(48 * scale), layout.TileH / 3);
-            ScrollTo(scroll.Value - (int)Math.Round(e.Delta / 120.0 * step));
-            SetHot(HitTest(e.Location));
+            ScrollTo(scroll.Value - (int)Math.Round(delta / 120.0 * step));
+            SetHot(HitTest(client));
+        }
+
+        /// <summary>A wheel turn that was sent to another control while the pointer is over the tiles</summary>
+        internal bool WheelFromElsewhere(IntPtr target, Point screen, int delta)
+        {
+            if (!IsHandleCreated || !Visible || !Enabled || target == Handle)
+            {
+                return false;
+            }
+            var at = PointToClient(screen);
+            if (!ClientRectangle.Contains(at))
+            {
+                return false;
+            }
+            Wheel(delta, at);
+            return true;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
@@ -635,8 +689,8 @@ namespace CKAN.GUI
                     return info.StatusTip;
 
                 case TilePart.Name:
-                    var width = TextRenderer.MeasureText(info.Name, boldFont, Size.Empty, textSize).Width;
-                    return width > PartBounds(hit.Index, TilePart.Name).Width ? info.Name : "";
+                    return CutName(info.Name, PartBounds(hit.Index, TilePart.Name).Width) != info.Name
+                               ? info.Name : "";
 
                 case TilePart.Edition:
                     return info.EditionTip;
@@ -708,6 +762,17 @@ namespace CKAN.GUI
             }
         }
 
+        protected override void OnMouseCaptureChanged(EventArgs e)
+        {
+            base.OnMouseCaptureChanged(e);
+            // A drag that lost the mouse (Alt+Tab) must not go on
+            if (dragFrom != null && !Capture)
+            {
+                dragFrom = null;
+                Invalidate();
+            }
+        }
+
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
@@ -737,6 +802,10 @@ namespace CKAN.GUI
                 TilePart.Right => info?.Right ?? TileButton.Details,
                 _              => TileButton.Details,
             };
+            if (hit.Part is TilePart.Left or TilePart.Right && Repeated(mod))
+            {
+                return;
+            }
             ButtonClicked?.Invoke(mod, button);
         }
 
@@ -823,15 +892,16 @@ namespace CKAN.GUI
         {
             if (CurrentMod is GUIMod mod && InfoSource?.Invoke(mod) is TileInfo info)
             {
-                if (key == Keys.Space
-                    && info.Left is TileButton.Install or TileButton.Update or TileButton.Undo)
+                var button = key == Keys.Space
+                             && info.Left is TileButton.Install or TileButton.Update or TileButton.Undo
+                                 ? info.Left
+                           : key == Keys.Delete
+                             && (info.Left == TileButton.Remove || info.Right == TileButton.Remove)
+                                 ? TileButton.Remove
+                                 : TileButton.None;
+                if (button != TileButton.None && !Repeated(mod))
                 {
-                    ButtonClicked?.Invoke(mod, info.Left);
-                }
-                else if (key == Keys.Delete
-                         && (info.Left == TileButton.Remove || info.Right == TileButton.Remove))
-                {
-                    ButtonClicked?.Invoke(mod, TileButton.Remove);
+                    ButtonClicked?.Invoke(mod, button);
                 }
             }
         }
