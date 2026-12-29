@@ -28,6 +28,14 @@ namespace CKAN.GUI
             MetadataModuleDescriptionTextBox.ScaleFonts();
             Contents.OnDownloadClick += gmod => OnDownloadClick?.Invoke(gmod);
             Relationships.ModuleDoubleClicked += mod => ModuleDoubleClicked?.Invoke(mod);
+            // CWAN fork: the scroll bar coming or going can wrap the Metadata values differently
+            Metadata.WantedHeightChanged += () =>
+            {
+                if (wide && IsHandleCreated && !IsDisposed)
+                {
+                    BeginInvoke(new Action(FitDescription));
+                }
+            };
             tagsLabelsLinkList.ShowHideTag += t => ShowHideTag?.Invoke(t);
             tagsLabelsLinkList.AddRemoveModuleLabel += l => AddRemoveModuleLabel?.Invoke(l);
             // CWAN fork (D47)
@@ -138,6 +146,10 @@ namespace CKAN.GUI
                     }
                     break;
             }
+            if (wide)
+            {
+                FitDescription();
+            }
         }
 
         // When switching tabs ensure that the resulting tab is updated.
@@ -158,6 +170,33 @@ namespace CKAN.GUI
                            // CWAN fork (D112): measuring comes out short for longer texts,
                            // so count the lines the text box really made
                            (tb.GetLineFromCharIndex(tb.TextLength) + 1) * tb.Font.Height);
+
+        // CWAN fork: what the open tab needs, tab strip included. 0 = the usual 15 lines will do
+        private int TabNeed()
+        {
+            var page  = ModInfoTabControl.SelectedTab;
+            var inner = page?.Name switch
+            {
+                "MetadataTabPage" => Metadata.WantedHeight,
+                "VersionsTabPage" => Versions.WantedHeight,
+                _                 => 0,
+            };
+            return page == null || inner == 0
+                ? 0
+                : inner + page.Padding.Vertical
+                  + Math.Max(0, ModInfoTabControl.Height - ModInfoTabControl.DisplayRectangle.Height);
+        }
+
+        /// <summary>CWAN fork: wheel steps for the details page, three lines each</summary>
+        internal void ScrollPage(int delta)
+        {
+            if (!wide || !VScroll || delta == 0)
+            {
+                return;
+            }
+            var y = -AutoScrollPosition.Y - Math.Sign(delta) * 3 * MetadataModuleDescriptionTextBox.Font.Height;
+            AutoScrollPosition = new Point(0, Math.Max(0, y));
+        }
 
         /// <summary>
         /// CWAN fork (D112): give the description the height it needs, but leave room for the tabs.
@@ -213,6 +252,7 @@ namespace CKAN.GUI
                                           * box.Font.Height));
             if (wide)
             {
+                tabsGood  = Math.Max(tabsGood, TabNeed());
                 // CWAN fork: the page scrolls rather than squeeze the tabs or drop its pictures
                 var top   = ModInfoTable.GetRowHeights().Take(3).Sum() + box.Margin.Vertical;
                 strip     = stripWanted;

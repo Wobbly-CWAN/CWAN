@@ -52,6 +52,10 @@ namespace CKAN.GUI
 
         private readonly Label NotNewestLabel;
 
+        /// <summary>CWAN fork: caption, legend and a list of header plus three rows</summary>
+        internal int WantedHeight => Padding.Vertical + OverallSummaryLabel.Height + LabelTable.Height
+                                     + 6 * VersionsListView.Font.Height;
+
         /// <summary>
         /// Make the ListView redraw itself.
         /// Works around a problem where the headers aren't drawn when this tab activates.

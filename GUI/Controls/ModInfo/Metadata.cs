@@ -21,7 +21,13 @@ namespace CKAN.GUI
             InitializeComponent();
             ToolTip.ScaleFonts();
             staticRowCount = MetadataTable.RowCount;
+            MetadataTable.SizeChanged += (sender, e) => WantedHeightChanged?.Invoke();
         }
+
+        /// <summary>CWAN fork: height the rows need, so the details page can make room for them</summary>
+        internal int WantedHeight => MetadataTable.GetRowHeights().Sum()
+                                     + MetadataTable.Padding.Vertical + Padding.Vertical;
+        internal event Action? WantedHeightChanged;
 
         public void UpdateModInfo(GUIMod gui_module)
         {

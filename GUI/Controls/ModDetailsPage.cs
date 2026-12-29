@@ -154,6 +154,21 @@ namespace CKAN.GUI
         }
         #endif
 
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            // CWAN fork: Mono sends the wheel to the focused control, and the header isn't inside Info.
+            // With the focus inside Info, Info has scrolled already.
+            if (!Info.ContainsFocus && !(e is HandledMouseEventArgs { Handled: true }))
+            {
+                Info.ScrollPage(e.Delta);
+                if (e is HandledMouseEventArgs handled)
+                {
+                    handled.Handled = true;
+                }
+            }
+            base.OnMouseWheel(e);
+        }
+
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             switch (keyData)

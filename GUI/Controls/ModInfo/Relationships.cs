@@ -34,7 +34,15 @@ namespace CKAN.GUI
             ToolTip.ScaleFonts();
 
             DependsGraphTree.BeforeExpand += BeforeExpand;
+            // CWAN fork: on Windows the double click event names the node under the pointer at button-up,
+            // after the tree has expanded or collapsed and maybe scrolled. Remember the one that was pressed.
+            DependsGraphTree.MouseDown += (sender, e) =>
+                doubleClicked = e.Button == MouseButtons.Left && e.Clicks == 2
+                    ? DependsGraphTree.GetNodeAt(e.Location)
+                    : null;
         }
+
+        private TreeNode? doubleClicked;
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public GUIMod? SelectedModule
@@ -70,7 +78,9 @@ namespace CKAN.GUI
 
         private void DependsGraphTree_NodeMouseDoubleClick(object sender, TreeNodeMouseClickEventArgs e)
         {
-            if (e.Node?.Tag is CkanModule module)
+            var node = doubleClicked ?? e.Node;
+            doubleClicked = null;
+            if (node?.TreeView == DependsGraphTree && node.Tag is CkanModule module)
             {
                 ModuleDoubleClicked?.Invoke(module);
             }

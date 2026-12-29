@@ -112,6 +112,38 @@ namespace Tests.GUI
         }
 
         [Test]
+        public void Page_ShortWindow_MetadataShowsEveryRow()
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(700, 260));
+                page.SelectedModule = mod;
+                page.Info.SwitchTab("MetadataTabPage");
+                Application.DoEvents();
+                var metadata = (Metadata)Descendants(page.Info).First(c => c is Metadata);
+                var table    = (TableLayoutPanel)Descendants(metadata).First(c => c.Name == "MetadataTable");
+
+                Assert.GreaterOrEqual(metadata.ClientSize.Height,
+                                      table.GetRowHeights().Sum() + table.Padding.Vertical);
+            });
+        }
+
+        [Test]
+        public void Page_ShortWindow_VersionsKeepsItsList()
+        {
+            WithPage((page, mod) =>
+            {
+                Resize(page, new Size(700, 260));
+                page.SelectedModule = mod;
+                page.Info.SwitchTab("VersionsTabPage");
+                Application.DoEvents();
+                var list = Descendants(page.Info).First(c => c.Name == "VersionsListView");
+
+                Assert.GreaterOrEqual(list.Height, 5 * list.Font.Height);
+            });
+        }
+
+        [Test]
         public void Page_TallWindow_NoScroll()
         {
             WithPage((page, mod) =>
@@ -217,8 +249,11 @@ namespace Tests.GUI
 
         private static void WithPage(Action<ModDetailsPage, GUIMod> test)
         {
+            // Links enough that the Metadata tab needs more than 15 lines
+            var json = TestData.DogeCoinFlag_101().Replace(@"""resources"": {",
+                @"""resources"": { ""repository"": ""https://example.com/repo"", ""bugtracker"": ""https://example.com/bugs"",");
             using (var inst     = new DisposableKSP())
-            using (var repo     = new TemporaryRepository(TestData.DogeCoinFlag_101()))
+            using (var repo     = new TemporaryRepository(json))
             using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
             using (var regMgr   = RegistryManager.Instance(inst.KSP, repoData.Manager,
                                                            new Repository[] { repo.repo }))
@@ -227,7 +262,7 @@ namespace Tests.GUI
             using (var form     = new Form() { ClientSize = new Size(700, 500) })
             using (var page     = new ModDetailsPage() { Dock = DockStyle.Fill })
             {
-                var mod = new GUIMod(CkanModule.FromJson(TestData.DogeCoinFlag_101()), repoData.Manager,
+                var mod = new GUIMod(CkanModule.FromJson(json), repoData.Manager,
                                      regMgr.registry, inst.KSP.StabilityToleranceConfig, inst.KSP,
                                      cache, null, false, false);
                 form.Controls.Add(page);
