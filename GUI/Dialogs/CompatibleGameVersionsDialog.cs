@@ -52,6 +52,38 @@ namespace CKAN.GUI
             SortAndAddVersionsToList(knownVersions,                compatibleVersions);
         }
 
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            ClearSelectionButton.SizeChanged += (sender, args) => MakeRoomForClearSelection();
+            MakeRoomForClearSelection();
+        }
+
+        /// <summary>
+        /// CWAN fork: large text makes "Clear selection" wider, over what is right of it
+        /// </summary>
+        private void MakeRoomForClearSelection()
+        {
+            var dx = ClearSelectionButton.Right + (int)Math.Round(6 * Util.ScaleOf(this))
+                     - AddVersionLabel.Left;
+            if (dx <= 0)
+            {
+                return;
+            }
+            var box       = AddVersionToListTextBox.Bounds;
+            var add       = AddVersionToListButton.Left;
+            var overshoot = AddVersionToListButton.Right + dx - MainContentsPanel.ClientSize.Width;
+            if (overshoot > 0)
+            {
+                Width += overshoot;
+            }
+            // After widening, which moves what is anchored to the right
+            AddVersionLabel.Left        += dx;
+            AddVersionToListTextBox.SetBounds(box.X + dx, AddVersionToListTextBox.Top,
+                                              box.Width, AddVersionToListTextBox.Height);
+            AddVersionToListButton.Left  = add + dx;
+        }
+
         /// <summary>
         /// Open the user guide when the user presses F1
         /// </summary>

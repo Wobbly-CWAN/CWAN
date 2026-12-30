@@ -52,6 +52,15 @@ namespace CKAN.GUI
                     column.Width        = newWidth;
                 }
             }
+            // Its width follows the font already, but a narrow one would wrap or cut its header
+            if (IconColumn != null)
+            {
+                IconColumn.Width = Math.Max(IconSize + 8,
+                                            TextRenderer.MeasureText(
+                                                IconColumn.HeaderText,
+                                                ModGrid.ColumnHeadersDefaultCellStyle.Font ?? ModGrid.Font).Width
+                                            + (int)Math.Round(12 * factor));
+            }
         }
 
         private int HeaderWidth(DataGridViewColumn column, float factor)

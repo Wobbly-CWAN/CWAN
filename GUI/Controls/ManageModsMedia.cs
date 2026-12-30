@@ -75,6 +75,7 @@ namespace CKAN.GUI
                 Visible      = false,
             };
             IconColumn.DefaultCellStyle.NullValue = ModMediaImages.Blank(iconSize, iconSize);
+            IconColumn.HeaderCell.Style.WrapMode  = DataGridViewTriState.False;
             IconColumn.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
             // Just before the name. Mono's grid ignores DisplayIndex, so the column itself goes there,
             // and ModList.MakeRow puts the icon cell at the same place.

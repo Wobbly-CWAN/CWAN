@@ -80,6 +80,12 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: the player agreed to update the held mods with this one</summary>
         public bool UpdateHeldToo { get; set; }
 
+        /// <summary>
+        /// CWAN fork: the player chose an older version of this mod over updating the held one,
+        /// so ticking it again doesn't ask again
+        /// </summary>
+        public bool OlderInsteadOfHeld { get; set; }
+
         /// <summary>CWAN fork: what a tick in the Update column asks for</summary>
         public CkanModule? ChosenUpdate => UpdateHeldToo ? HeldUpdate
                                                          : UpdateTarget ?? LatestCompatibleMod;

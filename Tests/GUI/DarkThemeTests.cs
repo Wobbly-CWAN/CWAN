@@ -197,7 +197,31 @@ namespace Tests.GUI
             }
         }
 
+        [TestCase(1.0f, 13),
+         TestCase(1.25f, 16),
+         TestCase(2.0f, 26)]
+        public void MonoBoxSide_Scales(float scale, int side)
+        {
+            Assert.AreEqual(side, DarkTheme.MonoBoxSide(scale));
+        }
+
         #if !NET10_0_OR_GREATER
+        [TestCase(1.0f,  false),
+         TestCase(1.25f, true)]
+        public void MonoWalk_LightDesktop_OnlyWhenScaled(float scale, bool walk)
+        {
+            var was = DarkTheme.MonoScale;
+            DarkTheme.MonoScale = () => scale;
+            try
+            {
+                Assert.AreEqual(walk, DarkTheme.MonoWalk);
+            }
+            finally
+            {
+                DarkTheme.MonoScale = was;
+            }
+        }
+
         [Test]
         public void SetCheckBoxes_NotActive_OnlyCheckBoxes()
         {

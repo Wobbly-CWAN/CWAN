@@ -52,6 +52,32 @@ namespace CKAN.GUI
         /// </summary>
         internal static bool MonoDark { get; private set; }
 
+        /// <summary>CWAN fork: the screen's scale on Mono; tests replace it</summary>
+        internal static Func<float> MonoScale = ScreenScale;
+
+        private static float? screenScale;
+
+        [ExcludeFromCodeCoverage]
+        private static float ScreenScale()
+        {
+            if (screenScale is not float scale)
+            {
+                using (var g = Graphics.FromHwnd(IntPtr.Zero))
+                {
+                    screenScale = scale = g.DpiX / 96f;
+                }
+            }
+            return scale;
+        }
+
+        private static bool MonoScaled => Platform.IsMono && MonoScale() > 1.01f;
+
+        /// <summary>
+        /// CWAN fork: whether we draw on Mono's controls: dark ticks and lines, and check boxes
+        /// that Mono would leave at their small size
+        /// </summary>
+        internal static bool MonoWalk => MonoDark || MonoScaled;
+
         private static readonly Dictionary<int, ImageList> monoChecks = new Dictionary<int, ImageList>();
 
         /// <summary>
@@ -224,7 +250,7 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: darken every window that opens from now on, modal ones too</summary>
         internal static void Watch()
         {
-            if (Active || MonoDark)
+            if (Active || MonoWalk)
             {
                 Application.Idle += (sender, e) =>
                 {
@@ -239,7 +265,7 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: darken a control, its children and the ones added later, once</summary>
         internal static void Apply(Control root)
         {
-            if (!(Active || MonoDark) || seen.TryGetValue(root, out _))
+            if (!(Active || MonoWalk) || seen.TryGetValue(root, out _))
             {
                 return;
             }
@@ -260,7 +286,7 @@ namespace CKAN.GUI
 
         private static void StyleOne(Control c)
         {
-            if (MonoDark)
+            if (MonoWalk)
             {
                 StyleOneMono(c);
                 return;
@@ -351,7 +377,7 @@ namespace CKAN.GUI
                     list.HandleCreated += OnHandle;
                 }
             }
-            if (c is TreeView tree)
+            if (MonoDark && c is TreeView tree)
             {
                 tree.LineColor = SystemColors.GrayText;
             }
@@ -412,6 +438,14 @@ namespace CKAN.GUI
                                         e.CellBounds.Y + content.Y - 1,
                                         content.Width + 1,
                                         content.Height + 1);
+                if (MonoScaled)
+                {
+                    // Mono's box stays small; ours grows around the same centre
+                    var side = Math.Min(MonoBoxSide(MonoScale()), e.CellBounds.Height - 2);
+                    box = new Rectangle(box.X + ((box.Width  - side) / 2),
+                                        box.Y + ((box.Height - side) / 2),
+                                        side, side);
+                }
                 using (var pen = new Pen(Mix(fore, back)))
                 {
                     e.Graphics.DrawRectangle(pen, box.X, box.Y, box.Width - 1, box.Height - 1);
@@ -430,6 +464,10 @@ namespace CKAN.GUI
             }
             e.Handled = true;
         }
+
+        /// <summary>CWAN fork: the side of a check box on Mono at a scale</summary>
+        internal static int MonoBoxSide(float scale)
+            => Math.Max(13, (int)Math.Round(13 * scale));
 
         /// <summary>CWAN fork: subclasses of the check box cell paint themselves</summary>
         internal static bool IsPlainCheckCell(Type type)
@@ -475,7 +513,14 @@ namespace CKAN.GUI
             // Without a handle the list only keeps a reference to each bitmap, and we dispose them
             _ = images.Handle;
             var m = Math.Max(1, s / 8);
-            var box = new Rectangle(m, m, s - 2 * m, s - 2 * m);
+            var side = s - 2 * m;
+            // On Mono the three kinds of check box are the same size
+            if (Platform.IsMono && dpi > 97)
+            {
+                side = Math.Min(s, MonoBoxSide(dpi / 96f));
+                m    = (s - side) / 2;
+            }
+            var box = new Rectangle(m, m, side, side);
             foreach (var isChecked in new bool[] { false, true })
             {
                 using (var bitmap = new Bitmap(s, s, PixelFormat.Format32bppArgb))

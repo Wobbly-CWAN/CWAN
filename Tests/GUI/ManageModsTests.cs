@@ -273,6 +273,73 @@ namespace Tests.GUI
             }
         }
 
+        // The box is set twice for one press: by us, then by the grid committing the current cell
+        [TestCase(false, false, "Install Multi 1.0",
+                  TestName = "HeldInstall_Tile_OlderInstead_AskedOnce"),
+         TestCase(true,  false, "Install Multi 1.0",
+                  TestName = "HeldInstall_Page_OlderInstead_AskedOnce"),
+         TestCase(false, true,  "Install Multi 2.0", "Update Kit 2.0",
+                  TestName = "HeldInstall_Tile_Yes_AskedOnce")]
+        [Category("Display")]
+        public void HeldInstall_AskedOnce(bool page, bool answer, params string[] expected)
+        {
+            var ask   = ManageMods.AskYesNo;
+            var asked = 0;
+            ManageMods.AskYesNo = (text, yes, no) =>
+            {
+                ++asked;
+                return answer;
+            };
+            try
+            {
+                WithWindow((manageMods, list, registry) =>
+                {
+                    using (var form = new Form() { ClientSize = new Size(900, 500) })
+                    {
+                        form.Controls.Add(manageMods);
+                        form.Show();
+                        Application.DoEvents();
+                        var multi = list.Modules.Single(m => m.Identifier == "Multi");
+                        var cell  = InstalledCell(manageMods, list, "Multi");
+                        cell.DataGridView!.CurrentCell = cell;
+                        void Tick(bool value)
+                        {
+                            if (page)
+                            {
+                                manageMods.SetInstalledBox(multi, value);
+                            }
+                            else
+                            {
+                                typeof(ManageMods).GetMethod("TileButtonClicked",
+                                                             BindingFlags.NonPublic | BindingFlags.Instance)!
+                                                  .Invoke(manageMods, new object[]
+                                                  {
+                                                      multi, value ? TileButton.Install : TileButton.Remove,
+                                                  });
+                            }
+                        }
+
+                        Tick(true);
+
+                        Assert.AreEqual(1, asked);
+                        CollectionAssert.AreEquivalent(expected,
+                                                       manageMods.PendingChangeSet.Select(Describe));
+
+                        Tick(false);
+                        Tick(true);
+
+                        Assert.AreEqual(2, asked);
+                        form.Controls.Remove(manageMods);
+                        form.Close();
+                    }
+                }, held: "Kit");
+            }
+            finally
+            {
+                ManageMods.AskYesNo = ask;
+            }
+        }
+
         [Test]
         [Category("Display")]
         public void VersionsTab_NeedsMissingMod_UntickedOthersStay()
@@ -996,6 +1063,27 @@ namespace Tests.GUI
                                    .Max(t => TextRenderer.MeasureText(t, update.DataGridView!.Font).Width);
                     Assert.GreaterOrEqual(update.Width, text + (int)Math.Round(20 * factor),
                                           $"factor {factor}");
+                }
+            }
+        }
+
+        [Test]
+        [Category("Display")]
+        public void ApplyColumnScale_IconColumn_FitsItsHeader()
+        {
+            using (var manageMods = new ManageMods())
+            {
+                var icon = Column(manageMods, "IconColumn");
+                foreach (var factor in new float[] { 1, 1.25f, 2 })
+                {
+                    manageMods.ApplyColumnScale(factor);
+
+                    var grid = icon.DataGridView!;
+                    var text = TextRenderer.MeasureText(icon.HeaderText,
+                                                        grid.ColumnHeadersDefaultCellStyle.Font
+                                                            ?? grid.Font).Width;
+                    Assert.GreaterOrEqual(icon.Width, text, $"factor {factor}");
+                    Assert.AreEqual(DataGridViewTriState.False, icon.HeaderCell.Style.WrapMode);
                 }
             }
         }

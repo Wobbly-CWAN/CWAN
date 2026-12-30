@@ -770,6 +770,7 @@ namespace CKAN.GUI
                                  : Properties.Resources.ManageModsUpdateNeedsHeldYes,
                 older != null ? string.Format(Properties.Resources.ManageModsInstallOlderInstead, older.version)
                               : Properties.Resources.ManageModsUpdateNeedsHeldNo);
+            gmod.OlderInsteadOfHeld = !gmod.UpdateHeldToo && older != null;
             return gmod.UpdateHeldToo || gmod.HasUpdate || older != null;
         }
 
@@ -1261,9 +1262,11 @@ namespace CKAN.GUI
                                     if (!nowChecked)
                                     {
                                         gmod.UpdateHeldToo &= gmod.IsInstalled;
+                                        gmod.OlderInsteadOfHeld = false;
                                     }
                                     else if (!freezeChangeSet
                                              && gmod is { HeldInstall: true, UpdateHeldToo: false }
+                                             && !gmod.OlderInsteadOfHeld
                                              // Not if an older version was picked in the Versions tab
                                              && (!gmod.PickedByHand || PickNeedsHeld(gmod))
                                              && !AskHeldUpdate(gmod))

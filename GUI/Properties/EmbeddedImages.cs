@@ -22,22 +22,22 @@ namespace CKAN.GUI
                                                        ? new Icon(s)
                                                        : null;
 
-        public static Bitmap alert                => get("alert", Platform.IsWindows);
+        public static Bitmap alert                => get("alert", true);
         public static Bitmap apply                => get("apply");
         public static Bitmap backward             => get("backward");
-        public static Bitmap ballot               => get("ballot", Platform.IsWindows);
+        public static Bitmap ballot               => get("ballot", true);
         public static Bitmap checkAll             => get("checkAll", true);
         public static Bitmap checkRecommendations => get("checkRecommendations", true);
         public static Bitmap checkSuggestions     => get("checkSuggestions", true);
         public static Bitmap collapseAll          => get("collapseAll", true);
         public static Bitmap delete               => get("delete", true);
         public static Bitmap expandAll            => get("expandAll", true);
-        public static Bitmap file                 => get("file", Platform.IsWindows);
+        public static Bitmap file                 => get("file", true);
         public static Bitmap filter               => get("filter");
-        public static Bitmap folder               => get("folder", Platform.IsWindows);
-        public static Bitmap folderZip            => get("folderZip", Platform.IsWindows);
+        public static Bitmap folder               => get("folder", true);
+        public static Bitmap folderZip            => get("folderZip", true);
         public static Bitmap forward              => get("forward");
-        public static Bitmap info                 => get("info", Platform.IsWindows);
+        public static Bitmap info                 => get("info", true);
         public static Bitmap ksp                  => get("ksp");
         public static Bitmap refresh              => get("refresh");
         public static Bitmap refreshStale         => get("refreshStale");
@@ -45,11 +45,11 @@ namespace CKAN.GUI
         public static Bitmap resetCollapse        => get("resetCollapse", true);
         public static Bitmap search               => get("search");
         public static Bitmap settings             => get("settings");
-        public static Bitmap smile                => get("smile", Platform.IsWindows);
-        public static Bitmap star                 => get("star", Platform.IsWindows);
+        public static Bitmap smile                => get("smile", true);
+        public static Bitmap star                 => get("star", true);
         public static Bitmap stop                 => get("stop");
         public static Bitmap textClear            => get("textClear");
-        public static Bitmap thumbup              => get("thumbup", Platform.IsWindows);
+        public static Bitmap thumbup              => get("thumbup", true);
         public static Bitmap triToggleBoth        => get("triToggleBoth");
         public static Bitmap triToggleNo          => get("triToggleNo");
         public static Bitmap triToggleYes         => get("triToggleYes");
