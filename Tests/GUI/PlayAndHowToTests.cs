@@ -426,6 +426,14 @@ namespace Tests.GUI
                                          .Invoke(link, new object[] { true });
                     Assert.IsTrue(link.Pressed);
                     Assert.GreaterOrEqual(DrawnContrast(strip, link), 4.5, "pressed");
+                    typeof(ToolStripItem).GetMethod("Push", BindingFlags.Instance | BindingFlags.NonPublic)!
+                                         .Invoke(link, new object[] { false });
+                    link.Select();
+                    Assert.IsTrue(link.Selected);
+                    var own = (DarkTheme.LinkColor.GetLuminance() + 0.05)
+                              / (strip.BackColor.GetLuminance() + 0.05);
+                    Assert.That(DrawnContrast(strip, link), Is.InRange(4.5, own + 0.3),
+                                "the same colour under the mouse and the keyboard, not white");
                     form.Close();
                 }
             }
@@ -442,7 +450,8 @@ namespace Tests.GUI
             {
                 strip.DrawToBitmap(bitmap, new Rectangle(Point.Empty, strip.Size));
                 var at   = item.Bounds;
-                var back = bitmap.GetPixel(at.Left, at.Top).GetLuminance();
+                // Inside the frame a selected link has
+                var back = bitmap.GetPixel(at.Left + 1, at.Top + 1).GetLuminance();
                 return Enumerable.Range(at.Left, at.Width)
                                  .SelectMany(x => Enumerable.Range(at.Top, at.Height)
                                                             .Select(y => bitmap.GetPixel(x, y).GetLuminance()))
@@ -465,6 +474,8 @@ namespace Tests.GUI
 
                 Assert.AreEqual("Xbox app", items[0].Text);
                 Assert.AreEqual(own, ((ToolStripMenuItem)items[0]).Tag, "Play still runs the command");
+                Assert.AreEqual("", ((ToolStripMenuItem)items[0]).ToolTipText, "no command to read");
+                Assert.AreEqual(own + " -windowed", ((ToolStripMenuItem)items[1]).ToolTipText);
                 Assert.AreEqual($"Xbox: {own} -windowed", items[1].Text, "a changed one stays as it is");
                 RegistryManager.DisposeAll();
             }

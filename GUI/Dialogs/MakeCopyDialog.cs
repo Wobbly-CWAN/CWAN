@@ -373,8 +373,9 @@ namespace CKAN.GUI
         {
             var on = okButton.Enabled;
             okButton.UseVisualStyleBackColor = !on;
-            okButton.BackColor = on ? SystemColors.Highlight     : SystemColors.Control;
-            okButton.ForeColor = on ? SystemColors.HighlightText : SystemColors.ControlText;
+            // The blue of Apply and Install: the system's highlight has black text in dark mode
+            okButton.BackColor = on ? QueuePanel.ApplyBack : SystemColors.Control;
+            okButton.ForeColor = on ? Color.White          : SystemColors.ControlText;
         }
 
         private void UpdateShortcutNote(int width)
@@ -512,9 +513,7 @@ namespace CKAN.GUI
                 && freeBytes(existing) is long free)
             {
                 var enough = free >= size;
-                spaceLabel.ForeColor = enough          ? SystemColors.ControlText
-                                     : Util.DarkColors ? QueuePanel.ConflictColor
-                                     :                   Color.Red;
+                spaceLabel.ForeColor = enough ? SystemColors.ControlText : QueuePanel.ErrorColor;
                 SetWrapped(spaceLabel, leadLabel.Width,
                            enough ? string.Format(Properties.Resources.MakeCopyDialogSpace,
                                                   CkanModule.FmtSize(size), CkanModule.FmtSize(free))

@@ -137,7 +137,7 @@ namespace CKAN.GUI
                         {
                             CacheSummary.Text        = string.Format(Properties.Resources.SettingsDialogSummaryInvalid,
                                                                      ex.Message);
-                            CacheSummary.ForeColor   = Color.Red;
+                            CacheSummary.ForeColor   = QueuePanel.ErrorColor;
                             OpenCacheButton.Enabled  = false;
                             ClearCacheButton.Enabled = false;
                         });

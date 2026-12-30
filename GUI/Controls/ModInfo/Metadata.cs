@@ -136,6 +136,11 @@ namespace CKAN.GUI
                 LinkArea     = new LinkArea(0, name.Length),
                 Tag          = name,
             };
+            if (Util.DarkColors)
+            {
+                // CWAN fork: the pressed red can't be read on dark
+                link.ActiveLinkColor = link.LinkColor;
+            }
             link.LinkClicked += OnAuthorClick;
             ToolTip.SetToolTip(link, Properties.Resources.FilterLinkToolTip);
             return link;
@@ -228,9 +233,8 @@ namespace CKAN.GUI
                     TabStop  = true,
                     Text     = link.OriginalString,
                     Tag      = link,
-                    // Lighter colors for dark mode
-                    LinkColor = BackColor.LinkColorForBackColor(),
                 };
+                llbl.KeepLinkReadable();
                 llbl.LinkClicked += new LinkLabelLinkClickedEventHandler(LinkLabel_LinkClicked);
                 llbl.KeyDown += new KeyEventHandler(LinkLabel_KeyDown);
                 int row = MetadataTable.RowCount;

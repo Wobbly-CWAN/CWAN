@@ -59,8 +59,10 @@ namespace CKAN.GUI
             foreach (var row in ChangesGrid.Rows.OfType<DataGridViewRow>())
             {
                 var obj = row.DataBoundItem as ChangesetRow;
-                row.DefaultCellStyle.ForeColor = obj?.WarningLabel != null
-                                                 ? Color.Red : SystemColors.WindowText;
+                // CWAN fork: on a conflict's red back only its own text colour can be read
+                row.DefaultCellStyle.ForeColor = obj?.Conflict != null     ? ModList.ConflictForeColor
+                                               : obj?.WarningLabel != null ? QueuePanel.ErrorColor
+                                               :                             SystemColors.WindowText;
                 row.DefaultCellStyle.BackColor = obj?.Conflict != null
                                                  ? ModList.ConflictBackColor
                                                  : Color.Empty;

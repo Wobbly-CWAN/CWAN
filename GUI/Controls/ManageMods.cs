@@ -861,9 +861,12 @@ namespace CKAN.GUI
                     Tag     = cmdLine,
                     Checked = i == 0,
                     ShortcutKeyDisplayString = steam ? Properties.Resources.ManageModsSteamPlayTimeYesTooltip : "",
-                    ToolTipText = choice && !steam
-                        ? cmdLine + Environment.NewLine + Properties.Resources.ManageModsPlayNoPlayTime
-                        : cmdLine,
+                    // CWAN fork: the Xbox app's command means nothing to a player
+                    ToolTipText = string.Join(Environment.NewLine, new string?[]
+                    {
+                        ownXbox ? null : cmdLine,
+                        choice && !steam ? Properties.Resources.ManageModsPlayNoPlayTime : null,
+                    }.OfType<string>()),
                 };
             }
             // The Xbox app's game is the normal game itself, and a base game starts as it is

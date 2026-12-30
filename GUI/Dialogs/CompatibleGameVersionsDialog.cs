@@ -28,6 +28,7 @@ namespace CKAN.GUI
         {
             _inst = inst;
             InitializeComponent();
+            WarningLabel.ForeColor = QueuePanel.ErrorColor;
             this.ScaleFonts();
 
             if (centerScreen)
@@ -171,7 +172,7 @@ namespace CKAN.GUI
                         Properties.Resources.CompatibleGameVersionsDialogVersionDetails,
                         _inst.Version(),
                         _inst.GameVersionWhenCompatibleVersionsWereStored);
-                    ActualGameVersionLabel.ForeColor = Color.Red;
+                    ActualGameVersionLabel.ForeColor = QueuePanel.ErrorColor;
                     ShowMessage(Properties.Resources.CompatibleGameVersionsDialogGameUpdatedDetails);
                 }
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Reflection;
 using System.Windows.Forms;
 #if NET5_0_OR_GREATER
@@ -118,19 +119,20 @@ namespace CKAN.GUI
                 base.OnPaint(e);
                 return;
             }
-            // Under the mouse and with the keyboard on it, white on the renderer's highlight.
-            // Not while pressed: the link colour can't be read on that.
-            var lit = Selected && !Pressed;
-            if (lit)
-            {
-                owner.Renderer.DrawLabelBackground(new ToolStripItemRenderEventArgs(e.Graphics, this));
-            }
+            // One colour in every state, so no highlight behind it: the link colour can't
+            // be read on that. Under the mouse and with the keyboard on it, a dotted frame.
             using (var underlined = new Font(Font, FontStyle.Underline))
             {
-                TextRenderer.DrawText(e.Graphics, Text, underlined, ContentRectangle,
-                                      lit ? Color.White : LinkColor,
+                TextRenderer.DrawText(e.Graphics, Text, underlined, ContentRectangle, LinkColor,
                                       TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter
                                       | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            }
+            if (Selected)
+            {
+                using (var frame = new Pen(LinkColor) { DashStyle = DashStyle.Dot })
+                {
+                    e.Graphics.DrawRectangle(frame, 0, 0, Width - 1, Height - 1);
+                }
             }
         }
 

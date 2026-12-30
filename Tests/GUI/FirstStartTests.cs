@@ -71,7 +71,7 @@ namespace Tests.GUI
                 var create = Find<Button>(dialog, "Create");
                 Assert.AreSame(create, dialog.AcceptButton);
                 Assert.AreEqual("Create instance", create.Text);
-                Assert.AreEqual(System.Drawing.SystemColors.Highlight, create.BackColor);
+                Assert.AreEqual(QueuePanel.ApplyBack, create.BackColor);
                 Assert.IsFalse(dialog.OptionsOpen);
                 CollectionAssert.AreEqual(new string[] { "Create", "Cancel", "Options" }, Stops(dialog));
                 var height = dialog.Height;
@@ -129,6 +129,34 @@ namespace Tests.GUI
             {
                 Assert.IsTrue(dialog.OptionsOpen);
                 StringAssert.StartsWith("Only ", Find<Label>(dialog, "Space").Text);
+            }
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void CreateButton_WhiteOnTheApplyBlue(bool dark)
+        {
+            CKAN.GUI.Util.DarkColorsForTests = dark;
+            try
+            {
+                using (var dialog = Dialog())
+                {
+                    var create = Find<Button>(dialog, "Create");
+                    void Blue()
+                    {
+                        Assert.AreEqual(QueuePanel.ApplyBack, create.BackColor);
+                        Assert.AreEqual(System.Drawing.Color.White, create.ForeColor);
+                        Assert.GreaterOrEqual(1.05 / (create.BackColor.GetLuminance() + 0.05), 4.5);
+                    }
+                    Blue();
+                    create.Enabled = false;
+                    Assert.AreNotEqual(QueuePanel.ApplyBack, create.BackColor, "off, as Apply is");
+                    create.Enabled = true;
+                    Blue();
+                }
+            }
+            finally
+            {
+                CKAN.GUI.Util.DarkColorsForTests = null;
             }
         }
 

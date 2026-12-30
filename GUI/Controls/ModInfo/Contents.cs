@@ -240,7 +240,7 @@ namespace CKAN.GUI
                                     // First scroll to the top
                                     rootNode.EnsureVisible();
                                     // Then scroll down to the first red node
-                                    FirstMatching(rootNode, n => n.ForeColor == Color.Red)
+                                    FirstMatching(rootNode, n => n.ForeColor == QueuePanel.ErrorColor)
                                         ?.EnsureVisible();
                                     ContentsPreviewTree.EndUpdate();
                                     UseWaitCursor = false;
@@ -284,7 +284,7 @@ namespace CKAN.GUI
                     }
                     if (!exists && (pieces.Length == 1 || !Directory.Exists(inst.ToAbsoluteGameDir(key))))
                     {
-                        node.ForeColor   = Color.Red;
+                        node.ForeColor   = QueuePanel.ErrorColor;
                         node.ToolTipText = dirPiece ? Properties.Resources.ModInfoFolderNotFound
                                                     : Properties.Resources.ModInfoFileNotFound;
                     }

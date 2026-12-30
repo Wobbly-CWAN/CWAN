@@ -71,10 +71,10 @@ namespace CKAN.GUI
             void Colour()
             {
                 link.LinkColor = link.BackColor.LinkColorForBackColor();
-                // The default purple can't be read on a dark back colour
+                // The default purple and pressed red can't be read on a dark back colour
                 if (!link.BackColor.IsLight())
                 {
-                    link.VisitedLinkColor = link.LinkColor;
+                    link.VisitedLinkColor = link.ActiveLinkColor = link.LinkColor;
                 }
             }
             Colour();

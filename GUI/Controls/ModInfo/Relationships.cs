@@ -398,7 +398,7 @@ namespace CKAN.GUI
                 ToolTipText = $"{relType.LocalizeDescription()} {relDescr}",
                 Tag         = module,
                 ForeColor   = installedConflict
-                                  ? Color.Red
+                                  ? QueuePanel.ErrorColor
                                   : (!compatible || missingDLC)
                                       ? LegendIncompatibleLabel.ForeColor
                                       : SystemColors.WindowText,

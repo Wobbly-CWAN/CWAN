@@ -102,6 +102,11 @@ namespace CKAN.GUI
                 Text         = name,
                 Tag          = tag,
             };
+            if (Util.DarkColors)
+            {
+                // CWAN fork: the pressed red can't be read on dark
+                link.ActiveLinkColor = link.LinkColor;
+            }
             link.LinkClicked += onClick;
             ToolTip.SetToolTip(link, toolTip);
             return link;

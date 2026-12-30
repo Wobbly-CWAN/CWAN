@@ -33,6 +33,7 @@ namespace Tests.GUI
 
                 Assert.AreEqual(dark.LinkColorForBackColor(), link.LinkColor);
                 Assert.AreEqual(link.LinkColor, link.VisitedLinkColor);
+                Assert.AreEqual(link.LinkColor, link.ActiveLinkColor);
             }
         }
     }

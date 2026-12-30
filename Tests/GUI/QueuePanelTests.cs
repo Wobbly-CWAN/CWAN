@@ -60,6 +60,35 @@ namespace Tests.GUI
 
         [Test]
         [Category("Display")]
+        public void DarkWindow_RedTextAndClearAll_Readable()
+        {
+            // The back colour of .NET's dark windows
+            var back = Luminance(Color.FromArgb(32, 32, 32));
+            CKAN.GUI.Util.DarkColorsForTests = true;
+            try
+            {
+                Assert.GreaterOrEqual((Luminance(QueuePanel.ErrorColor) + 0.05) / (back + 0.05), 4.5);
+                using (var parent = new Panel() { BackColor = Color.FromArgb(32, 32, 32) })
+                using (var panel  = new QueuePanel())
+                {
+                    parent.Controls.Add(panel);
+                    var link = panel.ClearAllLink;
+                    foreach (var colour in new Color[] { link.LinkColor, link.VisitedLinkColor,
+                                                         link.ActiveLinkColor })
+                    {
+                        Assert.GreaterOrEqual((Luminance(colour) + 0.05) / (back + 0.05), 4.5);
+                    }
+                }
+            }
+            finally
+            {
+                CKAN.GUI.Util.DarkColorsForTests = null;
+            }
+            Assert.AreEqual(Color.Red, QueuePanel.ErrorColor);
+        }
+
+        [Test]
+        [Category("Display")]
         public void BoldFont_Replaced_OldOneDisposed()
         {
             using (var panel = new QueuePanel())
