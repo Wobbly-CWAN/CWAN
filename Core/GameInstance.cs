@@ -404,21 +404,30 @@ namespace CKAN
             {
                 return true;
             }
-            if (!copyGame.BeforeLaunch(this, user))
-            {
-                return false;
-            }
+            string? userData = null;
+            var     first    = false;
             try
             {
-                SteamWorldsBackup.BeforeFirstPlay(GameDir,
-                                                  CopySaves.UserDataDir(copyGame, new SteamLibrary()));
+                // Copies only: the Xbox app's game has no business with Steam's folder
+                if (CopyMetadata.LoadActive(GameDir) is { InPlace: false })
+                {
+                    userData = CopySaves.UserDataDir(copyGame, new SteamLibrary());
+                    first    = SteamWorldsBackup.NeedsFirst(GameDir, userData);
+                }
             }
             catch (Exception exc)
             {
                 // A backup never stops the game
                 log.Warn("Could not back up the Steam worlds", exc);
             }
-            return true;
+            if (userData == null)
+            {
+                return copyGame.BeforeLaunch(this, user);
+            }
+            // Before BeforeLaunch: Steam may download worlds as soon as it starts
+            return SteamWorldsBackup.Beside(() => copyGame.BeforeLaunch(this, user),
+                                            () => SteamWorldsBackup.BeforePlay(GameDir, userData),
+                                            first, SteamWorldsBackup.PlayWait);
         }
 
         /// <summary>

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Threading;
 
 using NUnit.Framework;
 
@@ -250,8 +251,7 @@ namespace Tests.Core.Instances
 
             Assert.AreNotEqual(first.Path, second.Path);
             Assert.AreEqual("the Steam WORLD",
-                            File.ReadAllText(Path.Combine(second.Path!, "76561190000000000",
-                                                          "SaveSlot_1", "PlayerData.sav")));
+                            File.ReadAllText(Path.Combine(second.Path!, Slot, "PlayerData.sav")));
         }
 
         [Test]
@@ -430,6 +430,356 @@ namespace Tests.Core.Instances
             }
         }
 
+        // The backup at every Play
+
+        [Test]
+        public void BeforePlay_First_MakesThePlainOneWithItsDates()
+        {
+            MakeWorlds();
+            File.SetLastWriteTimeUtc(World, Time.AddDays(-7));
+            var before = Snapshot(Save);
+
+            var result = Play();
+
+            Assert.AreEqual(WorldsBackupState.Made, result.State);
+            Assert.AreEqual(Target("1.2.0.0-e212af2372d"), result.Path);
+            CollectionAssert.AreEqual(before, Snapshot(result.Path!));
+            CollectionAssert.AreEqual(before, Snapshot(Save));
+            foreach (var file in Directory.GetFiles(Save, "*", SearchOption.AllDirectories))
+            {
+                var copy = Path.Combine(result.Path!, file.Substring(Save.Length + 1));
+                Assert.That(File.GetLastWriteTimeUtc(copy),
+                            Is.EqualTo(File.GetLastWriteTimeUtc(file)).Within(TimeSpan.FromSeconds(2)),
+                            file);
+            }
+            Assert.AreEqual(Time.AddDays(-7), File.GetLastWriteTimeUtc(World), "only read");
+        }
+
+        [Test]
+        public void BeforePlay_Unchanged_NoneMade()
+        {
+            MakeWorlds();
+            var first = Play();
+
+            var again = Play();
+
+            Assert.AreEqual(first.Path, again.Path);
+            Assert.AreEqual(1, Backups().Length);
+            Assert.IsEmpty(Marks());
+        }
+
+        [Test]
+        public void BeforePlay_Changed_DatedOne()
+        {
+            MakeWorlds();
+            var first  = Play();
+            var before = Snapshot(first.Path!);
+            Change("changed since", TimeSpan.FromHours(1));
+
+            var second = Play(Time);
+
+            Assert.AreEqual(Target("1.2.0.0-e212af2372d-20261224-120000"), second.Path);
+            CollectionAssert.AreEqual(Snapshot(Save), Snapshot(second.Path!));
+            CollectionAssert.AreEqual(before, Snapshot(first.Path!));
+            Assert.IsEmpty(Marks(), "newer worlds are nothing to worry about");
+        }
+
+        [Test]
+        public void BeforePlay_OlderWorlds_TheNewestBackupIsKept()
+        {
+            MakeWorlds();
+            Play();
+            Change("the good world", TimeSpan.FromHours(1));
+            var good = Play(Time);
+            Change("an old world", TimeSpan.FromDays(-30));
+
+            var bad = Play(Time.AddHours(1));
+
+            CollectionAssert.AreEqual(Snapshot(Save), Snapshot(bad.Path!));
+            CollectionAssert.AreEqual(new string[] { Path.GetFileName(good.Path) + ".keep" }, Marks());
+        }
+
+        /// <summary>The worlds went back to what an older backup has: nothing to copy</summary>
+        [Test]
+        public void BeforePlay_WorldsBackToAnOlderBackup_TheNewestIsStillKept()
+        {
+            MakeWorlds();
+            var old    = File.ReadAllText(World);
+            var date   = File.GetLastWriteTimeUtc(World);
+            var first  = Play();
+            Change("the good world", TimeSpan.FromHours(1));
+            var good = Play(Time);
+            File.WriteAllText(World, old);
+            File.SetLastWriteTimeUtc(World, date);
+
+            var again = Play(Time.AddHours(1));
+
+            Assert.AreEqual(first.Path, again.Path);
+            CollectionAssert.AreEqual(new string[] { Path.GetFileName(good.Path) + ".keep" }, Marks());
+        }
+
+        [Test]
+        public void BeforePlay_AWorldGone_TheNewestBackupIsKept()
+        {
+            MakeWorlds();
+            File.WriteAllText(Path.Combine(Save, "Settings.sav"), "settings");
+            var first = Play();
+            File.Delete(World);
+
+            Play(Time);
+
+            CollectionAssert.AreEqual(new string[] { Path.GetFileName(first.Path) + ".keep" }, Marks());
+        }
+
+        [Test]
+        public void BeforePlay_TooManyDated_OldestRemoved_KeptBaselineAndPlainStay()
+        {
+            MakeWorlds();
+            Play();
+            MakeDated(23);
+            var folder = CopySaves.CopyDataDir(userData, meta.Id);
+            File.WriteAllText(Path.Combine(folder, DatedName(0) + ".keep"), "");
+            WriteWatch(DatedName(1));
+            Change("changed since", TimeSpan.FromHours(1));
+
+            var made = Play(Time);
+
+            var left = Backups();
+            CollectionAssert.Contains(left, Path.GetFileName(made.Path));
+            CollectionAssert.Contains(left, DatedName(0), "marked");
+            CollectionAssert.Contains(left, DatedName(1), "the watch needs it");
+            CollectionAssert.DoesNotContain(left, DatedName(2));
+            CollectionAssert.DoesNotContain(left, DatedName(3));
+            CollectionAssert.Contains(left, DatedName(4));
+            CollectionAssert.Contains(left, "steam-worlds-1.2.0.0-e212af2372d");
+        }
+
+        [Test]
+        public void BeforePlay_DatedTooBig_OldestRemoved_NewestFiveStay()
+        {
+            MakeWorlds();
+            Play();
+            MakeDated(10);
+            var folder = CopySaves.CopyDataDir(userData, meta.Id);
+            File.WriteAllText(Path.Combine(folder, DatedName(1) + ".keep"), "");
+            WriteWatch(DatedName(2));
+            Change("changed since", TimeSpan.FromHours(1));
+
+            var made = Play(Time, new BackupOptions() { DatedBytes = 1 });
+
+            CollectionAssert.AreEquivalent(
+                new string[]
+                {
+                    "steam-worlds-1.2.0.0-e212af2372d",
+                    Path.GetFileName(made.Path!),
+                    DatedName(9), DatedName(8), DatedName(7), DatedName(6),
+                    DatedName(1), DatedName(2),
+                },
+                Backups());
+        }
+
+        [Test]
+        public void BeforePlay_DatedWithinTheSize_NoneRemoved()
+        {
+            MakeWorlds();
+            Play();
+            MakeDated(10);
+            Change("changed since", TimeSpan.FromHours(1));
+
+            Play(Time, new BackupOptions() { DatedBytes = 1000 });
+
+            Assert.AreEqual(12, Backups().Length);
+        }
+
+        [TestCase("{ half"), TestCase(""), TestCase("{}")]
+        public void BeforePlay_WatchUnreadable_NothingRemoved(string json)
+        {
+            MakeWorlds();
+            Play();
+            MakeDated(23);
+            File.WriteAllText(Path.Combine(CopySaves.CopyDataDir(userData, meta.Id), "worlds-watch.json"),
+                              json);
+            Change("changed since", TimeSpan.FromHours(1));
+
+            Play(Time, new BackupOptions() { DatedBytes = 1 });
+
+            Assert.AreEqual(25, Backups().Length);
+        }
+
+        [Test]
+        public void BeforePlay_WorldLocked_Failed_OlderBackupsIntact_NoHalfCopy()
+        {
+            MakeWorlds();
+            var first  = Play();
+            var before = Snapshot(first.Path!);
+            MakeDated(23);
+            var backups = Backups();
+            Change("changed since", TimeSpan.FromHours(1));
+            var waits = new List<TimeSpan>();
+
+            using (new FileStream(World, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                var result = Play(Time, new BackupOptions() { Pause = waits.Add });
+
+                Assert.AreEqual(WorldsBackupState.Failed, result.State);
+                Assert.IsNull(result.Path);
+            }
+
+            CollectionAssert.AreEqual(new TimeSpan[] { TimeSpan.FromSeconds(1) }, waits, "tried twice");
+            CollectionAssert.AreEqual(backups, Backups());
+            CollectionAssert.AreEqual(before, Snapshot(first.Path!));
+            Assert.AreEqual("changed since", File.ReadAllText(World));
+        }
+
+        [Test]
+        public void BeforePlay_WorldFreeAtTheSecondTry_Made()
+        {
+            MakeWorlds();
+            Play();
+            Change("changed since", TimeSpan.FromHours(1));
+            var held = new FileStream(World, FileMode.Open, FileAccess.Read, FileShare.None);
+
+            var result = Play(Time, new BackupOptions() { Pause = t => held.Dispose() });
+
+            Assert.AreEqual(WorldsBackupState.Made, result.State);
+            CollectionAssert.AreEqual(Snapshot(Save), Snapshot(result.Path!));
+        }
+
+        [Test]
+        public void BeforePlay_DiskFull_NothingCopied()
+        {
+            MakeWorlds();
+            var low = new BackupOptions() { FreeSpace = dir => 500L << 20, Pause = t => {} };
+
+            Assert.AreEqual(WorldsBackupState.Failed, Play(Time, low).State);
+            Assert.IsFalse(Directory.Exists(Path.Combine(userData, "CWAN")));
+
+            var first = Play();
+            Assert.AreEqual(first.Path, Play(Time, low).Path, "nothing to copy");
+            Change("changed since", TimeSpan.FromHours(1));
+            Assert.AreEqual(WorldsBackupState.Failed, Play(Time, low).State);
+            Assert.AreEqual(1, Backups().Length);
+        }
+
+        [Test]
+        public void BeforePlay_NoWorlds_NothingThere_NotACopy_Failed()
+        {
+            Assert.AreEqual(WorldsBackupState.NothingThere, Play().State);
+            MakeWorlds();
+            File.Delete(CopyMetadata.PathIn(game));
+            Assert.AreEqual(WorldsBackupState.Failed, Play().State);
+            Assert.IsFalse(Directory.Exists(Path.Combine(userData, "CWAN")));
+        }
+
+        [Test]
+        public void BeforePlay_InPlaceGame_NoFileAtAll()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                f.Modded();
+                InPlaceFixture.AddWorld(Path.Combine(f.UserData, "Save"), "world");
+                var before = Directory.GetFileSystemEntries(f.UserData, "*", SearchOption.AllDirectories);
+
+                var result = SteamWorldsBackup.BeforePlay(f.Game, f.UserData);
+
+                Assert.AreEqual(WorldsBackupState.Failed, result.State);
+                Assert.IsFalse(SteamWorldsBackup.NeedsFirst(f.Game, f.UserData));
+                CollectionAssert.AreEquivalent(
+                    before, Directory.GetFileSystemEntries(f.UserData, "*", SearchOption.AllDirectories));
+            }
+        }
+
+        [Test]
+        public void NeedsFirst_UntilTheVersionHasOne()
+        {
+            MakeWorlds();
+            Assert.IsTrue(SteamWorldsBackup.NeedsFirst(game, userData));
+
+            Play();
+
+            Assert.IsFalse(SteamWorldsBackup.NeedsFirst(game, userData));
+        }
+
+        // How Play and the backup go beside each other
+
+        [Test]
+        public void Beside_TheBackupStartsBeforeTheChecks()
+        {
+            using (var started = new ManualResetEventSlim())
+            {
+                var seen = false;
+
+                Assert.IsTrue(SteamWorldsBackup.Beside(() => seen = started.Wait(TimeSpan.FromSeconds(10)),
+                                                       started.Set, false, TimeSpan.Zero));
+
+                Assert.IsTrue(seen);
+            }
+        }
+
+        [Test]
+        public void Beside_AStuckBackup_LetsPlayGoOn()
+        {
+            using (var release = new ManualResetEventSlim())
+            {
+                var watch = Stopwatch.StartNew();
+
+                Assert.IsTrue(SteamWorldsBackup.Beside(() => true,
+                                                       () => release.Wait(TimeSpan.FromSeconds(60)),
+                                                       false, TimeSpan.FromMilliseconds(200)));
+
+                Assert.Less(watch.Elapsed, TimeSpan.FromSeconds(30));
+                release.Set();
+            }
+            Assert.AreEqual(TimeSpan.FromSeconds(5), SteamWorldsBackup.PlayWait);
+        }
+
+        [Test]
+        public void Beside_TheFirstBackup_IsWaitedFor()
+        {
+            var done = false;
+
+            SteamWorldsBackup.Beside(() => true,
+                                     () =>
+                                     {
+                                         Thread.Sleep(500);
+                                         done = true;
+                                     },
+                                     true, TimeSpan.Zero);
+
+            Assert.IsTrue(done);
+        }
+
+        [Test]
+        public void Beside_Refused_OrTheBackupThrows()
+        {
+            Assert.IsFalse(SteamWorldsBackup.Beside(() => false, () => {}, false, TimeSpan.Zero));
+            Assert.IsTrue(SteamWorldsBackup.Beside(() => true,
+                                                   () => throw new InvalidOperationException("no"),
+                                                   true, TimeSpan.Zero));
+        }
+
+        private WorldsBackup Play(DateTime? now = null, BackupOptions? options = null)
+            => SteamWorldsBackup.BeforePlay(game, userData, now, options ?? new BackupOptions());
+
+        /// <summary>A different world, written so much later (or earlier) than the old one</summary>
+        private void Change(string text, TimeSpan later)
+        {
+            var date = File.GetLastWriteTimeUtc(World) + later;
+            File.WriteAllText(World, text);
+            File.SetLastWriteTimeUtc(World, date);
+        }
+
+        private string[] Marks()
+            => Directory.GetFiles(CopySaves.CopyDataDir(userData, meta.Id), "*.keep")
+                        .Select(f => Path.GetFileName(f))
+                        .OrderBy(n => n, StringComparer.Ordinal)
+                        .ToArray();
+
+        private void WriteWatch(string backup)
+            => File.WriteAllText(
+                   Path.Combine(CopySaves.CopyDataDir(userData, meta.Id), "worlds-watch.json"),
+                   $"{{\"Backup\":\"{backup}\",\"Started\":\"2026-12-24T12:00:00Z\",\"Looked\":false}}");
+
         private static readonly DateTime Time = new DateTime(2026, 12, 24, 12, 0, 0, DateTimeKind.Utc);
 
         private WorldsBackup Risky(DateTime? now = null)
@@ -450,7 +800,9 @@ namespace Tests.Core.Instances
 
         private string Save => Path.Combine(userData, "Save");
 
-        private string World => Path.Combine(Save, "76561190000000000", "SaveSlot_1", "PlayerData.sav");
+        private string World => Path.Combine(Save, Slot, "PlayerData.sav");
+
+        private static readonly string Slot = Path.Combine("76561190000000000", "GameSaves", "SaveSlot_1");
 
         private string Target(string version)
             => Path.Combine(CopySaves.CopyDataDir(userData, meta.Id), $"steam-worlds-{version}");
