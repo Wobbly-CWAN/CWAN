@@ -869,6 +869,7 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModTileOnlyForTip" xml:space="preserve"><value>This entry is for the {0} version of the game. Yours is the {1} version, so it can't be installed here.</value></data>
   <data name="ModTileEditionTip" xml:space="preserve"><value>For the {0} version of the game</value></data>
   <data name="ModTilesEmpty" xml:space="preserve"><value>No mods to show here</value></data>
+  <data name="ModTilesNoMatch" xml:space="preserve"><value>No mods match. For commands, open Help, then Console and commands.</value></data>
   <data name="ModTilesName" xml:space="preserve"><value>Mods</value></data>
   <data name="ModDetailsManual" xml:space="preserve"><value>Manual</value></data>
   <data name="ModBy" xml:space="preserve"><value>by {0}</value></data>

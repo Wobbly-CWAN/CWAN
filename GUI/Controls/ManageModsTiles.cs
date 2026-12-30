@@ -174,6 +174,9 @@ namespace CKAN.GUI
         /// <summary>Give the tiles the grid's rows</summary>
         private void SyncTiles()
         {
+            TileView.EmptyText = MainModList?.HasTypedSearch == true
+                ? Properties.Resources.ModTilesNoMatch
+                : Properties.Resources.ModTilesEmpty;
             TileView.SetItems(ModGrid.Rows.Cast<DataGridViewRow>()
                                           .Where(row => row.Visible)
                                           .Select(row => row.Tag)

@@ -83,7 +83,7 @@ namespace CKAN.GUI
             }
 
             public override string? Description
-                => view.items.Count == 0 ? Properties.Resources.ModTilesEmpty : base.Description;
+                => view.items.Count == 0 ? view.EmptyText : base.Description;
 
             public override int GetChildCount() => view.items.Count;
 

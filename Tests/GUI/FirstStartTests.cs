@@ -1,6 +1,7 @@
 #if NETFRAMEWORK || WINDOWS
 
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -308,6 +309,29 @@ namespace Tests.GUI
                 Assert.AreEqual("Loading game instance", page.Text);
                 Assert.IsTrue(progress.Available);
                 StringAssert.Contains("Loading registry...", Controls<TextBox>(main.Wait).Single().Text);
+            });
+        }
+
+        [Test]
+        public void HelpMenu_ConsoleAndFriendsFollowTheGuide()
+        {
+            WithMain(main =>
+            {
+                var items   = Part<ToolStripMenuItem>(main, "helpToolStripMenuItem").DropDownItems;
+                var guide   = Part<ToolStripMenuItem>(main, "userGuideToolStripMenuItem");
+                var console = (ToolStripMenuItem)items[items.IndexOf(guide) + 1];
+                var friends = (ToolStripMenuItem)items[items.IndexOf(guide) + 2];
+                var opened  = new List<string>();
+                main.OpenUrl = opened.Add;
+
+                Assert.AreEqual("C&onsole and commands", console.Text);
+                Assert.AreEqual("&Play with friends", friends.Text);
+                console.PerformClick();
+                friends.PerformClick();
+
+                CollectionAssert.AreEqual(new string[] { "https://wobbly-cwan.github.io/console/",
+                                                         "https://wobbly-cwan.github.io/friends/" },
+                                          opened);
             });
         }
 

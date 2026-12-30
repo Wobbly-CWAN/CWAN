@@ -62,6 +62,8 @@ namespace CKAN.GUI
             this.modSupportToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.HelpToolStripSeparator = new System.Windows.Forms.ToolStripSeparator();
             this.userGuideToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.consoleGuideToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.friendsGuideToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.discordToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.reportClientIssueToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.reportMetadataIssueToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -352,6 +354,8 @@ namespace CKAN.GUI
             this.modSupportToolStripMenuItem,
             this.HelpToolStripSeparator,
             this.userGuideToolStripMenuItem,
+            this.consoleGuideToolStripMenuItem,
+            this.friendsGuideToolStripMenuItem,
             this.discordToolStripMenuItem,
             this.reportClientIssueToolStripMenuItem,
             this.reportMetadataIssueToolStripMenuItem,
@@ -380,6 +384,20 @@ namespace CKAN.GUI
             this.userGuideToolStripMenuItem.Size = new System.Drawing.Size(230, 30);
             this.userGuideToolStripMenuItem.Click += new System.EventHandler(this.userGuideToolStripMenuItem_Click);
             resources.ApplyResources(this.userGuideToolStripMenuItem, "userGuideToolStripMenuItem");
+            //
+            // consoleGuideToolStripMenuItem
+            //
+            this.consoleGuideToolStripMenuItem.Name = "consoleGuideToolStripMenuItem";
+            this.consoleGuideToolStripMenuItem.Size = new System.Drawing.Size(230, 30);
+            this.consoleGuideToolStripMenuItem.Click += new System.EventHandler(this.consoleGuideToolStripMenuItem_Click);
+            resources.ApplyResources(this.consoleGuideToolStripMenuItem, "consoleGuideToolStripMenuItem");
+            //
+            // friendsGuideToolStripMenuItem
+            //
+            this.friendsGuideToolStripMenuItem.Name = "friendsGuideToolStripMenuItem";
+            this.friendsGuideToolStripMenuItem.Size = new System.Drawing.Size(230, 30);
+            this.friendsGuideToolStripMenuItem.Click += new System.EventHandler(this.friendsGuideToolStripMenuItem_Click);
+            resources.ApplyResources(this.friendsGuideToolStripMenuItem, "friendsGuideToolStripMenuItem");
             //
             // discordToolStripMenuItem
             //
@@ -987,6 +1005,8 @@ namespace CKAN.GUI
         private System.Windows.Forms.ToolStripMenuItem modSupportToolStripMenuItem;
         private System.Windows.Forms.ToolStripSeparator HelpToolStripSeparator;
         private System.Windows.Forms.ToolStripMenuItem userGuideToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem consoleGuideToolStripMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem friendsGuideToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem discordToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem reportClientIssueToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem reportMetadataIssueToolStripMenuItem;

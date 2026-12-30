@@ -366,6 +366,9 @@ namespace CKAN.GUI
 
         #region Search & filters
 
+        /// <summary>CWAN fork: the player typed a search; a tab's own filter doesn't count</summary>
+        public bool HasTypedSearch => activeSearches.Count > 0;
+
         public void SetSearches(List<ModSearch> newSearches)
         {
             if (!SearchesEqual(activeSearches, newSearches))

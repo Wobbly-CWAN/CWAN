@@ -1895,6 +1895,39 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: with a typed search the empty list says where the commands are
+        [Test]
+        [Category("Display")]
+        public void EmptyTiles_SearchSaysWhereCommandsAre()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                const string none  = "No mods to show here";
+                const string noHit = "No mods match. For commands, open Help, then Console and commands.";
+                var view = Field<ModTileView>(manageMods, "TileView");
+                string Shown()
+                {
+                    typeof(ManageMods).GetMethod("SyncTiles", BindingFlags.NonPublic | BindingFlags.Instance)!
+                                      .Invoke(manageMods, null);
+                    // A screen reader hears it where no tile is shown
+                    view.SetItems(Array.Empty<GUIMod>());
+                    Assert.AreEqual(view.EmptyText, view.AccessibilityObject.Description);
+                    return view.EmptyText;
+                }
+                using var game = new DisposableKSP();
+                var search = ModSearch.Parse(ModuleLabelList.GetDefaultLabels(), game.KSP, "zzzz")!;
+
+                Assert.AreEqual(none, Shown());
+                // A tab's own filter isn't a search
+                list.SetTab(search);
+                Assert.AreEqual(none, Shown());
+                list.SetSearches(new List<ModSearch>() { search });
+                Assert.AreEqual(noHit, Shown());
+                list.SetSearches(new List<ModSearch>());
+                Assert.AreEqual(none, Shown());
+            });
+        }
+
         internal static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test,
                                        string? held = null, string? installedToo = null,
                                        params string[] moreMods)

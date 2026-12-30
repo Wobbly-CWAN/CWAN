@@ -162,6 +162,8 @@
 (dump your B9PartSwitch error screenshots here!)</value></data>
   <data name="modSupportToolStripMenuItem.Text" xml:space="preserve"><value>Get help for an in-game problem with mods</value></data>
   <data name="userGuideToolStripMenuItem.Text" xml:space="preserve"><value>CWAN &amp;user guide</value></data>
+  <data name="consoleGuideToolStripMenuItem.Text" xml:space="preserve"><value>C&amp;onsole and commands</value></data>
+  <data name="friendsGuideToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Play with friends</value></data>
   <data name="discordToolStripMenuItem.Text" xml:space="preserve"><value>CWAN &amp;Discord</value></data>
   <data name="discordToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Discuss CWAN and get help with CWAN-related problems
 (see the other Discord option for in-game help with mods)</value></data>

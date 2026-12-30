@@ -150,6 +150,21 @@ namespace CKAN.GUI
 
         public int ItemCount => items.Count;
 
+        /// <summary>CWAN fork: what the list says when no mod is in it</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        internal string EmptyText
+        {
+            get => emptyText;
+            set
+            {
+                if (value != emptyText)
+                {
+                    emptyText = value;
+                    Invalidate();
+                }
+            }
+        }
+
         /// <summary>The current tile, or -1</summary>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int Current
@@ -425,9 +440,16 @@ namespace CKAN.GUI
             }
             if (items.Count == 0)
             {
-                TextRenderer.DrawText(g, Properties.Resources.ModTilesEmpty, Font, ClientRectangle,
-                                      palette.Dim,
-                                      textFlags | TextFormatFlags.HorizontalCenter);
+                // Wrapped and centred by hand: textFlags would cut it to one line
+                var width  = Math.Max(1, ClientSize.Width - (2 * layout.Margin));
+                var height = TextRenderer.MeasureText(g, EmptyText, Font,
+                                                      new Size(width, int.MaxValue), emptyFlags)
+                                         .Height;
+                TextRenderer.DrawText(g, EmptyText, Font,
+                                      new Rectangle(layout.Margin,
+                                                    Math.Max(0, (ClientSize.Height - height) / 2),
+                                                    width, height),
+                                      palette.Dim, emptyFlags);
                 return;
             }
             var first = Math.Max(0, (scroll.Value - layout.Margin) / Math.Max(1, layout.TileH + layout.Gap))
@@ -1028,6 +1050,11 @@ namespace CKAN.GUI
         private const TextFormatFlags textSize  = TextFormatFlags.NoPrefix
                                                   | TextFormatFlags.SingleLine
                                                   | TextFormatFlags.NoPadding;
+        private const TextFormatFlags emptyFlags = TextFormatFlags.NoPrefix
+                                                   | TextFormatFlags.WordBreak
+                                                   | TextFormatFlags.HorizontalCenter;
+
+        private string emptyText = Properties.Resources.ModTilesEmpty;
 
         private IReadOnlyList<GUIMod> items = Array.Empty<GUIMod>();
         private int        current = -1;

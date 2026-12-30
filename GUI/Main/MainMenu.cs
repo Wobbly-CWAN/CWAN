@@ -216,6 +216,19 @@ namespace CKAN.GUI
             Utilities.ProcessStartURL(HelpURLs.UserGuide);
         }
 
+        /// <summary>CWAN fork: how the site's pages open, a fake in tests</summary>
+        internal Action<string> OpenUrl = url => Utilities.ProcessStartURL(url);
+
+        private void consoleGuideToolStripMenuItem_Click(object? sender, EventArgs? e)
+        {
+            OpenUrl(HelpURLs.Console);
+        }
+
+        private void friendsGuideToolStripMenuItem_Click(object? sender, EventArgs? e)
+        {
+            OpenUrl(HelpURLs.PlayWithFriends);
+        }
+
         private void discordToolStripMenuItem_Click(object? sender, EventArgs? e)
         {
             Utilities.ProcessStartURL(HelpURLs.CKANDiscord);
