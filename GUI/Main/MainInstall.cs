@@ -549,10 +549,32 @@ namespace CKAN.GUI
         /// </summary>
         private string? doneLine;
 
-        internal static string DoneText(IReadOnlyCollection<ModChange> done)
-            => done.Count > 0 && done.All(ch => ch.ChangeType == GUIModChangeType.Remove)
-                ? Properties.Resources.MainRemoveSuccess
-                : Properties.Resources.MainInstallSuccess;
+        /// <param name="done">What was changed</param>
+        /// <param name="left">Installed mods that aren't libraries, counted after the change</param>
+        internal static string DoneText(IReadOnlyCollection<ModChange> done, int left)
+        {
+            if (done.Count > 0 && done.All(ch => ch.ChangeType == GUIModChangeType.Remove))
+            {
+                // Libraries that go along aren't counted, unless nothing else goes
+                var mods    = done.Where(ch => !IsLibrary(ch.Mod)).ToArray();
+                var removed = mods.Length > 0 ? mods : done.ToArray();
+                var format  = removed.Length > 1
+                                  ? left == 0 ? Properties.Resources.MainRemovedSeveralNoneLeft
+                                              : Properties.Resources.MainRemovedSeveralSomeLeft
+                                  : left == 0 ? Properties.Resources.MainRemovedOneNoneLeft
+                                  : left == 1 ? Properties.Resources.MainRemovedOneOneLeft
+                                              : Properties.Resources.MainRemovedOneMoreLeft;
+                return string.Format(format, removed[0].Mod.name, left);
+            }
+            // Only helpers so far, as after the first start
+            return done.Count > 0 && left == 0
+                   && done.All(ch => ch.ChangeType == GUIModChangeType.Install && IsLibrary(ch.Mod))
+                       ? Properties.Resources.MainReadyForMods
+                       : Properties.Resources.MainInstallSuccess;
+        }
+
+        private static bool IsLibrary(CkanModule mod)
+            => mod.Tags?.Contains("library") ?? false;
 
         private void PostInstallMods(object? sender, RunWorkerCompletedEventArgs? e)
         {
@@ -684,7 +706,12 @@ namespace CKAN.GUI
                 }
                 else
                 {
-                    doneLine = DoneText(done);
+                    doneLine = DoneText(done,
+                                        CurrentInstance == null
+                                            ? 0
+                                            : RegistryManager.Instance(CurrentInstance, repoData)
+                                                             .registry.InstalledModules
+                                                             .Count(im => !IsLibrary(im.Module)));
                     currentUser.RaiseMessage(doneLine);
                     if (success)
                     {

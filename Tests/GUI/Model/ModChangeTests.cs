@@ -1,4 +1,4 @@
-#if NETFRAMEWORK || WINDOWS
+﻿#if NETFRAMEWORK || WINDOWS
 
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -21,29 +21,43 @@ namespace Tests.GUI
     [TestFixture]
     public class ModChangeTests
     {
-        // CWAN fork: the status line after a change
-        [TestCase("",                false),
-         TestCase("Remove",          true),
-         TestCase("Remove,Remove",   true),
-         TestCase("Install",         false),
-         TestCase("Update",          false),
-         TestCase("Remove,Install",  false)]
-        public void DoneText_OnlyRemovals_SaysTheModsAreOut(string types, bool removed)
+        // CWAN fork: the status line after a change. A capital letter is a library.
+        [TestCase("",                   0, "Your mods are installed."),
+         TestCase("-a",                 0, "a was removed. No other mods are installed."),
+         TestCase("-a",                 1, "a was removed. 1 other mod is still installed."),
+         TestCase("-a",                 3, "a was removed. 3 other mods are still installed."),
+         TestCase("-a,-L",              0, "a was removed. No other mods are installed."),
+         TestCase("-L",                 2, "L was removed. 2 other mods are still installed."),
+         TestCase("-a,-b",              0, "The mods were removed. No other mods are installed."),
+         TestCase("-a,-b",              2, "The mods were removed. Mods still installed: 2."),
+         TestCase("+a",                 1, "Your mods are installed."),
+         TestCase("+a,+L",              1, "Your mods are installed."),
+         TestCase("^a",                 1, "Your mods are installed."),
+         TestCase("-a,+b",              1, "Your mods are installed."),
+         TestCase("+L",                 1, "Your mods are installed."),
+         TestCase("+L,+M",              0, "Wobbly Life is ready for mods. Choose the ones you want.")]
+        public void DoneText_SaysWhatHappenedAndWhatIsLeft(string changes, int left, string expected)
         {
             using (var inst   = new DisposableKSP())
             using (var config = new FakeConfiguration(inst.KSP, inst.KSP.Name))
             {
-                var done = types.Split(new char[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries)
-                                .Select(t => new ModChange(TestData.ModuleManagerModule(),
-                                                           (GUIModChangeType)System.Enum.Parse(typeof(GUIModChangeType), t),
-                                                           config))
-                                .ToList();
+                var done = changes.Split(new char[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries)
+                                  .Select(c => new ModChange(Module(c.Substring(1)),
+                                                             c[0] == '-' ? GUIModChangeType.Remove
+                                                             : c[0] == '+' ? GUIModChangeType.Install
+                                                             : GUIModChangeType.Update,
+                                                             config))
+                                  .ToList();
 
-                Assert.AreEqual(removed ? "Done. The mods are out of the game."
-                                        : "Done. Your mods are in the game.",
-                                Main.DoneText(done));
+                Assert.AreEqual(expected, Main.DoneText(done, left));
             }
         }
+
+        private static CkanModule Module(string name)
+            => CkanModule.FromJson($@"{{""spec_version"": 1, ""identifier"": ""{name}"", ""name"": ""{name}"",
+                                        ""abstract"": ""A mod"", ""author"": ""x"", ""license"": ""MIT"",
+                                        ""version"": ""1"", ""download"": ""https://example.org/{name}.zip"",
+                                        ""tags"": [{(char.IsUpper(name[0]) ? @"""library""" : @"""plugin""")}]}}");
 
         [Test]
         public void AllProperties_InstallingMM_Correct()

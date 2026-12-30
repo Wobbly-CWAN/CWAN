@@ -279,6 +279,33 @@ namespace CKAN.GUI
             });
         }
 
+        /// <summary>
+        /// CWAN fork: a window waits for the player's choice, so nothing here says to wait
+        /// </summary>
+        public void AskForChoice(string line)
+        {
+            Util.Invoke(this, () =>
+            {
+                LogTextBox.Text        = "";
+                ProgressIndeterminate  = false;
+                ProgressValue          = DialogProgressBar.Minimum;
+                DialogProgressBar.Text = line;
+                CancelCurrentActionButton.Visible = false;
+            });
+        }
+
+        /// <summary>CWAN fork: waiting again, after the choice</summary>
+        public void ChoiceMade(string logLine)
+        {
+            Util.Invoke(this, () =>
+            {
+                DialogProgressBar.Text = Properties.Resources.MainWaitPleaseWait;
+                ProgressIndeterminate  = true;
+                CancelCurrentActionButton.Visible = true;
+                AddLogMessage(logLine);
+            });
+        }
+
         public void Finish()
         {
             OnCancel = null;

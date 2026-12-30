@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -25,12 +25,15 @@ namespace CKAN.GUI
     #endif
     public class MakeCopyDialog : Form
     {
-        public MakeCopyDialog(GameInstanceManager manager, GameSource source)
+        public MakeCopyDialog(GameInstanceManager manager, GameSource source,
+                              Func<string, long?>? freeBytes = null)
         {
-            this.manager = manager;
-            this.source  = source;
-            size         = GameInstanceManager.CopySize(source);
-            copyFolder   = CopyLocation.DefaultFolder(source, size);
+            this.manager   = manager;
+            this.source    = source;
+            this.freeBytes = freeBytes ?? CopyLocation.FreeBytes;
+            tell           = ErrorBox;
+            size           = GameInstanceManager.CopySize(source);
+            copyFolder     = CopyLocation.DefaultFolder(source, size);
 
             Text            = Properties.Resources.MakeCopyDialogTitle;
             Icon            = EmbeddedImages.AppIcon;
@@ -42,27 +45,135 @@ namespace CKAN.GUI
             AutoSize        = true;
             AutoSizeMode    = AutoSizeMode.GrowAndShrink;
             Padding         = new Padding(12);
+            // Fonts first: the sizes below come from them
+            this.ScaleFonts();
+            // As wide as the text needs at any scale, but on the screen
+            var width = Math.Min(34 * Font.Height,
+                                 Screen.PrimaryScreen is Screen screen ? screen.WorkingArea.Width - 80
+                                                                       : int.MaxValue);
 
             var layout = new TableLayoutPanel()
             {
-                ColumnCount = 3,
-                AutoSize    = true,
-                Dock        = DockStyle.Fill,
+                ColumnCount  = 1,
+                AutoSize     = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Location     = new Point(Padding.Left, Padding.Top),
             };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 380));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, width));
 
+            leadLabel = new Label()
+            {
+                Name        = "Lead",
+                UseMnemonic = false,
+                Font        = new Font(Font.FontFamily, Font.Size * 1.4f, FontStyle.Bold),
+                Margin      = new Padding(0, 0, 0, 12),
+            };
+            SetWrapped(leadLabel, width, Properties.Resources.MakeCopyDialogLead);
+            layout.Controls.Add(leadLabel);
+
+            // CWAN fork (D36): the player picks the drive, so say how much room it has
+            spaceLabel = new Label()
+            {
+                Name        = "Space",
+                UseMnemonic = false,
+                Margin      = new Padding(0, 0, 0, 8),
+            };
+            layout.Controls.Add(spaceLabel);
+
+            // For a version that has to be downloaded: what happens, and the QR code
             noticeLabel = new Label()
             {
-                // Sized by hand in UpdateNotice: Mono keeps an auto-sized label
-                // at its old height when its text changes several times in a row
-                AutoSize = false,
-                Width    = NoticeWidth,
-                Margin   = new Padding(0, 0, 0, 12),
+                Name        = "Notice",
+                UseMnemonic = false,
+                Margin      = new Padding(0, 0, 0, 8),
+                Visible     = false,
             };
-            layout.Controls.Add(noticeLabel, 0, 0);
-            layout.SetColumnSpan(noticeLabel, 3);
+            layout.Controls.Add(noticeLabel);
+
+            progressBar = new LabeledProgressBar()
+            {
+                Dock    = DockStyle.Fill,
+                Minimum = 0,
+                Maximum = 100,
+                Visible = false,
+                Margin  = new Padding(0, 4, 0, 0),
+            };
+            layout.Controls.Add(progressBar);
+
+            okButton = new Button()
+            {
+                Name      = "Create",
+                Text      = Properties.Resources.MakeCopyDialogOK,
+                FlatStyle = FlatStyle.Flat,
+                TabIndex  = 0,
+                Margin    = new Padding(0, 0, 8, 0),
+            };
+            okButton.Click += OkButton_Click;
+            // Mono can't draw readable text on a blue button that is off
+            okButton.EnabledChanged += (s, e) => ColourOkButton();
+            ColourOkButton();
+            cancelButton = new Button()
+            {
+                Name      = "Cancel",
+                Text      = Properties.Resources.MakeCopyDialogCancel,
+                AutoSize  = true,
+                FlatStyle = FlatStyle.Flat,
+                TabIndex  = 1,
+                Margin    = new Padding(0),
+            };
+            cancelButton.Click += CancelButton_Click;
+            var buttonHeight = (2 * Font.Height) + 8;
+            var cancelWidth  = TextRenderer.MeasureText(cancelButton.Text, Font).Width + (3 * Font.Height);
+            cancelButton.MinimumSize = new Size(cancelWidth, buttonHeight);
+            okButton.Size            = new Size(width - cancelWidth - 8, buttonHeight);
+            var buttons = new FlowLayoutPanel()
+            {
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents  = false,
+                AutoSize      = true,
+                AutoSizeMode  = AutoSizeMode.GrowAndShrink,
+                Margin        = new Padding(0, 8, 0, 8),
+                TabIndex      = 0,
+            };
+            buttons.Controls.Add(okButton);
+            buttons.Controls.Add(cancelButton);
+            layout.Controls.Add(buttons);
+
+            optionsButton = new Button()
+            {
+                Name           = "Options",
+                AccessibleName = Properties.Resources.MakeCopyDialogOptions,
+                AutoSize       = true,
+                FlatStyle      = FlatStyle.Flat,
+                Anchor         = AnchorStyles.Left,
+                Margin         = new Padding(0),
+                TabIndex       = 1,
+            };
+            optionsButton.FlatAppearance.BorderSize = 0;
+            optionsButton.Click += (s, e) => ShowOptions(!OptionsOpen);
+            layout.Controls.Add(optionsButton);
+
+            options = new TableLayoutPanel()
+            {
+                ColumnCount  = 3,
+                AutoSize     = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Margin       = new Padding(0, 8, 0, 0),
+                Visible      = false,
+                TabIndex     = 2,
+            };
+            var labelWidth = new[]
+                {
+                    Properties.Resources.MakeCopyDialogVersion,
+                    Properties.Resources.MakeCopyDialogName,
+                    Properties.Resources.MakeCopyDialogFolder,
+                }
+                .Max(t => TextRenderer.MeasureText(t, Font).Width) + 8;
+            var browseWidth = TextRenderer.MeasureText(Properties.Resources.MakeCopyDialogBrowse, Font).Width
+                              + (2 * Font.Height);
+            options.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, labelWidth));
+            options.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, width - labelWidth - browseWidth));
+            options.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, browseWidth));
 
             // CWAN fork (D32): older versions from Steam, shown once the catalog lists some
             versionLabel = new Label()
@@ -72,12 +183,14 @@ namespace CKAN.GUI
                 Anchor   = AnchorStyles.Left,
                 Visible  = false,
             };
-            layout.Controls.Add(versionLabel, 0, 1);
+            options.Controls.Add(versionLabel, 0, 0);
             versionBox = new ComboBox()
             {
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Dock          = DockStyle.Fill,
-                Visible       = false,
+                AccessibleName = Properties.Resources.MakeCopyDialogVersion.TrimEnd(':'),
+                DropDownStyle  = ComboBoxStyle.DropDownList,
+                Dock           = DockStyle.Fill,
+                Visible        = false,
+                TabIndex       = 0,
             };
             versionBox.Items.Add(new VersionChoice(source, null));
             versionBox.SelectedIndex = 0;
@@ -92,20 +205,27 @@ namespace CKAN.GUI
                     settingName = false;
                 }
                 UpdateNotice();
+                if (ChosenBuild != null)
+                {
+                    ShowOptions(true);
+                }
             };
-            layout.Controls.Add(versionBox, 1, 1);
-            layout.SetColumnSpan(versionBox, 2);
+            options.Controls.Add(versionBox, 1, 0);
+            options.SetColumnSpan(versionBox, 2);
 
-            layout.Controls.Add(new Label()
+            options.Controls.Add(new Label()
             {
                 Text     = Properties.Resources.MakeCopyDialogName,
                 AutoSize = true,
                 Anchor   = AnchorStyles.Left,
-            }, 0, 2);
+            }, 0, 1);
             nameBox = new TextBox()
             {
-                Text   = manager.SuggestCopyName(source, copyFolder),
-                Dock   = DockStyle.Fill,
+                Name           = "InstanceName",
+                AccessibleName = Properties.Resources.MakeCopyDialogName.TrimEnd(':'),
+                Text           = manager.SuggestCopyName(source, copyFolder),
+                Dock           = DockStyle.Fill,
+                TabIndex       = 1,
             };
             nameBox.TextChanged += (s, e) =>
             {
@@ -120,20 +240,24 @@ namespace CKAN.GUI
                     settingPath = false;
                 }
                 UpdateNotice();
+                OpenIfUnusable();
             };
-            layout.Controls.Add(nameBox, 1, 2);
-            layout.SetColumnSpan(nameBox, 2);
+            options.Controls.Add(nameBox, 1, 1);
+            options.SetColumnSpan(nameBox, 2);
 
-            layout.Controls.Add(new Label()
+            options.Controls.Add(new Label()
             {
                 Text     = Properties.Resources.MakeCopyDialogFolder,
                 AutoSize = true,
                 Anchor   = AnchorStyles.Left,
-            }, 0, 3);
+            }, 0, 2);
             pathBox = new TextBox()
             {
-                Text = GameInstanceManager.DefaultCopyPath(copyFolder, nameBox.Text),
-                Dock = DockStyle.Fill,
+                Name           = "Folder",
+                AccessibleName = Properties.Resources.MakeCopyDialogFolder.TrimEnd(':'),
+                Text           = GameInstanceManager.DefaultCopyPath(copyFolder, nameBox.Text),
+                Dock           = DockStyle.Fill,
+                TabIndex       = 2,
             };
             pathBox.TextChanged += (s, e) =>
             {
@@ -143,88 +267,115 @@ namespace CKAN.GUI
                 }
                 UpdateNotice();
                 UpdateFreeSpace();
+                OpenIfUnusable();
             };
-            layout.Controls.Add(pathBox, 1, 3);
+            options.Controls.Add(pathBox, 1, 2);
             browseButton = new Button()
             {
                 Text      = Properties.Resources.MakeCopyDialogBrowse,
                 AutoSize  = true,
                 FlatStyle = FlatStyle.Flat,
+                TabIndex  = 3,
             };
             browseButton.Click += BrowseButton_Click;
-            layout.Controls.Add(browseButton, 2, 3);
-
-            // CWAN fork (D36): the player picks the drive, so say how much room it has
-            freeSpaceLabel = new Label()
-            {
-                AutoSize = true,
-                Anchor   = AnchorStyles.Left,
-                Margin   = new Padding(3, 0, 3, 6),
-            };
-            layout.Controls.Add(freeSpaceLabel, 1, 4);
-            layout.SetColumnSpan(freeSpaceLabel, 2);
+            options.Controls.Add(browseButton, 2, 2);
 
             // CWAN fork (D35): Steam's Play button starts the unmodded game,
             // so give the copy its own way in
+            hasShortcuts = ShortcutFiles.DesktopFolder() != null || ShortcutFiles.MenuFolder() != null;
             shortcutsBox = new CheckBox()
             {
-                Text     = Platform.IsWindows ? Properties.Resources.MakeCopyDialogShortcutsWindows
-                                              : Properties.Resources.MakeCopyDialogShortcutsLinux,
-                AutoSize = true,
-                Checked  = true,
-                Visible  = ShortcutFiles.DesktopFolder() != null || ShortcutFiles.MenuFolder() != null,
-                Margin   = new Padding(3, 6, 3, 0),
+                Name        = "Shortcuts",
+                Text        = Platform.IsWindows ? Properties.Resources.MakeCopyDialogShortcutsWindows
+                                                 : Properties.Resources.MakeCopyDialogShortcutsLinux,
+                AutoSize    = true,
+                MaximumSize = new Size(width - 8, 0),
+                Checked     = true,
+                Visible     = hasShortcuts,
+                Margin      = new Padding(3, 6, 3, 0),
+                TabIndex    = 4,
             };
-            layout.Controls.Add(shortcutsBox, 1, 5);
-            layout.SetColumnSpan(shortcutsBox, 2);
+            options.Controls.Add(shortcutsBox, 0, 3);
+            options.SetColumnSpan(shortcutsBox, 3);
 
-            progressBar = new LabeledProgressBar()
+            var moreLabel = new Label()
             {
-                Dock    = DockStyle.Fill,
-                Minimum = 0,
-                Maximum = 100,
-                Visible = false,
-                Margin  = new Padding(0, 12, 0, 0),
+                Name        = "More",
+                UseMnemonic = false,
+                Margin      = new Padding(3, 8, 3, 0),
             };
-            layout.Controls.Add(progressBar, 0, 6);
-            layout.SetColumnSpan(progressBar, 3);
-
-            var buttons = new FlowLayoutPanel()
-            {
-                FlowDirection = FlowDirection.RightToLeft,
-                AutoSize      = true,
-                Dock          = DockStyle.Fill,
-                Margin        = new Padding(0, 12, 0, 0),
-            };
-            cancelButton = new Button()
-            {
-                Text      = Properties.Resources.MakeCopyDialogCancel,
-                AutoSize  = true,
-                FlatStyle = FlatStyle.Flat,
-            };
-            cancelButton.Click += CancelButton_Click;
-            okButton = new Button()
-            {
-                Text      = Properties.Resources.MakeCopyDialogOK,
-                AutoSize  = true,
-                FlatStyle = FlatStyle.Flat,
-            };
-            okButton.Click += OkButton_Click;
-            buttons.Controls.Add(cancelButton);
-            buttons.Controls.Add(okButton);
-            layout.Controls.Add(buttons, 0, 7);
-            layout.SetColumnSpan(buttons, 3);
+            SetWrapped(moreLabel, width - 6, Properties.Resources.MakeCopyDialogMore);
+            options.Controls.Add(moreLabel, 0, 4);
+            options.SetColumnSpan(moreLabel, 3);
+            layout.Controls.Add(options);
 
             Controls.Add(layout);
             AcceptButton = okButton;
             CancelButton = cancelButton;
-            this.ScaleFonts();
+            ShowOptions(false);
             UpdateNotice();
             UpdateFreeSpace();
+            OpenIfUnusable();
+            ActiveControl = okButton;
             if (source.Kind == GameSourceKind.Steam)
             {
                 Shown += (s, e) => LoadOlderVersions();
             }
+        }
+
+        /// <summary>Not Visible: that reads false under closed options</summary>
+        internal bool AddShortcuts => hasShortcuts && shortcutsBox.Checked;
+
+        /// <summary>True once the fields under Options show</summary>
+        internal bool OptionsOpen { get; private set; }
+
+        /// <summary>Shows an error; tests replace it</summary>
+        internal Action<string> tell;
+
+        private void ShowOptions(bool open)
+        {
+            OptionsOpen        = open;
+            options.Visible    = open;
+            optionsButton.Text = (open ? "\u25BE " : "\u25B8 ") + Properties.Resources.MakeCopyDialogOptions;
+            if (IsHandleCreated && Visible)
+            {
+                // The window grows downwards: keep it on the screen
+                PerformLayout();
+                var area = Screen.FromControl(this).WorkingArea;
+                Top = Math.Max(area.Top, Math.Min(Top, area.Bottom - Height));
+            }
+        }
+
+        private void OpenIfUnusable()
+        {
+            var name = nameBox.Text.Trim();
+            var path = pathBox.Text.Trim();
+            if (name.Length == 0 || path.Length == 0 || manager.HasInstance(name)
+                || Utilities.DefaultIfThrows(() => Path.GetFullPath(path)) == null)
+            {
+                ShowOptions(true);
+            }
+        }
+
+        private void ColourOkButton()
+        {
+            var on = okButton.Enabled;
+            okButton.UseVisualStyleBackColor = !on;
+            okButton.BackColor = on ? SystemColors.Highlight     : SystemColors.Control;
+            okButton.ForeColor = on ? SystemColors.HighlightText : SystemColors.ControlText;
+        }
+
+        // Sized by hand: Mono keeps an auto-sized label at its old height
+        // when its text changes several times in a row
+        private static void SetWrapped(Label label, int width, string text)
+        {
+            label.AutoSize = false;
+            label.Text     = text;
+            var height = TextRenderer.MeasureText(text, label.Font, new Size(width, int.MaxValue),
+                                                  TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+            // One spare line in case the label wraps a little differently
+            label.Size = new Size(width, height > label.Font.Height * 3 / 2 ? height + label.Font.Height
+                                                                            : height + 4);
         }
 
         /// <summary>A version to copy: the source's installed one, or a build to download</summary>
@@ -245,6 +396,10 @@ namespace CKAN.GUI
 
             private readonly GameSource source;
         }
+
+        /// <summary>A version that has to be downloaded, as the box lists it</summary>
+        internal static object Downloaded(GameSource source, SteamDepotBuild build)
+            => new VersionChoice(source, build);
 
         private SteamDepotBuild? ChosenBuild => (versionBox.SelectedItem as VersionChoice)?.Build;
 
@@ -290,26 +445,22 @@ namespace CKAN.GUI
 
         private void UpdateNotice()
         {
-            noticeLabel.Text = versionBox?.SelectedItem is VersionChoice { Build: SteamDepotBuild build }
-                ? string.Format(Properties.Resources.MakeCopyDialogDownloadNotice,
-                                ManageGameInstancesDialog.DisplayName(source.Game),
-                                build.Description,
-                                Platform.FormatPath(pathBox?.Text ?? ""),
-                                CkanModule.FmtSize(size))
-                : string.Format(Properties.Resources.MakeCopyDialogNotice,
-                                ManageGameInstancesDialog.DisplayName(source.Game),
-                                source.VersionDescription,
-                                Platform.FormatPath(source.GameDir),
-                                Platform.FormatPath(pathBox?.Text ?? ""),
-                                CkanModule.FmtSize(size));
-            noticeLabel.Height = TextRenderer.MeasureText(noticeLabel.Text, noticeLabel.Font,
-                                                          new System.Drawing.Size(noticeLabel.Width, int.MaxValue),
-                                                          TextFormatFlags.WordBreak).Height
-                                 // One spare line in case the label wraps a little differently
-                                 + noticeLabel.Font.Height;
+            if (versionBox?.SelectedItem is VersionChoice { Build: SteamDepotBuild build })
+            {
+                SetWrapped(noticeLabel, leadLabel.Width,
+                           string.Format(Properties.Resources.MakeCopyDialogDownloadNotice,
+                                         ManageGameInstancesDialog.DisplayName(source.Game),
+                                         build.Description,
+                                         Platform.FormatPath(pathBox?.Text ?? ""),
+                                         CkanModule.FmtSize(size)));
+                noticeLabel.Visible = true;
+            }
+            else
+            {
+                noticeLabel.Visible = false;
+                noticeLabel.Text    = "";
+            }
         }
-
-        private const int NoticeWidth = 560;
 
         private void UpdateFreeSpace()
         {
@@ -317,18 +468,24 @@ namespace CKAN.GUI
             if (path.Length > 0
                 && Utilities.DefaultIfThrows(() => Path.GetFullPath(path)) is string full
                 && CopyLocation.NearestExisting(full) is string existing
-                && CopyLocation.FreeBytes(existing) is long free)
+                && freeBytes(existing) is long free)
             {
                 var enough = free >= size;
-                freeSpaceLabel.Text = string.Format(enough ? Properties.Resources.MakeCopyDialogFreeSpace
-                                                           : Properties.Resources.MakeCopyDialogNotEnoughSpace,
-                                                    CkanModule.FmtSize(free), CkanModule.FmtSize(size));
-                freeSpaceLabel.ForeColor = enough ? SystemColors.GrayText : Color.Red;
-                freeSpaceLabel.Visible   = true;
+                spaceLabel.ForeColor = enough ? SystemColors.ControlText : Color.Red;
+                SetWrapped(spaceLabel, leadLabel.Width,
+                           enough ? string.Format(Properties.Resources.MakeCopyDialogSpace,
+                                                  CkanModule.FmtSize(size), CkanModule.FmtSize(free))
+                                  : string.Format(Properties.Resources.MakeCopyDialogNotEnoughSpace,
+                                                  CkanModule.FmtSize(free), CkanModule.FmtSize(size)));
+                spaceLabel.Visible = true;
+                if (!enough)
+                {
+                    ShowOptions(true);
+                }
             }
             else
             {
-                freeSpaceLabel.Visible = false;
+                spaceLabel.Visible = false;
             }
         }
 
@@ -378,7 +535,7 @@ namespace CKAN.GUI
             var progress = new Progress<CopyProgress>(p => progressBar.Value = p.Percent);
             var build    = ChosenBuild;
             var token    = cancel.Token;
-            var addShortcuts = shortcutsBox.Visible && shortcutsBox.Checked;
+            var addShortcuts = AddShortcuts;
             try
             {
                 Copy = await Task.Run(() =>
@@ -471,18 +628,30 @@ namespace CKAN.GUI
         }
 
         private void ShowError(string message)
+        {
+            // Whatever is wrong can only be changed there
+            ShowOptions(true);
+            tell(message);
+        }
+
+        private void ErrorBox(string message)
             => MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
 
         private readonly GameInstanceManager manager;
         private readonly GameSource          source;
         private readonly long                size;
+        private readonly Label               leadLabel;
         private readonly Label               noticeLabel;
+        private readonly Label               spaceLabel;
+        private readonly Button              optionsButton;
+        private readonly TableLayoutPanel    options;
+        private readonly Func<string, long?> freeBytes;
+        private readonly bool                hasShortcuts;
         private readonly Label               versionLabel;
         private readonly ComboBox            versionBox;
         private SteamQrLoginDialog?          qrDialog;
         private readonly TextBox             nameBox;
         private readonly TextBox             pathBox;
-        private readonly Label    freeSpaceLabel;
         private readonly CheckBox shortcutsBox;
         private readonly string   copyFolder;
         private readonly Button              browseButton;

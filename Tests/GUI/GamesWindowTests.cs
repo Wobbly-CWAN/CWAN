@@ -74,6 +74,7 @@ namespace Tests.GUI
             asked.Clear();
             told.Clear();
             opened.Clear();
+            offered.Clear();
         }
 
         [TearDown]
@@ -1147,6 +1148,7 @@ namespace Tests.GUI
                 },
                 tell       = told.Add,
                 openFolder = opened.Add,
+                offerCopy  = src => offered.Add(src),
             };
             forms.Add(dialog);
             if (scale > 1)
@@ -1281,6 +1283,7 @@ namespace Tests.GUI
             = new List<(string, string, string, bool)>();
         private readonly List<string>      told      = new List<string>();
         private readonly List<string>      opened    = new List<string>();
+        private readonly List<GameSource>  offered   = new List<GameSource>();
         private readonly List<Form>        forms     = new List<Form>();
         private readonly List<IDisposable> toDispose = new List<IDisposable>();
     }

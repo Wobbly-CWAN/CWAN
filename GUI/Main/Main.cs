@@ -418,13 +418,23 @@ namespace CKAN.GUI
             base.OnShown(e);
         }
 
+        private T WhileChoosing<T>(Func<T> choose)
+        {
+            Wait.AskForChoice(Properties.Resources.MainChooseGame);
+            StatusProgress.Visible = false;
+            var chosen = choose();
+            Wait.ChoiceMade(Properties.Resources.MainModListLoadingRegistry);
+            StatusProgress.Visible = true;
+            return chosen;
+        }
+
         private bool InstancePromptAtStart()
         {
             bool gotInstance = false;
             Util.Invoke(this, () =>
             {
                 var dialog = new ManageGameInstancesDialog(Manager, !actuallyVisible, currentUser, userAgent);
-                gotInstance = dialog.ShowDialog(this) == DialogResult.OK;
+                gotInstance = WhileChoosing(() => dialog.ShowDialog(this)) == DialogResult.OK;
                 // CWAN fork: the game that was open has no mods anymore
                 if (dialog.CurrentInstanceRemoved && !gotInstance)
                 {

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!--
     Microsoft ResX Schema
@@ -273,8 +273,14 @@ Install it and update {2} too?</value></data>
 Open settings now?</value></data>
   <data name="MainInstallOpenSettings" xml:space="preserve"><value>Open Settings</value></data>
   <data name="MainInstallNo" xml:space="preserve"><value>No</value></data>
-  <data name="MainInstallSuccess" xml:space="preserve"><value>Done. Your mods are in the game.</value></data>
-  <data name="MainRemoveSuccess" xml:space="preserve"><value>Done. The mods are out of the game.</value></data>
+  <data name="MainInstallSuccess" xml:space="preserve"><value>Your mods are installed.</value></data>
+  <data name="MainRemovedOneNoneLeft" xml:space="preserve"><value>{0} was removed. No other mods are installed.</value></data>
+  <data name="MainRemovedOneOneLeft" xml:space="preserve"><value>{0} was removed. 1 other mod is still installed.</value></data>
+  <data name="MainRemovedOneMoreLeft" xml:space="preserve"><value>{0} was removed. {1} other mods are still installed.</value></data>
+  <data name="MainRemovedSeveralNoneLeft" xml:space="preserve"><value>The mods were removed. No other mods are installed.</value></data>
+  <data name="MainRemovedSeveralSomeLeft" xml:space="preserve"><value>The mods were removed. Mods still installed: {1}.</value></data>
+  <data name="MainReadyForMods" xml:space="preserve"><value>Wobbly Life is ready for mods. Choose the ones you want.</value></data>
+  <data name="MainChooseGame" xml:space="preserve"><value>Choose a game to continue.</value></data>
   <data name="MainInstallErrorInstalling" xml:space="preserve"><value>Error during installation!</value></data>
   <data name="MainInstallKnownError" xml:space="preserve"><value>If the above message indicates a download error, please try again. Otherwise, please open an issue for us to investigate.
 If you suspect a metadata problem: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
@@ -575,15 +581,6 @@ Are you sure?</value></data>
   <data name="MakeCopyDialogCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="MakeCopyDialogOK" xml:space="preserve"><value>Create instance</value></data>
   <data name="MakeCopyDialogNameTaken" xml:space="preserve"><value>There's already an instance called {0}. Pick another name.</value></data>
-  <data name="MakeCopyDialogNotice" xml:space="preserve"><value>CWAN will copy {0} version {1} from
-{2}
-into a new folder, {3} ({4}).
-
-Your mods go into the copy. The base game stays as it is: Steam keeps updating it, and Steam's Play button keeps starting it without mods. To play with mods, start the copy from CWAN's Play button or its shortcut.
-
-Your current saves are copied too. From then on the copy's saves are kept separate, on this computer only: Steam Cloud doesn't sync them.
-
-When it's done, CWAN installs BepInEx and ModdingToolkit into the copy.</value></data>
   <data name="UpgradeCopyDialogUpgradeTitle" xml:space="preserve"><value>Upgrade modded instance</value></data>
   <data name="UpgradeCopyDialogRollbackTitle" xml:space="preserve"><value>Roll back modded instance</value></data>
   <data name="UpgradeCopyDialogUpgradeNotice" xml:space="preserve"><value>Upgrade {0} from {1} to {2}, copying the new game files from
@@ -615,7 +612,10 @@ Install {1} now?</value></data>
   <data name="ManageGameInstancesRollbackLinkText" xml:space="preserve"><value>Previous version kept: {0}.</value></data>
   <data name="MakeCopyDialogShortcutsWindows" xml:space="preserve"><value>Add a shortcut that starts the copy to the desktop and the Start menu</value></data>
   <data name="MakeCopyDialogShortcutsLinux" xml:space="preserve"><value>Add a shortcut that starts the copy to the desktop and the applications menu</value></data>
-  <data name="MakeCopyDialogFreeSpace" xml:space="preserve"><value>{0} free there; the copy needs {1}.</value></data>
+  <data name="MakeCopyDialogLead" xml:space="preserve"><value>CWAN makes a separate copy of the game for your mods, called a modded instance. Your normal game isn't changed.</value></data>
+  <data name="MakeCopyDialogSpace" xml:space="preserve"><value>The copy needs {0}. You have {1} free.</value></data>
+  <data name="MakeCopyDialogOptions" xml:space="preserve"><value>Options</value></data>
+  <data name="MakeCopyDialogMore" xml:space="preserve"><value>Your worlds are copied too. After that, the normal game and the copy keep separate worlds. Steam Cloud doesn't sync the copy's worlds. CWAN also installs BepInEx and ModdingToolkit (the mods menu, F2, and the console, F6).</value></data>
   <data name="MakeCopyDialogNotEnoughSpace" xml:space="preserve"><value>Only {0} free there, and the copy needs {1}. Pick another folder.</value></data>
   <data name="MakeCopyDialogVersion" xml:space="preserve"><value>Version:</value></data>
   <data name="MakeCopyDialogInstalledVersion" xml:space="preserve"><value>{0}, copied from your Steam install</value></data>
@@ -701,7 +701,7 @@ You can keep them. They stay as they are, but they won't get updates from CWAN. 
 
 {0}
 
-We found out it's harmful and took it off CWAN. After you click Remove, CWAN shows what will change. Click Apply there to finish.
+We found out it's harmful and took it off CWAN. After you click Remove, CWAN shows what will change. Press Apply changes there to finish.
 
 Removing it can't undo anything it already did, so scan the computer for viruses too.</value></data>
   <data name="DelistedKeep" xml:space="preserve"><value>Keep</value></data>

@@ -68,7 +68,36 @@ namespace CKAN.GUI
             FitScreen();
             LayoutUnderList();
             WidenForButtons();
+            if (manager.XboxScanned && !scanning)
+            {
+                OfferCopyAtOpen();
+            }
         }
+
+        /// <summary>Opens the first-start window; tests replace it</summary>
+        internal Action<GameSource> offerCopy;
+
+        /// <summary>
+        /// With one game found and nothing made from it yet there's nothing to choose here,
+        /// so the window that makes the copy opens at once. Cancel leads back to the list.
+        /// </summary>
+        private void OfferCopyAtOpen()
+        {
+            var rows = GameInstancesListView.Items.OfType<ListViewItem>()
+                                                  .Select(lvi => lvi.Tag)
+                                                  .OfType<GameRow>()
+                                                  .ToArray();
+            if (!copyOffered
+                && rows.Length == 1
+                && rows[0] is { Primary: GameRowAction.MakeCopy, Source: GameSource src })
+            {
+                copyOffered = true;
+                // Once this window is on the screen
+                BeginInvoke(new Action(() => offerCopy(src)));
+            }
+        }
+
+        private bool copyOffered;
 
         /// <summary>
         /// Scaling can make the window larger than the screen, and then the buttons at the

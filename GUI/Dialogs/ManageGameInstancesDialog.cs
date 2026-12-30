@@ -44,6 +44,7 @@ namespace CKAN.GUI
             ask            = AskNamed;
             tell           = TellBox;
             openFolder     = path => Utilities.ProcessStartURL(path);
+            offerCopy      = MakeCopy;
             InitializeComponent();
             // Bold before the fonts are scaled, and again whenever the form's font changes
             CreateButton.Font = new Font(Font, FontStyle.Bold);
@@ -117,7 +118,11 @@ namespace CKAN.GUI
             {
                 // Looking scans every drive: not on the UI thread
                 SetScanning(true);
-                Shown += (s, e) => ScanThenFill(SelectAtOpen);
+                Shown += (s, e) => ScanThenFill(() =>
+                {
+                    SelectAtOpen();
+                    OfferCopyAtOpen();
+                });
             }
         }
 
