@@ -47,9 +47,26 @@ namespace CKAN.GUI
     [ExcludeFromCodeCoverage]
     public class FlatToolStripColors : ProfessionalColorTable
     {
-        public override Color ToolStripGradientBegin  => base.ToolStripGradientBegin;
-        public override Color ToolStripGradientMiddle => base.ToolStripGradientBegin;
-        public override Color ToolStripGradientEnd    => base.ToolStripGradientBegin;
+        // CWAN fork: Mono keeps these light on a dark desktop, under the menus' white text
+        private static bool MonoDark => Platform.IsMono && Util.DarkColors;
+
+        // An open menu's heading in the menu bar
+        public override Color ToolStripGradientBegin  => MonoDark ? SystemColors.Control
+                                                                  : base.ToolStripGradientBegin;
+        public override Color ToolStripGradientMiddle => ToolStripGradientBegin;
+        public override Color ToolStripGradientEnd    => ToolStripGradientBegin;
+
+        // A menu's row under the mouse
+        public override Color MenuItemSelectedGradientBegin
+            => MonoDark ? DarkTheme.MenuHighlight : base.MenuItemSelectedGradientBegin;
+        public override Color MenuItemSelectedGradientEnd
+            => MonoDark ? DarkTheme.MenuHighlight : base.MenuItemSelectedGradientEnd;
+
+        // A button or menu bar heading under the mouse
+        public override Color ButtonSelectedGradientBegin
+            => MonoDark ? DarkTheme.MenuHighlight : base.ButtonSelectedGradientBegin;
+        public override Color ButtonSelectedGradientEnd
+            => MonoDark ? DarkTheme.MenuHighlight : base.ButtonSelectedGradientEnd;
 
         public override Color MenuStripGradientBegin => base.MenuStripGradientBegin;
         public override Color MenuStripGradientEnd   => base.MenuStripGradientBegin;

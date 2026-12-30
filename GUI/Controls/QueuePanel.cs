@@ -410,8 +410,11 @@ namespace CKAN.GUI
         internal static Color ConflictColor => Util.DarkColors ? Color.FromArgb(0xFF, 0x8A, 0x8A)
                                                                : Color.FromArgb(0xB0, 0x00, 0x20);
 
-        /// <summary>CWAN fork: red text, lighter in dark mode, where plain red can't be read</summary>
-        internal static Color ErrorColor => Util.DarkColors ? ConflictColor : Color.Red;
+        /// <summary>
+        /// CWAN fork: red text. Plain red can't be read on a dark window, and is too faint on
+        /// a light grey one.
+        /// </summary>
+        internal static Color ErrorColor => ConflictColor;
 
         private Font ListFont => List.DefaultCellStyle.Font ?? List.Font;
 

@@ -48,6 +48,9 @@ namespace CKAN.GUI
         /// <summary>CWAN fork: the dark theme's link colour, the one Mono's palette has too</summary>
         internal static readonly Color LinkColor = Color.FromArgb(0x6C, 0xB4, 0xFF);
 
+        /// <summary>CWAN fork: behind what is under the mouse in Mono's dark menus</summary>
+        internal static readonly Color MenuHighlight = Color.FromArgb(0x2F, 0x5A, 0x85);
+
         private static readonly ILog log = LogManager.GetLogger(typeof(DarkTheme));
 
         /// <summary>
@@ -128,6 +131,10 @@ namespace CKAN.GUI
                 if (!NeedsMonoPalette(SystemColors.Control, SystemColors.Window))
                 {
                     MonoDark = Util.DarkColors;
+                    if (MonoDark)
+                    {
+                        UseOurMenus();
+                    }
                     return;
                 }
                 if (!SetColors(theme, MonoPalette(SystemColors.Control, SystemColors.ControlText)))
@@ -136,12 +143,21 @@ namespace CKAN.GUI
                 }
                 DarkenScrollBarTrack(theme);
                 MonoDark = true;
+                UseOurMenus();
             }
             catch (Exception exc)
             {
                 log.Debug("Could not set Mono's dark colours", exc);
             }
         }
+
+        /// <summary>
+        /// CWAN fork: for the menus that are given no renderer of their own, so that all of
+        /// them have the dark colours
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        private static void UseOurMenus()
+            => ToolStripManager.Renderer = new FlatToolStripRenderer();
 
         /// <summary>CWAN fork: set all of them, or none when one can't be set</summary>
         [ExcludeFromCodeCoverage]

@@ -84,7 +84,23 @@ namespace Tests.GUI
             {
                 CKAN.GUI.Util.DarkColorsForTests = null;
             }
-            Assert.AreEqual(Color.Red, QueuePanel.ErrorColor);
+        }
+
+        // CWAN fork: plain red is too faint on light grey windows
+        [TestCase(0xDCDAD5, TestName = "LightWindow_RedText_Readable(Mono)"),
+         TestCase(0xF0F0F0, TestName = "LightWindow_RedText_Readable(Windows)")]
+        public void LightWindow_RedText_Readable(int window)
+        {
+            CKAN.GUI.Util.DarkColorsForTests = false;
+            try
+            {
+                var back = Luminance(Color.FromArgb(unchecked((int)0xFF000000) | window));
+                Assert.GreaterOrEqual((back + 0.05) / (Luminance(QueuePanel.ErrorColor) + 0.05), 4.5);
+            }
+            finally
+            {
+                CKAN.GUI.Util.DarkColorsForTests = null;
+            }
         }
 
         [Test]

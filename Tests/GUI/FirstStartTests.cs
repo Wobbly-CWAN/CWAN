@@ -177,7 +177,8 @@ namespace Tests.GUI
                     }
                     else
                     {
-                        Assert.AreEqual(System.Drawing.Color.Red, colour);
+                        // The darker red of light windows
+                        Assert.AreEqual(System.Drawing.Color.FromArgb(0xB0, 0x00, 0x20), colour);
                     }
                 }
             }

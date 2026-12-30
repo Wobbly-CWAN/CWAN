@@ -36,6 +36,46 @@ namespace Tests.GUI
             Assert.AreEqual(expected, DarkTheme.NeedsMonoPalette(Rgb(control), Rgb(window)));
         }
 
+        // White text lies on these under the mouse, and on an open menu's heading
+        [TestCase(true), TestCase(false)]
+        public void MenuColours_UnderTheMouse(bool dark)
+        {
+            var usual = new ProfessionalColorTable();
+            var ours  = new FlatToolStripColors();
+            var rows  = new Func<ProfessionalColorTable, Color>[]
+            {
+                t => t.MenuItemSelectedGradientBegin, t => t.MenuItemSelectedGradientEnd,
+                t => t.ButtonSelectedGradientBegin,   t => t.ButtonSelectedGradientEnd,
+            };
+            CKAN.GUI.Util.DarkColorsForTests = dark;
+            try
+            {
+                foreach (var colour in rows)
+                {
+                    if (dark && CKAN.Platform.IsMono)
+                    {
+                        Assert.GreaterOrEqual(Contrast(Color.White, colour(ours)), 4.5);
+                        // And the row can be told from the menu around it
+                        Assert.GreaterOrEqual(Contrast(colour(ours), Rgb(0x202326)), 1.5);
+                    }
+                    else
+                    {
+                        Assert.AreEqual(colour(usual), colour(ours));
+                    }
+                }
+                if (dark && CKAN.Platform.IsMono)
+                {
+                    // The window's own, which is dark when the menus are
+                    Assert.AreEqual(SystemColors.Control, ours.ToolStripGradientBegin);
+                    Assert.AreEqual(SystemColors.Control, ours.ToolStripGradientEnd);
+                }
+            }
+            finally
+            {
+                CKAN.GUI.Util.DarkColorsForTests = null;
+            }
+        }
+
         [Test]
         public void MonoPalette_BreezeDark_GivesReadableColours()
         {
