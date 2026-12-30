@@ -292,6 +292,10 @@ namespace CKAN.Instances
                                               .Where(d => !Dated.IsMatch(Path.GetFileName(d)))
                                               .OrderByDescending(Directory.GetLastWriteTimeUtc));
 
+        /// <returns>The newest complete backup in a copy's folder, or null</returns>
+        internal static string? Newest(string folder)
+            => NewestFirst(folder).FirstOrDefault();
+
         /// <summary>Whether worlds are older than in a backup or gone, or it can't be told</summary>
         private static bool Worse(string backup, string from)
         {

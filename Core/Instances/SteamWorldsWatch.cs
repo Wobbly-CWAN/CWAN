@@ -16,11 +16,12 @@ namespace CKAN.Instances
     /// <summary>What the look after the game found</summary>
     public sealed class WorldsNews
     {
-        internal WorldsNews(WorldsChange change, string backup, bool atOpen, DateTime started)
+        internal WorldsNews(WorldsChange change, string backup, bool atOpen, bool missed, DateTime started)
         {
             Change  = change;
             Backup  = backup;
             AtOpen  = atOpen;
+            Missed  = missed;
             Started = started;
         }
 
@@ -31,6 +32,12 @@ namespace CKAN.Instances
 
         /// <summary>Found when CWAN opened the instance, not right after the game</summary>
         public bool AtOpen { get; }
+
+        /// <summary>
+        /// The backup at the last Play failed, so this is an older one: never say it was
+        /// made before that Play
+        /// </summary>
+        public bool Missed { get; }
 
         /// <summary>Which watch this came from</summary>
         internal DateTime Started { get; }
@@ -75,9 +82,43 @@ namespace CKAN.Instances
         /// <summary>The backup at Play, then what the look after the game needs</summary>
         internal static void BackupAndBegin(string gameDir, string userDataDir)
         {
-            if (SteamWorldsBackup.BeforePlay(gameDir, userDataDir).Path is string backup)
+            var made = SteamWorldsBackup.BeforePlay(gameDir, userDataDir);
+            if (made.Path is string backup)
             {
                 Begin(gameDir, userDataDir, backup);
+            }
+            else if (made.State == WorldsBackupState.Failed)
+            {
+                BeginMissed(gameDir, userDataDir);
+            }
+        }
+
+        /// <summary>No backup could be made: compare with the one before, and remember that</summary>
+        internal static void BeginMissed(string gameDir, string userDataDir, DateTime? now = null)
+        {
+            if (CopyMetadata.LoadActive(gameDir) is not { InPlace: false } meta)
+            {
+                return;
+            }
+            var folder = CopySaves.CopyDataDir(userDataDir, meta.Id);
+            try
+            {
+                var name = Read(folder) is Watch old && Directory.Exists(Path.Combine(folder, old.Backup))
+                               ? old.Backup
+                               : Path.GetFileName(SteamWorldsBackup.Newest(folder));
+                if (!string.IsNullOrEmpty(name))
+                {
+                    Write(folder, new Watch()
+                    {
+                        Backup  = name!,
+                        Started = now ?? DateTime.UtcNow,
+                        Missed  = true,
+                    });
+                }
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn($"Could not note that the worlds have no new backup in {folder}", exc);
             }
         }
 
@@ -97,18 +138,21 @@ namespace CKAN.Instances
             var folder = CopySaves.CopyDataDir(userDataDir, meta.Id);
             try
             {
-                var name = Path.GetFileName(backupPath);
+                var name   = Path.GetFileName(backupPath);
+                var missed = false;
                 if (Read(folder) is Watch old
                     && Directory.Exists(Path.Combine(folder, old.Backup))
                     && StillToTell(Path.Combine(folder, old.Backup), userDataDir, old.Looked))
                 {
-                    name = old.Backup;
+                    name   = old.Backup;
+                    missed = old.Missed;
                 }
                 Write(folder, new Watch()
                 {
                     Backup  = name,
                     Started = now ?? DateTime.UtcNow,
                     Looked  = false,
+                    Missed  = missed,
                 });
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
@@ -187,7 +231,7 @@ namespace CKAN.Instances
                         {
                             SetLooked(folder, watch);
                         }
-                        return new WorldsNews(change, backup, false, watch.Started);
+                        return new WorldsNews(change, backup, false, watch.Missed, watch.Started);
                     }
                     catch (Exception exc) when ((exc is IOException or UnauthorizedAccessException)
                                                 && attempt < timing.ReadRetries)
@@ -229,7 +273,7 @@ namespace CKAN.Instances
                 if (change == WorldsChange.Older
                     || change == WorldsChange.Gone && !watch.Looked)
                 {
-                    return new WorldsNews(change, backup, true, watch.Started);
+                    return new WorldsNews(change, backup, true, watch.Missed, watch.Started);
                 }
                 SetLooked(folder, watch);
                 return null;
@@ -356,6 +400,7 @@ namespace CKAN.Instances
             public string   Backup  = "";
             public DateTime Started = default;
             public bool     Looked  = false;
+            public bool     Missed  = false;
         }
 
         private static readonly ILog log = LogManager.GetLogger(typeof(SteamWorldsWatch));

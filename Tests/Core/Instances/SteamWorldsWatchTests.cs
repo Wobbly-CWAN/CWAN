@@ -342,6 +342,103 @@ namespace Tests.Core.Instances
             Assert.AreEqual(WorldsChange.Older, AfterExit()?.Change);
         }
 
+        /// <summary>The news must not call a month-old backup the one from before this Play</summary>
+        [Test]
+        public void BeginMissed_AfterAFailedBackup_TheNewsSaysSo()
+        {
+            var old = Play();
+            Put("1", "progress since", Date.AddDays(30));
+            var failed = SteamWorldsBackup.BeforePlay(game, userData, clock.AddMinutes(1),
+                                                      new BackupOptions()
+                                                      {
+                                                          FreeSpace = dir => 10L << 20,
+                                                          Pause     = t => {},
+                                                      });
+            Assert.AreEqual(WorldsBackupState.Failed, failed.State);
+
+            SteamWorldsWatch.BeginMissed(game, userData);
+            Put("1", "an old world", Date.AddDays(-10));
+            var news = AfterExit();
+
+            Assert.AreEqual(WorldsChange.Older, news?.Change);
+            Assert.AreEqual(old, news!.Backup);
+            Assert.IsTrue(news.Missed);
+        }
+
+        [Test]
+        public void BackupAndBegin_BackupFails_Missed_AndTheNextPlayKeepsThat()
+        {
+            var old = Play();
+            Put("1", "progress since", Date.AddDays(30));
+            using (new FileStream(World("1"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                SteamWorldsWatch.BackupAndBegin(game, userData);
+            }
+            Put("1", "an old world", Date.AddDays(-10));
+
+            // The watch still has something to tell, so it keeps its old backup
+            var second = Play();
+            var news   = AtOpen();
+
+            Assert.AreNotEqual(old, second);
+            Assert.AreEqual(old, news?.Backup);
+            Assert.IsTrue(news!.Missed);
+        }
+
+        [Test]
+        public void NewPlay_AfterAMissedOne_NewBaseline_NotMissed()
+        {
+            Play();
+            SteamWorldsWatch.BeginMissed(game, userData);
+            Put("1", "played on", Date.AddHours(1));
+
+            var second = Play();
+            var news   = AfterExit();
+
+            Assert.AreEqual(second, news?.Backup);
+            Assert.IsFalse(news!.Missed);
+        }
+
+        [Test]
+        public void BeginMissed_NoWatch_TheNewestBackup()
+        {
+            Play();
+            Put("1", "played on", Date.AddHours(1));
+            var newest = Play();
+            File.Delete(Path.Combine(Folder, "worlds-watch.json"));
+
+            SteamWorldsWatch.BeginMissed(game, userData);
+            var news = AfterExit();
+
+            Assert.AreEqual(newest, news?.Backup);
+            Assert.IsTrue(news!.Missed);
+        }
+
+        [Test]
+        public void BeginMissed_NoBackup_NoWatch()
+        {
+            SteamWorldsWatch.BeginMissed(game, userData);
+
+            Assert.IsFalse(File.Exists(Path.Combine(Folder, "worlds-watch.json")));
+        }
+
+        [Test]
+        public void BeginMissed_InPlaceGame_NoFile()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                f.Modded();
+                InPlaceFixture.AddWorld(Path.Combine(f.UserData, "Save"), "world");
+                var before = Directory.GetFileSystemEntries(f.UserData, "*", SearchOption.AllDirectories);
+
+                SteamWorldsWatch.BeginMissed(f.Game, f.UserData);
+
+                CollectionAssert.AreEquivalent(
+                    before, Directory.GetFileSystemEntries(f.UserData, "*", SearchOption.AllDirectories));
+                CKAN.RegistryManager.DisposeAll();
+            }
+        }
+
         [Test]
         public void InPlaceGame_NeverLookedAt_SteamNeverAsked()
         {
