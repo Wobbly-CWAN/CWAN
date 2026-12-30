@@ -369,7 +369,7 @@ namespace Tests.GUI
                              Application.DoEvents();
 
                              var howTo = (HowToList)page.Controls.Find("HowTo", true).Single();
-                             var table = (TableLayoutPanel)howTo.Parent;
+                             var table = (TableLayoutPanel)howTo.Parent!;
                              var below = table.Controls.Find("MetadataModuleDescriptionLabel", false).Single();
                              Assert.AreEqual(has, howTo.Visible);
                              Assert.AreEqual(table.GetRow(below) - 1, table.GetRow(howTo));
