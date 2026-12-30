@@ -64,6 +64,18 @@ namespace CKAN.GUI
             }
             switch (e?.Error)
             {
+                // CWAN fork: nobody can tell whether it is held, or the folder can't be written: the same
+                // question as for a copy, so the player isn't left with only "Try again" (D130)
+                case RegistryInUseKraken undecided when undecided.State == LockState.Unknown:
+                    if (LockQuestion(undecided))
+                    {
+                        OpenInPlaceGame(inst);
+                        return;
+                    }
+                    LeaveGame();
+                    FailWaitDialog(Properties.Resources.MainFailedHeadline, Properties.Resources.MainLockLeft);
+                    return;
+
                 // Someone is at work on it, maybe on another account: no lock file question,
                 // as a lock whose process is gone clears itself
                 case RegistryInUseKraken:

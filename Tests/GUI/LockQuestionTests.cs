@@ -80,6 +80,25 @@ namespace Tests.GUI
                 FileAssert.Exists(path);
             });
 
+        [Test]
+        public void Unknown_CantRemove_SaysSoAndGoesBack()
+            => WithLock((path, asked) =>
+            {
+                // A folder of that name can't be removed as a file
+                File.Delete(path);
+                Directory.CreateDirectory(path);
+                var k    = new RegistryInUseKraken(path, state: LockState.Unknown, why: LockWhy.OldLock,
+                                                   holder: LockRecord.Parse("4321"));
+                var said = new List<string>();
+
+                var again = Main.LockQuestion(k, (text, yes, no, defaultNo) => true, said.Add);
+
+                Assert.IsFalse(again);
+                Assert.AreEqual(1, said.Count);
+                StringAssert.StartsWith("The lock can't be removed:", said[0]);
+                DirectoryAssert.Exists(path);
+            });
+
         private static bool Ask(RegistryInUseKraken k, bool answer, List<string> asked)
             => Main.LockQuestion(k,
                                  (text, yes, no, defaultNo) =>

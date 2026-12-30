@@ -21,10 +21,11 @@ namespace Tests.Core.Registry
             public string? Started { get; set; }
             public bool    Running { get; set; }
             public int     Pauses  { get; private set; }
+            public Action? OnPause { get; set; }
 
             public string? StartOf(int pid) => Started;
             public bool    Alive(int pid)   => Running;
-            public void    Pause()          => ++Pauses;
+            public void    Pause()          { ++Pauses; OnPause?.Invoke(); }
         }
 
         private static string Record(string os = "linux", string host = "here",
@@ -249,7 +250,70 @@ namespace Tests.Core.Registry
                 var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(missing))!;
 
                 Assert.AreEqual((LockState.Unknown, LockWhy.NoWrite), (k.State, k.Why));
+                // The one retry
+                Assert.AreEqual(1, probe.Pauses);
             });
+        }
+
+        [Test]
+        public void Acquire_RecordArrivesDuringPause_Live()
+        {
+            WithFolder((path, probe) =>
+            {
+                File.WriteAllText(path, "");
+                probe.Started = "100";
+                probe.OnPause = () => File.WriteAllText(path, Record());
+
+                var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(path))!;
+
+                Assert.AreEqual((LockState.Live, LockWhy.InUse), (k.State, k.Why));
+                Assert.AreEqual(Record(), File.ReadAllText(path));
+                Assert.AreEqual(1, probe.Pauses);
+            });
+        }
+
+        [Test]
+        public void Acquire_OwnRecordLeftBehind_RealProbe()
+        {
+            if (Platform.IsWindows)
+            {
+                Assert.Ignore("Linux only: the boot id and start tick");
+            }
+            using (var dir = new TemporaryDirectory(Path.Combine(Path.GetTempPath(),
+                                                                 Path.GetRandomFileName())))
+            {
+                var path = Path.Combine(dir, "registry.locked");
+                var copy = Path.Combine(dir, "copy");
+                string text;
+                using (RegistryLock.Acquire(path))
+                {
+                    Assert.AreEqual(0, Run("cp", $"\"{path}\" \"{copy}\""));
+                    text = File.ReadAllText(copy);
+                }
+
+                File.WriteAllText(path, text);
+                var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(path))!;
+                Assert.AreEqual((LockState.Live, LockWhy.InUse), (k.State, k.Why));
+                using (var self = Process.GetCurrentProcess())
+                {
+                    Assert.AreEqual(self.Id, k.Holder?.Pid);
+                }
+                FileAssert.Exists(path);
+
+                // Another start tick: the number is another program's by now
+                File.WriteAllText(path, text.Replace("start=", "start=9"));
+                using (var stream = RegistryLock.Acquire(path))
+                {
+                    Assert.IsNotNull(stream);
+                }
+
+                // Another boot: written before the last restart
+                File.WriteAllText(path, text.Replace("boot=", "boot=x"));
+                using (var stream = RegistryLock.Acquire(path))
+                {
+                    Assert.IsNotNull(stream);
+                }
+            }
         }
 
         private static int Run(string program, string arguments)

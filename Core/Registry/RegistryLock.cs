@@ -154,6 +154,11 @@ namespace CKAN
     /// Known limits: a CWAN in a sandbox with its own process ids sharing the folder looks
     /// gone; two Wine prefixes on one Linux PC don't refuse each other's opens.
     /// Neither is a way we ship CWAN.
+    ///
+    /// A /proc mounted with hidepid hides the holder like a sandbox does; a holder that is a
+    /// zombie counts as open until its parent ends; a host name that changes while CWAN is open
+    /// makes the lock undecided (asked, not taken over); on Mono, after "Open anyway" on a holder
+    /// that was alive, that holder's exit deletes the newcomer's lock file by name.
     /// </summary>
     public static class RegistryLock
     {
@@ -165,6 +170,8 @@ namespace CKAN
         /// <exception cref="RegistryInUseKraken">Someone has it, or nobody can tell</exception>
         internal static FileStream Acquire(string path)
         {
+            // Built before the file is made, so it is empty only between two system calls
+            var record = System.Text.Encoding.ASCII.GetBytes(OwnRecord(Probe));
             for (var attempt = 0; attempt < 2; ++attempt)
             {
                 try
@@ -172,9 +179,19 @@ namespace CKAN
                     log.DebugFormat("Trying to create lock file: {0}", Platform.FormatPath(path));
                     var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write,
                                                 FileShare.None, 512, FileOptions.DeleteOnClose);
-                    var record = System.Text.Encoding.ASCII.GetBytes(OwnRecord(Probe));
-                    stream.Write(record, 0, record.Length);
-                    stream.Flush();
+                    try
+                    {
+                        stream.Write(record, 0, record.Length);
+                        stream.Flush();
+                    }
+                    catch (Exception exc) when (exc is IOException
+                                                || exc is UnauthorizedAccessException)
+                    {
+                        // Made but not written (disk full): give it back
+                        stream.Dispose();
+                        throw new RegistryInUseKraken(path, inner_exception: exc,
+                                                      state: LockState.Unknown, why: LockWhy.NoWrite);
+                    }
                     log.DebugFormat("Lock file created: {0}", Platform.FormatPath(path));
                     return stream;
                 }
@@ -185,6 +202,14 @@ namespace CKAN
                 catch (Exception exc) when (exc is IOException
                                             || exc is UnauthorizedAccessException)
                 {
+                    if (attempt == 0)
+                    {
+                        // Its holder closed it as we looked, or Windows hasn't finished deleting it
+                        log.DebugFormat("Lock file can't be made and isn't there, trying once more: {0}",
+                                        Platform.FormatPath(path));
+                        Probe.Pause();
+                        continue;
+                    }
                     // Not there, so it can't be made
                     throw new RegistryInUseKraken(path, inner_exception: exc,
                                                   state: LockState.Unknown, why: LockWhy.NoWrite);

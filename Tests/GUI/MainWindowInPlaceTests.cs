@@ -461,7 +461,7 @@ namespace Tests.GUI
         }
 
         [Test]
-        public void Code_LockedAtOpening_NoLockFileQuestion()
+        public void Code_LockedAtOpening_AsksOnlyWhenUndecided()
         {
             var calls = Calls("PostLookAtInPlaceGame");
 
@@ -469,6 +469,8 @@ namespace Tests.GUI
             CollectionAssert.Contains(calls, "Main.OpenInPlaceGame");
             CollectionAssert.Contains(Strings("PostLookAtInPlaceGame"), "get_MainInPlaceTryAgain");
             CollectionAssert.Contains(Strings("PostLookAtInPlaceGame"), "get_MainInPlaceGoBack");
+            CollectionAssert.Contains(calls, "Main.LockQuestion");
+            CollectionAssert.Contains(Strings("PostLookAtInPlaceGame"), "get_MainLockLeft");
         }
 
         [Test]
