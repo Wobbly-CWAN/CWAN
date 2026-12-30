@@ -549,6 +549,38 @@ namespace CKAN.GUI
         }
 
         /// <summary>
+        /// CWAN fork: Mono draws no focus and no default mark on a flat button
+        /// </summary>
+        [ExcludeFromCodeCoverage]
+        internal static void MarkFocusOnMono(Button b)
+        {
+            if (!Platform.IsMono)
+            {
+                return;
+            }
+            b.GotFocus  += (s, e) => b.Invalidate();
+            b.LostFocus += (s, e) => b.Invalidate();
+            b.Paint     += (s, e) =>
+            {
+                if (b.Focused)
+                {
+                    var r = b.ClientRectangle;
+                    r.Width  -= 1;
+                    r.Height -= 1;
+                    using (var pen = new Pen(b.ForeColor))
+                    {
+                        e.Graphics.DrawRectangle(pen, r);
+                        r.Inflate(-1, -1);
+                        e.Graphics.DrawRectangle(pen, r);
+                    }
+                    ControlPaint.DrawFocusRectangle(e.Graphics,
+                                                    Rectangle.Inflate(b.ClientRectangle, -4, -4),
+                                                    b.ForeColor, b.BackColor);
+                }
+            };
+        }
+
+        /// <summary>
         /// CWAN fork: how much bigger than at 96 DPI a control's pixels have to be
         /// </summary>
         [ExcludeFromCodeCoverage]

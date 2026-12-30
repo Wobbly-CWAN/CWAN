@@ -55,34 +55,65 @@ namespace CKAN.GUI
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
-            ClearSelectionButton.SizeChanged += (sender, args) => MakeRoomForClearSelection();
+            ClearSelectionButton.SizeChanged                 += (sender, args) => MakeRoomForClearSelection();
+            AddVersionToListButton.SizeChanged               += (sender, args) => MakeRoomForClearSelection();
+            SaveButton.SizeChanged                           += (sender, args) => MakeRoomForClearSelection();
+            CancelChooseCompatibleVersionsButton.SizeChanged += (sender, args) => MakeRoomForClearSelection();
             MakeRoomForClearSelection();
+            // Nothing covers them
+            CancelChooseCompatibleVersionsButton.BringToFront();
+            SaveButton.BringToFront();
         }
 
         /// <summary>
-        /// CWAN fork: large text makes "Clear selection" wider, over what is right of it
+        /// CWAN fork: large text makes "Clear selection" wider, over what is right of it,
+        /// and the buttons taller and wider, over the list, the edge and each other
         /// </summary>
         private void MakeRoomForClearSelection()
         {
-            var dx = ClearSelectionButton.Right + (int)Math.Round(6 * Util.ScaleOf(this))
-                     - AddVersionLabel.Left;
-            if (dx <= 0)
+            if (makingRoom)
             {
                 return;
             }
+            makingRoom = true;
+            var scale = Util.ScaleOf(this);
+            var g6    = (int)Math.Round(6  * scale);
+            var m12   = (int)Math.Round(12 * scale);
+
+            var dx        = Math.Max(0, ClearSelectionButton.Right + g6 - AddVersionLabel.Left);
             var box       = AddVersionToListTextBox.Bounds;
             var add       = AddVersionToListButton.Left;
-            var overshoot = AddVersionToListButton.Right + dx - MainContentsPanel.ClientSize.Width;
-            if (overshoot > 0)
+            var overshoot = AddVersionToListButton.Right + dx + m12 - MainContentsPanel.ClientSize.Width;
+            if (dx > 0 || overshoot > 0)
             {
-                Width += overshoot;
+                if (overshoot > 0)
+                {
+                    Width += overshoot;
+                }
+                // After widening, which moves what is anchored to the right
+                AddVersionLabel.Left        += dx;
+                AddVersionToListTextBox.SetBounds(box.X + dx, AddVersionToListTextBox.Top,
+                                                  box.Width, AddVersionToListTextBox.Height);
+                AddVersionToListButton.Left  = add + dx;
             }
-            // After widening, which moves what is anchored to the right
-            AddVersionLabel.Left        += dx;
-            AddVersionToListTextBox.SetBounds(box.X + dx, AddVersionToListTextBox.Top,
-                                              box.Width, AddVersionToListTextBox.Height);
-            AddVersionToListButton.Left  = add + dx;
+
+            // The buttons at the bottom grow upwards
+            var top = Math.Min(ClearSelectionButton.Top, AddVersionToListButton.Top);
+            var up  = SelectedVersionsCheckedListBox.Bottom + g6 - top;
+            if (up > 0)
+            {
+                SelectedVersionsCheckedListBox.Height -= up;
+            }
+
+            var want = SaveButton.Left - g6 - CancelChooseCompatibleVersionsButton.Width;
+            if (CancelChooseCompatibleVersionsButton.Left > want)
+            {
+                CancelChooseCompatibleVersionsButton.Left = want;
+            }
+            makingRoom = false;
         }
+
+        private bool makingRoom;
 
         /// <summary>
         /// Open the user guide when the user presses F1

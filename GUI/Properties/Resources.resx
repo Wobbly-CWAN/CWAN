@@ -154,7 +154,7 @@ Which build would you like to use?
   <data name="MainAutoUpdateFailed" xml:space="preserve"><value>Error in auto-update:&#xD;&#xA;{0}</value></data>
   <data name="MainQuitWithConflicts" xml:space="preserve"><value>Some ticked mods clash with each other:&#xD;&#xA;&#xD;&#xA;{0}&#xD;&#xA;&#xD;&#xA;Close CWAN anyway?</value></data>
   <data name="MainQuit" xml:space="preserve"><value>Quit</value></data>
-  <data name="MainGoBack" xml:space="preserve"><value>Go Back</value></data>
+  <data name="MainGoBack" xml:space="preserve"><value>Go back</value></data>
   <data name="MainQuitWithUnappliedChanges" xml:space="preserve"><value>You ticked mods but didn't install them:
 
 {0}
@@ -250,6 +250,7 @@ Open settings now?</value></data>
   <data name="MainInstallOpenSettings" xml:space="preserve"><value>Open Settings</value></data>
   <data name="MainInstallNo" xml:space="preserve"><value>No</value></data>
   <data name="MainInstallSuccess" xml:space="preserve"><value>Done. Your mods are in the game.</value></data>
+  <data name="MainRemoveSuccess" xml:space="preserve"><value>Done. The mods are out of the game.</value></data>
   <data name="MainInstallErrorInstalling" xml:space="preserve"><value>Error during installation!</value></data>
   <data name="MainInstallKnownError" xml:space="preserve"><value>If the above message indicates a download error, please try again. Otherwise, please open an issue for us to investigate.
 If you suspect a metadata problem: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new

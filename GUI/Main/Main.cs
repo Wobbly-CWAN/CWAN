@@ -1383,6 +1383,7 @@ namespace CKAN.GUI
                         case { Error: Kraken k }:
                             currentUser.RaiseMessage("{0}", k.Message);
                             playAfterInstall = null;
+                            doneLine = null;
                             EnableMainWindow();
                             FailWaitDialog(Properties.Resources.MainModListFailed,
                                            Properties.Resources.MainModListFailedHelp);
@@ -1391,6 +1392,7 @@ namespace CKAN.GUI
                         case { Error: Exception exc }:
                             currentUser.RaiseMessage("{0}", exc.ToString());
                             playAfterInstall = null;
+                            doneLine = null;
                             EnableMainWindow();
                             FailWaitDialog(Properties.Resources.MainModListFailed,
                                            Properties.Resources.MainModListFailedHelp);
@@ -1423,6 +1425,12 @@ namespace CKAN.GUI
                                 ShowVersionNotice();
                             }
                             PlayIfPending();
+                            // CWAN fork: the list's own lines have written over it
+                            if (doneLine is string line)
+                            {
+                                doneLine = null;
+                                ManageMods_SetStatusBar(line);
+                            }
                             break;
                     }
                 },

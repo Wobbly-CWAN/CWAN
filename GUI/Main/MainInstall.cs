@@ -544,11 +544,22 @@ namespace CKAN.GUI
             LabelsAfterInstall(mod);
         }
 
+        /// <summary>
+        /// CWAN fork: the line for after the list has loaded again, which clears the status bar
+        /// </summary>
+        private string? doneLine;
+
+        internal static string DoneText(IReadOnlyCollection<ModChange> done)
+            => done.Count > 0 && done.All(ch => ch.ChangeType == GUIModChangeType.Remove)
+                ? Properties.Resources.MainRemoveSuccess
+                : Properties.Resources.MainInstallSuccess;
+
         private void PostInstallMods(object? sender, RunWorkerCompletedEventArgs? e)
         {
             if (e?.Error != null)
             {
                 playAfterInstall = null;
+                doneLine = null;
                 // CWAN fork: with the mods of a game modded in place off, only that is said.
                 // MainInstallFailedHelp would claim that all is as before.
                 // A refusal's own text is out of date if the loader only goes off now, and a
@@ -647,11 +658,12 @@ namespace CKAN.GUI
                                Properties.Resources.MainInstallFailedHelp);
             }
             // The Result property throws if InstallMods threw (!!!)
-            else if (e?.Result is (bool success, List<ModChange>))
+            else if (e?.Result is (bool success, List<ModChange> done))
             {
                 // CWAN fork: not a success if the mods are left off
                 if (ModsOffProblem() is Problem off)
                 {
+                    doneLine = null;
                     // The refresh below would start the game
                     playAfterInstall = null;
                     if (off.Code == ProblemCode.T30)
@@ -672,7 +684,8 @@ namespace CKAN.GUI
                 }
                 else
                 {
-                    currentUser.RaiseMessage(Properties.Resources.MainInstallSuccess);
+                    doneLine = DoneText(done);
+                    currentUser.RaiseMessage(doneLine);
                     if (success)
                     {
                         SayModsAreOn();

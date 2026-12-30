@@ -19,6 +19,8 @@ namespace CKAN.GUI
         {
             InitializeComponent();
             this.ScaleFonts();
+            Util.MarkFocusOnMono(YesButton);
+            Util.MarkFocusOnMono(NoButton);
             defaultYes = YesButton.Text;
             defaultNo  = NoButton.Text;
         }

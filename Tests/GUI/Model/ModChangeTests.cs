@@ -4,6 +4,8 @@
 using System.Runtime.Versioning;
 #endif
 
+using System.Linq;
+
 using NUnit.Framework;
 
 using CKAN;
@@ -19,6 +21,30 @@ namespace Tests.GUI
     [TestFixture]
     public class ModChangeTests
     {
+        // CWAN fork: the status line after a change
+        [TestCase("",                false),
+         TestCase("Remove",          true),
+         TestCase("Remove,Remove",   true),
+         TestCase("Install",         false),
+         TestCase("Update",          false),
+         TestCase("Remove,Install",  false)]
+        public void DoneText_OnlyRemovals_SaysTheModsAreOut(string types, bool removed)
+        {
+            using (var inst   = new DisposableKSP())
+            using (var config = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            {
+                var done = types.Split(new char[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries)
+                                .Select(t => new ModChange(TestData.ModuleManagerModule(),
+                                                           (GUIModChangeType)System.Enum.Parse(typeof(GUIModChangeType), t),
+                                                           config))
+                                .ToList();
+
+                Assert.AreEqual(removed ? "Done. The mods are out of the game."
+                                        : "Done. Your mods are in the game.",
+                                Main.DoneText(done));
+            }
+        }
+
         [Test]
         public void AllProperties_InstallingMM_Correct()
         {
