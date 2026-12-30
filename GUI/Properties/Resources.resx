@@ -807,7 +807,7 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="QueueHide" xml:space="preserve"><value>Hide</value></data>
   <data name="QueueShow" xml:space="preserve"><value>Show</value></data>
   <data name="QueueApply" xml:space="preserve"><value>Apply changes</value></data>
-  <data name="QueueStripApply" xml:space="preserve"><value>Apply</value></data>
+  <data name="QueueStripApply" xml:space="preserve"><value>Apply changes</value></data>
   <data name="QueueUndo" xml:space="preserve"><value>Undo</value></data>
   <data name="QueueKeep" xml:space="preserve"><value>Keep</value></data>
   <data name="QueueComeAlong" xml:space="preserve"><value>These come along</value></data>

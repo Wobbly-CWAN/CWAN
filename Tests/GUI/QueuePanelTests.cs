@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -376,6 +377,39 @@ namespace Tests.GUI
 
                 Assert.AreEqual(CKAN.GUI.Properties.Resources.QueueStripConflict, strip.DetailLabel.Text);
                 Assert.IsFalse(strip.ApplyButton.Enabled);
+            }
+        }
+
+        // CWAN fork: the button is called the same everywhere, and has room at the narrowest window
+        [Test]
+        [Category("Display")]
+        public void Strip_ApplyChanges_FitsTheNarrowestWindow()
+        {
+            // The main window's smallest width, less its border
+            using (var form  = new Form() { ClientSize = new Size(880 - 16, 200) })
+            using (var strip = new QueueStrip() { Dock = DockStyle.Bottom })
+            {
+                form.Controls.Add(strip);
+                form.Show();
+                var mod = Module("Mod");
+                strip.Load(QueueModel.Build(
+                    new ModChange[] { new ModChange(mod, GUIModChangeType.Install, config!) },
+                    new Dictionary<CkanModule, string>() { { mod, "conflict" } },
+                    Array.Empty<ModuleLabel>(), null, ident => null, m => false));
+                Application.DoEvents();
+
+                Assert.AreEqual("Apply changes", strip.ApplyButton.Text);
+                Assert.AreEqual("Apply changes", strip.ApplyButton.AccessibleName);
+                Assert.AreEqual("Apply changes",
+                                new ComponentResourceManager(typeof(ManageMods))
+                                    .GetString("ApplyToolButton.Text"));
+                Assert.LessOrEqual(strip.ApplyButton.Right, strip.ApplyButton.Parent!.ClientSize.Width);
+                foreach (var label in new Label[] { strip.CountLabel, strip.DetailLabel })
+                {
+                    Assert.LessOrEqual(TextRenderer.MeasureText(label.Text, label.Font).Width,
+                                       label.Width, label.Text);
+                }
+                form.Close();
             }
         }
 

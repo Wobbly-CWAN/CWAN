@@ -390,6 +390,40 @@ namespace Tests.GUI
         }
 
         [Test]
+        public void ShortcutLine_AGameAddedByHand_NothingAboutSteam()
+        {
+            var other = Path.Combine(Path.GetTempPath(), "cwan-added-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                WobblyLifeDirs.Make(other);
+                steam.Manager.AddSource(other);
+                var source = steam.Manager.FindSources().Single(s => s.Kind == GameSourceKind.Added);
+                using (var dialog = new MakeCopyDialog(steam.Manager, source, dir => Plenty))
+                {
+                    dialog.Show();
+                    Application.DoEvents();
+                    var line = Find<Label>(dialog, "Shortcut");
+                    var box  = Find<CheckBox>(dialog, "Shortcuts");
+                    var note = dialog.AddShortcuts ? "CWAN adds a shortcut to your desktop." : "";
+                    Assert.AreEqual(note, line.Text);
+
+                    box.Checked = false;
+
+                    Assert.AreEqual("", line.Text);
+                    Assert.IsFalse(line.Visible);
+
+                    box.Checked = true;
+
+                    Assert.AreEqual(note, line.Text);
+                }
+            }
+            finally
+            {
+                Directory.Delete(other, true);
+            }
+        }
+
+        [Test]
         public void GamesWindow_AfterCancel_TheGameIsStillSelected()
         {
             using (var fixture = new InPlaceFixture())

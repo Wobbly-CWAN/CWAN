@@ -378,10 +378,16 @@ namespace CKAN.GUI
         }
 
         private void UpdateShortcutNote(int width)
-            => SetWrapped(shortcutLabel, width,
-                          AddShortcuts
-                              ? $"{Properties.Resources.MakeCopyDialogShortcutNote} {Properties.Resources.MakeCopyDialogSteamPlay}"
-                              : Properties.Resources.MakeCopyDialogSteamPlay);
+        {
+            // Steam's Play button only starts Steam's own install, not a folder added by hand
+            var text = string.Join(" ", new string?[]
+            {
+                AddShortcuts ? Properties.Resources.MakeCopyDialogShortcutNote : null,
+                source.Kind == GameSourceKind.Steam ? Properties.Resources.MakeCopyDialogSteamPlay : null,
+            }.OfType<string>());
+            SetWrapped(shortcutLabel, width, text);
+            shortcutLabel.Visible = text.Length > 0;
+        }
 
         // Mono doesn't wrap an auto-sized check box, it cuts the text off
         private static void WrapCheckBox(CheckBox box, int width)

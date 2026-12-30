@@ -121,7 +121,7 @@
   <data name="EditCommandLinesToolStripMenuItem.Text" xml:space="preserve"><value>Edit command lines...</value></data>
   <data name="RefreshToolButton.Text" xml:space="preserve"><value>Refresh</value></data>
   <data name="UpdateAllToolButton.Text" xml:space="preserve"><value>Update all</value></data>
-  <data name="ApplyToolButton.Text" xml:space="preserve"><value>Apply</value></data>
+  <data name="ApplyToolButton.Text" xml:space="preserve"><value>Apply changes</value></data>
   <data name="ColumnsToolButton.Text" xml:space="preserve"><value>Columns</value></data>
   <data name="FilterToolButton.Text" xml:space="preserve"><value>Filters</value></data>
   <data name="FilterCompatibleButton.Text" xml:space="preserve"><value>Compatible</value></data>
