@@ -9,7 +9,8 @@ namespace LockHolder
 {
     /// <summary>
     /// CWAN fork: one of several processes that go for the same lock file at the same
-    /// instant, for the tests of RegistryLock. Arguments: lock path, hold ms, ["turn"].
+    /// instant, for the tests of RegistryLock. Arguments: lock path, hold ms (the turn's length;
+    /// a single holder holds until its input closes), ["turn"].
     /// Exit code 0 for a holder and for a plain refusal, 2 for anything else.
     /// </summary>
     public static class Program
@@ -54,7 +55,9 @@ namespace LockHolder
                 using (RegistryLock.Acquire(path))
                 {
                     Say("HELD");
-                    Thread.Sleep(hold);
+                    // Until the test has every answer: it closes our input then. A fixed time
+                    // would let a helper that the computer held up start after the release
+                    Console.ReadLine();
                 }
                 return 0;
             }

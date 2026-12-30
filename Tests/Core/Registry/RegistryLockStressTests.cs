@@ -33,7 +33,7 @@ namespace Tests.Core.Registry
                 {
                     File.WriteAllText(path, "999999999");
 
-                    var (answers, codes) = Race(path, 500);
+                    var (answers, codes) = Race(path, 0);
 
                     var all = $"round {round}: {string.Join(" | ", answers)}";
                     CollectionAssert.AreEqual(Enumerable.Repeat(0, Holders), codes, all);
@@ -95,6 +95,18 @@ namespace Tests.Core.Registry
                     helper.StandardInput.Flush();
                 }
                 var answers = helpers.Select(Line).ToArray();
+                // Every answer is in: now the holder may let go
+                foreach (var helper in helpers)
+                {
+                    try
+                    {
+                        helper.StandardInput.Close();
+                    }
+                    catch (IOException)
+                    {
+                        // It has ended already
+                    }
+                }
                 var codes = helpers.Select(helper =>
                 {
                     Assert.IsTrue(helper.WaitForExit(30000), "helper didn't end");
