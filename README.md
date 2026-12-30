@@ -29,7 +29,7 @@ CWAN tells you when a new version is out. To update, download it, close CWAN and
 
 1. Start CWAN. The first time, it opens *Manage instances* and lists the Wobbly Life installs it found in your Steam libraries, on Windows and Linux, with their exact version. Flatpak Steam isn't searched; use *Add → Find another base game* to add a game folder by hand.
 2. Pick the game and click *Create modded instance*. CWAN tells you what it's about to do: it copies the game (about 2.4 GB) into a folder of its own, copies your saves, and installs BepInEx and ModdingToolkit into the copy. Your Steam install (the *base game*) stays as it is, so Steam can keep updating it and you can still play it without mods.
-3. Pick mods and click *Apply*, then *Apply* again on the page that shows what will change. CWAN pulls in anything else a mod needs.
+3. Pick mods: click *Install* on a mod's tile. Your changes wait in the list on the right. Click *Apply changes* and CWAN installs them, with anything else a mod needs.
 4. Start the modded game with CWAN's *Play* button. Steam's own Play button starts the unmodded game.
 
 **Saves.** A copy's saves are kept apart from the Steam game's: they live in `LocalLow\RubberBandGames\Wobbly Life\CWAN\<copy id>\Save` and Steam Cloud doesn't sync them. Saves you make in the unmodded game don't show up in the copy, and the other way round.
@@ -46,7 +46,7 @@ This is for Wobbly Life 1.2 from the Xbox app on a Windows PC. It doesn't work o
 
 1. Install Wobbly Life in the Xbox app and start it once.
 2. Start CWAN. Pick *Wobbly Life (Xbox app)* and click *Add mods*. CWAN puts the mod loader and Modding Toolkit into the game. The Xbox game can't be copied, so the mods go into the game you already have, for everyone who plays it on that computer.
-3. Tick the mods you want, click *Apply*, then *Apply* again on the page that shows what will change.
+3. Click *Install* on the mods you want, then *Apply changes*.
 4. Click *Play*, or start the game from the Xbox app. The first start with mods takes a minute or two and needs the internet. The screen may stay black. Don't close the game.
 
 **Your worlds.** With mods on, you start with an empty list and make new worlds. Your Xbox worlds are kept apart: they don't show up while the mods are on, and they come back when you remove the mods. Modded worlds stay on that computer.
