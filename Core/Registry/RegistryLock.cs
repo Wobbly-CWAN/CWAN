@@ -403,6 +403,12 @@ namespace CKAN
             {
                 log.InfoFormat("Deleting stale lock file at {0}", Platform.FormatPath(path));
                 File.Delete(path);
+                if (Platform.IsWindows && File.Exists(path))
+                {
+                    // Deleted, but it stays until everyone who has it open lets go (always in Wine,
+                    // on Windows on disks like FAT). The others looking at it wait here too
+                    Probe.Pause();
+                }
                 return null;
             }
             catch (Exception exc) when (exc is IOException || exc is UnauthorizedAccessException)

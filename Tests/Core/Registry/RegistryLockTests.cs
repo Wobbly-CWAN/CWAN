@@ -335,6 +335,36 @@ namespace Tests.Core.Registry
         }
 
         [Test]
+        public void Acquire_LeftoverOpenElsewhere_TakenOver()
+        {
+            if (!Platform.IsWindows)
+            {
+                Assert.Ignore("Windows only: a deleted file that stays while someone has it open");
+            }
+            WithFolder((path, probe) =>
+            {
+                File.WriteAllText(path, "999999999");
+                var other = new FileStream(path, FileMode.Open, FileAccess.Read,
+                                           FileShare.ReadWrite | FileShare.Delete);
+                // Another newcomer reading the leftover, which lets go while we wait
+                probe.OnPause = () => other.Dispose();
+                try
+                {
+                    using (RegistryLock.Acquire(path))
+                    {
+                        FileAssert.Exists(path);
+                    }
+                    Assert.LessOrEqual(probe.Pauses, 1);
+                    FileAssert.DoesNotExist(path);
+                }
+                finally
+                {
+                    other.Dispose();
+                }
+            });
+        }
+
+        [Test]
         public void Acquire_LeftoverRemovedWhileLooking_StartsOver()
         {
             LinuxOnly();
