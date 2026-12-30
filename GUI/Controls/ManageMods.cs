@@ -816,7 +816,7 @@ namespace CKAN.GUI
                 PlayMenu.Items.AddRange(
                     PlayItems(manager?.CurrentInstance, guiConfig.CommandLines,
                               manager?.SteamLibrary.Games.Length > 0,
-                              LaunchGameToolStripMenuItem_Click, OpenSteamOrSay)
+                              LaunchGameToolStripMenuItem_Click, OpenSteamOrSay, OpenPage)
                         .Append(CommandLinesToolStripSeparator)
                         .Append(EditCommandLinesToolStripMenuItem)
                         .ToArray());
@@ -836,6 +836,9 @@ namespace CKAN.GUI
         /// <summary>Opens Steam's addresses; tests replace it</summary>
         internal Func<string, bool> OpenSteam = url => Utilities.ProcessStartURL(url);
 
+        /// <summary>Opens pages of the website; tests replace it</summary>
+        internal Action<string> OpenPage = url => Utilities.ProcessStartURL(url);
+
         /// <summary>
         /// CWAN fork: the ways to start the game, over "Edit command lines". The first one
         /// is what Play starts, and has the tick.
@@ -844,7 +847,8 @@ namespace CKAN.GUI
                                                              IReadOnlyList<string> savedLines,
                                                              bool                  hasSteamGames,
                                                              EventHandler          play,
-                                                             Func<string, bool>    openSteam)
+                                                             Func<string, bool>    openSteam,
+                                                             Action<string>        openPage)
         {
             var cmdLines = RealLines(inst, savedLines);
             // CWAN fork: the play time notes tell lines apart only beside a Steam line
@@ -880,6 +884,19 @@ namespace CKAN.GUI
                                                    (sender, e) => openSteam($"steam://rungameid/{game.SteamAppId}"))
                 {
                     Name = "PlayWithoutMods",
+                };
+            }
+            // CWAN fork: the Xbox app's game has no second copy to start without mods
+            if (wobbly && inst != null
+                && CopyMetadata.IsInPlaceGame(inst.GameDir)
+                && !InPlaceHealth.IsNormalGame(inst))
+            {
+                yield return new ToolStripSeparator();
+                yield return new ToolStripMenuItem(Properties.Resources.ManageModsPlayRemoveFirst, null,
+                                                   (sender, e) => openPage(HelpURLs.RemoveMods))
+                {
+                    Name        = "RemoveModsFirst",
+                    ToolTipText = Properties.Resources.ManageModsPlayRemoveFirstTip,
                 };
             }
         }

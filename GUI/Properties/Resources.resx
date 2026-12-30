@@ -498,6 +498,8 @@ If unchecked, only mods in the pack will be installed.</value></data>
   <data name="ManageModsPlaySteam" xml:space="preserve"><value>Steam Workshop: only for friends on Steam who choose it too</value></data>
   <data name="ManageModsPlayNoPlayTime" xml:space="preserve"><value>Steam doesn't count your play time when you start it this way.</value></data>
   <data name="ManageModsPlayWithoutMods" xml:space="preserve"><value>Play without mods (opens your normal game in Steam)</value></data>
+  <data name="ManageModsPlayRemoveFirst" xml:space="preserve"><value>To play without mods, remove them first</value></data>
+  <data name="ManageModsPlayRemoveFirstTip" xml:space="preserve"><value>Opens the steps on the CWAN website.</value></data>
   <data name="ManageModsSteamDidntOpen" xml:space="preserve"><value>Steam didn't open. Start Wobbly Life from Steam to play without mods.</value></data>
   <data name="ManageModsPlayTip" xml:space="preserve"><value>Starts Wobbly Life with mods ({0})</value></data>
   <data name="ModDetailsHowTo" xml:space="preserve"><value>How to use it</value></data>

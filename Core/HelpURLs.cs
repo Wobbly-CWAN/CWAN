@@ -13,6 +13,7 @@ namespace CKAN
         public const string Help = "https://github.com/Wobbly-CWAN/CWAN#help";
 
         public const string UserGuide = "https://wobbly-cwan.github.io/install/";
+        public const string RemoveMods = UserGuide + "#remove-everything";
         public const string Console = "https://wobbly-cwan.github.io/console/";
         public const string PlayWithFriends = "https://wobbly-cwan.github.io/friends/";
         public const string ManageInstances = Help;

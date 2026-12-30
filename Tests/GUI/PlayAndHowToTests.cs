@@ -121,7 +121,8 @@ namespace Tests.GUI
         private static ToolStripItem[] Items(GameInstance inst, IReadOnlyList<string> lines,
                                              List<string> opened)
             => ManageMods.PlayItems(inst, lines, true, (s, e) => { },
-                                    url => { opened.Add(url); return true; })
+                                    url => { opened.Add(url); return true; },
+                                    url => opened.Add(url))
                          .ToArray();
 
         private static readonly string[] Lines = new string[] { "Wobbly Life_EOS.exe", "Wobbly Life.exe" };
@@ -147,6 +148,7 @@ namespace Tests.GUI
                         "Play without mods (opens your normal game in Steam)",
                     },
                     items.Select(i => i is ToolStripSeparator ? "" : i.Text));
+                Assert.IsFalse(items.Any(i => i.Name == "RemoveModsFirst"), "a Steam instance");
                 Assert.IsTrue(((ToolStripMenuItem)items[0]).Checked);
                 Assert.IsFalse(((ToolStripMenuItem)items[1]).Checked);
                 items[3].PerformClick();
@@ -186,9 +188,22 @@ namespace Tests.GUI
             {
                 var inst = f.Enable();
 
-                var items = Items(inst, new string[] { "xbox" }, new List<string>());
+                var opened = new List<string>();
 
-                Assert.AreEqual(1, items.Length);
+                var items = Items(inst, new string[] { "xbox" }, opened);
+
+                Assert.AreEqual(3, items.Length);
+                Assert.IsInstanceOf<ToolStripSeparator>(items[1]);
+                Assert.IsFalse(items.Any(i => i.Name == "PlayWithoutMods"));
+                var last = (ToolStripMenuItem)items[2];
+                Assert.AreEqual("To play without mods, remove them first", last.Text);
+                Assert.AreEqual("Opens the steps on the CWAN website.", last.ToolTipText);
+                Assert.AreEqual("RemoveModsFirst", last.Name);
+                Assert.IsTrue(last.Enabled);
+                Assert.IsNull(last.Tag, "not a command line");
+                last.PerformClick();
+                CollectionAssert.AreEqual(
+                    new string[] { "https://wobbly-cwan.github.io/install/#remove-everything" }, opened);
                 RegistryManager.DisposeAll();
             }
         }
@@ -513,7 +528,7 @@ namespace Tests.GUI
 
                 var items = Items(inst, saved, new List<string>());
 
-                Assert.AreEqual(1, items.Length, "both start the same game");
+                Assert.AreEqual(3, items.Length, "both start the same game");
                 var item = (ToolStripMenuItem)items[0];
                 Assert.AreEqual("Xbox app", item.Text);
                 Assert.IsTrue(item.Checked);
@@ -555,6 +570,27 @@ namespace Tests.GUI
                 Assert.AreEqual(LoaderState.NoMods, LoaderSwitch.State(inst));
 
                 Assert.AreEqual("", ManageMods.PlayTip(inst, OldLines));
+                RegistryManager.DisposeAll();
+            }
+        }
+
+        /// <summary>With no mods left there is nothing to remove first</summary>
+        [Test]
+        public void PlayMenu_XboxApp_NoMods_NoRemoveLine()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                HashSet<string>? dirs = null;
+                new ModuleInstaller(inst, f.Manager.Cache!, f.Config, f.User)
+                    .UninstallList(new string[] { GamePassCatalog.TestMod, GamePassCatalog.Toolkit,
+                                                  GamePassCatalog.Loader },
+                                   ref dirs, f.Registry(inst), false);
+                Assert.AreEqual(LoaderState.NoMods, LoaderSwitch.State(inst));
+
+                var items = Items(inst, new string[] { "xbox" }, new List<string>());
+
+                Assert.AreEqual(1, items.Length);
                 RegistryManager.DisposeAll();
             }
         }
