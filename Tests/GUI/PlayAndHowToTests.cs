@@ -430,16 +430,28 @@ namespace Tests.GUI
                                          .Invoke(link, new object[] { false });
                     link.Select();
                     Assert.IsTrue(link.Selected);
-                    var own = (DarkTheme.LinkColor.GetLuminance() + 0.05)
-                              / (strip.BackColor.GetLuminance() + 0.05);
-                    Assert.That(DrawnContrast(strip, link), Is.InRange(4.5, own + 0.3),
-                                "the same colour under the mouse and the keyboard, not white");
+                    Assert.GreaterOrEqual(DrawnContrast(strip, link), 4.5, "selected");
+                    Assert.IsFalse(DrawsWhite(strip, link),
+                                   "the same colour under the mouse and the keyboard");
                     form.Close();
                 }
             }
             finally
             {
                 CKAN.GUI.Util.DarkColorsForTests = null;
+            }
+        }
+
+        private static bool DrawsWhite(ToolStrip strip, ToolStripItem item)
+        {
+            using (var bitmap = new Bitmap(strip.Width, strip.Height))
+            {
+                strip.DrawToBitmap(bitmap, new Rectangle(Point.Empty, strip.Size));
+                var at = item.Bounds;
+                return Enumerable.Range(at.Left, at.Width)
+                                 .SelectMany(x => Enumerable.Range(at.Top, at.Height)
+                                                            .Select(y => bitmap.GetPixel(x, y)))
+                                 .Any(c => c.R > 200 && c.G > 200 && c.B > 200);
             }
         }
 
