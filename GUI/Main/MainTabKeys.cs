@@ -10,6 +10,10 @@ namespace CKAN.GUI
     {
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (howToLink?.MonoKey(this, keyData) == true)
+            {
+                return true;
+            }
             if (Platform.IsMono
                 && (keyData == Keys.Tab || keyData == (Keys.Shift | Keys.Tab))
                 && TabOrder.Stops(this).FirstOrDefault(c => c.Focused) is Control current)

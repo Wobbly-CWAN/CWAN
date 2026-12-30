@@ -45,6 +45,9 @@ namespace CKAN.GUI
                                 SystemColors.Window, SystemColors.WindowText,
                                 SystemColors.Highlight, SystemColors.HighlightText);
 
+        /// <summary>CWAN fork: the dark theme's link colour, the one Mono's palette has too</summary>
+        internal static readonly Color LinkColor = Color.FromArgb(0x6C, 0xB4, 0xFF);
+
         private static readonly ILog log = LogManager.GetLogger(typeof(DarkTheme));
 
         /// <summary>
@@ -227,7 +230,7 @@ namespace CKAN.GUI
                 { "GrayText",          Blend(text, control, 50) },
                 { "ScrollBar",         Blend(control, Color.Black, 80) },
                 { "Info",              Blend(control, Color.White, 88) },
-                { "HotTrack",          Color.FromArgb(0x6C, 0xB4, 0xFF) },
+                { "HotTrack",          LinkColor },
                 { "ControlDark",       line },
                 { "ControlDarkDark",   Blend(control, Color.Black, 40) },
                 { "ControlLight",      Blend(control, Color.White, 90) },

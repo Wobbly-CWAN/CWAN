@@ -512,7 +512,9 @@ namespace CKAN.GUI
                 && freeBytes(existing) is long free)
             {
                 var enough = free >= size;
-                spaceLabel.ForeColor = enough ? SystemColors.ControlText : Color.Red;
+                spaceLabel.ForeColor = enough          ? SystemColors.ControlText
+                                     : Util.DarkColors ? QueuePanel.ConflictColor
+                                     :                   Color.Red;
                 SetWrapped(spaceLabel, leadLabel.Width,
                            enough ? string.Format(Properties.Resources.MakeCopyDialogSpace,
                                                   CkanModule.FmtSize(size), CkanModule.FmtSize(free))

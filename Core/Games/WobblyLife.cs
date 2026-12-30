@@ -164,6 +164,10 @@ namespace CKAN.Games.WobblyLife
                            .FirstOrDefault();
         }
 
+        /// <summary>CWAN fork: the command line CWAN itself makes for the Xbox app's game</summary>
+        public static bool IsOwnXboxCommandLine(string gameDir, string command)
+            => command == XboxCommandLine(gameDir);
+
         private static string XboxCommandLine(string gameDir)
             => XboxLauncher.CommandLine(CopyMetadata.Load(gameDir)?.PackageFamily
                                         ?? XboxConstants.PackageFamily);

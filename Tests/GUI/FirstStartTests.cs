@@ -89,13 +89,16 @@ namespace Tests.GUI
                 CollectionAssert.AreEqual(expected, Stops(dialog));
                 Assert.AreEqual("Name", Find<TextBox>(dialog, "InstanceName").AccessibleName);
                 Assert.AreEqual("Folder", Find<TextBox>(dialog, "Folder").AccessibleName);
-                // All of the check box's text shows
+                // All of the check box's text shows: on one line beside its box, which takes
+                // 16 px, or on as many lines as the box is high
                 var box = Find<CheckBox>(dialog, "Shortcuts");
-                Assert.GreaterOrEqual(box.Height,
-                                      TextRenderer.MeasureText(box.Text, box.Font,
-                                                               new System.Drawing.Size(box.Width - box.Font.Height - 8,
-                                                                                       int.MaxValue),
-                                                               TextFormatFlags.WordBreak).Height);
+                var wrapped = TextRenderer.MeasureText(box.Text, box.Font,
+                                                       new System.Drawing.Size(box.Width - box.Font.Height - 8,
+                                                                               int.MaxValue),
+                                                       TextFormatFlags.WordBreak).Height;
+                Assert.IsTrue(box.Width >= TextRenderer.MeasureText(box.Text, box.Font).Width + 16
+                              || box.Height >= wrapped,
+                              $"{box.Size} cuts the text off");
                 StringAssert.Contains("Steam Cloud doesn't sync the copy's worlds.",
                                       Find<Label>(dialog, "More").Text);
             }
@@ -126,6 +129,33 @@ namespace Tests.GUI
             {
                 Assert.IsTrue(dialog.OptionsOpen);
                 StringAssert.StartsWith("Only ", Find<Label>(dialog, "Space").Text);
+            }
+        }
+
+        [TestCase(true), TestCase(false)]
+        public void NotEnoughSpace_LineReadable(bool dark)
+        {
+            CKAN.GUI.Util.DarkColorsForTests = dark;
+            try
+            {
+                using (var dialog = Dialog(free: 1))
+                {
+                    var colour = Find<Label>(dialog, "Space").ForeColor;
+                    if (dark)
+                    {
+                        // Against the back colour of .NET's dark windows
+                        var back = System.Drawing.Color.FromArgb(32, 32, 32).GetLuminance();
+                        Assert.GreaterOrEqual((colour.GetLuminance() + 0.05) / (back + 0.05), 4.5);
+                    }
+                    else
+                    {
+                        Assert.AreEqual(System.Drawing.Color.Red, colour);
+                    }
+                }
+            }
+            finally
+            {
+                CKAN.GUI.Util.DarkColorsForTests = null;
             }
         }
 

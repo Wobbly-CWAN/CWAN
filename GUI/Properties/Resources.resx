@@ -494,6 +494,7 @@ If unchecked, only mods in the pack will be installed.</value></data>
   <data name="EditModSearchesAddName" xml:space="preserve"><value>Add another search</value></data>
   <data name="EditModSearchesTooltipAddSearchButton" xml:space="preserve"><value>Combine a new search with your current searches</value></data>
   <data name="ManageModsPlayCrossplay" xml:space="preserve"><value>Crossplay: also for friends who aren't on Steam</value></data>
+  <data name="ManageModsPlayXboxApp" xml:space="preserve"><value>Xbox app</value></data>
   <data name="ManageModsPlaySteam" xml:space="preserve"><value>Steam Workshop: only for friends on Steam who choose it too</value></data>
   <data name="ManageModsPlayNoPlayTime" xml:space="preserve"><value>Steam doesn't count your play time when you start it this way.</value></data>
   <data name="ManageModsPlayWithoutMods" xml:space="preserve"><value>Play without mods (opens your normal game in Steam)</value></data>

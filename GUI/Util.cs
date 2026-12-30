@@ -493,7 +493,13 @@ namespace CKAN.GUI
 
         /// CWAN fork: whether windows really are dark. On Mono that is so only after
         /// DarkTheme.CompleteMonoPalette.
-        internal static bool DarkColors => SystemColors.Window.GetBrightness() < 0.5f;
+        internal static bool DarkColors => DarkColorsForTests
+                                           ?? SystemColors.Window.GetBrightness() < 0.5f;
+
+        /// <summary>
+        /// CWAN fork: switching .NET's colour mode in the middle of a test run hangs it
+        /// </summary>
+        internal static bool? DarkColorsForTests;
 
         /// CWAN fork: a test switch, so dark windows can be checked without changing Windows' settings
         internal static bool? ForcedColorMode

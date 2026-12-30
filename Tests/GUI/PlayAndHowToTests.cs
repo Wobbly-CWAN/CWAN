@@ -334,6 +334,9 @@ namespace Tests.GUI
                 link.Put(() => ++opened);
 
                 Assert.IsTrue(link.Available);
+                // Available alone doesn't put it on the screen with Mono
+                Assert.IsTrue(link.Visible);
+                Assert.Greater(link.Bounds.Left, 0);
                 Assert.AreEqual("How to use them", link.Text);
                 Assert.IsTrue(link.CanSelect, "the keyboard has to reach it");
                 Assert.IsTrue(strip.TabStop);
@@ -347,6 +350,123 @@ namespace Tests.GUI
                 Assert.IsFalse(strip.TabStop);
                 Assert.IsTrue(line.Spring);
                 form.Close();
+            }
+        }
+
+        [Test]
+        public void DoneLink_Mono_TabToItEnterAndOn()
+        {
+            if (!Platform.IsMono)
+            {
+                Assert.Ignore("Windows' strips walk the keys themselves");
+            }
+            using (var form   = new Form())
+            using (var button = new Button() { TabIndex = 0 })
+            using (var strip  = new StatusStrip() { TabIndex = 1 })
+            {
+                var line = new ToolStripStatusLabel() { Spring = true };
+                strip.Items.Add(line);
+                var link = new DoneLink(strip, line);
+                form.Controls.Add(button);
+                form.Controls.Add(strip);
+                form.Show();
+                button.Focus();
+                var opened = 0;
+                line.Text = "Your mods are installed.";
+                link.Put(() => ++opened);
+                Application.DoEvents();
+                Assert.IsFalse(link.MonoKey(form, Keys.Return), "Enter is the button's while it's there");
+
+                Assert.IsTrue(link.MonoKey(form, Keys.Tab));
+                Assert.IsTrue(strip.Focused);
+                Assert.IsTrue(link.Selected);
+                Assert.IsTrue(link.MonoKey(form, Keys.Return));
+                Assert.AreEqual(1, opened);
+                Assert.IsTrue(link.MonoKey(form, Keys.Tab));
+                Assert.IsTrue(button.Focused, "Tab goes on");
+                Assert.IsFalse(link.Selected);
+                Assert.IsTrue(link.MonoKey(form, Keys.Tab | Keys.Shift), "and back");
+                Assert.IsTrue(strip.Focused);
+
+                line.Text = "";
+
+                Assert.IsTrue(button.Focused, "a gone link keeps no focus");
+                form.Close();
+            }
+        }
+
+#if NET10_0_OR_GREATER
+        [Test]
+        public void DoneLink_DarkWindow_Readable()
+        {
+            // As in a dark window: the colour choice, and the renderer .NET gives its strips
+            var renderer = (ToolStripRenderer)Activator.CreateInstance(
+                typeof(ToolStrip).Assembly.GetType("System.Windows.Forms.ToolStripSystemDarkModeRenderer", true)!,
+                true)!;
+            CKAN.GUI.Util.DarkColorsForTests = true;
+            try
+            {
+                using (var form  = new Form() { ClientSize = new Size(600, 100) })
+                using (var strip = new StatusStrip() { BackColor = SystemColors.Control })
+                {
+                    strip.Renderer = renderer;
+                    var line = new ToolStripStatusLabel() { Spring = true };
+                    strip.Items.Add(line);
+                    var link = new DoneLink(strip, line);
+                    form.Controls.Add(strip);
+                    form.Show();
+                    line.Text = "Your mods are installed.";
+                    link.Put(() => { });
+                    Application.DoEvents();
+
+                    Assert.GreaterOrEqual(DrawnContrast(strip, link), 4.5, "as first shown");
+                    link.LinkVisited = true;
+                    Assert.GreaterOrEqual(DrawnContrast(strip, link), 4.5, "visited");
+                    typeof(ToolStripItem).GetMethod("Push", BindingFlags.Instance | BindingFlags.NonPublic)!
+                                         .Invoke(link, new object[] { true });
+                    Assert.IsTrue(link.Pressed);
+                    Assert.GreaterOrEqual(DrawnContrast(strip, link), 4.5, "pressed");
+                    form.Close();
+                }
+            }
+            finally
+            {
+                CKAN.GUI.Util.DarkColorsForTests = null;
+            }
+        }
+
+        // The strongest pixel of the item against its background, as drawn
+        private static double DrawnContrast(ToolStrip strip, ToolStripItem item)
+        {
+            using (var bitmap = new Bitmap(strip.Width, strip.Height))
+            {
+                strip.DrawToBitmap(bitmap, new Rectangle(Point.Empty, strip.Size));
+                var at   = item.Bounds;
+                var back = bitmap.GetPixel(at.Left, at.Top).GetLuminance();
+                return Enumerable.Range(at.Left, at.Width)
+                                 .SelectMany(x => Enumerable.Range(at.Top, at.Height)
+                                                            .Select(y => bitmap.GetPixel(x, y).GetLuminance()))
+                                 .Max(l => (Math.Max(l, back) + 0.05) / (Math.Min(l, back) + 0.05));
+            }
+        }
+#endif
+
+        [Test]
+        public void PlayMenu_XboxApp_OwnLineNamedForTheApp()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Enable();
+                var own  = inst.Game.DefaultCommandLines(null!,
+                                                         new DirectoryInfo(inst.GameDir))
+                                    .Single();
+
+                var items = Items(inst, new string[] { own, own + " -windowed" }, new List<string>());
+
+                Assert.AreEqual("Xbox app", items[0].Text);
+                Assert.AreEqual(own, ((ToolStripMenuItem)items[0]).Tag, "Play still runs the command");
+                Assert.AreEqual($"Xbox: {own} -windowed", items[1].Text, "a changed one stays as it is");
+                RegistryManager.DisposeAll();
             }
         }
 

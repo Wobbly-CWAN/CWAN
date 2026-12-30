@@ -852,7 +852,11 @@ namespace CKAN.GUI
             foreach (var (cmdLine, i) in cmdLines.Select((c, i) => (c, i)))
             {
                 var steam = choice && SteamLibrary.IsSteamCmdLine(cmdLine);
-                yield return new ToolStripMenuItem(CmdLineLabel(wobbly, cmdLine), null, play)
+                var ownXbox = wobbly && inst != null
+                              && Games.WobblyLife.WobblyLife.IsOwnXboxCommandLine(inst.GameDir, cmdLine);
+                yield return new ToolStripMenuItem(ownXbox ? Properties.Resources.ManageModsPlayXboxApp
+                                                           : CmdLineLabel(wobbly, cmdLine),
+                                                   null, play)
                 {
                     Tag     = cmdLine,
                     Checked = i == 0,
