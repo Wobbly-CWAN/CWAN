@@ -152,6 +152,18 @@ namespace CKAN.Games.WobblyLife
                              .Select(ed => (string?)ed.Name)
                              .FirstOrDefault();
 
+        /// <summary>
+        /// CWAN fork: Steam's name for the edition of a command line that is only its exe, or
+        /// null for any other line
+        /// </summary>
+        public static string? PlainEdition(string cmdLine)
+        {
+            var line = cmdLine.Trim();
+            return Editions.Where(ed => line == ed.Exe || line == "./" + ed.Exe)
+                           .Select(ed => (string?)ed.Name)
+                           .FirstOrDefault();
+        }
+
         private static string XboxCommandLine(string gameDir)
             => XboxLauncher.CommandLine(CopyMetadata.Load(gameDir)?.PackageFamily
                                         ?? XboxConstants.PackageFamily);

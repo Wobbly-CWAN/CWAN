@@ -1142,6 +1142,53 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: the play time notes only where a Steam line is there to choose
+        [Test]
+        [Category("Display")]
+        public void PlayMenu_NotesOnlyBesideASteamLine()
+        {
+            using (var steam = new SteamFixture())
+            {
+                WithWindow((manageMods, list, registry) =>
+                {
+                    #pragma warning disable CS0618
+                    var window = Main.Instance!;
+                    #pragma warning restore CS0618
+                    window.Manager.NewSteamLibrary = () => steam.Manager.SteamLibrary;
+                    window.configuration = new GUIConfiguration()
+                    {
+                        CommandLines = new List<string>() { "Wobbly Life.exe", "./Wobbly Life_EOS.exe" },
+                    };
+                    var menu = Field<ContextMenuStrip>(manageMods, "PlayMenu");
+                    ToolStripMenuItem[] Lines()
+                    {
+                        typeof(ManageMods).GetMethod("FillPlayMenu",
+                                                     BindingFlags.NonPublic | BindingFlags.Instance)!
+                                          .Invoke(manageMods, null);
+                        return menu.Items.OfType<ToolStripMenuItem>()
+                                         .Where(item => item.Tag is string)
+                                         .ToArray();
+                    }
+
+                    var exes = Lines();
+                    Assert.AreEqual(2, exes.Length);
+                    Assert.IsTrue(exes.All(item => string.IsNullOrEmpty(item.ShortcutKeyDisplayString)));
+                    CollectionAssert.AreEqual(window.configuration.CommandLines,
+                                              exes.Select(item => item.ToolTipText));
+
+                    window.configuration.CommandLines.Add("steam://rungameid/1211020");
+                    CollectionAssert.AreEqual(
+                        new string[]
+                        {
+                            CKAN.GUI.Properties.Resources.ManageModsSteamPlayTimeNoTooltip,
+                            CKAN.GUI.Properties.Resources.ManageModsSteamPlayTimeNoTooltip,
+                            CKAN.GUI.Properties.Resources.ManageModsSteamPlayTimeYesTooltip,
+                        },
+                        Lines().Select(item => item.ShortcutKeyDisplayString));
+                });
+            }
+        }
+
         private static UpdateButtonCell UpdateCell(ManageMods manageMods, ModList list, string ident)
         {
             var cell = list.full_list_of_mod_rows[ident].Cells[Column(manageMods, "UpdateCol").Index];

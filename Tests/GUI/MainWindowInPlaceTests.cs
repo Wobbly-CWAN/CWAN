@@ -473,6 +473,20 @@ namespace Tests.GUI
             CollectionAssert.Contains(Strings("PostLookAtInPlaceGame"), "get_MainLockLeft");
         }
 
+        /// <summary>
+        /// "Go back" at start-up opens "Manage instances" even with one game, so only the check
+        /// after a registry of a newer CWAN looks for locked games
+        /// </summary>
+        [Test]
+        public void Code_GoBackAtStartUpDoesNotGiveUp()
+        {
+            var looks = Methods().Where(m => m.Name.Contains("OnShown"))
+                                 .SelectMany(Calls)
+                                 .Count(c => c == "GameInstance.get_IsMaybeLocked");
+
+            Assert.AreEqual(1, looks);
+        }
+
         [Test]
         public void Code_TheWaitTabSaysWhatItDoes()
         {

@@ -486,6 +486,7 @@ If unchecked, only mods in the pack will be installed.</value></data>
   <data name="EditModSearchExpandName" xml:space="preserve"><value>More search fields</value></data>
   <data name="EditModSearchesAddName" xml:space="preserve"><value>Add another search</value></data>
   <data name="EditModSearchesTooltipAddSearchButton" xml:space="preserve"><value>Combine a new search with your current searches</value></data>
+  <data name="ManageModsPlayEdition" xml:space="preserve"><value>Wobbly Life ({0})</value></data>
   <data name="ManageModsPlaying" xml:space="preserve"><value>Playing...</value></data>
   <data name="ManageModsSteamPlayTimeYesTooltip" xml:space="preserve"><value>(will count play time in Steam)</value></data>
   <data name="ManageModsSteamPlayTimeNoTooltip" xml:space="preserve"><value>(will NOT count play time in Steam)</value></data>

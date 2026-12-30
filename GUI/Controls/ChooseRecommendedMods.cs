@@ -60,8 +60,7 @@ namespace CKAN.GUI
                                   coreConfig).ToArray());
                 MarkConflicts();
                 EnableDisableButtons();
-                RecommendedModsListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.HeaderSize);
-                RecommendedModsListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);
+                SizeNameColumns();
                 RecommendedModsListView_ColumnWidthChanged(null, null);
                 RecommendedModsListView.EndUpdate();
                 // Don't set this before AddRange, it will fire for every row we add!
@@ -79,6 +78,32 @@ namespace CKAN.GUI
             }
             task = new TaskCompletionSource<HashSet<CkanModule>?>();
             return task.Task.Result;
+        }
+
+        /// <summary>
+        /// CWAN fork: the two name columns are as wide as the wider of their header and their cells
+        /// </summary>
+        internal void SizeNameColumns()
+        {
+            RecommendedModsListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.ColumnContent);
+            RecommendedModsListView.AutoResizeColumns(ColumnHeaderAutoResizeStyle.HeaderSize);
+            var scale = Util.ScaleOf(this);
+            foreach (var header in new ColumnHeader[] { ModNameHeader, SourceModulesHeader })
+            {
+                var widest = RecommendedModsListView.Items
+                                                    .OfType<ListViewItem>()
+                                                    .Where(item => item.SubItems.Count > header.Index)
+                                                    .Select(item => item.SubItems[header.Index].Text)
+                                                    .Append(header.Text)
+                                                    .Max(text => TextRenderer.MeasureText(
+                                                                     text,
+                                                                     RecommendedModsListView.Font)
+                                                                             .Width)
+                             + (int)(8 * scale)
+                             // The first column has the check box too
+                             + (header == ModNameHeader ? (int)(24 * scale) : 0);
+                header.Width = Math.Max(header.Width, widest);
+            }
         }
 
         public ListView.SelectedListViewItemCollection SelectedItems

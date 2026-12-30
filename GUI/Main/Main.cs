@@ -352,13 +352,9 @@ namespace CKAN.GUI
                                     if (!LockQuestion(kraken))
                                     {
                                         // Couldn't get the lock, there is no current instance
+                                        // CWAN fork: "Manage instances" opens even if every game is
+                                        // invalid or locked, not an exit without a word
                                         Manager.SetCurrentInstance((GameInstance?)null);
-                                        if (Manager.Instances.Values.All(inst => !inst.Valid || inst.IsMaybeLocked))
-                                        {
-                                            // Everything's invalid or locked, give up
-                                            evt.Result = false;
-                                            return;
-                                        }
                                     }
                                 }
                                 catch (RegistryVersionNotSupportedKraken kraken)

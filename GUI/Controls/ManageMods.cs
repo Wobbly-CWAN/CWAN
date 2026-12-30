@@ -812,6 +812,8 @@ namespace CKAN.GUI
             if (guiConfig != null)
             {
                 var cmdLines = guiConfig.CommandLines;
+                // CWAN fork: the play time notes tell lines apart only beside a Steam line
+                var choice = cmdLines.Any(SteamLibrary.IsSteamCmdLine);
                 PlayMenu.Items.Clear();
                 PlayMenu.Items.AddRange(
                     cmdLines.Select(cmdLine => (ToolStripItem)
@@ -819,7 +821,8 @@ namespace CKAN.GUI
                                                                      LaunchGameToolStripMenuItem_Click)
                                                {
                                                    Tag = cmdLine,
-                                                   ShortcutKeyDisplayString = CmdLineHelp(cmdLine),
+                                                   ShortcutKeyDisplayString = CmdLineHelp(cmdLine, choice),
+                                                   ToolTipText = cmdLine,
                                                })
                             .Append(CommandLinesToolStripSeparator)
                             .Append(EditCommandLinesToolStripMenuItem)
@@ -832,12 +835,17 @@ namespace CKAN.GUI
         /// </summary>
         private static string CmdLineLabel(string cmdLine)
             => manager?.CurrentInstance?.Game is Games.WobblyLife.WobblyLife
-               && Games.WobblyLife.WobblyLife.EditionName(cmdLine) is string edition
-                   ? $"{edition}: {cmdLine}"
+                   // CWAN fork: an exe alone says nothing a player needs, so only the edition
+                   ? Games.WobblyLife.WobblyLife.PlainEdition(cmdLine) is string plain
+                         ? string.Format(Properties.Resources.ManageModsPlayEdition, plain)
+                   : Games.WobblyLife.WobblyLife.EditionName(cmdLine) is string edition
+                         ? $"{edition}: {cmdLine}"
+                         : cmdLine
                    : cmdLine;
 
-        private static string CmdLineHelp(string cmdLine)
-            => manager?.SteamLibrary.Games.Length > 0
+        private static string CmdLineHelp(string cmdLine, bool choice)
+            => !choice ? ""
+               : manager?.SteamLibrary.Games.Length > 0
                 ? SteamLibrary.IsSteamCmdLine(cmdLine)
                     ? Properties.Resources.ManageModsSteamPlayTimeYesTooltip
                     : Properties.Resources.ManageModsSteamPlayTimeNoTooltip

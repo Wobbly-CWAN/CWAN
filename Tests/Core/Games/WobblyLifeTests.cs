@@ -219,6 +219,16 @@ namespace Tests.Core.Games
         public string? EditionName_CommandLine_SteamsName(string cmdLine)
             => WobblyLife.EditionName(cmdLine);
 
+        // CWAN fork: only a line that is just the exe loses its command in the Play menu
+        [TestCase("Wobbly Life.exe",                     ExpectedResult = "Steam Workshop"),
+         TestCase("./Wobbly Life_EOS.exe",               ExpectedResult = "Crossplay"),
+         TestCase(" Wobbly Life.exe ",                   ExpectedResult = "Steam Workshop"),
+         TestCase("Wobbly Life.exe -screen-width 1",     ExpectedResult = null),
+         TestCase("wine ./Wobbly Life.exe",              ExpectedResult = null),
+         TestCase("steam://rungameid/1211020",           ExpectedResult = null)]
+        public string? PlainEdition_OnlyTheExe(string cmdLine)
+            => WobblyLife.PlainEdition(cmdLine);
+
         [TestCase("wine ./Wobbly Life.exe -screen-fullscreen 0",
                   "wine", @"""./Wobbly Life.exe"" -screen-fullscreen 0"),
          TestCase("./Wobbly Life_EOS.exe -screen-fullscreen 0",
