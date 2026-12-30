@@ -151,6 +151,8 @@ namespace CKAN.GUI
                                                    : EditionTexts.WithName(value.Name, value.Edition);
                 Info.SelectedModule = value;
                 ByLabel.Text        = AuthorTexts.ByLine(value?.Authors);
+                // Read here, as the colour mode is set by now
+                ByLabel.ForeColor   = DarkTheme.Tiles.Dim;
                 // Not ByLabel.Visible: it reads false under a hidden page
                 ByLabel.Visible     = ByLabel.Text.Length > 0;
                 toolTip.SetToolTip(ByLabel, ByLabel.Text);
@@ -281,6 +283,12 @@ namespace CKAN.GUI
             IndentByLine();
             SizeStatus();
             Header.ApplyScale(s);
+        }
+
+        protected override void OnSystemColorsChanged(EventArgs e)
+        {
+            base.OnSystemColorsChanged(e);
+            ByLabel.ForeColor = DarkTheme.Tiles.Dim;
         }
 
         protected override void OnResize(EventArgs e)

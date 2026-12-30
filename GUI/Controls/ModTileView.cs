@@ -49,8 +49,7 @@ namespace CKAN.GUI
             AccessibleName = Properties.Resources.ModTilesName;
             this.ScaleFontsNoHandle();
             // Scaling may already have made one through OnFontChanged
-            boldFont?.Dispose();
-            boldFont = new Font(Font, FontStyle.Bold);
+            MakeFonts();
             layout   = TileLayout.Measure(0, 0, scale, Font.Height, iconSize, 0);
         }
 
@@ -285,6 +284,22 @@ namespace CKAN.GUI
                 _                  => "",
             };
 
+        /// <summary>The name's font and the author's, which is smaller</summary>
+        private void MakeFonts()
+        {
+            boldFont?.Dispose();
+            boldFont  = new Font(Font, FontStyle.Bold);
+            smallFont?.Dispose();
+            smallFont = new Font(Font.FontFamily, Math.Max(7f, Font.SizeInPoints * 0.88f),
+                                 FontStyle.Regular, GraphicsUnit.Point);
+        }
+
+        /// <summary>The author's size in points, for the tests</summary>
+        internal float AuthorFontSize => smallFont.SizeInPoints;
+
+        private int SmallWidth(string text)
+            => TextRenderer.MeasureText(text, smallFont, Size.Empty, textSize).Width;
+
         private int TextWidth(string text)
             => TextRenderer.MeasureText(text, Font, Size.Empty, textSize).Width;
 
@@ -299,8 +314,7 @@ namespace CKAN.GUI
         private TileParts PartsOf(Rectangle tile, TileInfo? info)
         {
             var hasRight = info != null && info.Right != TileButton.None;
-            var edition  = info != null && info.Edition.Length > 0 ? TextWidth(info.Edition) : 0;
-            var name     = info != null && edition > 0 ? BoldWidth(info.Name) : 0;
+            var (edition, name) = TagWidths(info);
             return layout.Parts(tile,
                                 info == null ? 0 : TextWidth(ButtonText(info.Left)),
                                 hasRight ? TextWidth(ButtonText(info!.Right)) : 0,
@@ -308,18 +322,31 @@ namespace CKAN.GUI
                                 info == null || info.By.Length == 0 ? 0
                                     : layout.Level != TileLevel.Full
                                       || AuthorLines(info.By,
-                                                     layout.AuthorWidth(tile.Width, edition, name))
+                                                     layout.AuthorWidth(tile.Width, edition, name),
+                                                     tile.Width - (2 * layout.Padding))
                                              .Second.Length == 0 ? 1 : 2);
         }
 
-        private (string First, string Second) AuthorLines(string by, int width)
-            => TileText.TwoLines(by, TextWidth, width);
+        /// <summary>The widths of the tag's text and the name's, which place the tag</summary>
+        private (int Edition, int Name) TagWidths(TileInfo? info)
+        {
+            var edition = info != null && info.Edition.Length > 0 ? TextWidth(info.Edition) : 0;
+            return (edition, info != null && edition > 0 ? BoldWidth(info.Name) : 0);
+        }
+
+        private (string First, string Second) AuthorLines(string by, int firstWidth, int fullWidth)
+            => TileText.TwoLines(by, SmallWidth, firstWidth, fullWidth);
 
         /// <summary>Is any of the by-line left out of its part?</summary>
-        private bool AuthorCut(string by, Rectangle bounds)
-            => layout.Level == TileLevel.Full
-                   ? AuthorLines(by, bounds.Width).Second.EndsWith("\u2026", StringComparison.Ordinal)
-                   : TileText.OneLine(by, TextWidth, bounds.Width) != by;
+        private bool AuthorCut(TileInfo info, Rectangle bounds)
+        {
+            var (edition, name) = TagWidths(info);
+            var first = layout.AuthorWidth(layout.TileW, edition, name);
+            return layout.Level == TileLevel.Full
+                       ? AuthorLines(info.By, first, bounds.Width)
+                             .Second.EndsWith("\u2026", StringComparison.Ordinal)
+                       : TileText.OneLine(info.By, SmallWidth, first) != info.By;
+        }
 
         private void Relayout()
         {
@@ -365,8 +392,7 @@ namespace CKAN.GUI
         protected override void OnFontChanged(EventArgs e)
         {
             base.OnFontChanged(e);
-            boldFont?.Dispose();
-            boldFont = new Font(Font, FontStyle.Bold);
+            MakeFonts();
             if (layout != null)
             {
                 Relayout();
@@ -453,19 +479,24 @@ namespace CKAN.GUI
                 if (parts.Author.Height > 0)
                 {
                     var lineH = Font.Height;
-                    var line  = new Rectangle(parts.Author.X, parts.Author.Y, parts.Author.Width,
-                                              lineH + spare);
+                    var (editionW, nameW) = TagWidths(info);
+                    var first = layout.AuthorWidth(tile.Width, editionW, nameW);
+                    // The smaller text in the middle of its line
+                    var line  = new Rectangle(parts.Author.X,
+                                              parts.Author.Y + ((lineH - smallFont.Height) / 2),
+                                              first, lineH + spare);
                     if (parts.Author.Height > lineH)
                     {
-                        var by = AuthorLines(info.By, parts.Author.Width);
-                        TextRenderer.DrawText(g, by.First, Font, line, palette.Text, flags);
-                        line.Y += lineH;
-                        TextRenderer.DrawText(g, by.Second, Font, line, palette.Text, flags);
+                        var by = AuthorLines(info.By, first, parts.Author.Width);
+                        TextRenderer.DrawText(g, by.First, smallFont, line, palette.Dim, flags);
+                        line.Y    += lineH;
+                        line.Width = parts.Author.Width;
+                        TextRenderer.DrawText(g, by.Second, smallFont, line, palette.Dim, flags);
                     }
                     else
                     {
-                        TextRenderer.DrawText(g, TileText.OneLine(info.By, TextWidth, line.Width),
-                                              Font, line, palette.Text, flags);
+                        TextRenderer.DrawText(g, TileText.OneLine(info.By, SmallWidth, first),
+                                              smallFont, line, palette.Dim, flags);
                     }
                 }
                 if (parts.Abstract.Height > 0)
@@ -745,7 +776,7 @@ namespace CKAN.GUI
                     return info.EditionTip;
 
                 case TilePart.Author:
-                    return AuthorCut(info.By, PartBounds(hit.Index, TilePart.Author)) ? info.By : "";
+                    return AuthorCut(info, PartBounds(hit.Index, TilePart.Author)) ? info.By : "";
 
                 default:
                     return "";
@@ -976,6 +1007,7 @@ namespace CKAN.GUI
             if (disposing)
             {
                 boldFont?.Dispose();
+                smallFont?.Dispose();
                 images?.Dispose();
             }
             base.Dispose(disposing);
@@ -1000,7 +1032,8 @@ namespace CKAN.GUI
         private int        iconSize = 20;
         private ModTileImages? images;
         private float      scale    = 1;
-        private Font       boldFont;
+        private Font       boldFont  = null!;
+        private Font       smallFont = null!;
         private TileLayout layout;
 
         private readonly TileScroll scroll = new TileScroll();

@@ -65,6 +65,7 @@ namespace Tests.GUI
                 Application.DoEvents();
                 Assert.IsNotEmpty(mod.Authors);
                 Assert.AreEqual(AuthorTexts.ByLine(mod.Authors), by.Text);
+                Assert.AreEqual(DarkTheme.Tiles.Dim, by.ForeColor);
                 Assert.IsTrue(by.Visible);
                 Assert.AreEqual(Field<Label>(page, "TitleLabel").Left, by.Padding.Left);
                 Assert.Less(by.Top, page.Info.Top);

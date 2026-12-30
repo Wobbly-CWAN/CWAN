@@ -338,6 +338,59 @@ namespace Tests.GUI
 
         [Test]
         [Category("Display")]
+        public void Author_SmallerThanTheName()
+        {
+            WithView(1, (view, form) =>
+            {
+                Assert.AreEqual(view.Font.SizeInPoints * 0.88f, view.AuthorFontSize, 0.01f);
+                Assert.Less(view.AuthorFontSize, view.Font.SizeInPoints);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Author_NarrowTile_TipWhenCutOnly()
+        {
+            WithView(1, (view, form) =>
+            {
+                var authors = new string[] { "Alexandria Featherstonehaugh", "Bartholomew Quillington",
+                                             "Cassandra Vandermolen" };
+                view.InfoSource = m => TileInfo.For(m.Name, m.Abstract, null, "1.0", false, false,
+                                                    DetailsActions.For(false, true, false, "1.0", null),
+                                                    null, null, null, false, authors);
+                // One column, 180 wide at 96 DPI
+                form.ClientSize = new Size(208, 500);
+                Application.DoEvents();
+
+                Assert.AreEqual(AuthorTexts.ByLine(authors),
+                                view.TipFor(new TileHit(0, TilePart.Author)));
+
+                authors = new string[] { "Mira" };
+                Assert.AreEqual("", view.TipFor(new TileHit(0, TilePart.Author)));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Paint_Authors_DoesNotThrow([Values(0, 1, 3)] int count,
+                                               [Values(1f, 2f)]  float scale)
+        {
+            WithView(1, (view, form) =>
+            {
+                var authors = Enumerable.Range(0, count).Select(i => $"Author number {i}").ToArray();
+                view.InfoSource = m => TileInfo.For(m.Name, m.Abstract, null, "1.0", false, false,
+                                                    DetailsActions.For(false, true, false, "1.0", null),
+                                                    null, null, ModEdition.GamePass, false, authors);
+                view.ApplyScale(scale);
+                using (var bitmap = new Bitmap(view.Width, view.Height))
+                {
+                    Assert.DoesNotThrow(() => view.DrawToBitmap(bitmap, view.ClientRectangle));
+                }
+            });
+        }
+
+        [Test]
+        [Category("Display")]
         public void Author_HitTipAndClick()
         {
             WithView(1, (view, form) =>

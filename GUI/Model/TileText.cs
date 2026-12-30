@@ -13,16 +13,21 @@ namespace CKAN.GUI
         /// <param name="measure">The width of a string</param>
         /// <param name="width">The width of a line</param>
         public static (string First, string Second) TwoLines(string text, Func<string, int> measure, int width)
+            => TwoLines(text, measure, width, width);
+
+        /// <summary>The same where the first line is not as wide as the second</summary>
+        public static (string First, string Second) TwoLines(string text, Func<string, int> measure,
+                                                             int firstWidth, int secondWidth)
         {
             var rest = string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            var first = TakeLine(ref rest, measure, width);
-            if (measure(rest) <= width)
+            var first = TakeLine(ref rest, measure, firstWidth);
+            if (measure(rest) <= secondWidth)
             {
                 return (first, rest);
             }
             // Text is left over: the second line ends with "…"
             var second = rest;
-            while (second.Length > 0 && measure(second + Ellipsis) > width)
+            while (second.Length > 0 && measure(second + Ellipsis) > secondWidth)
             {
                 var space = second.LastIndexOf(' ');
                 second = space > 0 ? second.Substring(0, space)

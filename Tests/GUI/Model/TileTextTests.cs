@@ -37,6 +37,16 @@ namespace Tests.GUI
         public void TwoLines_OneLongWord_Broken()
             => Assert.AreEqual(("abcde", "fghi…"), Wrap("abcdefghijklmnop", 5));
 
+        // The first line is the one beside the tag
+        [Test]
+        public void TwoLines_WiderSecondLine_TakesMoreWords()
+        {
+            Assert.AreEqual(("abc", "def ghi"),
+                            TileText.TwoLines("abc def ghi", s => s.Length, 5, 10));
+            Assert.AreEqual(Wrap("abc def ghi", 5),
+                            TileText.TwoLines("abc def ghi", s => s.Length, 5, 5));
+        }
+
         [TestCase(""),
          TestCase("   ")]
         public void TwoLines_Empty(string text)

@@ -145,11 +145,12 @@ namespace Tests.GUI
             Assert.AreEqual(plain.Name, parts.Name);
             Assert.AreEqual(tile.Right - 8, parts.Edition.Right);
             Assert.AreEqual(parts.Author.Y, parts.Edition.Y);
-            Assert.AreEqual(212 - 88 - 6, parts.Author.Width);
+            Assert.AreEqual(212, parts.Author.Width);
             Assert.AreEqual(212 - 88 - 6, layout.AuthorWidth(tile.Width, 76, 150));
             Assert.AreEqual(212, layout.AuthorWidth(tile.Width, 76, 60));
             Assert.AreEqual(212, layout.AuthorWidth(tile.Width, 0, 150));
-            Assert.IsFalse(parts.Author.IntersectsWith(parts.Edition));
+            // The first line stops short of the tag
+            Assert.Less(parts.Author.X + layout.AuthorWidth(tile.Width, 76, 150), parts.Edition.X);
         }
 
         [Test]
@@ -232,6 +233,14 @@ namespace Tests.GUI
                 Assert.IsTrue(tile.Contains(parts[i]), $"{i} {parts[i]}");
                 for (int j = i + 1; j < parts.Length; ++j)
                 {
+                    // The tag sits in the author's part, after the end of its first line
+                    if (parts[i] == p.Author && parts[j] == p.Edition && p.Edition.Y >= p.Author.Y)
+                    {
+                        Assert.Less(p.Author.X + layout.AuthorWidth(tile.Width, (int)(76 * s),
+                                                                   (int)(nameW * s)),
+                                    p.Edition.X);
+                        continue;
+                    }
                     Assert.IsFalse(!parts[j].IsEmpty && parts[i].IntersectsWith(parts[j]),
                                    $"{i} {parts[i]} and {j} {parts[j]}");
                 }

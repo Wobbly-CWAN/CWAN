@@ -135,7 +135,7 @@ namespace CKAN.GUI
         }
 
         /// <summary>
-        /// The width the author is laid out in: the tag takes the end of the author's line when
+        /// The width of the author's first line: the tag takes the end of the author's line when
         /// there is no room for it after the name
         /// </summary>
         public int AuthorWidth(int tileW, int editionTextW, int nameTextW)
@@ -195,8 +195,8 @@ namespace CKAN.GUI
             var lines = Math.Max(0, Math.Min(full ? 2 : 1, authorLines));
             if (lines > 0)
             {
-                parts.Author = new Rectangle(x, textTop, AuthorWidth(tile.Width, editionTextW, nameTextW),
-                                             lines * fh);
+                // The first line stops at AuthorWidth, short of the tag
+                parts.Author = new Rectangle(x, textTop, w, lines * fh);
             }
             if (full)
             {
