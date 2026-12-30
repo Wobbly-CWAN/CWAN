@@ -86,6 +86,13 @@ namespace Tests.GUI
                 CollectionAssert.AreEqual(expected, Stops(dialog));
                 Assert.AreEqual("Name", Find<TextBox>(dialog, "InstanceName").AccessibleName);
                 Assert.AreEqual("Folder", Find<TextBox>(dialog, "Folder").AccessibleName);
+                // All of the check box's text shows
+                var box = Find<CheckBox>(dialog, "Shortcuts");
+                Assert.GreaterOrEqual(box.Height,
+                                      TextRenderer.MeasureText(box.Text, box.Font,
+                                                               new System.Drawing.Size(box.Width - box.Font.Height - 8,
+                                                                                       int.MaxValue),
+                                                               TextFormatFlags.WordBreak).Height);
                 StringAssert.Contains("Steam Cloud doesn't sync the copy's worlds.",
                                       Find<Label>(dialog, "More").Text);
             }

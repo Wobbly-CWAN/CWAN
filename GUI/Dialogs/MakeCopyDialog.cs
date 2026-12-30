@@ -295,6 +295,7 @@ namespace CKAN.GUI
                 Margin      = new Padding(3, 6, 3, 0),
                 TabIndex    = 4,
             };
+            WrapCheckBox(shortcutsBox, width - 8);
             options.Controls.Add(shortcutsBox, 0, 3);
             options.SetColumnSpan(shortcutsBox, 3);
 
@@ -363,6 +364,23 @@ namespace CKAN.GUI
             okButton.UseVisualStyleBackColor = !on;
             okButton.BackColor = on ? SystemColors.Highlight     : SystemColors.Control;
             okButton.ForeColor = on ? SystemColors.HighlightText : SystemColors.ControlText;
+        }
+
+        // Mono doesn't wrap an auto-sized check box, it cuts the text off
+        private static void WrapCheckBox(CheckBox box, int width)
+        {
+            var mark = box.Font.Height + 8;
+            var one  = TextRenderer.MeasureText(box.Text, box.Font).Width;
+            if (one + mark <= width)
+            {
+                return;
+            }
+            var height = TextRenderer.MeasureText(box.Text, box.Font, new Size(width - mark, int.MaxValue),
+                                                  TextFormatFlags.WordBreak).Height;
+            box.AutoSize   = false;
+            box.Size       = new Size(width, height + (box.Font.Height / 2));
+            box.CheckAlign = ContentAlignment.TopLeft;
+            box.TextAlign  = ContentAlignment.TopLeft;
         }
 
         // Sized by hand: Mono keeps an auto-sized label at its old height
