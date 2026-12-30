@@ -69,7 +69,7 @@ On the command line: `cwan instance mod-in-place`, `cwan instance repair` and `c
 
 **My worlds are gone.** The modded game has its own worlds. It starts with a copy of the ones you had, and after that the two are separate. Your normal worlds are still there when you start the game from Steam. On the Xbox app version, the modded game starts with an empty list, and your Xbox worlds come back when you remove the mods.
 
-**Ask us.** [Report a problem with CWAN](https://github.com/Wobbly-CWAN/CWAN/issues/new) or [with a mod's listing](https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new). You need a free GitHub account, so younger players should ask a parent. Say what you did, what happened, and which version of CWAN you have (*Help → About*).
+**Ask us.** [Report a problem with CWAN](https://github.com/Wobbly-CWAN/CWAN/issues/new) or [with a mod's listing](https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new). You need a free GitHub account. Say what you did, what happened, and which version of CWAN you have (*Help → About*).
 
 ## For modders
 
