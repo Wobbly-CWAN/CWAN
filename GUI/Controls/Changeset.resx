@@ -124,5 +124,5 @@
   <data name="CloseTheGameLabel.Text" xml:space="preserve"><value>Note: To apply these changes, CWAN must overwrite or delete files. If the game is running, close it before continuing!</value></data>
   <data name="BackButton.Text" xml:space="preserve"><value>Back</value></data>
   <data name="CancelChangesButton.Text" xml:space="preserve"><value>Clear</value></data>
-  <data name="ConfirmChangesButton.Text" xml:space="preserve"><value>Apply</value></data>
+  <data name="ConfirmChangesButton.Text" xml:space="preserve"><value>Apply changes</value></data>
 </root>

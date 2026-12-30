@@ -950,9 +950,6 @@
   <data name="ManageModsSteamPlayTimeYesTooltip" xml:space="preserve">
     <value>(将计入Steam游戏时间)</value>
   </data>
-  <data name="ManageModsSteamPlayTimeNoTooltip" xml:space="preserve">
-    <value>(将不计入Steam游戏时间)</value>
-  </data>
   <data name="ManageModsInstallAllCheckboxTooltip" xml:space="preserve">
     <value>取消选中以卸载所有模组，检查以清除更改列表</value>
   </data>

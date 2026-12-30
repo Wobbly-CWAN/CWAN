@@ -945,9 +945,6 @@ Jeśli odznaczone, tylko modyfikacje w paczce zostaną zainstalowane.</value>
   <data name="ManageModsSteamPlayTimeYesTooltip" xml:space="preserve">
     <value>(będzie liczyć czas gry na Steam)</value>
   </data>
-  <data name="ManageModsSteamPlayTimeNoTooltip" xml:space="preserve">
-    <value>(nie będzie liczyć czasu gry na Steam)</value>
-  </data>
   <data name="ManageModsInstallAllCheckboxTooltip" xml:space="preserve">
     <value>Odznacz aby odinstalować wszystkie mody, zaznacz aby wyczyścić zestaw zmian</value>
   </data>

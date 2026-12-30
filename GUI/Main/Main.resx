@@ -128,7 +128,7 @@
   <data name="InstallationHistoryToolStripMenuItem.Text" xml:space="preserve"><value>Installation &amp;history...</value></data>
   <data name="InstallationHistoryToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Browse history of which mods were installed in the past</value></data>
   <data name="InstallFromckanToolStripMenuItem.Text" xml:space="preserve"><value>&amp;Import modpack (.ckan)...</value></data>
-  <data name="InstallFromckanToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Choose a modpack, or a .ckan file for one mod. CWAN shows the changes first and installs nothing until you press Apply.</value></data>
+  <data name="InstallFromckanToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Choose a modpack, or a .ckan file for one mod. CWAN shows the changes first and installs nothing until you press Apply changes.</value></data>
   <data name="ImportDownloadsToolStripMenuItem.Text" xml:space="preserve"><value>Import &amp;downloaded mods (.zip)...</value></data>
   <data name="ImportDownloadsToolStripMenuItem.ToolTipText" xml:space="preserve"><value>Choose ZIP files downloaded outside of CWAN and put them in the cache for installation</value></data>
   <data name="DeduplicateToolStripMenuItem.Text" xml:space="preserve"><value>Deduplicate installed files...</value></data>

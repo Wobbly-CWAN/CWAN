@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Drawing;
 using System.Collections.Generic;
@@ -816,11 +816,21 @@ namespace CKAN.GUI
                 PlayMenu.Items.AddRange(
                     PlayItems(manager?.CurrentInstance, guiConfig.CommandLines,
                               manager?.SteamLibrary.Games.Length > 0,
-                              LaunchGameToolStripMenuItem_Click, url => OpenSteam(url))
+                              LaunchGameToolStripMenuItem_Click, OpenSteamOrSay)
                         .Append(CommandLinesToolStripSeparator)
                         .Append(EditCommandLinesToolStripMenuItem)
                         .ToArray());
             }
+        }
+
+        private bool OpenSteamOrSay(string url)
+        {
+            var opened = OpenSteam(url);
+            if (!opened)
+            {
+                RaiseError?.Invoke(Properties.Resources.ManageModsSteamDidntOpen);
+            }
+            return opened;
         }
 
         /// <summary>Opens Steam's addresses; tests replace it</summary>
@@ -869,6 +879,8 @@ namespace CKAN.GUI
         /// <summary>What the Play button's tooltip says, empty if the edition isn't known</summary>
         internal static string PlayTip(GameInstance? inst, IEnumerable<string>? cmdLines)
             => inst?.Game is Games.WobblyLife.WobblyLife
+               // One added by hand may have no mods
+               && CopyMetadata.LoadActive(inst.GameDir) != null
                && cmdLines?.FirstOrDefault() is string first
                && Games.WobblyLife.WobblyLife.EditionName(first) is string edition
                    ? string.Format(Properties.Resources.ManageModsPlayTip, edition)

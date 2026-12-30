@@ -871,9 +871,6 @@ Sei sicuro di voler saltare questo cambiamento?</value>
   <data name="ManageModsSteamPlayTimeYesTooltip" xml:space="preserve">
     <value>(conterà il tempo di gioco in Steam)</value>
   </data>
-  <data name="ManageModsSteamPlayTimeNoTooltip" xml:space="preserve">
-    <value>(NON conterà il tempo di gioco in Steam)</value>
-  </data>
   <data name="ManageModsInstallAllCheckboxTooltip" xml:space="preserve">
     <value>Deseleziona per disinstallare tutte le mods, controlla per cancellare il set di modifiche</value>
   </data>

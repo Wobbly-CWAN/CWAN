@@ -1868,6 +1868,33 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: what a search finds by its name comes first, whatever the column says
+        [Test]
+        public void Search_NameMatchesFirstInTheRows()
+        {
+            WithWindow((manageMods, list, registry) =>
+            {
+                var grid = (DataGridView)Column(manageMods, "Installed").DataGridView!;
+                list.ModFiltersUpdated +=
+                    (Action)Delegate.CreateDelegate(typeof(Action), manageMods, "UpdateFilters");
+
+                #pragma warning disable CS0618
+                var game = Main.Instance!.Manager.CurrentInstance!;
+                #pragma warning restore CS0618
+                list.SetSearches(new List<ModSearch>
+                {
+                    ModSearch.Parse(ModuleLabelList.GetDefaultLabels(), game, "tornado")!,
+                });
+
+                CollectionAssert.AreEqual(new string[] { "Tornado", "Aardvark" }, Shown(grid));
+            },
+            moreMods: new string[]
+            {
+                @"{ ""identifier"": ""Aardvark"", ""name"": ""Aardvark"", ""version"": ""1.0"", ""abstract"": ""Better tornado"" }",
+                @"{ ""identifier"": ""Tornado"", ""name"": ""Tornado"", ""version"": ""1.0"" }",
+            });
+        }
+
         internal static void WithWindow(Action<ManageMods, ModList, CKAN.Registry> test,
                                        string? held = null, string? installedToo = null,
                                        params string[] moreMods)

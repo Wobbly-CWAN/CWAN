@@ -137,7 +137,8 @@ namespace CKAN.GUI
                 statBarLabel.ToolTipText = fullMsg;
                 // No newlines in status bar
                 statBarLabel.Text = fullMsg.Replace("\r\n", " ")
-                                           .Replace("\n",   " ");
+                                           .Replace("\n",   " ")
+                                           .Replace("&",    "&&");
 
                 wait.AddLogMessage(fullMsg);
             });

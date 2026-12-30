@@ -89,6 +89,8 @@ namespace CKAN.GUI
                 {
                     var gap  = x > indent && space ? Measure("a a", Font) - Measure("aa", Font) : 0;
                     var wide = words.Sum(w => Measure(w.text, w.typed ? fixedFont : Font));
+                    // A web address or such can be wider than a whole line, then it's split
+                    var split = wide > width - indent;
                     if (x > indent && x + gap + wide > width)
                     {
                         x   = indent;
@@ -99,8 +101,31 @@ namespace CKAN.GUI
                     foreach (var (text, typed) in words)
                     {
                         var font = typed ? fixedFont : Font;
-                        pieces.Add(new Piece(text, font, new Point(x, y)));
-                        x += Measure(text, font);
+                        var rest = text;
+                        while (split && rest.Length > 0 && x + Measure(rest, font) > width)
+                        {
+                            var fits = rest.Length - 1;
+                            while (fits > 0 && x + Measure(rest.Substring(0, fits), font) > width)
+                            {
+                                --fits;
+                            }
+                            if (fits == 0 && x == indent)
+                            {
+                                fits = 1;
+                            }
+                            if (fits > 0)
+                            {
+                                pieces.Add(new Piece(rest.Substring(0, fits), font, new Point(x, y)));
+                                rest = rest.Substring(fits);
+                            }
+                            x  = indent;
+                            y += line;
+                        }
+                        if (rest.Length > 0)
+                        {
+                            pieces.Add(new Piece(rest, font, new Point(x, y)));
+                            x += Measure(rest, font);
+                        }
                     }
                 }
                 y += line;

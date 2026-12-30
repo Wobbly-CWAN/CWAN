@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
 #endif
@@ -150,6 +151,9 @@ namespace Tests.GUI
                 CollectionAssert.AreEqual(new string[] { "steam://rungameid/1211020" }, opened);
                 Assert.AreEqual("Starts Wobbly Life with mods (Crossplay)", ManageMods.PlayTip(copy, Lines));
                 Assert.AreEqual("", ManageMods.PlayTip(copy, new string[] { "launch.sh" }));
+                // Added by hand: it may have no mods
+                Assert.AreEqual("", ManageMods.PlayTip(new GameInstance(new WobblyLife(), steam.GameDir, "base"),
+                                                       Lines));
             }
         }
 
@@ -184,6 +188,111 @@ namespace Tests.GUI
 
                 Assert.AreEqual(1, items.Length);
                 RegistryManager.DisposeAll();
+            }
+        }
+
+        [TestCase(false), TestCase(true)]
+        public void PlayWithoutMods_SteamDoesntOpen_SaysSo(bool opens)
+        {
+            using (var manageMods = new ManageMods())
+            {
+                var said = new List<string>();
+                manageMods.RaiseError += said.Add;
+                manageMods.OpenSteam   = url => opens;
+
+                typeof(ManageMods).GetMethod("OpenSteamOrSay",
+                                             BindingFlags.Instance | BindingFlags.NonPublic)!
+                                  .Invoke(manageMods, new object[] { "steam://rungameid/1211020" });
+
+                CollectionAssert.AreEqual(
+                    opens ? Array.Empty<string>()
+                          : new string[] { "Steam didn't open. Start Wobbly Life from Steam to play without mods." },
+                    said);
+            }
+        }
+
+        private static readonly string LongText = string.Concat(Enumerable.Repeat("word ", 3000));
+
+        // What another author's entry can hold instead of texts, and what's left of it
+        private static IEnumerable<TestCaseData> WrongValues()
+        {
+            TestCaseData Case(string name, string value, params string[] left)
+                => new TestCaseData(value, left).SetName("{m}(" + name + ")");
+
+            yield return Case("Object",           @"{""en"": ""Press F6""}");
+            yield return Case("Number",           "5");
+            yield return Case("Null",             "null");
+            yield return Case("NullInList",       @"[null, ""flood""]", "flood");
+            yield return Case("NestedList",       @"[[""flood""]]");
+            yield return Case("ObjectInList",     @"[{""Press F6"": ""type x""}]");
+            yield return Case("Empty",            @"""""");
+            yield return Case("EmptyInList",      @"[""""]");
+            yield return Case("LineBreaks",       @"[""one\ntwo\u202ethree""]", "one two three");
+            yield return Case("VeryLong",         @"""" + LongText + @"""",
+                              LongText.Substring(0, 300).TrimEnd() + "...");
+            yield return Case("TooMany",          "[" + string.Join(",", Enumerable.Repeat(@"""a""", 40)) + "]",
+                              Enumerable.Repeat("a", 15).ToArray());
+        }
+
+        [TestCaseSource(nameof(WrongValues))]
+        public void Catalog_WrongValues_RefreshListAndDetailsWork(string value, string[] left)
+        {
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository(
+                                      Json("Bad", $@", ""x_cwan_howto"": {value}, ""x_cwan_keywords"": {value}"),
+                                      Json("Good", Words + Steps)))
+            // The refresh reads the whole catalog here
+            using (var repoData = new TemporaryRepositoryData(new NullUser(), repo.repo))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            using (var graphics = Graphics.FromHwnd(IntPtr.Zero))
+            using (var form     = new Form() { ClientSize = new Size(700, 600) })
+            using (var page     = new ModDetailsPage() { Dock = DockStyle.Fill })
+            {
+                var registry = new Registry(repoData.Manager, repo.repo);
+                var labels   = ModuleLabelList.GetDefaultLabels();
+                var config   = new GUIConfiguration();
+                var list     = new ModList(ModList.GetGUIMods(registry, repoData.Manager, inst.KSP,
+                                                              labels, cache, config)
+                                                  .ToArray(),
+                                           inst.KSP, labels, new ModuleTagList(), config, graphics);
+
+                CollectionAssert.AreEquivalent(new string[] { "Bad", "Good" },
+                                               list.Modules.Select(m => m.Identifier));
+                var bad = list.Modules.Single(m => m.Identifier == "Bad");
+                CollectionAssert.AreEqual(left, bad.Module.howto    ?? new List<string>());
+                CollectionAssert.AreEqual(left, bad.Module.keywords ?? new List<string>());
+
+                form.Controls.Add(page);
+                form.Show();
+                page.SelectedModule = bad;
+                Application.DoEvents();
+                Assert.AreEqual(left.Length > 0, page.Controls.Find("HowTo", true).Single().Visible);
+                form.Close();
+            }
+        }
+
+        [TestCase("https://example.org/a/very/long/web/address/that/has/no/spaces/in/it/at/all/and/more/of/the/same"),
+         TestCase("`aVeryLongCommandWithoutAnySpacesThatIsWiderThanTheWholeListIsAtThisWidthForSure`.")]
+        public void HowTo_AWordWiderThanTheList_IsSplit(string word)
+        {
+            using (var form  = new Form())
+            using (var howTo = new HowToList() { Width = 200 })
+            {
+                form.Controls.Add(howTo);
+                howTo.Show("How to use it", new string[] { "Open " + word });
+
+                var pieces = howTo.Arrange(200).pieces;
+
+                foreach (var piece in pieces)
+                {
+                    Assert.LessOrEqual(piece.At.X + TextRenderer.MeasureText(piece.Text, piece.Font, Size.Empty,
+                                                                             TextFormatFlags.NoPadding
+                                                                             | TextFormatFlags.NoPrefix
+                                                                             | TextFormatFlags.SingleLine).Width,
+                                       200, piece.Text);
+                }
+                StringAssert.EndsWith(word.Replace("`", ""), string.Concat(pieces.Select(p => p.Text)));
             }
         }
 

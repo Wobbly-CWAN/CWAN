@@ -1,8 +1,10 @@
 #if NETFRAMEWORK || WINDOWS
 
 using System;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
 #endif
@@ -228,12 +230,158 @@ namespace Tests.GUI
                 Assert.AreNotEqual(ProgressBarStyle.Marquee, bar.Style);
                 Assert.AreEqual("", Controls<TextBox>(wait).Single().Text);
 
-                wait.ChoiceMade("Loading registry...");
+                wait.ChoiceMade();
 
                 Assert.AreEqual("Please wait", bar.Text);
                 Assert.AreEqual(ProgressBarStyle.Marquee, bar.Style);
-                StringAssert.Contains("Loading registry...", Controls<TextBox>(wait).Single().Text);
                 form.Close();
+            }
+        }
+
+        [Test]
+        public void WaitPage_NotCancelable_NoCancelButtonAfterTheChoice()
+        {
+            using (var form = new Form())
+            using (var wait = new Wait())
+            {
+                form.Controls.Add(wait);
+                form.Show();
+                wait.Reset(false);
+                var cancel = Controls<Button>(wait).Single(b => b.Text == "Cancel");
+
+                wait.AskForChoice("Choose a game to continue.");
+                Assert.IsFalse(cancel.Visible);
+                wait.ChoiceMade();
+
+                Assert.IsFalse(cancel.Visible);
+                form.Close();
+            }
+        }
+
+        /// <summary>A main window that is never shown</summary>
+        private void WithMain(Action<Main> test)
+        {
+            #pragma warning disable CS0618
+            var instance = typeof(Main).GetProperty(nameof(Main.Instance))!;
+            #pragma warning restore CS0618
+            var before = instance.GetValue(null);
+            try
+            {
+                using (var main = new Main(Array.Empty<string>(), steam.Manager, null))
+                {
+                    test(main);
+                }
+            }
+            finally
+            {
+                instance.GetSetMethod(true)!.Invoke(null, new object?[] { before });
+            }
+        }
+
+        private static T Part<T>(Main main, string name)
+            => (T)typeof(Main).GetField(name, BindingFlags.Instance | BindingFlags.Public
+                                              | BindingFlags.NonPublic)!
+                              .GetValue(main)!;
+
+        [Test]
+        public void MainWindow_WhileAWindowAsks_NothingSaysLoading()
+        {
+            WithMain(main =>
+            {
+                var line     = Part<ToolStripStatusLabel>(main, "StatusLabel");
+                var progress = Part<ToolStripProgressBar>(main, "StatusProgress");
+                var page     = Part<TabPage>(main, "WaitTabPage");
+                var bar      = Controls<LabeledProgressBar>(main.Wait).Single();
+                main.currentUser.RaiseMessage("Loading registry...");
+
+                main.WhileChoosing(() =>
+                {
+                    Assert.AreEqual("", line.Text);
+                    Assert.AreEqual("", line.ToolTipText);
+                    Assert.AreEqual("Choose a game", page.Text);
+                    Assert.AreEqual("Choose a game to continue.", bar.Text);
+                    Assert.IsFalse(progress.Available);
+                    return 0;
+                });
+
+                Assert.AreEqual("Loading registry...", line.Text);
+                Assert.AreEqual("Loading game instance", page.Text);
+                Assert.IsTrue(progress.Available);
+                StringAssert.Contains("Loading registry...", Controls<TextBox>(main.Wait).Single().Text);
+            });
+        }
+
+        [Test]
+        public void BottomLine_NamesWithBracesAndAmpersands()
+        {
+            WithMain(main =>
+            {
+                var line = Part<ToolStripStatusLabel>(main, "StatusLabel");
+
+                Main.SayDone(main.currentUser, "Foo {beta} was removed.");
+                Assert.AreEqual("Foo {beta} was removed.", line.Text);
+
+                Main.SayDone(main.currentUser, "Cats & Dogs was removed.");
+                Assert.AreEqual("Cats && Dogs was removed.", line.Text);
+                Assert.AreEqual("Cats & Dogs was removed.", line.ToolTipText);
+
+                typeof(Main).GetMethod("ManageMods_SetStatusBar", BindingFlags.Instance | BindingFlags.NonPublic)!
+                            .Invoke(main, new object[] { "Tom & Jerry" });
+                Assert.AreEqual("Tom && Jerry", line.Text);
+                Assert.AreEqual("Tom & Jerry", line.ToolTipText);
+            });
+        }
+
+        [Test]
+        public void ChangesPage_ButtonAsTheTextsNameIt()
+        {
+            var button = new ComponentResourceManager(typeof(Changeset)).GetString("ConfirmChangesButton.Text")!;
+
+            Assert.AreEqual(CKAN.GUI.Properties.Resources.QueueApply, button);
+            StringAssert.Contains(button, CKAN.Properties.Resources.PlayGuardApply);
+            StringAssert.Contains(button, CKAN.GUI.Properties.Resources.DelistedDialogHarmful);
+            StringAssert.Contains($"press {button}.",
+                                  new ComponentResourceManager(typeof(Main))
+                                      .GetString("InstallFromckanToolStripMenuItem.ToolTipText")!);
+        }
+
+        [Test]
+        public void ShortcutLine_UnderTheSpaceLine()
+        {
+            const string Steam = "Steam's own Play button still starts the game without mods.";
+            using (var dialog = Dialog())
+            {
+                var line = Find<Label>(dialog, "Shortcut");
+                var box  = Find<CheckBox>(dialog, "Shortcuts");
+                Assert.IsTrue(line.Visible);
+                Assert.GreaterOrEqual(line.Top, Find<Label>(dialog, "Space").Bottom);
+                Assert.AreEqual(dialog.AddShortcuts ? "CWAN adds a shortcut to your desktop. " + Steam
+                                                    : Steam,
+                                line.Text);
+
+                box.Checked = false;
+
+                Assert.AreEqual(Steam, line.Text);
+            }
+        }
+
+        [Test]
+        public void GamesWindow_AfterCancel_TheGameIsStillSelected()
+        {
+            using (var fixture = new InPlaceFixture())
+            {
+                steam.Manager.FindSources();
+                using (var dialog = new ManageGameInstancesDialog(steam.Manager, false, new NullUser(),
+                                                                  null, fixture.RepoData))
+                {
+                    // As the window that makes the copy does, whatever its answer
+                    dialog.offerCopy = src => dialog.UpdateInstancesList();
+                    dialog.Show();
+                    Application.DoEvents();
+                    Application.DoEvents();
+
+                    Assert.AreEqual(1, Controls<ListView>(dialog).Single().SelectedItems.Count);
+                }
             }
         }
 

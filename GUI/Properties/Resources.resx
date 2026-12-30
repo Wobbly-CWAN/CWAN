@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!--
     Microsoft ResX Schema
@@ -281,6 +281,7 @@ Open settings now?</value></data>
   <data name="MainRemovedSeveralSomeLeft" xml:space="preserve"><value>The mods were removed. Mods still installed: {1}.</value></data>
   <data name="MainReadyForMods" xml:space="preserve"><value>Wobbly Life is ready for mods. Choose the ones you want.</value></data>
   <data name="MainChooseGame" xml:space="preserve"><value>Choose a game to continue.</value></data>
+  <data name="MainChooseGameTitle" xml:space="preserve"><value>Choose a game</value></data>
   <data name="MainInstallErrorInstalling" xml:space="preserve"><value>Error during installation!</value></data>
   <data name="MainInstallKnownError" xml:space="preserve"><value>If the above message indicates a download error, please try again. Otherwise, please open an issue for us to investigate.
 If you suspect a metadata problem: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
@@ -492,17 +493,16 @@ If unchecked, only mods in the pack will be installed.</value></data>
   <data name="EditModSearchExpandName" xml:space="preserve"><value>More search fields</value></data>
   <data name="EditModSearchesAddName" xml:space="preserve"><value>Add another search</value></data>
   <data name="EditModSearchesTooltipAddSearchButton" xml:space="preserve"><value>Combine a new search with your current searches</value></data>
-  <data name="ManageModsPlayEdition" xml:space="preserve"><value>Wobbly Life ({0})</value></data>
   <data name="ManageModsPlayCrossplay" xml:space="preserve"><value>Crossplay: also for friends who aren't on Steam</value></data>
   <data name="ManageModsPlaySteam" xml:space="preserve"><value>Steam Workshop: only for friends on Steam who choose it too</value></data>
   <data name="ManageModsPlayNoPlayTime" xml:space="preserve"><value>Steam doesn't count your play time when you start it this way.</value></data>
   <data name="ManageModsPlayWithoutMods" xml:space="preserve"><value>Play without mods (opens your normal game in Steam)</value></data>
+  <data name="ManageModsSteamDidntOpen" xml:space="preserve"><value>Steam didn't open. Start Wobbly Life from Steam to play without mods.</value></data>
   <data name="ManageModsPlayTip" xml:space="preserve"><value>Starts Wobbly Life with mods ({0})</value></data>
   <data name="ModDetailsHowTo" xml:space="preserve"><value>How to use it</value></data>
   <data name="MainHowToUseThem" xml:space="preserve"><value>How to use them</value></data>
   <data name="ManageModsPlaying" xml:space="preserve"><value>Playing...</value></data>
   <data name="ManageModsSteamPlayTimeYesTooltip" xml:space="preserve"><value>(will count play time in Steam)</value></data>
-  <data name="ManageModsSteamPlayTimeNoTooltip" xml:space="preserve"><value>(will NOT count play time in Steam)</value></data>
   <data name="ManageModsInstallAllCheckboxTooltip" xml:space="preserve"><value>Uncheck to uninstall all mods, check to clear change set</value></data>
   <data name="ManageModsHiddenLabels" xml:space="preserve"><value>Hidden labels:</value></data>
   <data name="ManageModsHiddenTags" xml:space="preserve"><value>Hidden tags:</value></data>
@@ -621,6 +621,8 @@ Install {1} now?</value></data>
   <data name="MakeCopyDialogShortcutsLinux" xml:space="preserve"><value>Add a shortcut that starts the copy to the desktop and the applications menu</value></data>
   <data name="MakeCopyDialogLead" xml:space="preserve"><value>CWAN makes a separate copy of the game for your mods, called a modded instance. Your normal game isn't changed.</value></data>
   <data name="MakeCopyDialogSpace" xml:space="preserve"><value>The copy needs {0}. You have {1} free.</value></data>
+  <data name="MakeCopyDialogShortcutNote" xml:space="preserve"><value>CWAN adds a shortcut to your desktop.</value></data>
+  <data name="MakeCopyDialogSteamPlay" xml:space="preserve"><value>Steam's own Play button still starts the game without mods.</value></data>
   <data name="MakeCopyDialogOptions" xml:space="preserve"><value>Options</value></data>
   <data name="MakeCopyDialogMore" xml:space="preserve"><value>Your worlds are copied too. After that, the normal game and the copy keep separate worlds. Steam Cloud doesn't sync the copy's worlds. CWAN also installs BepInEx and ModdingToolkit (the mods menu, F2, and the console, F6).</value></data>
   <data name="MakeCopyDialogNotEnoughSpace" xml:space="preserve"><value>Only {0} free there, and the copy needs {1}. Pick another folder.</value></data>

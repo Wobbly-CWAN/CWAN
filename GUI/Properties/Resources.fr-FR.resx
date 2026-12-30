@@ -956,9 +956,6 @@ Sinon, seuls ces derniers seront installés.</value>
   <data name="ManageModsSteamPlayTimeYesTooltip" xml:space="preserve">
     <value>(comptera le temps de jeu dans Steam)</value>
   </data>
-  <data name="ManageModsSteamPlayTimeNoTooltip" xml:space="preserve">
-    <value>(ne comptera PAS le temps de jeu dans Steam)</value>
-  </data>
   <data name="ManageModsInstallAllCheckboxTooltip" xml:space="preserve">
     <value>Décocher pour désinstaller tous les mods, cocher pour annuler les changements</value>
   </data>

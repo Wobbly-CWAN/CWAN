@@ -80,6 +80,15 @@ namespace CKAN.GUI
             };
             layout.Controls.Add(spaceLabel);
 
+            // Said here, as the check box for it is under Options
+            shortcutLabel = new Label()
+            {
+                Name        = "Shortcut",
+                UseMnemonic = false,
+                Margin      = new Padding(0, 0, 0, 8),
+            };
+            layout.Controls.Add(shortcutLabel);
+
             // For a version that has to be downloaded: what happens, and the QR code
             noticeLabel = new Label()
             {
@@ -296,6 +305,8 @@ namespace CKAN.GUI
                 TabIndex    = 4,
             };
             WrapCheckBox(shortcutsBox, width - 8);
+            shortcutsBox.CheckedChanged += (s, e) => UpdateShortcutNote(width);
+            UpdateShortcutNote(width);
             options.Controls.Add(shortcutsBox, 0, 3);
             options.SetColumnSpan(shortcutsBox, 3);
 
@@ -365,6 +376,12 @@ namespace CKAN.GUI
             okButton.BackColor = on ? SystemColors.Highlight     : SystemColors.Control;
             okButton.ForeColor = on ? SystemColors.HighlightText : SystemColors.ControlText;
         }
+
+        private void UpdateShortcutNote(int width)
+            => SetWrapped(shortcutLabel, width,
+                          AddShortcuts
+                              ? $"{Properties.Resources.MakeCopyDialogShortcutNote} {Properties.Resources.MakeCopyDialogSteamPlay}"
+                              : Properties.Resources.MakeCopyDialogSteamPlay);
 
         // Mono doesn't wrap an auto-sized check box, it cuts the text off
         private static void WrapCheckBox(CheckBox box, int width)
@@ -661,6 +678,7 @@ namespace CKAN.GUI
         private readonly Label               leadLabel;
         private readonly Label               noticeLabel;
         private readonly Label               spaceLabel;
+        private readonly Label               shortcutLabel;
         private readonly Button              optionsButton;
         private readonly TableLayoutPanel    options;
         private readonly Func<string, long?> freeBytes;

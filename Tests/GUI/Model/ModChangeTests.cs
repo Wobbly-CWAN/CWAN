@@ -35,7 +35,9 @@ namespace Tests.GUI
          TestCase("^a",                 1, "Your mods are installed."),
          TestCase("-a,+b",              1, "Your mods are installed."),
          TestCase("+L",                 1, "Your mods are installed."),
-         TestCase("+L,+M",              0, "Wobbly Life is ready for mods. Choose the ones you want.")]
+         TestCase("+L,+M",              0, "Wobbly Life is ready for mods. Choose the ones you want."),
+         TestCase("^L",                 0, "Wobbly Life is ready for mods. Choose the ones you want."),
+         TestCase("+L,^M",              0, "Wobbly Life is ready for mods. Choose the ones you want.")]
         public void DoneText_SaysWhatHappenedAndWhatIsLeft(string changes, int left, string expected)
         {
             using (var inst   = new DisposableKSP())

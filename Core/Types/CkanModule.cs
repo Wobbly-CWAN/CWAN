@@ -43,12 +43,12 @@ namespace CKAN
 
         /// <summary>CWAN fork: the steps of "How to use it"; text between backticks is typed</summary>
         [JsonProperty("x_cwan_howto", Order = 6, NullValueHandling = NullValueHandling.Ignore)]
-        [JsonConverter(typeof(JsonSingleOrArrayConverter<string>))]
+        [JsonConverter(typeof(JsonPlainTextsConverter))]
         public List<string>? howto;
 
         /// <summary>CWAN fork: more words the search finds the mod by</summary>
         [JsonProperty("x_cwan_keywords", Order = 6, NullValueHandling = NullValueHandling.Ignore)]
-        [JsonConverter(typeof(JsonSingleOrArrayConverter<string>))]
+        [JsonConverter(typeof(JsonPlainTextsConverter))]
         public List<string>? keywords;
 
         // Package type: in spec v1.6 can be either "package" or "metapackage"

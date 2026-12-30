@@ -578,10 +578,15 @@ namespace CKAN.GUI
             }
             // Only helpers so far, as after the first start
             return done.Count > 0 && left == 0
-                   && done.All(ch => ch.ChangeType == GUIModChangeType.Install && IsLibrary(ch.Mod))
+                   && done.All(ch => ch.ChangeType is GUIModChangeType.Install or GUIModChangeType.Update
+                                     && IsLibrary(ch.Mod))
                        ? Properties.Resources.MainReadyForMods
                        : Properties.Resources.MainInstallSuccess;
         }
+
+        /// <summary>A mod's name is in the line, and its braces aren't places to fill in</summary>
+        internal static void SayDone(IUser user, string line)
+            => user.RaiseMessage("{0}", line);
 
         private static bool IsLibrary(CkanModule mod)
             => mod.Tags?.Contains("library") ?? false;
@@ -725,7 +730,7 @@ namespace CKAN.GUI
                     doneHowTo = doneLine == Properties.Resources.MainInstallSuccess
                                     ? HowToTarget(done)
                                     : null;
-                    currentUser.RaiseMessage(doneLine);
+                    SayDone(currentUser, doneLine);
                     if (success)
                     {
                         SayModsAreOn();

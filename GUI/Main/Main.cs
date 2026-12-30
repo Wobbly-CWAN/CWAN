@@ -419,12 +419,17 @@ namespace CKAN.GUI
             base.OnShown(e);
         }
 
-        private T WhileChoosing<T>(Func<T> choose)
+        internal T WhileChoosing<T>(Func<T> choose)
         {
             Wait.AskForChoice(Properties.Resources.MainChooseGame);
+            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainChooseGameTitle);
+            ManageMods_ClearStatusBar();
             StatusProgress.Visible = false;
             var chosen = choose();
-            Wait.ChoiceMade(Properties.Resources.MainModListLoadingRegistry);
+            tabController.RenameTab(WaitTabPage.Name, Properties.Resources.MainLoadingGameInstance);
+            Wait.ChoiceMade();
+            // The log and the bottom line
+            currentUser.RaiseMessage(Properties.Resources.MainModListLoadingRegistry);
             StatusProgress.Visible = true;
             return chosen;
         }
@@ -1194,7 +1199,9 @@ namespace CKAN.GUI
 
         private void ManageMods_SetStatusBar(string message)
         {
-            StatusLabel.ToolTipText = StatusLabel.Text = message;
+            StatusLabel.ToolTipText = message;
+            // Or a mod's "&" would underline the next letter instead of showing
+            StatusLabel.Text        = message.Replace("&", "&&");
         }
 
         private void ShowHowToLink()

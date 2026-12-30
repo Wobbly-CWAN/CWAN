@@ -93,7 +93,16 @@ namespace CKAN.GUI
             {
                 copyOffered = true;
                 // Once this window is on the screen
-                BeginInvoke(new Action(() => offerCopy(src)));
+                BeginInvoke(new Action(() =>
+                {
+                    offerCopy(src);
+                    // Making the list again after Cancel leaves no game selected
+                    if (!closed && DialogResult != DialogResult.OK)
+                    {
+                        SelectAtOpen();
+                        UpdateButtonState();
+                    }
+                }));
             }
         }
 

@@ -290,19 +290,16 @@ namespace CKAN.GUI
                 ProgressIndeterminate  = false;
                 ProgressValue          = DialogProgressBar.Minimum;
                 DialogProgressBar.Text = line;
-                CancelCurrentActionButton.Visible = false;
             });
         }
 
         /// <summary>CWAN fork: waiting again, after the choice</summary>
-        public void ChoiceMade(string logLine)
+        public void ChoiceMade()
         {
             Util.Invoke(this, () =>
             {
                 DialogProgressBar.Text = Properties.Resources.MainWaitPleaseWait;
                 ProgressIndeterminate  = true;
-                CancelCurrentActionButton.Visible = true;
-                AddLogMessage(logLine);
             });
         }
 
