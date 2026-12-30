@@ -152,14 +152,15 @@ namespace CKAN
     /// <summary>
     /// CWAN fork: the registry's lock file, and when one that is there may be taken over.
     ///
-    /// Known limits: a CWAN in a sandbox with its own process ids sharing the folder looks
-    /// gone; two Wine prefixes on one Linux PC don't refuse each other's opens.
-    /// Neither is a way we ship CWAN.
+    /// Known limits: two Wine prefixes on one Linux PC don't refuse each other's opens; on a
+    /// disk without flock a CWAN in a sandbox with its own process ids looks gone. Neither is
+    /// a way we ship CWAN.
     ///
-    /// A /proc mounted with hidepid hides the holder like a sandbox does; a holder that is a
-    /// zombie counts as open until its parent ends; a host name that changes while CWAN is open
-    /// makes the lock undecided (asked, not taken over); a disk without flock (decided the old
-    /// way).
+    /// A holder that is a zombie counts as open until its parent ends; a host name that
+    /// changes while CWAN is open makes the lock undecided (asked, not taken over); a disk
+    /// without flock is decided the old way, by the record alone; without /proc (a bare
+    /// chroot) flock is no use either, and there a clean exit leaves the file, which the next
+    /// start takes over or asks about.
     /// </summary>
     public static class RegistryLock
     {
@@ -367,6 +368,16 @@ namespace CKAN
                 stream.Ours = true;
                 done = true;
                 return (stream, false);
+            }
+            catch (IOException)
+            {
+                // The file opened but can't be read: on a network disk (SMB) the holder's lock
+                // refuses the read. The same answer as Inspect gives
+                throw new RegistryInUseKraken(path);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                throw new RegistryInUseKraken(path, state: LockState.Unknown, why: LockWhy.NoAccess);
             }
             finally
             {

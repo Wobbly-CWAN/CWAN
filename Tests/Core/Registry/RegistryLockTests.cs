@@ -458,6 +458,29 @@ namespace Tests.Core.Registry
         }
 
         [Test]
+        public void Acquire_LeftoverReadOnly_TakenOver()
+        {
+            LinuxOnly();
+            WithFolder((path, probe) =>
+            {
+                // Can't be opened for writing, so it is decided the old way: removed and made anew
+                File.WriteAllText(path, "999999999");
+                Assert.AreEqual(0, Run("chmod", $"444 \"{path}\""));
+
+                using (RegistryLock.Acquire(path))
+                {
+                    var copy = path + ".copy";
+                    Assert.AreEqual(0, Run("cp", $"\"{path}\" \"{copy}\""));
+                    using (var self = Process.GetCurrentProcess())
+                    {
+                        Assert.AreEqual(self.Id, LockRecord.Parse(File.ReadAllText(copy))!.Pid);
+                    }
+                }
+                FileAssert.DoesNotExist(path);
+            });
+        }
+
+        [Test]
         public void Acquire_OwnRecordLeftBehind_RealProbe()
         {
             if (Platform.IsWindows)
