@@ -214,7 +214,8 @@ namespace Tests.GUI
             DarkTheme.MonoScale = () => scale;
             try
             {
-                Assert.AreEqual(walk, DarkTheme.MonoWalk);
+                // Only Mono's controls are drawn on; .NET Framework on Windows scales its own
+                Assert.AreEqual(walk && CKAN.Platform.IsMono, DarkTheme.MonoWalk);
             }
             finally
             {

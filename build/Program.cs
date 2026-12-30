@@ -461,7 +461,11 @@ public sealed class TestUnitTestsOnlyTask : FrostingTask<BuildContext>
             {
                 Configuration = context.BuildConfiguration,
                 Where         = where,
-                Labels        = Enum.Parse<NUnit3Labels>(labels),
+                // CWAN fork: Cake's list of label modes lacks NUnit's BeforeAndAfter
+                Labels        = Enum.TryParse<NUnit3Labels>(labels, true, out var known)
+                                    ? known : NUnit3Labels.Off,
+                ArgumentCustomization = args => Enum.TryParse<NUnit3Labels>(labels, true, out _)
+                                                    ? args : args.Append($"--labels={labels}"),
                 Work          = nunitOutputDirectory,
                 NoHeader      = true,
                 // Work around System.Runtime.Remoting.RemotingException : Tcp transport error.

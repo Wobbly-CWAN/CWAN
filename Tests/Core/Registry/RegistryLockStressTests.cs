@@ -149,8 +149,13 @@ namespace Tests.Core.Registry
             }
             return Start(exe, arguments);
 #else
+            // With the tests' own runtime settings and file list. Beside the Windows window
+            // tests, log4net's System.Configuration.ConfigurationManager comes with the desktop
+            // runtime and isn't copied, and the helper's own settings ask for the base runtime only
             return Start(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
-                         $"\"{Path.Combine(folder, "LockHolder.dll")}\" {arguments}");
+                         $"exec --runtimeconfig \"{Path.Combine(folder, "CKAN.Tests.runtimeconfig.json")}\""
+                         + $" --depsfile \"{Path.Combine(folder, "CKAN.Tests.deps.json")}\""
+                         + $" \"{Path.Combine(folder, "LockHolder.dll")}\" {arguments}");
 #endif
         }
 
