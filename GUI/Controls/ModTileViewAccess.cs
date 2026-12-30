@@ -179,7 +179,8 @@ namespace CKAN.GUI
 
             private void Press()
             {
-                if (Valid)
+                // Like a real button, a hidden or switched off list takes no press
+                if (Valid && view.CanSelect)
                 {
                     var mod    = view.items[index];
                     var button = MainButton(view.InfoSource?.Invoke(mod));

@@ -417,6 +417,7 @@ namespace CKAN.GUI
             {
                 if (boldFont == null || !Equals(boldOf, ListFont))
                 {
+                    boldFont?.Dispose();
                     boldOf   = ListFont;
                     boldFont = new Font(boldOf, FontStyle.Bold);
                 }

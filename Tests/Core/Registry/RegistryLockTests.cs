@@ -170,6 +170,20 @@ namespace Tests.Core.Registry
         }
 
         [Test]
+        public void Break_HeldByNow_Refused()
+        {
+            WithFolder((path, probe) =>
+            {
+                probe.Started = "100";
+                using (RegistryLock.Acquire(path))
+                {
+                    Assert.Throws<IOException>(() => RegistryLock.Break(path));
+                    FileAssert.Exists(path);
+                }
+            });
+        }
+
+        [Test]
         public void Acquire_OldLockWithRunningId_Unknown()
         {
             WithFolder((path, probe) =>

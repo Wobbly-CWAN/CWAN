@@ -630,6 +630,8 @@ namespace CKAN.GUI
                     if (b.ForeColor == SystemColors.GrayText)
                     {
                         b.ResetForeColor();
+                        // .NET notices only a colour that changes, and the parent's is mostly Control too
+                        b.BackColor = SystemColors.GrayText;
                         b.ResetBackColor();
                         b.UseVisualStyleBackColor = true;
                     }

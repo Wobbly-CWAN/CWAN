@@ -575,6 +575,11 @@ namespace CKAN
         /// <exception cref="UnauthorizedAccessException">Not allowed</exception>
         public static void Break(string path)
         {
+            // Another CWAN may have taken the game while the question was open
+            if (Inspect(path).State == LockState.Live)
+            {
+                throw new IOException($"Still held: {path}");
+            }
             File.Delete(path);
         }
 

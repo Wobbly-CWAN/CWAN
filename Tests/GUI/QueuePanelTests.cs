@@ -57,6 +57,26 @@ namespace Tests.GUI
             Assert.GreaterOrEqual((Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05), 4.5);
         }
 
+        [Test]
+        [Category("Display")]
+        public void BoldFont_Replaced_OldOneDisposed()
+        {
+            using (var panel = new QueuePanel())
+            {
+                var bold = typeof(QueuePanel).GetProperty("BoldFont", System.Reflection.BindingFlags.NonPublic
+                                                                      | System.Reflection.BindingFlags.Instance)!;
+                var old  = (Font)bold.GetValue(panel)!;
+
+                using (var bigger = new Font(SystemFonts.DefaultFont.FontFamily, 20))
+                {
+                    panel.List.DefaultCellStyle.Font = bigger;
+                    Assert.AreNotSame(old, bold.GetValue(panel));
+
+                    Assert.Throws<ArgumentException>(() => old.GetHeight());
+                }
+            }
+        }
+
         // WCAG relative luminance
         private static double Luminance(Color color)
         {

@@ -83,10 +83,14 @@ namespace Tests.GUI
                 Assert.AreEqual(SystemColors.GrayText, button.ForeColor);
                 Assert.AreEqual(SystemColors.Control,  button.BackColor);
 
+                var backChanges = 0;
+                button.BackColorChanged += (s, e) => backChanges++;
                 button.Enabled = true;
 
                 Assert.AreEqual(SystemColors.ControlText, button.ForeColor);
                 Assert.IsTrue(button.UseVisualStyleBackColor);
+                // The dark renderer keeps its own fills only once it has seen the colour change
+                Assert.GreaterOrEqual(backChanges, 2);
             }
         }
 

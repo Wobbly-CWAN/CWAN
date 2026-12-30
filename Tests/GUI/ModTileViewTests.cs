@@ -618,6 +618,22 @@ namespace Tests.GUI
 
         [Test]
         [Category("Display")]
+        public void Access_DefaultAction_NotWhileHidden()
+        {
+            WithButtons(3, false, (view, clicks) =>
+            {
+                var tile = view.AccessibilityObject.GetChild(0)!;
+                view.Visible = false;
+
+                tile.DoDefaultAction();
+                Application.DoEvents();
+
+                Assert.IsEmpty(clicks);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
         public void Access_HitTest()
         {
             WithView(5, (view, form) =>
