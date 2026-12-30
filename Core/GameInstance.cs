@@ -426,7 +426,7 @@ namespace CKAN
             }
             // Before BeforeLaunch: Steam may download worlds as soon as it starts
             return SteamWorldsBackup.Beside(() => copyGame.BeforeLaunch(this, user),
-                                            () => SteamWorldsBackup.BeforePlay(GameDir, userData),
+                                            () => SteamWorldsWatch.BackupAndBegin(GameDir, userData),
                                             first, SteamWorldsBackup.PlayWait);
         }
 
