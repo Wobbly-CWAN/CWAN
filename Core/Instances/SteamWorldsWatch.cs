@@ -165,9 +165,8 @@ namespace CKAN.Instances
         {
             try
             {
-                var change = SteamWorldsCompare.Compare(backup, Path.Combine(userDataDir, "Save"));
-                return change == WorldsChange.Older
-                       || change == WorldsChange.Gone && !looked;
+                return SteamWorldsCompare.Compare(backup, Path.Combine(userDataDir, "Save"), looked)
+                       >= WorldsChange.Older;
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {
@@ -268,10 +267,9 @@ namespace CKAN.Instances
                     return null;
                 }
                 var backup = Path.Combine(folder, watch.Backup);
-                var change = SteamWorldsCompare.Compare(backup, save);
                 // After a look that found all well, the player may have deleted a world
-                if (change == WorldsChange.Older
-                    || change == WorldsChange.Gone && !watch.Looked)
+                var change = SteamWorldsCompare.Compare(backup, save, watch.Looked);
+                if (change >= WorldsChange.Older)
                 {
                     return new WorldsNews(change, backup, true, watch.Missed, watch.Started);
                 }
@@ -371,7 +369,8 @@ namespace CKAN.Instances
 
         private static void SetLooked(string folder, Watch watch)
         {
-            if (!watch.Looked)
+            // Another Play may have begun a new watch meanwhile
+            if (!watch.Looked && Read(folder)?.Started == watch.Started)
             {
                 watch.Looked = true;
                 Write(folder, watch);

@@ -77,6 +77,32 @@ namespace Tests.Core.Instances
             Assert.AreEqual(WorldsChange.Older, Compare());
         }
 
+        /// <summary>Steam may leave a file it has no older one of</summary>
+        [TestCase(false), TestCase(true)]
+        public void AFileLeftOver_TheRestBackOrGone_Older(bool gone)
+        {
+            Before("a/GameSaves/SaveSlot_1/PlayerData_1.sav", "world",  Date);
+            Before("a/GameSaves/SaveSlot_1/PlayerData_2.sav", "second", Date);
+            After("a/GameSaves/SaveSlot_1/PlayerData_2.sav",  "second", Date);
+            if (!gone)
+            {
+                After("a/GameSaves/SaveSlot_1/PlayerData_1.sav", "older", Date.AddDays(-3));
+            }
+
+            Assert.AreEqual(WorldsChange.Older, Compare());
+        }
+
+        [Test]
+        public void GoneIgnored_AnOlderWorldStillCounts()
+        {
+            Before("a/GameSaves/SaveSlot_1/PlayerData.sav", "one", Date);
+            Before("a/GameSaves/SaveSlot_2/PlayerData.sav", "two", Date);
+            After("a/GameSaves/SaveSlot_1/PlayerData.sav",  "ONE", Date.AddDays(-1));
+
+            Assert.AreEqual(WorldsChange.Gone,  Compare());
+            Assert.AreEqual(WorldsChange.Older, SteamWorldsCompare.Compare(before, after, true));
+        }
+
         [Test]
         public void SlotWithoutFiles_Gone()
         {

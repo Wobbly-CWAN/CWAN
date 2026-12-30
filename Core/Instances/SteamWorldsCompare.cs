@@ -16,14 +16,15 @@ namespace CKAN.Instances
     /// </summary>
     public static class SteamWorldsCompare
     {
-        public static WorldsChange Compare(string before, string after)
+        // With ignoreGone, worlds that are gone don't count, so they can't hide an older one
+        public static WorldsChange Compare(string before, string after, bool ignoreGone = false)
         {
             var was    = Slots(before);
             var now    = Slots(after);
             var result = WorldsChange.Same;
             foreach (var name in was.Keys.Union(now.Keys))
             {
-                var slot = !now.TryGetValue(name, out var files) ? WorldsChange.Gone
+                var slot = !now.TryGetValue(name, out var files) ? (ignoreGone ? WorldsChange.Same : WorldsChange.Gone)
                          : !was.TryGetValue(name, out var old)   ? WorldsChange.Newer
                          : Compare(old, files);
                 if (slot > result)
@@ -36,13 +37,27 @@ namespace CKAN.Instances
 
         private static WorldsChange Compare(List<(string name, FileInfo file)> before,
                                             List<(string name, FileInfo file)> after)
-            => before.Count == after.Count
-               && before.Zip(after, (a, b) => a.name == b.name && SameFile(a.file, b.file))
-                        .All(same => same)
-                   ? WorldsChange.Same
-                   : Newest(before) - Newest(after) > DateTolerance
-                       ? WorldsChange.Older
-                       : WorldsChange.Newer;
+        {
+            var was     = before.ToDictionary(f => f.name, f => f.file);
+            var changed = after.Where(f => !was.TryGetValue(f.name, out var old) || !SameFile(old, f.file))
+                               .ToList();
+            var missing = was.Keys.Except(after.Select(f => f.name)).Any();
+            if (changed.Count == 0 && !missing)
+            {
+                return WorldsChange.Same;
+            }
+            if (Newest(before) - Newest(after) > DateTolerance)
+            {
+                return WorldsChange.Older;
+            }
+            // Steam may leave a file it has no older one of, which then has the newest date still:
+            // older if some went back or away and none went forward
+            var back    = missing || changed.Any(f => was.TryGetValue(f.name, out var old)
+                                                      && old.LastWriteTimeUtc - f.file.LastWriteTimeUtc > DateTolerance);
+            var forward = changed.Any(f => !was.TryGetValue(f.name, out var old)
+                                           || f.file.LastWriteTimeUtc - old.LastWriteTimeUtc > DateTolerance);
+            return back && !forward ? WorldsChange.Older : WorldsChange.Newer;
+        }
 
         private static DateTime Newest(List<(string name, FileInfo file)> files)
             => files.Max(f => f.file.LastWriteTimeUtc);
@@ -51,8 +66,19 @@ namespace CKAN.Instances
         private static bool SameFile(FileInfo a, FileInfo b)
             => a.Length == b.Length
                && ((a.LastWriteTimeUtc - b.LastWriteTimeUtc).Duration() <= DateTolerance
-                   || SteamWorldsBackup.SameBytes(File.ReadAllBytes(a.FullName),
-                                                  File.ReadAllBytes(b.FullName)));
+                   || SteamWorldsBackup.SameBytes(ReadShared(a.FullName), ReadShared(b.FullName)));
+
+        /// <summary>The whole file, without ever keeping Steam from writing or renaming it</summary>
+        internal static byte[] ReadShared(string path)
+        {
+            using (var file  = new FileStream(path, FileMode.Open, FileAccess.Read,
+                                              FileShare.ReadWrite | FileShare.Delete))
+            using (var bytes = new MemoryStream())
+            {
+                file.CopyTo(bytes);
+                return bytes.ToArray();
+            }
+        }
 
         /// <summary>The slots that have files, each with its files in a fixed order</summary>
         private static Dictionary<string, List<(string name, FileInfo file)>> Slots(string save)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -340,6 +341,112 @@ namespace Tests.Core.Instances
             Put("1", "an old world", Date.AddDays(-1));
 
             Assert.AreEqual(WorldsChange.Older, AfterExit()?.Change);
+        }
+
+        [Test]
+        public void AtOpen_OneDeletedAfterACleanLook_AnotherRolledBack_Told()
+        {
+            Put("2", "two", Date);
+            Play();
+            Assert.AreEqual(WorldsChange.Same, AfterExit()?.Change);
+            File.Delete(World("2"));
+            Put("1", "an old world", Date.AddDays(-3));
+
+            Assert.IsNotNull(AtOpen());
+            Play();
+            Assert.IsNotNull(AtOpen(), "and after another Play");
+        }
+
+        [Test]
+        public void AfterExit_RolledBack_OneFileLeftOver_Older()
+        {
+            var second = Path.Combine(Path.GetDirectoryName(World("1"))!, "PlayerData_2.sav");
+            File.WriteAllText(second, "p2");
+            File.SetLastWriteTimeUtc(second, Date);
+            Play();
+            Put("1", "an old world", Date.AddDays(-3));
+
+            Assert.AreEqual(WorldsChange.Older, AfterExit()?.Change);
+        }
+
+        [Test]
+        public void WholeRound_TheSteamWorldsAreOnlyRead()
+        {
+            Put("2", "two", Date);
+            string Seen()
+            {
+                var save = new DirectoryInfo(Path.Combine(userData, "Save"));
+                return string.Join("\n", save.EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
+                                             .Select(f => $"{f.FullName}|{f.LastWriteTimeUtc.Ticks}|{f.Attributes}")
+                                             .OrderBy(s => s))
+                       + save.LastWriteTimeUtc.Ticks;
+            }
+            var seen = Seen();
+
+            Play();
+            AfterExit();
+            AtOpen();
+            SteamWorldsBackup.BeforeRiskyPlay(game, userData);
+            Assert.AreEqual(seen, Seen());
+
+            Put("1", "an old world", Date.AddDays(-1));
+            seen = Seen();
+            Play();
+            Assert.IsTrue(SteamWorldsWatch.Claim(AfterExit()!));
+            Assert.AreEqual(seen, Seen());
+        }
+
+        /// <summary>All of PrepareLaunch on a copy, with a made-up Steam, Proton and steam process</summary>
+        [Test]
+        public void PrepareLaunch_Copy_BackupAndWatchWritten_ARollbackFound()
+        {
+            Assume.That(Platform.IsUnix && !Platform.IsMac && File.Exists("/usr/bin/sleep"),
+                        "Linux only");
+            using (var home = new TemporaryDirectory())
+            {
+                var steam = Path.Combine(home, "Steam");
+                var apps  = Path.Combine(steam, "steamapps");
+                var data  = Path.Combine(apps, "compatdata", "1211020", "pfx", "drive_c", "users",
+                                         "steamuser", "AppData", "LocalLow", "RubberBandGames",
+                                         "Wobbly Life");
+                var world = Path.Combine(data, "Save", "76561190000000000", "GameSaves",
+                                         "SaveSlot_1", "SlotInfo.sav");
+                Directory.CreateDirectory(Path.GetDirectoryName(world)!);
+                File.WriteAllText(world, "good");
+                Directory.CreateDirectory(Path.Combine(steam, "config"));
+                File.WriteAllText(Path.Combine(steam, "config", "libraryfolders.vdf"),
+                                  $"\"libraryfolders\"\n{{\n\"0\"\n{{\n\"path\" \"{steam}\"\n}}\n}}\n");
+                var proton = Path.Combine(apps, "common", "Proton 10");
+                Directory.CreateDirectory(proton);
+                File.WriteAllText(Path.Combine(proton, "proton"), "");
+                var fake = Path.Combine(home, "steam");
+                File.Copy("/usr/bin/sleep", fake);
+
+                var old     = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+                var process = Process.Start(fake, "120");
+                Environment.SetEnvironmentVariable("XDG_DATA_HOME", home);
+                try
+                {
+                    // Never go on with the computer's own Steam
+                    Assert.AreEqual(steam, new CKAN.IO.SteamLibrary().SteamRoot);
+                    var user = new CapturingUser(false, q => false, (m, l) => 0);
+
+                    Assert.IsTrue(inst.PrepareLaunch(user), string.Join("; ", user.RaisedErrors));
+
+                    var folder = CopySaves.CopyDataDir(data, meta.Id);
+                    FileAssert.Exists(Path.Combine(folder, "worlds-watch.json"));
+                    Assert.AreEqual(1, Directory.GetDirectories(folder, "steam-worlds-*").Length);
+                    File.WriteAllText(world, "older");
+                    File.SetLastWriteTimeUtc(world, Date);
+                    Assert.AreEqual(WorldsChange.Older, SteamWorldsWatch.AtOpen(inst)?.Change);
+                }
+                finally
+                {
+                    process.Kill();
+                    process.WaitForExit();
+                    Environment.SetEnvironmentVariable("XDG_DATA_HOME", old);
+                }
+            }
         }
 
         /// <summary>The news must not call a month-old backup the one from before this Play</summary>

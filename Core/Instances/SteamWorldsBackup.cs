@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -37,6 +38,12 @@ namespace CKAN.Instances
             = dir => new DirectoryInfo(dir).GetDrive()?.AvailableFreeSpace;
 
         public Action<TimeSpan> Pause = Thread.Sleep;
+
+        /// <summary>How long the backup at Play waits for another one that's being made</summary>
+        public TimeSpan LockWait = TimeSpan.FromSeconds(60);
+
+        /// <summary>Gives a finished copy its real name</summary>
+        public Action<string, string> Move = Directory.Move;
     }
 
     /// <summary>
@@ -54,8 +61,11 @@ namespace CKAN.Instances
         /// <summary>How many of the dated backups stay however big they are</summary>
         public const int KeepNewest = 5;
 
-        /// <summary>This much must stay free beside a new backup</summary>
-        private const long SpareBytes = 500L << 20;
+        /// <summary>What must stay free beside a new backup: little for small worlds</summary>
+        private static long Spare(long size) => Math.Min(500L << 20, (20L << 20) + 4 * size);
+
+        /// <summary>How long Play waits for a version's first backup before Steam is opened</summary>
+        internal static readonly TimeSpan FirstWait = TimeSpan.FromSeconds(60);
 
         /// <summary>How long Play waits for a backup after all else is done</summary>
         internal static readonly TimeSpan PlayWait = TimeSpan.FromSeconds(5);
@@ -113,14 +123,20 @@ namespace CKAN.Instances
                 {
                     return new WorldsBackup(WorldsBackupState.NothingThere);
                 }
-                var folder = CopySaves.CopyDataDir(userDataDir, meta.Id);
-                if (Backups(folder).FirstOrDefault(dir => IsSame(from, dir)) is string current)
+                var folder  = CopySaves.CopyDataDir(userDataDir, meta.Id);
+                var options = new BackupOptions();
+                // This may run on the window's thread, so it doesn't wait long
+                using (TakeLock(folder, TimeSpan.FromSeconds(5), options))
                 {
-                    return new WorldsBackup(WorldsBackupState.Made, current);
+                    KeepNewestIfWorse(folder, from);
+                    if (Backups(folder).FirstOrDefault(dir => IsSame(from, dir)) is string current)
+                    {
+                        return new WorldsBackup(WorldsBackupState.Made, current);
+                    }
+                    return new WorldsBackup(WorldsBackupState.Made,
+                                            MakeDated(from, FirstBackupPath(userDataDir, meta), now,
+                                                      options));
                 }
-                return new WorldsBackup(WorldsBackupState.Made,
-                                        MakeDated(from, FirstBackupPath(userDataDir, meta), now,
-                                                  new BackupOptions()));
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {
@@ -149,47 +165,92 @@ namespace CKAN.Instances
                 return new WorldsBackup(WorldsBackupState.Failed);
             }
             var from = Path.Combine(userDataDir, "Save");
-            // A copy that is still being made must not lose its half copy to this one
-            lock (atPlay)
+            var folder = CopySaves.CopyDataDir(userDataDir, meta.Id);
+            try
             {
+                if (!HasWorlds(from))
+                {
+                    KeepNewestIfWorse(folder, from);
+                    return new WorldsBackup(WorldsBackupState.NothingThere);
+                }
+                using (TakeLock(folder, options.LockWait, options))
+                {
+                    for (var again = false; ; again = true)
+                    {
+                        // All of it again at the second try: Steam may have changed the worlds
+                        KeepNewestIfWorse(folder, from);
+                        BeforeFirstPlay(gameDir, userDataDir, options);
+                        if (NewestFirst(folder).FirstOrDefault(dir => IsSameByDates(from, dir))
+                            is string current)
+                        {
+                            return new WorldsBackup(WorldsBackupState.Made, current);
+                        }
+                        try
+                        {
+                            return new WorldsBackup(WorldsBackupState.Made,
+                                                    MakeDated(from, FirstBackupPath(userDataDir, meta),
+                                                              now, options));
+                        }
+                        catch (Exception exc) when (!again
+                                                    && exc is IOException or UnauthorizedAccessException)
+                        {
+                            // Files that changed or were locked may be free by now
+                            log.Warn("Could not back up the Steam worlds, trying once more", exc);
+                            options.Pause(TimeSpan.FromSeconds(1));
+                        }
+                    }
+                }
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                log.Warn($"Could not back up the Steam worlds in {from}", exc);
+                return new WorldsBackup(WorldsBackupState.Failed);
+            }
+        }
+
+        /// <summary>
+        /// Mark the newest backup if the worlds are older than in it, or some are gone.
+        /// Accepted limit: worlds that were lost or rolled back and then played on before
+        /// CWAN looked again have newer dates, so they look Newer; the good backup isn't
+        /// marked and goes after <see cref="KeepLater"/> further changes.
+        /// </summary>
+        private static void KeepNewestIfWorse(string folder, string from)
+        {
+            if (NewestFirst(folder).FirstOrDefault() is string newest && Worse(newest, from))
+            {
+                Keep(newest);
+            }
+        }
+
+        /// <summary>
+        /// One backup at a time for a copy, in every CWAN: each removes the others' half copies.
+        /// The file stays; the system gives the lock back when a process ends.
+        /// </summary>
+        private static FileStream TakeLock(string folder, TimeSpan atMost, BackupOptions options)
+        {
+            Directory.CreateDirectory(folder);
+            for (var waited = Stopwatch.StartNew(); ; )
+            {
+                FileStream? file = null;
                 try
                 {
-                    if (!HasWorlds(from))
+                    file = new FileStream(Path.Combine(folder, LockName), FileMode.OpenOrCreate,
+                                          FileAccess.ReadWrite, FileShare.None);
+                    // Mono's FileShare.None holds within one process only
+                    if (!FileLock.Usable || FileLock.Take(file) != FileLock.Result.Busy)
                     {
-                        return new WorldsBackup(WorldsBackupState.NothingThere);
+                        return file;
                     }
-                    var folder   = CopySaves.CopyDataDir(userDataDir, meta.Id);
-                    var previous = NewestFirst(folder).FirstOrDefault();
-                    BeforeFirstPlay(gameDir, userDataDir, options);
-                    if (previous != null && Worse(previous, from))
-                    {
-                        Keep(previous);
-                    }
-                    if (NewestFirst(folder).FirstOrDefault(dir => IsSameByDates(from, dir))
-                        is string current)
-                    {
-                        return new WorldsBackup(WorldsBackupState.Made, current);
-                    }
-                    var first = FirstBackupPath(userDataDir, meta);
-                    try
-                    {
-                        return new WorldsBackup(WorldsBackupState.Made,
-                                                MakeDated(from, first, now, options));
-                    }
-                    catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
-                    {
-                        // Files that changed or were locked may be free by now
-                        log.Warn("Could not back up the Steam worlds, trying once more", exc);
-                        options.Pause(TimeSpan.FromSeconds(1));
-                        return new WorldsBackup(WorldsBackupState.Made,
-                                                MakeDated(from, first, now, options));
-                    }
+                    file.Dispose();
                 }
-                catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+                catch (IOException) when (waited.Elapsed < atMost)
                 {
-                    log.Warn($"Could not back up the Steam worlds in {from}", exc);
-                    return new WorldsBackup(WorldsBackupState.Failed);
                 }
+                if (waited.Elapsed >= atMost)
+                {
+                    throw new IOException("Another backup of the Steam worlds is still being made");
+                }
+                Thread.Sleep(100);
             }
         }
 
@@ -200,8 +261,9 @@ namespace CKAN.Instances
                && !Directory.Exists(FirstBackupPath(userDataDir, meta));
 
         /// <summary>
-        /// Start the backup, then do what comes before the game's start, then give the backup
-        /// a little longer. A backup that takes more goes on behind the game.
+        /// Start the backup, give it a moment, then do what comes before the game's start,
+        /// then give the backup a little longer. A backup that takes more goes on behind the
+        /// game.
         /// </summary>
         /// <returns>What beforeLaunch said</returns>
         internal static bool Beside(Func<bool> beforeLaunch,
@@ -223,18 +285,13 @@ namespace CKAN.Instances
                     }
                 },
                 CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            // Before Steam is opened, which may replace the worlds within seconds
+            task.Wait(waitForAll ? FirstWait : wait);
             if (!beforeLaunch())
             {
                 return false;
             }
-            if (waitForAll)
-            {
-                task.Wait();
-            }
-            else
-            {
-                task.Wait(wait);
-            }
+            task.Wait(wait);
             return true;
         }
 
@@ -247,8 +304,17 @@ namespace CKAN.Instances
             var target = first;
             if (Directory.Exists(target))
             {
-                var dated = string.Format(CultureInfo.InvariantCulture, "{0}-{1:yyyyMMdd-HHmmss}",
-                                          first, now ?? DateTime.UtcNow);
+                var stamp = (now ?? DateTime.UtcNow).ToString(StampFormat, CultureInfo.InvariantCulture);
+                // The names' order says which is newest, also after the clock was set back
+                if (NewestDated(Path.GetDirectoryName(first)!).FirstOrDefault() is string newest
+                    && Dated.Match(Path.GetFileName(newest)).Groups[1].Value is string last
+                    && string.CompareOrdinal(last, stamp) > 0
+                    && DateTime.TryParseExact(last, StampFormat, CultureInfo.InvariantCulture,
+                                              DateTimeStyles.None, out DateTime lastTime))
+                {
+                    stamp = lastTime.AddSeconds(1).ToString(StampFormat, CultureInfo.InvariantCulture);
+                }
+                var dated = $"{first}-{stamp}";
                 target = dated;
                 for (var i = 2; Directory.Exists(target); ++i)
                 {
@@ -329,7 +395,7 @@ namespace CKAN.Instances
         {
             var size  = Files(from).Sum(f => f.length);
             var drive = Path.GetDirectoryName(from)!;
-            if (options.FreeSpace(drive) is long free && free < size + SpareBytes)
+            if (options.FreeSpace(drive) is long free && free < size + Spare(size))
             {
                 throw new IOException($"Only {free} bytes are free, too few for a backup of {size}");
             }
@@ -354,13 +420,54 @@ namespace CKAN.Instances
                 {
                     throw new IOException("The Steam worlds changed while they were copied");
                 }
-                Directory.Move(partial, target);
+                FlushAll(partial);
+                Rename(partial, target, options);
                 log.InfoFormat("Backed up {0} files of the Steam worlds to {1}", count, target);
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {
                 TryDelete(partial);
                 throw;
+            }
+        }
+
+        /// <summary>An antivirus may hold the new files for a moment</summary>
+        private static void Rename(string from, string to, BackupOptions options)
+        {
+            for (var attempt = 1; ; ++attempt)
+            {
+                try
+                {
+                    options.Move(from, to);
+                    return;
+                }
+                catch (Exception exc) when (attempt < RenameTries
+                                            && exc is IOException or UnauthorizedAccessException)
+                {
+                    options.Pause(TimeSpan.FromMilliseconds(200));
+                }
+            }
+        }
+
+        /// <summary>
+        /// On the disk before the name says it's complete: after a power cut the files could
+        /// otherwise be zeros of the right length and date
+        /// </summary>
+        private static void FlushAll(string dir)
+        {
+            foreach (var path in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    using (var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read))
+                    {
+                        file.Flush(true);
+                    }
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // A read-only file
+                }
             }
         }
 
@@ -397,8 +504,8 @@ namespace CKAN.Instances
         {
             try
             {
-                var files = Files(from);
-                return files.SequenceEqual(Files(backup))
+                var files = WithoutSteams(from);
+                return files.SequenceEqual(WithoutSteams(backup))
                        && files.All(f => (File.GetLastWriteTimeUtc(Path.Combine(from, f.name))
                                           - File.GetLastWriteTimeUtc(Path.Combine(backup, f.name)))
                                              .Duration() <= SteamWorldsCompare.DateTolerance);
@@ -410,6 +517,12 @@ namespace CKAN.Instances
             }
         }
 
+        /// <summary>Steam's own note in the folder says nothing about the worlds</summary>
+        private static List<(string name, long length)> WithoutSteams(string dir)
+            => Files(dir).Where(f => !Path.GetFileName(f.name).Equals("steam_autocloud.vdf",
+                                                                      StringComparison.OrdinalIgnoreCase))
+                         .ToList();
+
         /// <summary>The same files with the same bytes; empty folders don't count</summary>
         private static bool Same(string a, string b)
         {
@@ -417,8 +530,8 @@ namespace CKAN.Instances
             var other = Files(b);
             return files.Select(f => (f.name, f.length))
                         .SequenceEqual(other.Select(f => (f.name, f.length)))
-                   && files.All(f => SameBytes(File.ReadAllBytes(Path.Combine(a, f.name)),
-                                               File.ReadAllBytes(Path.Combine(b, f.name))));
+                   && files.All(f => SameBytes(SteamWorldsCompare.ReadShared(Path.Combine(a, f.name)),
+                                               SteamWorldsCompare.ReadShared(Path.Combine(b, f.name))));
         }
 
         /// <summary>SequenceEqual takes seconds for this under Mono</summary>
@@ -497,7 +610,9 @@ namespace CKAN.Instances
 
         private static readonly Regex Dated = new Regex(@"^steam-worlds-.+-(\d{8}-\d{6})(-\d+)?$");
 
-        private static readonly object atPlay = new object();
+        private const string LockName    = "worlds-backup.lock";
+        private const string StampFormat = "yyyyMMdd-HHmmss";
+        private const int    RenameTries = 5;
 
         private static readonly ILog log = LogManager.GetLogger(typeof(SteamWorldsBackup));
     }

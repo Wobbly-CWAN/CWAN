@@ -649,10 +649,10 @@ namespace Tests.Core.Instances
         public void BeforePlay_DiskFull_NothingCopied()
         {
             MakeWorlds();
-            var low = new BackupOptions() { FreeSpace = dir => 500L << 20, Pause = t => {} };
+            var low = new BackupOptions() { FreeSpace = dir => 10L << 20, Pause = t => {} };
 
             Assert.AreEqual(WorldsBackupState.Failed, Play(Time, low).State);
-            Assert.IsFalse(Directory.Exists(Path.Combine(userData, "CWAN")));
+            Assert.IsEmpty(Backups());
 
             var first = Play();
             Assert.AreEqual(first.Path, Play(Time, low).Path, "nothing to copy");
@@ -700,7 +700,260 @@ namespace Tests.Core.Instances
             Assert.IsFalse(SteamWorldsBackup.NeedsFirst(game, userData));
         }
 
+        /// <summary>The window's thread may be the caller, so no retry hides a failure</summary>
+        [Test]
+        public void Play_AnotherProcessBackingUp_WaitsThenFails_ItsHalfCopyStays()
+        {
+            MakeWorlds();
+            var other = StartOther("hold");
+            try
+            {
+                Assert.AreEqual("HELD", Line(other));
+                var options = new BackupOptions() { LockWait = TimeSpan.FromMilliseconds(300) };
+
+                Assert.AreEqual(WorldsBackupState.Failed, Play(Time, options).State);
+                var watch = Stopwatch.StartNew();
+                Assert.AreEqual(WorldsBackupState.Failed, Risky().State);
+                Assert.That(watch.Elapsed, Is.InRange(TimeSpan.FromSeconds(4.5),
+                                                      TimeSpan.FromSeconds(30)));
+                Assert.IsEmpty(Backups().Where(n => !n.EndsWith(".partial")));
+
+                other.StandardInput.WriteLine();
+                other.StandardInput.Flush();
+                Assert.AreEqual("Made", Line(other));
+                Assert.IsTrue(other.WaitForExit(30000));
+                Assert.AreEqual(WorldsBackupState.Made, Play(Time, options).State);
+                Assert.AreEqual(1, Backups().Length);
+            }
+            finally
+            {
+                End(other);
+            }
+        }
+
+        /// <summary>A shortcut clicked twice: each removed the other's half copies</summary>
+        [Test]
+        public void Play_TwoProcessesAtOnce_NoneFails_NoneIncomplete()
+        {
+            MakeWorlds();
+            for (var i = 0; i < 60; ++i)
+            {
+                File.WriteAllText(Path.Combine(Save, $"{i:00}.sav"), new string('x', 300) + i);
+            }
+            var files = Snapshot(Save).Count;
+            var other = StartOther("rounds");
+            try
+            {
+                Assert.AreEqual("READY", Line(other));
+                var folder = CopySaves.CopyDataDir(userData, meta.Id);
+                var random = new Random(1);
+                var watch  = Stopwatch.StartNew();
+                for (var round = 0; watch.Elapsed < TimeSpan.FromSeconds(5); ++round)
+                {
+                    Change($"round {round}", TimeSpan.FromMinutes(1));
+                    var at = Time.AddMinutes(round);
+                    other.StandardInput.WriteLine(at.Ticks);
+                    other.StandardInput.Flush();
+                    // Start at different points of the other's copy
+                    Thread.Sleep(random.Next(0, 6));
+
+                    var retries = 0;
+                    var mine    = Play(at.AddSeconds(30), new BackupOptions() { Pause = t => ++retries });
+                    var theirs  = Line(other);
+
+                    Assert.AreEqual(WorldsBackupState.Made, mine.State, $"mine, round {round}");
+                    Assert.AreEqual(0, retries, $"mine tried twice, round {round}");
+                    Assert.AreEqual("Made", theirs, $"theirs, round {round}");
+                    foreach (var dir in Directory.GetDirectories(folder))
+                    {
+                        Assert.AreEqual(files,
+                                        Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Length,
+                                        $"{dir}, round {round}");
+                    }
+                }
+            }
+            finally
+            {
+                End(other);
+            }
+        }
+
+        [Test]
+        public void BeforePlay_EmptySave_ThenNewWorlds_TheGoodBackupStays()
+        {
+            MakeWorlds();
+            PlayAndWatch(Time);
+            Change("GOOD", TimeSpan.FromHours(1));
+            var good = PlayAndWatch(Time.AddMinutes(1)).Path!;
+            Directory.Delete(Save, true);
+
+            Assert.AreEqual(WorldsBackupState.NothingThere, Play(Time.AddMinutes(2)).State);
+            MakeWorlds();
+            for (var i = 0; i < 21; ++i)
+            {
+                Change($"new {i}", TimeSpan.FromDays(1));
+                PlayAndWatch(Time.AddHours(i + 1));
+            }
+
+            Assert.AreEqual("GOOD", File.ReadAllText(Path.Combine(good, Slot, "PlayerData.sav")));
+        }
+
+        [TestCase(false), TestCase(true)]
+        public void BeforePlay_AfterARiskyStartsBackup_TheGoodOneIsStillKept(bool risky)
+        {
+            MakeWorlds();
+            Play(Time);
+            Change("GOOD", TimeSpan.FromHours(1));
+            var good = Play(Time.AddMinutes(1)).Path!;
+            Change("old cloud", TimeSpan.FromDays(-9));
+
+            if (risky)
+            {
+                Risky(Time.AddMinutes(2));
+            }
+            Play(Time.AddMinutes(3));
+
+            FileAssert.Exists(good + ".keep");
+        }
+
+        [Test]
+        public void BeforePlay_WorldsReplacedBeforeTheSecondTry_TheGoodBackupIsKept()
+        {
+            MakeWorlds();
+            Play(Time);
+            Change("GOOD", TimeSpan.FromHours(1));
+            var good = Play(Time.AddMinutes(1)).Path!;
+            Change("GOOD+", TimeSpan.FromHours(1));
+            var held = new FileStream(World, FileMode.Open, FileAccess.Read, FileShare.None);
+
+            var result = Play(Time.AddMinutes(2), new BackupOptions()
+            {
+                Pause = t =>
+                {
+                    held.Dispose();
+                    Change("old cloud", TimeSpan.FromDays(-9));
+                },
+            });
+
+            Assert.AreEqual(WorldsBackupState.Made, result.State);
+            FileAssert.Exists(good + ".keep");
+        }
+
+        /// <summary>After a wrong date in the future, the names still say which is newest</summary>
+        [TestCase(false), TestCase(true)]
+        public void BeforePlay_ClockSetBack_TheLastGoodBackupStays(bool setBack)
+        {
+            MakeWorlds();
+            var clock = Time;
+            PlayAndWatch(clock);
+            for (var i = 0; i < 20; ++i)
+            {
+                Change($"w{i}", TimeSpan.FromHours(1));
+                PlayAndWatch(clock = clock.AddMinutes(1));
+            }
+            Change("GOOD", TimeSpan.FromDays(2));
+            clock = setBack ? clock.AddYears(-6) : clock.AddMinutes(1);
+            var good = PlayAndWatch(clock).Path!;
+            // Rolled back, but newer than the one before the good one
+            Change("old", TimeSpan.FromHours(-12));
+            PlayAndWatch(clock = clock.AddMinutes(1));
+            for (var i = 0; i < 2; ++i)
+            {
+                Change($"later{i}", TimeSpan.FromDays(1));
+                PlayAndWatch(clock = clock.AddMinutes(1));
+            }
+
+            Assert.IsTrue(Directory.Exists(good), good);
+            FileAssert.Exists(good + ".keep");
+        }
+
+        /// <summary>Steam's own note must not fill the 20 places</summary>
+        [Test]
+        public void BeforePlay_OnlySteamsNoteChanged_NoneMade()
+        {
+            MakeWorlds();
+            var first = Play(Time);
+            var note  = Path.Combine(Save, "76561190000000000", "steam_autocloud.vdf");
+
+            for (var i = 0; i < 3; ++i)
+            {
+                File.WriteAllText(note, new string('x', i + 1));
+                File.SetLastWriteTimeUtc(note, Time.AddDays(i));
+
+                Assert.AreEqual(first.Path, Play(Time.AddMinutes(i + 1)).Path);
+            }
+        }
+
+        [TestCase(4), TestCase(int.MaxValue)]
+        public void BeforePlay_TheRenameBlocked_FiveTries(int blocked)
+        {
+            MakeWorlds();
+            var moves  = 0;
+            var pauses = new List<TimeSpan>();
+            var options = new BackupOptions()
+            {
+                Move  = (from, to) =>
+                {
+                    if (++moves <= blocked)
+                    {
+                        throw new IOException("in use");
+                    }
+                    Directory.Move(from, to);
+                },
+                Pause = pauses.Add,
+            };
+
+            var result = Play(Time, options);
+
+            if (blocked == 4)
+            {
+                Assert.AreEqual(WorldsBackupState.Made, result.State);
+                Assert.AreEqual(5, moves);
+                Assert.AreEqual(4, pauses.Count);
+                CollectionAssert.AreEqual(Snapshot(Save), Snapshot(result.Path!));
+            }
+            else
+            {
+                // Five for the version's first backup and five for this Play's, at both tries
+                Assert.AreEqual(WorldsBackupState.Failed, result.State);
+                Assert.AreEqual(20, moves);
+                Assert.IsEmpty(Backups());
+            }
+        }
+
+        /// <summary>Steam may have a world open for writing while it's compared</summary>
+        [Test]
+        public void BeforeRiskyPlay_AWorldOpenForWriting_StillCompared()
+        {
+            MakeWorlds();
+            var first = Risky();
+
+            using (new FileStream(World, FileMode.Open, FileAccess.ReadWrite,
+                                  FileShare.ReadWrite | FileShare.Delete))
+            {
+                Assert.AreEqual(first.Path, Risky(Time).Path);
+            }
+        }
+
         // How Play and the backup go beside each other
+
+        [Test]
+        public void Beside_ASlowBackup_IsDoneBeforeSteamIsOpened()
+        {
+            var done = false;
+            var seen = false;
+
+            SteamWorldsBackup.Beside(() => { seen = done; return true; },
+                                     () =>
+                                     {
+                                         Thread.Sleep(300);
+                                         done = true;
+                                     },
+                                     true, TimeSpan.FromSeconds(5));
+
+            Assert.IsTrue(seen);
+            Assert.AreEqual(TimeSpan.FromSeconds(60), SteamWorldsBackup.FirstWait);
+        }
 
         [Test]
         public void Beside_TheBackupStartsBeforeTheChecks()
@@ -760,6 +1013,36 @@ namespace Tests.Core.Instances
 
         private WorldsBackup Play(DateTime? now = null, BackupOptions? options = null)
             => SteamWorldsBackup.BeforePlay(game, userData, now, options ?? new BackupOptions());
+
+        /// <summary>As at Play: the backup, then the watch on it</summary>
+        private WorldsBackup PlayAndWatch(DateTime now)
+        {
+            var result = Play(now);
+            SteamWorldsWatch.Begin(game, userData, result.Path!, now);
+            return result;
+        }
+
+        /// <summary>A second CWAN, as its own process</summary>
+        private Process StartOther(string mode)
+            => Tests.Core.Registry.RegistryLockStressTests.Start(
+                   $"worlds \"{game.Directory.FullName}\" \"{userData.Directory.FullName}\" {mode}");
+
+        private static string Line(Process other)
+        {
+            var line = other.StandardOutput.ReadLineAsync();
+            Assert.IsTrue(line.Wait(30000), "the other process said nothing for 30 s");
+            return line.Result ?? "(it ended without a word)";
+        }
+
+        private static void End(Process other)
+        {
+            if (!other.HasExited)
+            {
+                other.Kill();
+                other.WaitForExit();
+            }
+            other.Dispose();
+        }
 
         /// <summary>A different world, written so much later (or earlier) than the old one</summary>
         private void Change(string text, TimeSpan later)

@@ -4,6 +4,7 @@ using System.IO;
 using System.Threading;
 
 using CKAN;
+using CKAN.Instances;
 
 namespace LockHolder
 {
@@ -12,11 +13,17 @@ namespace LockHolder
     /// instant, for the tests of RegistryLock. Arguments: lock path, hold ms (the turn's length;
     /// a single holder holds until its input closes), ["turn"].
     /// Exit code 0 for a holder and for a plain refusal, 2 for anything else.
+    /// Or: "worlds", game folder, user data folder, "hold" or "rounds": a second CWAN that
+    /// backs up the Steam worlds, for the tests of SteamWorldsBackup.
     /// </summary>
     public static class Program
     {
         public static int Main(string[] args)
         {
+            if (args[0] == "worlds")
+            {
+                return Worlds(args[1], args[2], args[3] == "hold");
+            }
             var path = args[0];
             var hold = int.Parse(args[1]);
             var turn = args.Length > 2 && args[2] == "turn";
@@ -96,6 +103,39 @@ namespace LockHolder
             }
             Say("TIMEOUT");
             return 2;
+        }
+
+        /// <summary>
+        /// "hold": stop inside one backup, after "HELD", until a line comes. "rounds": a backup
+        /// for every line, which is its time in ticks. Each backup's state is said.
+        /// </summary>
+        private static int Worlds(string gameDir, string userData, bool hold)
+        {
+            var options = new BackupOptions();
+            if (hold)
+            {
+                var free = options.FreeSpace;
+                options.FreeSpace = dir =>
+                {
+                    Say("HELD");
+                    Console.ReadLine();
+                    return free(dir);
+                };
+                Say(SteamWorldsBackup.BeforePlay(gameDir, userData, null, options).State.ToString());
+                return 0;
+            }
+            // A second try would hide that the first one failed
+            var retried = false;
+            options.Pause = t => retried = true;
+            Say("READY");
+            while (Console.ReadLine() is string line)
+            {
+                var at = new DateTime(long.Parse(line), DateTimeKind.Utc);
+                retried = false;
+                var state = SteamWorldsBackup.BeforePlay(gameDir, userData, at, options).State;
+                Say(retried ? $"{state} at the second try" : state.ToString());
+            }
+            return 0;
         }
 
         private static void Say(string line)

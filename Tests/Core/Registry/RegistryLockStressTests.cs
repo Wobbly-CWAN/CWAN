@@ -135,7 +135,7 @@ namespace Tests.Core.Registry
             return line.Result ?? "(helper ended without a word)";
         }
 
-        private static Process Start(string arguments)
+        internal static Process Start(string arguments)
         {
             var folder = TestContext.CurrentContext.TestDirectory;
 #if NETFRAMEWORK
