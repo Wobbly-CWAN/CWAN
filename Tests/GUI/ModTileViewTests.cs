@@ -312,6 +312,70 @@ namespace Tests.GUI
             });
         }
 
+        // Long names put the tag at the three places; authors of one and two lines
+        [Test]
+        [Category("Display")]
+        public void Paint_AuthorAndTag_DoesNotThrow([Values(0, 1, 300)] int count,
+                                                    [Values(0, 1, 200)] int authorLength,
+                                                    [Values("A", "A name far too long for the row it is in")]
+                                                        string name,
+                                                    [Values(140, 700)] int width)
+        {
+            WithView(count, (view, form) =>
+            {
+                var authors = authorLength == 0 ? new string[0]
+                                                : new string[] { new string('a', authorLength) };
+                view.InfoSource = m => TileInfo.For(name, m.Abstract, null, "1.0", false, false,
+                                                    DetailsActions.For(false, true, false, "1.0", null),
+                                                    null, null, ModEdition.GamePass, false, authors);
+                form.ClientSize = new Size(width, 500);
+                using (var bitmap = new Bitmap(view.Width, view.Height))
+                {
+                    Assert.DoesNotThrow(() => view.DrawToBitmap(bitmap, view.ClientRectangle));
+                }
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Author_HitTipAndClick()
+        {
+            WithView(1, (view, form) =>
+            {
+                var authors = new string[] { "Ann" };
+                view.InfoSource = m => TileInfo.For(m.Name, m.Abstract, null, "1.0", false, false,
+                                                    DetailsActions.For(false, true, false, "1.0", null),
+                                                    null, null, null, false, authors);
+                var clicks = new List<TileButton>();
+                view.ButtonClicked += (mod, button) => clicks.Add(button);
+                var at = Middle(view.PartBounds(0, TilePart.Author));
+
+                Assert.AreEqual(TilePart.Author, view.HitTest(at).Part);
+                Assert.AreEqual("", view.TipFor(new TileHit(0, TilePart.Author)));
+                Click(view, at);
+                CollectionAssert.AreEqual(new TileButton[] { TileButton.Details }, clicks);
+
+                authors = new string[] { new string('a', 200) };
+                Assert.AreEqual("by " + authors[0], view.TipFor(new TileHit(0, TilePart.Author)));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Tile_OtherButtonRightAfter_Counts()
+        {
+            WithButtons(1, false, (view, clicks) =>
+            {
+                view.Clock = () => 0L;
+
+                Click(view, Middle(view.PartBounds(0, TilePart.Left)));
+                Click(view, Middle(view.PartBounds(0, TilePart.Right)));
+
+                CollectionAssert.AreEqual(new TileButton[] { TileButton.Install, TileButton.Details },
+                                          clicks);
+            });
+        }
+
         // CWAN fork: the second half of a double click and a held key do nothing
         [Test]
         [Category("Display")]

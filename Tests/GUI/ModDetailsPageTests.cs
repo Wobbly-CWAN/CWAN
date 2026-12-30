@@ -53,6 +53,27 @@ namespace Tests.GUI
             });
         }
 
+        [Test]
+        public void Page_ByLine_ShownWithAuthorsOnly()
+        {
+            WithPage((page, mod) =>
+            {
+                var by = Field<Label>(page, "ByLabel");
+
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                Assert.IsNotEmpty(mod.Authors);
+                Assert.AreEqual(AuthorTexts.ByLine(mod.Authors), by.Text);
+                Assert.IsTrue(by.Visible);
+                Assert.AreEqual(Field<Label>(page, "TitleLabel").Left, by.Padding.Left);
+                Assert.Less(by.Top, page.Info.Top);
+
+                page.SelectedModule = null;
+                Assert.AreEqual("", by.Text);
+                Assert.IsFalse(by.Visible);
+            });
+        }
+
         [TestCase(Keys.Escape,             "Back"),
          TestCase(Keys.Alt | Keys.Left,    "Back")]
         public void Page_Keys_Raise(Keys keys, string expected)

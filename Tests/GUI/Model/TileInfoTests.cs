@@ -100,6 +100,19 @@ namespace Tests.GUI
             => TileInfo.For("Mod", "Abstract", "1.0", "1.2", incompatible, false, a,
                             null, null, edition, other);
 
+        [Test]
+        public void For_Authors_ByLineAndAccessibleName()
+        {
+            var info = TileInfo.For("Mod", "Abstract", null, "1.2", false, false,
+                                    DetailsActions.For(false, true, false, "1.2", null),
+                                    null, null, ModEdition.GamePass, false,
+                                    new string[] { "Ann", "Bo" });
+
+            Assert.AreEqual("by Ann and Bo", info.By);
+            Assert.AreEqual("Mod, by Ann and Bo, PC Game Pass, " + info.Status, info.AccessibleName);
+            Assert.AreEqual("", Info(NoBox()).By);
+        }
+
         private static DetailsActions NoBox()
             => DetailsActions.For(false, false, false, "1.2", null);
 

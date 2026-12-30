@@ -69,8 +69,20 @@ namespace CKAN.GUI
             Header.Stretch    = TitleLabel;
             Header.MinStretch = 200;
 
+            ByLabel.AutoSize     = false;
+            ByLabel.AutoEllipsis = true;
+            ByLabel.UseMnemonic  = false;
+            ByLabel.Dock         = DockStyle.Top;
+            ByLabel.TextAlign    = ContentAlignment.MiddleLeft;
+            ByLabel.ForeColor    = SystemColors.ControlText;
+            ByLabel.Visible      = false;
+            ByLabel.ScaleFontsNoHandle();
+            // It stays under the title, wherever the header puts that
+            Header.Layout       += (sender, e) => IndentByLine();
+
             // Docked controls are laid out last to first, so the header is on top
             Controls.Add(Info);
+            Controls.Add(ByLabel);
             Controls.Add(Header);
             ResumeLayout(false);
         }
@@ -125,6 +137,10 @@ namespace CKAN.GUI
                 TitleLabel.Text    = value == null ? ""
                                                    : EditionTexts.WithName(value.Name, value.Edition);
                 Info.SelectedModule = value;
+                ByLabel.Text        = AuthorTexts.ByLine(value?.Authors);
+                // Not ByLabel.Visible: it reads false under a hidden page
+                ByLabel.Visible     = ByLabel.Text.Length > 0;
+                toolTip.SetToolTip(ByLabel, ByLabel.Text);
             }
         }
 
@@ -206,6 +222,15 @@ namespace CKAN.GUI
             }
         }
 
+        private void IndentByLine()
+        {
+            var padding = new Padding(TitleLabel.Left, 0, 0, 0);
+            if (ByLabel.Padding != padding)
+            {
+                ByLabel.Padding = padding;
+            }
+        }
+
         private void SizeStatus()
         {
             var width = TextRenderer.MeasureText(StatusLabel.Text, StatusLabel.Font, Size.Empty,
@@ -223,6 +248,8 @@ namespace CKAN.GUI
         {
             scale = s;
             TitleLabel.Height = TitleLabel.Font.Height + (int)(8 * s);
+            ByLabel.Height    = ByLabel.Font.Height + (int)(6 * s);
+            IndentByLine();
             SizeStatus();
             Header.ApplyScale(s);
         }
@@ -302,6 +329,7 @@ namespace CKAN.GUI
         private readonly WrapBar   Header;
         private readonly BarButton BackButton       = new BarButton();
         private readonly Label     TitleLabel       = new Label();
+        private readonly Label     ByLabel          = new Label();
         private readonly ToolTip   toolTip          = new ToolTip();
         private readonly Label     StatusLabel      = new Label();
         private readonly BarButton InstallButton    = new BarButton();

@@ -233,6 +233,23 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        [Category("Display")]
+        public void Failed_OnlyAfterALoadThatGaveUp()
+        {
+            WithImages(1_000_000, (images, media, server, arrived) =>
+            {
+                var size = new Size(32, 18);
+                images.Get(media, Shot(1), size, true);
+                Assert.IsFalse(images.Failed(Shot(1), size, true));
+
+                server.Offline = true;
+                images.Get(media, Shot(2), size, true);
+                Assert.IsTrue(images.Failed(Shot(2), size, true));
+                Assert.IsFalse(images.Failed(Shot(2), size, false));
+            });
+        }
+
         private static Uri Shot(int i)
             => new Uri(IndexUrl, $"SomeMod/{i:x12}.jpg");
 

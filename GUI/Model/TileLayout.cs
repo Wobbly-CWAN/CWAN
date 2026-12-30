@@ -17,7 +17,7 @@ namespace CKAN.GUI
     /// <summary>CWAN fork: the parts of one tile, in the coordinates of its bounds</summary>
     public struct TileParts
     {
-        public Rectangle Picture, Icon, Name, Abstract, Band, Left, Right, Edition;
+        public Rectangle Picture, Icon, Name, Author, Abstract, Band, Left, Right, Edition;
     }
 
     /// <summary>CWAN fork: sizes and places of the mod tiles</summary>
@@ -45,7 +45,7 @@ namespace CKAN.GUI
         /// <summary>Width of the scroll strip at the right edge</summary>
         public int Strip   { get; private set; }
 
-        private int nameH, abstractH, bandH, buttonH, pillH, g4, g6, icon;
+        private int nameH, fh, textH, bandH, buttonH, pillH, g4, g6, icon;
         private float scale;
 
         /// <param name="viewW">Width of the view in pixels</param>
@@ -69,10 +69,11 @@ namespace CKAN.GUI
                 g4      = Sc(4),
                 g6      = Sc(6),
                 nameH   = icon + Sc(4),
-                abstractH = 2 * fh,
+                fh      = fh,
                 bandH   = fh + Sc(8),
                 buttonH = fh + Sc(12),
-                pillH   = Math.Min(icon + Sc(4), fh + Sc(4)),
+                // It must fit a line of the author
+                pillH   = Math.Min(fh, icon + Sc(4)),
             };
             var avail = viewW - t.Strip - (2 * t.Margin);
             t.Columns = Math.Max(1, (avail + t.Gap) / Math.Max(1, Sc(200) + t.Gap));
@@ -80,9 +81,10 @@ namespace CKAN.GUI
 
             var picFull    = t.TileW * 9 / 16;
             var room       = viewH - (2 * t.Margin);
-            var blockFull  = t.Padding + t.nameH + t.g4 + t.abstractH + t.g6 + t.bandH + t.g6
+            // Under the name: the author and the description, three lines; only the author if short
+            var blockFull  = t.Padding + t.nameH + t.g4 + (3 * fh) + t.g6 + t.bandH + t.g6
                              + t.buttonH + t.Padding;
-            var blockShort = blockFull - t.g4 - t.abstractH;
+            var blockShort = blockFull - (2 * fh);
             if (room >= picFull + blockFull)
             {
                 t.Level = TileLevel.Full;
@@ -101,6 +103,7 @@ namespace CKAN.GUI
                 t.PicH  = 0;
                 t.TileH = blockShort;
             }
+            t.textH    = t.Level == TileLevel.Full ? 3 * fh : fh;
             t.Rows     = (count + t.Columns - 1) / t.Columns;
             t.ContentH = (2 * t.Margin) + (t.Rows * t.TileH) + (Math.Max(0, t.Rows - 1) * t.Gap);
             return t;
@@ -132,11 +135,38 @@ namespace CKAN.GUI
         }
 
         /// <summary>
+        /// The width the author is laid out in: the tag takes the end of the author's line when
+        /// there is no room for it after the name
+        /// </summary>
+        public int AuthorWidth(int tileW, int editionTextW, int nameTextW)
+        {
+            var w = tileW - (2 * Padding);
+            return TagAt(w, editionTextW, nameTextW) == TagPlace.Author
+                       ? w - PillWidth(editionTextW) - g6
+                       : w;
+        }
+
+        private enum TagPlace { None, Name, Author }
+
+        private int PillWidth(int editionTextW) => editionTextW + (2 * g6);
+
+        /// <summary>
+        /// The tag goes after the name if the whole name fits with it, else at the end of the
+        /// author's line, else nowhere. The name is never shortened for it.
+        /// </summary>
+        private TagPlace TagAt(int w, int editionTextW, int nameTextW)
+            => editionTextW <= 0 ? TagPlace.None
+             : nameTextW + g6 + PillWidth(editionTextW) <= w - icon - g6 ? TagPlace.Name
+             : w - PillWidth(editionTextW) - g6 >= (int)Math.Round(56 * scale) ? TagPlace.Author
+             : TagPlace.None;
+
+        /// <summary>
         /// Where the parts of a tile are. The right button is as wide as its text, the left one
         /// takes the rest; if that's too little for its text, they share the row equally.
+        /// The author gets 0, 1 or 2 lines, at most 1 if the tile isn't full.
         /// </summary>
         public TileParts Parts(Rectangle tile, int leftTextW, int rightTextW, bool hasRight,
-                               int editionTextW = 0)
+                               int editionTextW = 0, int nameTextW = 0, int authorLines = 0)
         {
             var parts = new TileParts()
             {
@@ -147,28 +177,34 @@ namespace CKAN.GUI
             var y = tile.Y + PicH + Padding;
             parts.Icon = new Rectangle(x, y + ((nameH - icon) / 2), icon, icon);
             parts.Name = new Rectangle(x + icon + g6, y, w - icon - g6, nameH);
-            if (editionTextW > 0)
+            var place   = TagAt(w, editionTextW, nameTextW);
+            var textTop = y + nameH + g4;
+            if (place == TagPlace.Name)
             {
-                var pillW = Math.Min(editionTextW + (2 * g6), w);
-                if (PicH >= pillH + (2 * g6))
-                {
-                    // In the top left corner of the picture
-                    parts.Edition = new Rectangle(x, tile.Y + g6, pillW, pillH);
-                }
-                else if (parts.Name.Width - pillW - g6 >= (int)Math.Round(56 * scale))
-                {
-                    // No picture: at the right end of the name row, if the name keeps some room
-                    parts.Edition = new Rectangle(x + w - pillW, y + ((nameH - pillH) / 2), pillW, pillH);
-                    parts.Name.Width -= pillW + g6;
-                }
+                parts.Name.Width = Math.Min(nameTextW, parts.Name.Width);
+                parts.Edition = new Rectangle(parts.Name.Right + g6, y + ((nameH - pillH) / 2),
+                                              PillWidth(editionTextW), pillH);
             }
-            y += nameH;
-            if (Level == TileLevel.Full)
+            else if (place == TagPlace.Author)
             {
-                y += g4;
-                parts.Abstract = new Rectangle(x, y, w, abstractH);
-                y += abstractH;
+                parts.Edition = new Rectangle(x + w - PillWidth(editionTextW),
+                                              textTop + ((fh - pillH) / 2),
+                                              PillWidth(editionTextW), pillH);
             }
+            var full  = Level == TileLevel.Full;
+            var lines = Math.Max(0, Math.Min(full ? 2 : 1, authorLines));
+            if (lines > 0)
+            {
+                parts.Author = new Rectangle(x, textTop, AuthorWidth(tile.Width, editionTextW, nameTextW),
+                                             lines * fh);
+            }
+            if (full)
+            {
+                // Without an author, the description makes way for a tag on the first line
+                var skip = lines == 0 && place == TagPlace.Author ? 1 : lines;
+                parts.Abstract = new Rectangle(x, textTop + (skip * fh), w, (lines == 2 ? 1 : 2) * fh);
+            }
+            y = textTop + textH;
             y += g6;
             parts.Band = new Rectangle(x, y, w, bandH);
             y += bandH + g6;

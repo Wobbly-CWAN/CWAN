@@ -12,7 +12,7 @@ using System.Runtime.Versioning;
 namespace CKAN.GUI
 {
     /// <summary>CWAN fork: the parts of a tile that can be hit</summary>
-    internal enum TilePart { None, Tile, Picture, Icon, Name, Abstract, Band, Left, Right, Edition }
+    internal enum TilePart { None, Tile, Picture, Icon, Name, Abstract, Band, Left, Right, Edition, Author }
 
     /// <summary>CWAN fork: what is at a place of the view: a tile and its part, or index -1</summary>
     internal struct TileHit
@@ -106,19 +106,22 @@ namespace CKAN.GUI
         /// <summary>Milliseconds; tests replace it</summary>
         internal Func<long> Clock = () => DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
         private string? lastPressId;
+        private TilePart lastPressPart;
         private long    lastPressAt = long.MinValue / 2;
 
         /// <summary>
         /// The second half of a double click, or a key held down: the buttons have changed under the
         /// pointer by then, so it would do something the player didn't ask for
         /// </summary>
-        private bool Repeated(GUIMod mod)
+        private bool Repeated(GUIMod mod, TilePart part)
         {
             var now   = Clock();
             var again = lastPressId == mod.Identifier
+                        && lastPressPart == part
                         && now - lastPressAt < SystemInformation.DoubleClickTime;
-            lastPressId = mod.Identifier;
-            lastPressAt = now;
+            lastPressId   = mod.Identifier;
+            lastPressPart = part;
+            lastPressAt   = now;
             return again;
         }
 
@@ -230,6 +233,7 @@ namespace CKAN.GUI
                 TilePart.Left     => parts.Left,
                 TilePart.Right    => parts.Right,
                 TilePart.Edition  => parts.Edition,
+                TilePart.Author   => parts.Author,
                 _                 => Rectangle.Empty,
             };
         }
@@ -259,7 +263,8 @@ namespace CKAN.GUI
 
         private static readonly TilePart[] hitParts =
         {
-            TilePart.Left, TilePart.Right, TilePart.Edition, TilePart.Picture, TilePart.Icon,
+            TilePart.Left, TilePart.Right, TilePart.Edition, TilePart.Author, TilePart.Picture,
+            TilePart.Icon,
             TilePart.Name, TilePart.Abstract, TilePart.Band,
         };
 
@@ -285,19 +290,36 @@ namespace CKAN.GUI
 
         /// <summary>The name with our own "…" if it's too long, as Mono draws none for bold text</summary>
         private string CutName(string name, int width)
-            => TileText.OneLine(name, t => TextRenderer.MeasureText(t, boldFont, Size.Empty, textSize).Width,
-                                width);
+            => TileText.OneLine(name, BoldWidth, width);
+
+        private int BoldWidth(string text)
+            => TextRenderer.MeasureText(text, boldFont, Size.Empty, textSize).Width;
 
         /// <summary>The places of a tile's parts; for Update, the short text decides the room</summary>
         private TileParts PartsOf(Rectangle tile, TileInfo? info)
         {
             var hasRight = info != null && info.Right != TileButton.None;
+            var edition  = info != null && info.Edition.Length > 0 ? TextWidth(info.Edition) : 0;
+            var name     = info != null && edition > 0 ? BoldWidth(info.Name) : 0;
             return layout.Parts(tile,
                                 info == null ? 0 : TextWidth(ButtonText(info.Left)),
                                 hasRight ? TextWidth(ButtonText(info!.Right)) : 0,
-                                hasRight,
-                                info != null && info.Edition.Length > 0 ? TextWidth(info.Edition) : 0);
+                                hasRight, edition, name,
+                                info == null || info.By.Length == 0 ? 0
+                                    : layout.Level != TileLevel.Full
+                                      || AuthorLines(info.By,
+                                                     layout.AuthorWidth(tile.Width, edition, name))
+                                             .Second.Length == 0 ? 1 : 2);
         }
+
+        private (string First, string Second) AuthorLines(string by, int width)
+            => TileText.TwoLines(by, TextWidth, width);
+
+        /// <summary>Is any of the by-line left out of its part?</summary>
+        private bool AuthorCut(string by, Rectangle bounds)
+            => layout.Level == TileLevel.Full
+                   ? AuthorLines(by, bounds.Width).Second.EndsWith("\u2026", StringComparison.Ordinal)
+                   : TileText.OneLine(by, TextWidth, bounds.Width) != by;
 
         private void Relayout()
         {
@@ -416,10 +438,6 @@ namespace CKAN.GUI
                     }
                 }
             }
-            if (info != null && parts.Edition.Width > 0)
-            {
-                PaintEdition(g, palette, info, parts.Edition, pad);
-            }
             if (IconSource?.Invoke(mod.Identifier) is Image icon)
             {
                 g.DrawImage(icon, parts.Icon);
@@ -429,17 +447,48 @@ namespace CKAN.GUI
                                   textFlags | TextFormatFlags.NoPadding);
             if (info != null)
             {
-                if (layout.Level == TileLevel.Full)
+                // Top aligned with spare height, so that Mono keeps the descenders
+                var spare = (int)Math.Round(4 * scale);
+                var flags = (textFlags & ~TextFormatFlags.VerticalCenter) | TextFormatFlags.NoPadding;
+                if (parts.Author.Height > 0)
                 {
-                    var lines  = TileText.TwoLines(info.Abstract, TextWidth, parts.Abstract.Width);
-                    var lineH  = parts.Abstract.Height / 2;
-                    // Top aligned with spare height, so that Mono keeps the descenders
-                    var line   = new Rectangle(parts.Abstract.X, parts.Abstract.Y, parts.Abstract.Width,
-                                               lineH + (int)Math.Round(4 * scale));
-                    var flags  = (textFlags & ~TextFormatFlags.VerticalCenter) | TextFormatFlags.NoPadding;
-                    TextRenderer.DrawText(g, lines.First, Font, line, palette.Dim, flags);
-                    line.Y += lineH;
-                    TextRenderer.DrawText(g, lines.Second, Font, line, palette.Dim, flags);
+                    var lineH = Font.Height;
+                    var line  = new Rectangle(parts.Author.X, parts.Author.Y, parts.Author.Width,
+                                              lineH + spare);
+                    if (parts.Author.Height > lineH)
+                    {
+                        var by = AuthorLines(info.By, parts.Author.Width);
+                        TextRenderer.DrawText(g, by.First, Font, line, palette.Text, flags);
+                        line.Y += lineH;
+                        TextRenderer.DrawText(g, by.Second, Font, line, palette.Text, flags);
+                    }
+                    else
+                    {
+                        TextRenderer.DrawText(g, TileText.OneLine(info.By, TextWidth, line.Width),
+                                              Font, line, palette.Text, flags);
+                    }
+                }
+                if (parts.Abstract.Height > 0)
+                {
+                    var lineH = Font.Height;
+                    var line  = new Rectangle(parts.Abstract.X, parts.Abstract.Y, parts.Abstract.Width,
+                                              lineH + spare);
+                    if (parts.Abstract.Height > lineH)
+                    {
+                        var lines = TileText.TwoLines(info.Abstract, TextWidth, line.Width);
+                        TextRenderer.DrawText(g, lines.First, Font, line, palette.Dim, flags);
+                        line.Y += lineH;
+                        TextRenderer.DrawText(g, lines.Second, Font, line, palette.Dim, flags);
+                    }
+                    else
+                    {
+                        TextRenderer.DrawText(g, TileText.OneLine(info.Abstract, TextWidth, line.Width),
+                                              Font, line, palette.Dim, flags);
+                    }
+                }
+                if (parts.Edition.Width > 0)
+                {
+                    PaintEdition(g, palette, info, parts.Edition, pad);
                 }
                 PaintBand(g, palette, info, parts.Band, pad);
                 PaintButton(g, palette, info, info.Left,  index, TilePart.Left,  parts.Left);
@@ -464,10 +513,12 @@ namespace CKAN.GUI
             {
                 return false;
             }
-            if (entry.Screenshots.FirstOrDefault() is Uri shot)
+            var bucket = TileLayout.Bucket(layout.TileW);
+            var size   = new Size(bucket, bucket * 9 / 16);
+            // A screenshot that failed to load leaves the box to the icon
+            if (entry.Screenshots.FirstOrDefault() is Uri shot && !images.Failed(shot, size, true))
             {
-                var bucket = TileLayout.Bucket(layout.TileW);
-                if (images.Get(media, shot, new Size(bucket, bucket * 9 / 16), true) is not Image picture)
+                if (images.Get(media, shot, size, true) is not Image picture)
                 {
                     return false;
                 }
@@ -482,7 +533,8 @@ namespace CKAN.GUI
             }
             if (entry.Icon is Uri url && layout.PicH >= (int)Math.Round(48 * scale))
             {
-                var side = Math.Min(layout.PicH * 6 / 10, (int)Math.Round(72 * scale));
+                // In steps, or resizing would load the icon again at every pixel
+                var side = Math.Max(16, Math.Min(layout.PicH * 6 / 10, (int)Math.Round(72 * scale)) / 8 * 8);
                 if (images.Get(media, url, new Size(side, side), false) is not Image big)
                 {
                     return false;
@@ -498,10 +550,7 @@ namespace CKAN.GUI
         private void PaintEdition(Graphics g, TilePalette palette, TileInfo info, Rectangle tag, int pad)
         {
             Fill(g, palette.EditionBack, tag);
-            if (palette.BandBorder is Color border)
-            {
-                Outline(g, border, tag);
-            }
+            Outline(g, palette.BandBorder ?? palette.CardBorder, tag);
             TextRenderer.DrawText(g, TileText.OneLine(info.Edition, TextWidth, tag.Width - pad), Font, tag,
                                   palette.EditionText,
                                   textFlags | TextFormatFlags.HorizontalCenter);
@@ -695,6 +744,9 @@ namespace CKAN.GUI
                 case TilePart.Edition:
                     return info.EditionTip;
 
+                case TilePart.Author:
+                    return AuthorCut(info.By, PartBounds(hit.Index, TilePart.Author)) ? info.By : "";
+
                 default:
                     return "";
             }
@@ -802,7 +854,7 @@ namespace CKAN.GUI
                 TilePart.Right => info?.Right ?? TileButton.Details,
                 _              => TileButton.Details,
             };
-            if (hit.Part is TilePart.Left or TilePart.Right && Repeated(mod))
+            if (hit.Part is TilePart.Left or TilePart.Right && Repeated(mod, hit.Part))
             {
                 return;
             }
@@ -899,7 +951,8 @@ namespace CKAN.GUI
                              && (info.Left == TileButton.Remove || info.Right == TileButton.Remove)
                                  ? TileButton.Remove
                                  : TileButton.None;
-                if (button != TileButton.None && !Repeated(mod))
+                if (button != TileButton.None
+                    && !Repeated(mod, key == Keys.Space ? TilePart.Left : TilePart.Right))
                 {
                     ButtonClicked?.Invoke(mod, button);
                 }

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using CKAN.Games.WobblyLife;
 #if NET5_0_OR_GREATER
 using System.Runtime.Versioning;
@@ -20,7 +22,8 @@ namespace CKAN.GUI
     {
         private TileInfo(string name, string abstr, string status, string statusTip, TileBand band,
                          TileButton left, TileButton right, string updateLong,
-                         ModChange? undo, Color? tint, string edition, string editionTip)
+                         ModChange? undo, Color? tint, string edition, string editionTip,
+                         string by)
         {
             Name       = name;
             Abstract   = abstr;
@@ -34,6 +37,7 @@ namespace CKAN.GUI
             Tint       = tint;
             Edition    = edition;
             EditionTip = editionTip;
+            By         = by;
         }
 
         public string     Name       { get; }
@@ -52,9 +56,11 @@ namespace CKAN.GUI
         /// <summary>"Steam", "PC Game Pass" or ""</summary>
         public string     Edition    { get; }
         public string     EditionTip { get; }
+        /// <summary>"by ..." or ""</summary>
+        public string     By         { get; }
 
-        public string AccessibleName => Edition.Length > 0 ? $"{Name}, {Edition}, {Status}"
-                                                           : $"{Name}, {Status}";
+        public string AccessibleName
+            => string.Join(", ", new string[] { Name, By, Edition, Status }.Where(s => s.Length > 0));
 
         public static TileInfo For(string         name,
                                    string         abstr,
@@ -66,7 +72,8 @@ namespace CKAN.GUI
                                    string?        conflictText,
                                    Color?         tint,
                                    ModEdition?    edition      = null,
-                                   bool           otherEdition = false)
+                                   bool           otherEdition = false,
+                                   IReadOnlyList<string>? authors = null)
         {
             var label      = EditionTexts.Label(edition);
             var editionTip = edition == null ? ""
@@ -104,7 +111,8 @@ namespace CKAN.GUI
                 band = TileBand.Conflict;
             }
             return new TileInfo(name, abstr, status, conflictText ?? statusTip, band,
-                                left, right, a.UpdateText, a.Undo, tint, label, editionTip);
+                                left, right, a.UpdateText, a.Undo, tint, label, editionTip,
+                                AuthorTexts.ByLine(authors));
         }
     }
 }

@@ -828,4 +828,6 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModTileEditionTip" xml:space="preserve"><value>For the {0} version of the game</value></data>
   <data name="ModTilesEmpty" xml:space="preserve"><value>No mods to show here</value></data>
   <data name="ModTilesName" xml:space="preserve"><value>Mods</value></data>
+  <data name="ModBy" xml:space="preserve"><value>by {0}</value></data>
+  <data name="ModByAnd" xml:space="preserve"><value>{0} and {1}</value></data>
 </root>

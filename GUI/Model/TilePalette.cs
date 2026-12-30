@@ -112,8 +112,8 @@ namespace CKAN.GUI
                 PlainText       = controlText,
                 PlainHot        = Blend(card, controlText, 0.08f),
                 PlainPressed    = Blend(card, controlText, 0.16f),
-                EditionBack     = Blend(card, controlText, 0.80f),
-                EditionText     = card,
+                EditionBack     = Blend(card, controlText, 0.12f),
+                EditionText     = controlText,
                 Thumb           = Blend(control, controlText, 0.35f),
                 ThumbHot        = Blend(control, controlText, 0.5f),
             };

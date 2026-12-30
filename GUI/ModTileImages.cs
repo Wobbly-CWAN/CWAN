@@ -90,6 +90,9 @@ namespace CKAN.GUI
             return null;
         }
 
+        /// <summary>Was loading it tried and given up?</summary>
+        public bool Failed(Uri url, Size size, bool cover) => failed.Contains((url, size, cover));
+
         /// <summary>Forget everything, also what failed and what's still loading</summary>
         public void Clear()
         {
