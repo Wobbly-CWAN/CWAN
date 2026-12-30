@@ -364,6 +364,130 @@ namespace Tests.Core.Registry
             });
         }
 
+        // What Windows does and Wine doesn't: a deleted file stays in its folder, and every
+        // open of it is refused with "access denied", until the last one who has it open lets go
+        [TestCase(FileMode.CreateNew),
+         TestCase(FileMode.Open)]
+        public void Acquire_BeingDeleted_WaitsThenHolds(FileMode refused)
+        {
+            WithPendingDeletes((path, probe) =>
+            {
+                File.WriteAllText(path, "999999999");
+                var pending = true;
+                RegistryLock.Opening = mode =>
+                {
+                    if (pending && mode == refused)
+                    {
+                        throw new UnauthorizedAccessException("being deleted");
+                    }
+                };
+                probe.OnPause = () =>
+                {
+                    // One wait more than a file that isn't there gets
+                    if (probe.Pauses == 3)
+                    {
+                        File.Delete(path);
+                        pending = false;
+                    }
+                };
+
+                using (RegistryLock.Acquire(path))
+                {
+                    FileAssert.Exists(path);
+                }
+
+                Assert.AreEqual(3, probe.Pauses);
+                FileAssert.DoesNotExist(path);
+            });
+        }
+
+        [TestCase(FileMode.CreateNew),
+         TestCase(FileMode.Open)]
+        public void Acquire_BeingDeletedThenSomeoneHolds_Live(FileMode refused)
+        {
+            WithPendingDeletes((path, probe) =>
+            {
+                File.WriteAllText(path, "999999999");
+                var pending = true;
+                FileStream? other = null;
+                RegistryLock.Opening = mode =>
+                {
+                    if (pending && mode == refused)
+                    {
+                        throw new UnauthorizedAccessException("being deleted");
+                    }
+                };
+                probe.OnPause = () =>
+                {
+                    if (pending)
+                    {
+                        // Gone, and a faster newcomer has made its own
+                        File.Delete(path);
+                        other = new FileStream(path, FileMode.CreateNew, FileAccess.Write,
+                                               FileShare.None);
+                        pending = false;
+                    }
+                };
+                try
+                {
+                    var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(path))!;
+
+                    Assert.AreEqual((LockState.Live, LockWhy.InUse), (k.State, k.Why));
+                    Assert.AreEqual(1, probe.Pauses);
+                    FileAssert.Exists(path);
+                }
+                finally
+                {
+                    other?.Dispose();
+                }
+            });
+        }
+
+        [TestCase(true),
+         TestCase(false)]
+        public void Acquire_NeverOpens_SaysCantReadAfterFiveWaits(bool onlyReads)
+        {
+            WithPendingDeletes((path, probe) =>
+            {
+                File.WriteAllText(path, "999999999");
+                RegistryLock.Opening = mode =>
+                {
+                    if (!onlyReads || mode == FileMode.Open)
+                    {
+                        throw new UnauthorizedAccessException("not allowed");
+                    }
+                };
+
+                var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(path))!;
+
+                // Never "can't write in this folder": the file is there
+                Assert.AreEqual((LockState.Unknown, LockWhy.NoAccess), (k.State, k.Why));
+                Assert.AreEqual(5, probe.Pauses);
+                FileAssert.Exists(path);
+            });
+        }
+
+        [Test]
+        public void Acquire_CantRead_NoWaitWhereDeletedFilesGoAtOnce()
+        {
+            WithPendingDeletes((path, probe) =>
+            {
+                File.WriteAllText(path, "999999999");
+                RegistryLock.Opening = mode =>
+                {
+                    if (mode == FileMode.Open)
+                    {
+                        throw new UnauthorizedAccessException("not allowed");
+                    }
+                };
+
+                var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(path))!;
+
+                Assert.AreEqual((LockState.Unknown, LockWhy.NoAccess), (k.State, k.Why));
+                Assert.AreEqual(0, probe.Pauses);
+            }, pendingDeletes: false);
+        }
+
         [Test]
         public void Acquire_LeftoverRemovedWhileLooking_StartsOver()
         {
@@ -542,6 +666,22 @@ namespace Tests.Core.Registry
             if (!Platform.IsUnix)
             {
                 Assert.Ignore("Linux only: flock, and files removed while open");
+            }
+        }
+
+        /// <summary>The way without flock, with Windows' answer for a file that is being deleted</summary>
+        private static void WithPendingDeletes(Action<string, FakeProbe> test, bool pendingDeletes = true)
+        {
+            var was = RegistryLock.PendingDeletes;
+            try
+            {
+                RegistryLock.PendingDeletes = pendingDeletes;
+                WithFolder(test, noFlock: true);
+            }
+            finally
+            {
+                RegistryLock.PendingDeletes = was;
+                RegistryLock.Opening        = null;
             }
         }
 

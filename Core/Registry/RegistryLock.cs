@@ -174,6 +174,19 @@ namespace CKAN
         /// <summary>How often Acquire waits for a file that is neither there nor makeable</summary>
         private const int Waits = 2;
 
+        /// <summary>How often Acquire waits for a file that is there but can't be opened at all</summary>
+        private const int Pendings = 5;
+
+        /// <summary>
+        /// True on Windows, which answers "access denied" for a file that is being deleted: it
+        /// stays in its folder, and no one can open it, until the last program that has it open
+        /// lets go. Tests set it to walk that path on Linux.
+        /// </summary>
+        internal static bool PendingDeletes = Platform.IsWindows;
+
+        /// <summary>For tests: called before the lock file is made (CreateNew) or read (Open), to refuse it</summary>
+        internal static Action<FileMode>? Opening;
+
         /// <summary>Make the lock file and keep it open; disposing the stream deletes it</summary>
         /// <exception cref="RegistryInUseKraken">Someone has it, or nobody can tell</exception>
         internal static FileStream Acquire(string path)
@@ -182,7 +195,9 @@ namespace CKAN
             var record = System.Text.Encoding.ASCII.GetBytes(OwnRecord(Probe));
             Exception? cantDelete = null;
             var waits = 0;
-            for (var attempt = 0; attempt < Tries; ++attempt)
+            // Waits for a file that is being deleted don't use up the tries
+            var pending = 0;
+            for (var attempt = 0; attempt < Tries + pending; ++attempt)
             {
                 try
                 {
@@ -211,6 +226,20 @@ namespace CKAN
                 catch (IOException) when (File.Exists(path))
                 {
                     log.DebugFormat("Lock file found at {0}", Platform.FormatPath(path));
+                }
+                catch (UnauthorizedAccessException) when (PendingDeletes && File.Exists(path))
+                {
+                    // There, and Windows won't open it: it is being deleted (its holder is closing,
+                    // or another newcomer removed a leftover). Not a folder we can't write in
+                    if (pending < Pendings)
+                    {
+                        log.DebugFormat("Lock file is being deleted, looking again: {0}",
+                                        Platform.FormatPath(path));
+                        ++pending;
+                        Probe.Pause();
+                        continue;
+                    }
+                    // Still so: the look below says what can be said about it
                 }
                 catch (Exception exc) when (exc is IOException
                                             || exc is UnauthorizedAccessException)
@@ -243,6 +272,16 @@ namespace CKAN
                 }
 
                 var (state, why, rec, text) = Inspect(path);
+                if (PendingDeletes && why == LockWhy.NoAccess && pending < Pendings)
+                {
+                    // Windows: most likely being deleted, see above. The next look finds it
+                    // gone, or someone's new lock; only a file that stays unreadable is said so
+                    log.DebugFormat("Lock file can't be opened, looking again: {0}",
+                                    Platform.FormatPath(path));
+                    ++pending;
+                    Probe.Pause();
+                    continue;
+                }
                 switch (state)
                 {
                     case LockState.Free:
@@ -274,6 +313,7 @@ namespace CKAN
             if (!FileLock.Usable)
             {
                 // Windows refuses every other open while this is open, and deletes it when we end
+                Opening?.Invoke(FileMode.CreateNew);
                 return new FileStream(path, FileMode.CreateNew, FileAccess.Write,
                                       FileShare.None, 512, FileOptions.DeleteOnClose);
             }
@@ -479,6 +519,7 @@ namespace CKAN
 
         private static string ReadShared(string path)
         {
+            Opening?.Invoke(FileMode.Open);
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                                                FileShare.ReadWrite | FileShare.Delete))
             using (var reader = new StreamReader(stream))
