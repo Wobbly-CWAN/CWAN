@@ -89,6 +89,11 @@
       <Project>{4336F356-33DB-442A-BF74-5E89AF47A5B9}</Project>
       <Name>CKAN-NetKAN</Name>
     </ProjectReference>
+    <ProjectReference Include="..\LockHolder\LockHolder.csproj">
+      <SetTargetFramework>TargetFramework=$(BaseTargetFramework)</SetTargetFramework>
+      <Project>{7C0D6B52-2F4E-4E55-9D3B-8A61C4E0B7A9}</Project>
+      <Name>LockHolder</Name>
+    </ProjectReference>
   </ItemGroup>
   <ItemGroup>
     <Content Include="log4net.xml" CopyToOutputDirectory="PreserveNewest" />

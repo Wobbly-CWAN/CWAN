@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Threading;
 
 using NUnit.Framework;
 
@@ -147,10 +150,10 @@ namespace Tests.Core.Registry
             }
         }
 
-        [TestCase(""),
-         TestCase("garbage"),
-         TestCase("999999999")]
-        public void Acquire_LeftOver_TakenOver(string content)
+        // noFlock: decided the old way, as on a disk without the system's own lock
+        [Test]
+        public void Acquire_LeftOver_TakenOver([Values("", "garbage", "999999999")] string content,
+                                               [Values(false, true)] bool noFlock)
         {
             WithFolder((path, probe) =>
             {
@@ -163,7 +166,7 @@ namespace Tests.Core.Registry
 
                 Assert.AreEqual(content == "999999999" ? 0 : 1, probe.Pauses);
                 FileAssert.DoesNotExist(path);
-            });
+            }, noFlock);
         }
 
         [Test]
@@ -181,8 +184,9 @@ namespace Tests.Core.Registry
             });
         }
 
-        [Test]
-        public void Acquire_BeforeRestart_TakenOver()
+        [TestCase(false),
+         TestCase(true)]
+        public void Acquire_BeforeRestart_TakenOver(bool noFlock)
         {
             WithFolder((path, probe) =>
             {
@@ -192,7 +196,7 @@ namespace Tests.Core.Registry
                 {
                     FileAssert.Exists(path);
                 }
-            });
+            }, noFlock);
         }
 
         [Test]
@@ -225,8 +229,9 @@ namespace Tests.Core.Registry
             });
         }
 
-        [Test]
-        public void Acquire_Twice_Live()
+        [TestCase(false),
+         TestCase(true)]
+        public void Acquire_Twice_Live(bool noFlock)
         {
             WithFolder((path, probe) =>
             {
@@ -237,7 +242,7 @@ namespace Tests.Core.Registry
                     Assert.AreEqual(LockState.Live, k.State);
                     FileAssert.Exists(path);
                 }
-            });
+            }, noFlock);
         }
 
         [Test]
@@ -250,13 +255,14 @@ namespace Tests.Core.Registry
                 var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(missing))!;
 
                 Assert.AreEqual((LockState.Unknown, LockWhy.NoWrite), (k.State, k.Why));
-                // The one retry
-                Assert.AreEqual(1, probe.Pauses);
+                // A missing folder isn't waited for
+                Assert.AreEqual(0, probe.Pauses);
             });
         }
 
-        [Test]
-        public void Acquire_RecordArrivesDuringPause_Live()
+        [TestCase(false),
+         TestCase(true)]
+        public void Acquire_RecordArrivesDuringPause_Live(bool noFlock)
         {
             WithFolder((path, probe) =>
             {
@@ -269,7 +275,156 @@ namespace Tests.Core.Registry
                 Assert.AreEqual((LockState.Live, LockWhy.InUse), (k.State, k.Why));
                 Assert.AreEqual(Record(), File.ReadAllText(path));
                 Assert.AreEqual(1, probe.Pauses);
+            }, noFlock);
+        }
+
+        [Test]
+        public void Acquire_ManyThreadsOnLeftover_OneHolder()
+        {
+            // The real probe: on Windows its pause must really wait
+            using (var dir = new TemporaryDirectory(Path.Combine(Path.GetTempPath(),
+                                                                 Path.GetRandomFileName())))
+            {
+                var path = Path.Combine(dir, "registry.locked");
+                for (var round = 1; round <= 20; ++round)
+                {
+                    File.WriteAllText(path, "999999999");
+                    var held    = new ConcurrentBag<FileStream>();
+                    var refused = new ConcurrentBag<string>();
+                    using (var barrier = new Barrier(8))
+                    {
+                        var threads = Enumerable.Range(0, 8)
+                            .Select(i => new Thread(() =>
+                            {
+                                barrier.SignalAndWait();
+                                try
+                                {
+                                    held.Add(RegistryLock.Acquire(path));
+                                }
+                                catch (RegistryInUseKraken k)
+                                {
+                                    refused.Add($"{k.State} {k.Why}");
+                                }
+                                catch (Exception exc)
+                                {
+                                    refused.Add(exc.ToString());
+                                }
+                            }))
+                            .ToArray();
+                        foreach (var thread in threads)
+                        {
+                            thread.Start();
+                        }
+                        foreach (var thread in threads)
+                        {
+                            thread.Join();
+                        }
+                    }
+                    var holders = held.Count;
+                    foreach (var stream in held)
+                    {
+                        stream.Dispose();
+                    }
+
+                    Assert.AreEqual(1, holders, $"round {round}: holders");
+                    CollectionAssert.AreEqual(Enumerable.Repeat("Live InUse", 7), refused,
+                                              $"round {round}");
+                    FileAssert.DoesNotExist(path);
+                }
+            }
+        }
+
+        [Test]
+        public void Acquire_LeftoverRemovedWhileLooking_StartsOver()
+        {
+            LinuxOnly();
+            WithFolder((path, probe) =>
+            {
+                File.WriteAllText(path, "garbage");
+                probe.OnPause = () => File.Delete(path);
+
+                using (RegistryLock.Acquire(path))
+                {
+                    var copy = path + ".copy";
+                    Assert.AreEqual(0, Run("cp", $"\"{path}\" \"{copy}\""));
+                    using (var self = Process.GetCurrentProcess())
+                    {
+                        Assert.AreEqual(self.Id, LockRecord.Parse(File.ReadAllText(copy))!.Pid);
+                    }
+                }
+                FileAssert.DoesNotExist(path);
             });
+        }
+
+        [Test]
+        public void Acquire_LeftoverReplacedWhileLooking_Live()
+        {
+            LinuxOnly();
+            WithFolder((path, probe) =>
+            {
+                File.WriteAllText(path, "");
+                probe.Started = "100";
+                probe.OnPause = () =>
+                {
+                    File.Delete(path);
+                    File.WriteAllText(path, Record());
+                };
+
+                var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(path))!;
+
+                Assert.AreEqual((LockState.Live, LockWhy.InUse), (k.State, k.Why));
+                Assert.AreEqual(Record(), File.ReadAllText(path));
+            });
+        }
+
+        [Test]
+        public void Dispose_FileReplaced_NotDeleted()
+        {
+            LinuxOnly();
+            WithFolder((path, probe) =>
+            {
+                using (RegistryLock.Acquire(path))
+                {
+                    File.Delete(path);
+                    File.WriteAllText(path, "x");
+                }
+
+                Assert.AreEqual("x", File.ReadAllText(path));
+            });
+        }
+
+        [Test]
+        public void Acquire_LeftoverCantBeDeleted_NoWrite()
+        {
+            LinuxOnly();
+            WithFolder((path, probe) =>
+            {
+                var folder = Path.Combine(Path.GetDirectoryName(path)!, "readonly");
+                var held   = Path.Combine(folder, "registry.locked");
+                Directory.CreateDirectory(folder);
+                File.WriteAllText(held, "999999999");
+                try
+                {
+                    Assert.AreEqual(0, Run("chmod", $"555 \"{folder}\""));
+                    try
+                    {
+                        File.WriteAllText(Path.Combine(folder, "probe"), "");
+                        Assert.Ignore("The folder can still be written (root?)");
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
+
+                    var k = Assert.Throws<RegistryInUseKraken>(() => RegistryLock.Acquire(held))!;
+
+                    Assert.AreEqual((LockState.Unknown, LockWhy.NoWrite), (k.State, k.Why));
+                    Assert.AreEqual(0, probe.Pauses);
+                }
+                finally
+                {
+                    Run("chmod", $"755 \"{folder}\"");
+                }
+            }, noFlock: true);
         }
 
         [Test]
@@ -329,7 +484,15 @@ namespace Tests.Core.Registry
             }
         }
 
-        private static void WithFolder(Action<string, FakeProbe> test)
+        private static void LinuxOnly()
+        {
+            if (!Platform.IsUnix)
+            {
+                Assert.Ignore("Linux only: flock, and files removed while open");
+            }
+        }
+
+        private static void WithFolder(Action<string, FakeProbe> test, bool noFlock = false)
         {
             var real  = RegistryLock.Probe;
             var probe = new FakeProbe();
@@ -339,11 +502,13 @@ namespace Tests.Core.Registry
                 try
                 {
                     RegistryLock.Probe = probe;
+                    FileLock.Off = noFlock;
                     test(Path.Combine(dir, "registry.locked"), probe);
                 }
                 finally
                 {
                     RegistryLock.Probe = real;
+                    FileLock.Off = false;
                 }
             }
         }

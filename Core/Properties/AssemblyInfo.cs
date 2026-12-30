@@ -8,3 +8,4 @@ using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Tests")]
 [assembly: InternalsVisibleTo("CKAN.Tests")]
+[assembly: InternalsVisibleTo("LockHolder")]

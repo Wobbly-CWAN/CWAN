@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -157,8 +158,8 @@ namespace CKAN
     ///
     /// A /proc mounted with hidepid hides the holder like a sandbox does; a holder that is a
     /// zombie counts as open until its parent ends; a host name that changes while CWAN is open
-    /// makes the lock undecided (asked, not taken over); on Mono, after "Open anyway" on a holder
-    /// that was alive, that holder's exit deletes the newcomer's lock file by name.
+    /// makes the lock undecided (asked, not taken over); a disk without flock (decided the old
+    /// way).
     /// </summary>
     public static class RegistryLock
     {
@@ -166,34 +167,45 @@ namespace CKAN
 
         internal static ILockProbe Probe = new SystemLockProbe();
 
+        /// <summary>How often Acquire looks again before it says someone else has the lock</summary>
+        private const int Tries = 4;
+
+        /// <summary>How often Acquire waits for a file that is neither there nor makeable</summary>
+        private const int Waits = 2;
+
         /// <summary>Make the lock file and keep it open; disposing the stream deletes it</summary>
         /// <exception cref="RegistryInUseKraken">Someone has it, or nobody can tell</exception>
         internal static FileStream Acquire(string path)
         {
             // Built before the file is made, so it is empty only between two system calls
             var record = System.Text.Encoding.ASCII.GetBytes(OwnRecord(Probe));
-            for (var attempt = 0; attempt < 2; ++attempt)
+            Exception? cantDelete = null;
+            var waits = 0;
+            for (var attempt = 0; attempt < Tries; ++attempt)
             {
                 try
                 {
                     log.DebugFormat("Trying to create lock file: {0}", Platform.FormatPath(path));
-                    var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write,
-                                                FileShare.None, 512, FileOptions.DeleteOnClose);
-                    try
+                    var stream = Create(path);
+                    if (stream != null)
                     {
-                        stream.Write(record, 0, record.Length);
-                        stream.Flush();
+                        try
+                        {
+                            stream.Write(record, 0, record.Length);
+                            stream.Flush();
+                        }
+                        catch (Exception exc) when (exc is IOException
+                                                    || exc is UnauthorizedAccessException)
+                        {
+                            // Made but not written (disk full): give it back
+                            stream.Dispose();
+                            throw new RegistryInUseKraken(path, inner_exception: exc,
+                                                          state: LockState.Unknown, why: LockWhy.NoWrite);
+                        }
+                        log.DebugFormat("Lock file created: {0}", Platform.FormatPath(path));
+                        return stream;
                     }
-                    catch (Exception exc) when (exc is IOException
-                                                || exc is UnauthorizedAccessException)
-                    {
-                        // Made but not written (disk full): give it back
-                        stream.Dispose();
-                        throw new RegistryInUseKraken(path, inner_exception: exc,
-                                                      state: LockState.Unknown, why: LockWhy.NoWrite);
-                    }
-                    log.DebugFormat("Lock file created: {0}", Platform.FormatPath(path));
-                    return stream;
+                    // Made, but a CWAN that looked at it in that instant holds it: it is theirs
                 }
                 catch (IOException) when (File.Exists(path))
                 {
@@ -202,17 +214,31 @@ namespace CKAN
                 catch (Exception exc) when (exc is IOException
                                             || exc is UnauthorizedAccessException)
                 {
-                    if (attempt == 0)
+                    if (waits < Waits && !(exc is DirectoryNotFoundException))
                     {
                         // Its holder closed it as we looked, or Windows hasn't finished deleting it
                         log.DebugFormat("Lock file can't be made and isn't there, trying once more: {0}",
                                         Platform.FormatPath(path));
+                        ++waits;
                         Probe.Pause();
                         continue;
                     }
                     // Not there, so it can't be made
                     throw new RegistryInUseKraken(path, inner_exception: exc,
                                                   state: LockState.Unknown, why: LockWhy.NoWrite);
+                }
+
+                if (FileLock.Usable)
+                {
+                    var (taken, again) = TakeOver(path, record);
+                    if (taken != null)
+                    {
+                        return taken;
+                    }
+                    if (again)
+                    {
+                        continue;
+                    }
                 }
 
                 var (state, why, rec, text) = Inspect(path);
@@ -222,33 +248,166 @@ namespace CKAN
                         break;
 
                     case LockState.Stale:
-                        DeleteUnchanged(path, text);
+                        // Not an error yet: on Windows this is how the slower of two CWANs
+                        // finds that the faster one has made its lock, and the next look says so
+                        cantDelete = DeleteUnchanged(path, text);
                         break;
 
                     default:
                         throw new RegistryInUseKraken(path, state: state, why: why, holder: rec);
                 }
             }
+            if (cantDelete != null && Inspect(path).State == LockState.Stale)
+            {
+                // Still there, still nobody's, and it can't be removed
+                throw new RegistryInUseKraken(path, inner_exception: cantDelete,
+                                              state: LockState.Unknown, why: LockWhy.NoWrite);
+            }
             // Someone else took it in between
             throw new RegistryInUseKraken(path);
         }
 
+        /// <returns>null if the file was made but another CWAN got hold of it first (Linux only)</returns>
+        private static FileStream? Create(string path)
+        {
+            if (!FileLock.Usable)
+            {
+                // Windows refuses every other open while this is open, and deletes it when we end
+                return new FileStream(path, FileMode.CreateNew, FileAccess.Write,
+                                      FileShare.None, 512, FileOptions.DeleteOnClose);
+            }
+            var stream = new HeldLockFile(path, FileMode.CreateNew);
+            switch (FileLock.Take(stream))
+            {
+                case FileLock.Result.Busy:
+                    stream.Dispose();
+                    return null;
+
+                default:
+                    // Got, or this disk has no such locks and the record alone must do
+                    stream.Ours = true;
+                    return stream;
+            }
+        }
+
+        /// <summary>
+        /// Linux: take a lock file that is there without removing it. The system gives the
+        /// file's lock (flock) to one process only and takes it back when that process ends,
+        /// however it ends, so of two CWANs that find the same leftover only one gets it.
+        /// </summary>
+        /// <returns>
+        /// The held file; or Again = true to start over (the file went away);
+        /// or neither, to decide the old way (no locks on this disk, or no right to write the file)
+        /// </returns>
+        /// <exception cref="RegistryInUseKraken">Someone has it, or nobody can tell</exception>
+        private static (FileStream? Taken, bool Again) TakeOver(string path, byte[] record)
+        {
+            HeldLockFile stream;
+            try
+            {
+                stream = new HeldLockFile(path, FileMode.Open);
+            }
+            catch (Exception exc) when (exc is FileNotFoundException
+                                        || exc is DirectoryNotFoundException)
+            {
+                return (null, true);
+            }
+            catch (IOException)
+            {
+                // Held another way (.NET's own lock on Linux, a test's FileShare.None)
+                throw new RegistryInUseKraken(path);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return (null, false);
+            }
+            var done = false;
+            try
+            {
+                if (LockRecord.Parse(ReadAll(stream)) == null)
+                {
+                    // An older CWAN may just be writing it. Waited out before the file's lock
+                    // is taken, and what counts is read after
+                    Probe.Pause();
+                }
+                var held = FileLock.Take(stream);
+                if (held == FileLock.Result.None)
+                {
+                    return (null, false);
+                }
+                var rec = LockRecord.Parse(ReadAll(stream));
+                var (state, why) = Judge(rec, Probe);
+                if (held == FileLock.Result.Busy && state != LockState.Unknown)
+                {
+                    // Its holder is alive, whatever the record says so far
+                    throw new RegistryInUseKraken(path, holder: rec);
+                }
+                if (state != LockState.Stale)
+                {
+                    throw new RegistryInUseKraken(path, state: state, why: why, holder: rec);
+                }
+                log.InfoFormat("Taking over stale lock file at {0}", Platform.FormatPath(path));
+                try
+                {
+                    stream.SetLength(0);
+                    stream.Position = 0;
+                    stream.Write(record, 0, record.Length);
+                    stream.Flush();
+                }
+                catch (Exception exc) when (exc is IOException || exc is UnauthorizedAccessException)
+                {
+                    throw new RegistryInUseKraken(path, inner_exception: exc,
+                                                  state: LockState.Unknown, why: LockWhy.NoWrite);
+                }
+                if (!FileLock.StillNamed(stream, path))
+                {
+                    // Removed by name while we looked (its holder closing): not the lock any more
+                    return (null, true);
+                }
+                stream.Ours = true;
+                done = true;
+                return (stream, false);
+            }
+            finally
+            {
+                if (!done)
+                {
+                    stream.Dispose();
+                }
+            }
+        }
+
+        private static string ReadAll(FileStream stream)
+        {
+            stream.Position = 0;
+            var bytes = new byte[4096];
+            var have  = 0;
+            int got;
+            while (have < bytes.Length
+                   && (got = stream.Read(bytes, have, bytes.Length - have)) > 0)
+            {
+                have += got;
+            }
+            return System.Text.Encoding.UTF8.GetString(bytes, 0, have);
+        }
+
         /// <summary>The text is compared first, so two CWANs don't delete each other's new lock</summary>
-        private static void DeleteUnchanged(string path, string text)
+        /// <returns>What stopped the delete, or null</returns>
+        private static Exception? DeleteUnchanged(string path, string text)
         {
             if (!StillSays(path, text))
             {
-                return;
+                return null;
             }
             try
             {
                 log.InfoFormat("Deleting stale lock file at {0}", Platform.FormatPath(path));
                 File.Delete(path);
+                return null;
             }
             catch (Exception exc) when (exc is IOException || exc is UnauthorizedAccessException)
             {
-                throw new RegistryInUseKraken(path, inner_exception: exc,
-                                              state: LockState.Unknown, why: LockWhy.NoWrite);
+                return exc;
             }
         }
 
@@ -370,5 +529,137 @@ namespace CKAN
             }
             return $"{pid}\n{LockRecord.Marker}\nos={p.Os}\nhost={p.Host}\nboot={p.BootId}\nstart={p.StartOf(pid) ?? ""}\n";
         }
+    }
+
+    /// <summary>
+    /// CWAN fork: the lock file as Linux holds it. Closing it removes the file only if it is
+    /// ours and still the file of that name.
+    /// </summary>
+    internal sealed class HeldLockFile : FileStream
+    {
+        public HeldLockFile(string path, FileMode mode)
+            : base(path, mode, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 512)
+        {
+            this.path = path;
+        }
+
+        /// <summary>True once this CWAN holds the lock, so closing removes the file</summary>
+        public bool Ours { get; set; }
+
+        protected override void Dispose(bool disposing)
+        {
+            // Not from the finalizer: the handle may be gone by then, and a file left is taken over
+            if (Ours && disposing)
+            {
+                Ours = false;
+                try
+                {
+                    // Before the close, which gives the system's lock back
+                    if (FileLock.StillNamed(this, path))
+                    {
+                        File.Delete(path);
+                    }
+                }
+                catch (Exception exc) when (exc is IOException
+                                            || exc is UnauthorizedAccessException
+                                            || exc is ObjectDisposedException)
+                {
+                }
+            }
+            base.Dispose(disposing);
+        }
+
+        private readonly string path;
+    }
+
+    /// <summary>
+    /// CWAN fork: Linux's own lock on an open file (flock). One process gets it, the system
+    /// takes it back when that process ends however it ends, and a program started by CWAN
+    /// doesn't inherit it. FileStream.Lock is no use here: Mono maps it to fcntl locks, which
+    /// are lost as soon as the same process closes any other stream on the file.
+    /// </summary>
+    internal static class FileLock
+    {
+        public enum Result
+        {
+            Got,
+            Busy,
+            None,
+        }
+
+        /// <summary>False on Windows (the system refuses a second open there) and on macOS</summary>
+        public static bool Usable => Platform.IsUnix && !Off;
+
+        /// <summary>For tests: decide as if this disk had no locks</summary>
+        internal static bool Off;
+
+        public static Result Take(FileStream stream)
+        {
+            try
+            {
+                var fd = stream.SafeFileHandle.DangerousGetHandle().ToInt32();
+                for (var i = 0; i < 5; ++i)
+                {
+                    if (flock(fd, LOCK_EX | LOCK_NB) == 0)
+                    {
+                        // No use without the way to tell that the file is still the named one
+                        return NameOf(fd) != null ? Result.Got : Result.None;
+                    }
+                    switch (Marshal.GetLastWin32Error())
+                    {
+                        case EWOULDBLOCK:
+                            return Result.Busy;
+                        case EINTR:
+                            continue;
+                        default:
+                            return Result.None;
+                    }
+                }
+                return Result.None;
+            }
+            catch (Exception exc) when (exc is DllNotFoundException
+                                        || exc is EntryPointNotFoundException)
+            {
+                return Result.None;
+            }
+        }
+
+        /// <summary>
+        /// Whether the open file is still the one the path names. Linux says so in
+        /// /proc/self/fd: a removed file reads "name (deleted)", or ".nfs..." on a network disk.
+        /// </summary>
+        public static bool StillNamed(FileStream stream, string path)
+        {
+            try
+            {
+                return NameOf(stream.SafeFileHandle.DangerousGetHandle().ToInt32()) is string now
+                       && now.EndsWith("/" + Path.GetFileName(path), StringComparison.Ordinal)
+                       && File.Exists(path);
+            }
+            catch (Exception exc) when (exc is DllNotFoundException
+                                        || exc is EntryPointNotFoundException)
+            {
+                return false;
+            }
+        }
+
+        private static string? NameOf(int fd)
+        {
+            var buf = new byte[4096];
+            var len = readlink($"/proc/self/fd/{fd}", buf, new IntPtr(buf.Length)).ToInt64();
+            return len > 0 && len < buf.Length ? System.Text.Encoding.UTF8.GetString(buf, 0, (int)len)
+                                               : null;
+        }
+
+        private const int LOCK_EX     = 2;
+        private const int LOCK_NB     = 4;
+        private const int EINTR       = 4;
+        private const int EWOULDBLOCK = 11;
+
+        [DllImport("libc", SetLastError = true)]
+        private static extern int flock(int fd, int operation);
+
+        [DllImport("libc", SetLastError = true)]
+        private static extern IntPtr readlink(string path, byte[] buf, IntPtr size);
     }
 }

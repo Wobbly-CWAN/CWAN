@@ -1,0 +1,33 @@
+<Project>
+  <PropertyGroup>
+    <AssemblyName>LockHolder</AssemblyName>
+    <OutputPath Condition=" '$(Configuration)' != '' ">..\_build\out\$(AssemblyName)\$(Configuration)\bin\</OutputPath>
+    <OutputPath Condition=" '$(Configuration)' == '' ">..\_build\out\$(AssemblyName)\VSCodeIDE\bin\</OutputPath>
+    <BaseIntermediateOutputPath Condition=" '$(Configuration)' != '' ">..\_build\out\$(AssemblyName)\$(Configuration)\obj\</BaseIntermediateOutputPath>
+    <BaseIntermediateOutputPath Condition=" '$(Configuration)' == '' ">..\_build\out\$(AssemblyName)\VSCodeIDE\obj\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- CWAN fork: a small program the tests of the registry's lock start several of. Not shipped. -->
+  <PropertyGroup>
+    <ProjectGuid>{7C0D6B52-2F4E-4E55-9D3B-8A61C4E0B7A9}</ProjectGuid>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LockHolder</RootNamespace>
+    <Configurations>Debug;Release;NoGUI</Configurations>
+    <Prefer32Bit>false</Prefer32Bit>
+    <LangVersion>9</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>NU1901,NU1902,NU1903,NU1904</WarningsNotAsErrors>
+    <NoWarn>IDE1006,NU1701</NoWarn>
+    <TargetFrameworks>net481;net10.0</TargetFrameworks>
+    <BaseTargetFramework>$(TargetFramework.Replace("-windows", ""))</BaseTargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\CKAN-core.csproj">
+      <SetTargetFramework>TargetFramework=$(BaseTargetFramework)</SetTargetFramework>
+      <Project>{3B9AEA22-FA3B-4E43-9283-EABDD81CF271}</Project>
+      <Name>CKAN-core</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>
