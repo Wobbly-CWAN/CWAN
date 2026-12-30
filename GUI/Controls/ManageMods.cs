@@ -841,11 +841,12 @@ namespace CKAN.GUI
         /// is what Play starts, and has the tick.
         /// </summary>
         internal static IEnumerable<ToolStripItem> PlayItems(GameInstance?         inst,
-                                                             IReadOnlyList<string> cmdLines,
+                                                             IReadOnlyList<string> savedLines,
                                                              bool                  hasSteamGames,
                                                              EventHandler          play,
                                                              Func<string, bool>    openSteam)
         {
+            var cmdLines = RealLines(inst, savedLines);
             // CWAN fork: the play time notes tell lines apart only beside a Steam line
             var choice = cmdLines.Any(SteamLibrary.IsSteamCmdLine) && hasSteamGames;
             var wobbly = inst?.Game is Games.WobblyLife.WobblyLife;
@@ -883,12 +884,22 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>CWAN fork: the lines as they will really be started, each once</summary>
+        private static IReadOnlyList<string> RealLines(GameInstance? inst, IEnumerable<string> cmdLines)
+            => inst?.Game is Games.WobblyLife.WobblyLife
+                   ? cmdLines.Select(c => Games.WobblyLife.WobblyLife.LaunchCommand(inst.GameDir, c))
+                             .Distinct().ToArray()
+                   : cmdLines.ToArray();
+
         /// <summary>What the Play button's tooltip says, empty if the edition isn't known</summary>
         internal static string PlayTip(GameInstance? inst, IEnumerable<string>? cmdLines)
             => inst?.Game is Games.WobblyLife.WobblyLife
                // One added by hand may have no mods
                && CopyMetadata.LoadActive(inst.GameDir) != null
-               && cmdLines?.FirstOrDefault() is string first
+               // The Xbox app's game whose mods are all gone
+               && !InPlaceHealth.IsNormalGame(inst)
+               && cmdLines != null
+               && RealLines(inst, cmdLines).FirstOrDefault() is string first
                && Games.WobblyLife.WobblyLife.EditionName(first) is string edition
                    ? string.Format(Properties.Resources.ManageModsPlayTip, edition)
                    : "";

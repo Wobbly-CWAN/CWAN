@@ -17,6 +17,8 @@ using NUnit.Framework;
 using CKAN;
 using CKAN.Games.WobblyLife;
 using CKAN.GUI;
+using CKAN.IO;
+using CKAN.Instances;
 
 using Tests.Core.Configuration;
 using Tests.Data;
@@ -489,6 +491,70 @@ namespace Tests.GUI
                 Assert.AreEqual("", ((ToolStripMenuItem)items[0]).ToolTipText, "no command to read");
                 Assert.AreEqual(own + " -windowed", ((ToolStripMenuItem)items[1]).ToolTipText);
                 Assert.AreEqual($"Xbox: {own} -windowed", items[1].Text, "a changed one stays as it is");
+                RegistryManager.DisposeAll();
+            }
+        }
+
+        private static readonly string[] OldLines = new string[]
+        {
+            "Wobbly Life.exe", "steam://rungameid/1211020",
+        };
+
+        [Test]
+        public void PlayMenu_XboxApp_OldSavedLinesShownAsTheApp()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst  = f.Enable();
+                var own   = inst.Game.DefaultCommandLines(null!,
+                                                          new DirectoryInfo(inst.GameDir))
+                                     .Single();
+                var saved = OldLines.ToArray();
+
+                var items = Items(inst, saved, new List<string>());
+
+                Assert.AreEqual(1, items.Length, "both start the same game");
+                var item = (ToolStripMenuItem)items[0];
+                Assert.AreEqual("Xbox app", item.Text);
+                Assert.IsTrue(item.Checked);
+                Assert.AreEqual("", item.ToolTipText);
+                Assert.AreEqual("", item.ShortcutKeyDisplayString);
+                Assert.AreEqual(own, item.Tag, "what is started");
+                CollectionAssert.AreEqual(OldLines, saved, "the saved lines stay");
+                RegistryManager.DisposeAll();
+            }
+        }
+
+        [Test]
+        public void PlayTip_XboxApp_OldSavedLineSaysXbox()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+
+                foreach (var line in OldLines)
+                {
+                    Assert.AreEqual("Starts Wobbly Life with mods (Xbox)",
+                                    ManageMods.PlayTip(inst, new string[] { line }), line);
+                }
+                RegistryManager.DisposeAll();
+            }
+        }
+
+        [Test]
+        public void PlayTip_XboxApp_NoMods_SaysNothing()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                HashSet<string>? dirs = null;
+                new ModuleInstaller(inst, f.Manager.Cache!, f.Config, f.User)
+                    .UninstallList(new string[] { GamePassCatalog.TestMod, GamePassCatalog.Toolkit,
+                                                  GamePassCatalog.Loader },
+                                   ref dirs, f.Registry(inst), false);
+                Assert.AreEqual(LoaderState.NoMods, LoaderSwitch.State(inst));
+
+                Assert.AreEqual("", ManageMods.PlayTip(inst, OldLines));
                 RegistryManager.DisposeAll();
             }
         }
