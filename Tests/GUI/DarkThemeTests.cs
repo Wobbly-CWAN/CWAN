@@ -58,6 +58,67 @@ namespace Tests.GUI
             Assert.GreaterOrEqual(Contrast(palette["GrayText"], control), 4.5);
         }
 
+        // CWAN fork: Mono's dark buttons, hovered and pressed, and their border
+        [Test]
+        public void MonoPalette_BreezeDark_ButtonsReadable()
+        {
+            var control = Rgb(0x202326);
+            var text    = Rgb(0xFCFCFC);
+            var palette = DarkTheme.MonoPalette(control, text);
+
+            Assert.GreaterOrEqual(Contrast(text, DarkTheme.Blend(control, Color.White, 85)), 4.5);
+            Assert.GreaterOrEqual(Contrast(text, DarkTheme.Blend(control, Color.White, 75)), 4.5);
+            Assert.GreaterOrEqual(Contrast(palette["ControlDark"], control), 3);
+        }
+
+        // CWAN fork: a switched off button looks it
+        [Test]
+        public void GreyWhenOff_GreyUntilOnAgain()
+        {
+            using (var button = new Button() { UseVisualStyleBackColor = true })
+            {
+                DarkTheme.GreyWhenOff(button);
+                button.Enabled = false;
+
+                Assert.AreEqual(SystemColors.GrayText, button.ForeColor);
+                Assert.AreEqual(SystemColors.Control,  button.BackColor);
+
+                button.Enabled = true;
+
+                Assert.AreEqual(SystemColors.ControlText, button.ForeColor);
+                Assert.IsTrue(button.UseVisualStyleBackColor);
+            }
+        }
+
+        [Test]
+        public void GreyWhenOff_OwnColourLeftAlone()
+        {
+            using (var button = new Button() { ForeColor = Color.Red, Enabled = false })
+            {
+                DarkTheme.GreyWhenOff(button);
+                Assert.AreEqual(Color.Red, button.ForeColor);
+                button.Enabled = true;
+                Assert.AreEqual(Color.Red, button.ForeColor);
+            }
+        }
+
+        [Test]
+        public void GreyWhenOff_ColourSetWhileOffStays()
+        {
+            using (var button = new Button() { Enabled = false })
+            {
+                DarkTheme.GreyWhenOff(button);
+                Assert.AreEqual(SystemColors.GrayText, button.ForeColor);
+
+                button.BackColor = Color.Blue;
+                button.ForeColor = Color.White;
+                button.Enabled   = true;
+
+                Assert.AreEqual(Color.Blue,  button.BackColor);
+                Assert.AreEqual(Color.White, button.ForeColor);
+            }
+        }
+
         [Test]
         public void Blend_TakesTheShareOfTheFirst()
         {

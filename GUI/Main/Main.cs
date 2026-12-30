@@ -128,6 +128,8 @@ namespace CKAN.GUI
             {
                 // This breaks ModInfo scaling on Windows
                 this.ScaleFonts();
+                // Mono's finalizer for it frees the bar's buffer twice and ends CWAN with an error
+                GC.SuppressFinalize(StatusProgress);
             }
             // React when the user clicks a tag or filter link in mod info
             ModInfo.OnChangeFilter += ManageMods.Filter;

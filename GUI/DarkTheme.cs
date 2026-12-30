@@ -295,6 +295,10 @@ namespace CKAN.GUI
             {
                 Flatten(b);
             }
+            if (c is Button { FlatStyle: FlatStyle.Flat } off && off is not BarButton)
+            {
+                GreyWhenOff(off);
+            }
             // A flat combo box is painted by .NET, frame and drop button too
             if (c is ComboBox combo && (combo.FlatStyle == FlatStyle.Standard
                                         || combo.FlatStyle == FlatStyle.System))
@@ -380,6 +384,24 @@ namespace CKAN.GUI
             if (MonoDark && c is TreeView tree)
             {
                 tree.LineColor = SystemColors.GrayText;
+            }
+            if (MonoDark && c is Button { FlatStyle: FlatStyle.Flat } flat && flat is not BarButton)
+            {
+                if (flat.FlatAppearance.BorderColor.IsEmpty)
+                {
+                    flat.FlatAppearance.BorderColor = SystemColors.ControlDark;
+                }
+                void Hover()
+                {
+                    // Mono makes these from the button's colour, and see-through counts as white
+                    var clear = flat.BackColor.A < 255;
+                    flat.FlatAppearance.MouseOverBackColor = clear ? Blend(SystemColors.Control, Color.White, 85)
+                                                                   : Color.Empty;
+                    flat.FlatAppearance.MouseDownBackColor = clear ? Blend(SystemColors.Control, Color.White, 75)
+                                                                   : Color.Empty;
+                }
+                Hover();
+                flat.BackColorChanged += (s, e) => Hover();
             }
         }
 
@@ -583,6 +605,38 @@ namespace CKAN.GUI
                 b.BackColor = SystemColors.Control;
                 b.ForeColor = SystemColors.ControlText;
             }
+        }
+
+        /// <summary>CWAN fork: .NET's dark buttons look the same switched off, unless they have a colour of their own</summary>
+        internal static void GreyWhenOff(Button b)
+        {
+            var greyed = false;
+            void Update()
+            {
+                if (!b.Enabled)
+                {
+                    if (b.ForeColor == SystemColors.ControlText)
+                    {
+                        greyed = true;
+                        // .NET notices only a colour that changes
+                        b.BackColor = SystemColors.Window;
+                        b.BackColor = SystemColors.Control;
+                        b.ForeColor = SystemColors.GrayText;
+                    }
+                }
+                else if (greyed)
+                {
+                    greyed = false;
+                    if (b.ForeColor == SystemColors.GrayText)
+                    {
+                        b.ResetForeColor();
+                        b.ResetBackColor();
+                        b.UseVisualStyleBackColor = true;
+                    }
+                }
+            }
+            Update();
+            b.EnabledChanged += (s, e) => Update();
         }
 
         /// <summary>CWAN fork: draw a tool tip ourselves in the system's colours</summary>
