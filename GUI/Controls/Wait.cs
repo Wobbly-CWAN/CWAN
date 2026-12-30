@@ -315,10 +315,13 @@ namespace CKAN.GUI
         {
             Util.Invoke(this, () =>
             {
-                LogTextBox.Text = string.Join(Environment.NewLine,
-                                              explanation, "",
-                                              Properties.Resources.WaitFailureDetails, "",
-                                              LogTextBox.Text);
+                var details = LogTextBox.Text;
+                LogTextBox.Text = string.IsNullOrWhiteSpace(details)
+                    ? explanation
+                    : string.Join(Environment.NewLine,
+                                  explanation, "",
+                                  Properties.Resources.WaitFailureDetails, "",
+                                  details);
                 LogTextBox.Select(0, 0);
                 LogTextBox.ScrollToCaret();
             });

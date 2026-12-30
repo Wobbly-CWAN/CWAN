@@ -61,6 +61,19 @@ namespace Tests.GUI
                 var log = Find<TextBox>(wait, "LogTextBox").Text;
                 StringAssert.StartsWith("sorry", log);
                 StringAssert.Contains("boom", log);
+                StringAssert.Contains(CKAN.GUI.Properties.Resources.WaitFailureDetails, log);
+            }
+        }
+
+        [Test]
+        [Category("Display")]
+        public void ExplainFailure_NoLog_OnlyExplanation()
+        {
+            using (var wait = new Wait())
+            {
+                wait.ExplainFailure("sorry");
+
+                Assert.AreEqual("sorry", Find<TextBox>(wait, "LogTextBox").Text);
             }
         }
 
