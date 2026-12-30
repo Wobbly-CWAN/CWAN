@@ -222,7 +222,7 @@ This means that CWAN forgot about all your installed mods, but they are still in
   <data name="AllModVersionsPrereleasePrompt" xml:space="preserve"><value>{0} has a release status of '{1}', which is less stable than your stability tolerance setting of '{2}'.
 
 Are you sure you want to install it?</value></data>
-  <data name="AllModVersionsInstallPrompt" xml:space="preserve"><value>{0} is not supported on your current compatible game versions ({1}) and may not work at all. If you have any problems with it, you should NOT ask its maintainers for help.
+  <data name="AllModVersionsInstallPrompt" xml:space="preserve"><value>{0} is not supported on your current compatible game versions ({1}) and may not work at all. Please don't report problems with it to its maintainers.
 
 Do you really want to install it?</value></data>
   <data name="AllModVersionsInstallYes" xml:space="preserve"><value>Install</value></data>
@@ -650,7 +650,7 @@ Still stuck? Copy the text below and press OK. Then open the Help menu to report
   <data name="MainModListFailedHelp" xml:space="preserve"><value>CWAN couldn't show the list of mods. Close CWAN and open it again. If that doesn't help, open the Help menu to report it, and send us the text below.</value></data>
   <data name="MainImportFailedHelp" xml:space="preserve"><value>CWAN couldn't add all of those files. The reason is below.</value></data>
   <data name="MainDeduplicateFailedHelp" xml:space="preserve"><value>CWAN couldn't finish this. The reason is below.</value></data>
-  <data name="WaitFailureDetails" xml:space="preserve"><value>Details, for whoever helps you:</value></data>
+  <data name="WaitFailureDetails" xml:space="preserve"><value>Details:</value></data>
   <data name="MainPlayPendingInstalls" xml:space="preserve"><value>You picked these mods, but they aren't in your game yet:
 
 {0}
@@ -703,7 +703,7 @@ You can keep them. They stay as they are, but they won't get updates from CWAN. 
 
 We found out it's harmful and took it off CWAN. After you click Remove, CWAN shows what will change. Click Apply there to finish.
 
-Removing it can't undo anything it already did, so scan the computer for viruses too. If you're not sure how, ask a parent or someone who knows computers.</value></data>
+Removing it can't undo anything it already did, so scan the computer for viruses too.</value></data>
   <data name="DelistedKeep" xml:space="preserve"><value>Keep</value></data>
   <data name="DelistedRemove" xml:space="preserve"><value>Remove</value></data>
   <data name="DelistedKeepAnyway" xml:space="preserve"><value>Keep anyway</value></data>

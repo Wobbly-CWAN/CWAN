@@ -103,12 +103,16 @@ namespace Tests.GUI
                 CKAN.GUI.Properties.Resources.MainPlayPendingInstalls,
                 CKAN.GUI.Properties.Resources.MainQuitWithConflicts,
                 CKAN.Properties.Resources.DelistedNoticeHarmful,
+                CKAN.Properties.Resources.DelistedNoticeHarmfulCmd,
+                CKAN.GUI.Properties.Resources.DelistedDialogHarmful,
+                CKAN.CmdLine.Properties.Resources.PlayHarmful,
             };
             Assert.Multiple(() =>
             {
                 foreach (var text in texts)
                 {
-                    foreach (var word in new string[] { "tick", "Untick", "press Apply,", "Apply again" })
+                    foreach (var word in new string[] { "tick", "Untick", "press Apply,", "Apply again",
+                                                       "ask a parent", "not sure how" })
                     {
                         StringAssert.DoesNotContain(word, text);
                     }

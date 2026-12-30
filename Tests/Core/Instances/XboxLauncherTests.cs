@@ -234,7 +234,7 @@ namespace Tests.Core.Instances
 
             PlayAndQuit(inst);
 
-            Assert.AreEqual("The game started without mods. The first start with mods can take a few minutes, and the game may have been closed too early. Press Play again, and wait until you see the game's menu. If this keeps happening, ask the person who looks after this computer.",
+            Assert.AreEqual("The game started without mods. The first start with mods can take a few minutes, and the game may have been closed too early. Press Play again, and wait until you see the game's menu. If this keeps happening, open CWAN's Help menu to report it.",
                             f.User.Errors.Single());
             FileAssert.Exists(zip);
         }
