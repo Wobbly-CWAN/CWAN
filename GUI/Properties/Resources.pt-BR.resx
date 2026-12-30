@@ -262,9 +262,6 @@ Tentando mover {2} de {3} e reiniciar o CWAN.</value>
   <data name="MainCantInstallDLC" xml:space="preserve">
     <value>O CWAN não pode instalar a expansão{0}!</value>
   </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>Cancelar</value>
-  </data>
   <data name="AllModVersionsInstallPrompt" xml:space="preserve">
     <value>{0} não é suportado pela versão atual do seu jogo e pode não funcionar. Se você tiver qualquer problema com isso, você NÃO deve pedir ajuda aos mantenedores.
 

@@ -305,12 +305,6 @@ Quelle version souhaitez-vous utiliser ?
 
 Cela veut dire que CWAN a oublié tous les mods que vous avez installé, mais ceux-ci sont toujours présents dans le dossier GameData. Vous pouvez les réinstaller en important le fichier {2}</value>
   </data>
-  <data name="MainDeleteLockfileYes" xml:space="preserve">
-    <value>Forcer</value>
-  </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>Annuler</value>
-  </data>
   <data name="AllModVersionsPrereleasePrompt" xml:space="preserve">
     <value>{0} a un statut de '{1}', qui est moins stable que votre paramètre de stabilité tolérée de '{2}'.
 

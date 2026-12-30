@@ -608,18 +608,29 @@ namespace CKAN
 
     public class RegistryInUseKraken : Kraken
     {
-        public RegistryInUseKraken(string     path,
-                                   string?    reason          = null,
-                                   Exception? inner_exception = null)
+        public RegistryInUseKraken(string      path,
+                                   string?     reason          = null,
+                                   Exception?  inner_exception = null,
+                                   // CWAN fork: how sure that is, and why
+                                   LockState   state           = LockState.Live,
+                                   LockWhy     why             = LockWhy.InUse,
+                                   LockRecord? holder          = null)
             : base(reason
                    ?? string.Format(Properties.Resources.KrakenAlreadyRunning,
                                     Platform.FormatPath(path)),
                    inner_exception)
         {
             lockfilePath = path;
+            State        = state;
+            Why          = why;
+            Holder       = holder;
         }
 
         public readonly string lockfilePath;
+
+        public LockState   State  { get; }
+        public LockWhy     Why    { get; }
+        public LockRecord? Holder { get; }
     }
 
     /// <summary>

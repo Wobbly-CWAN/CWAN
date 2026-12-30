@@ -125,12 +125,6 @@
   <data name="CompatibleGameVersionsDialogErrorTitle" xml:space="preserve">
     <value>Error</value>
   </data>
-  <data name="MainDeleteLockfileYes" xml:space="preserve">
-    <value>Forzar</value>
-  </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>Cancelar</value>
-  </data>
   <data name="AllModVersionsInstallYes" xml:space="preserve">
     <value>Instalar</value>
   </data>

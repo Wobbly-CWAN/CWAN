@@ -304,12 +304,6 @@
 
 这意味着CWAN丢失了您已安装的模组列表， 但它们仍在GameData文件夹中。 您可以通过导入 {2} 文件重新安装它们。</value>
   </data>
-  <data name="MainDeleteLockfileYes" xml:space="preserve">
-    <value>强制</value>
-  </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>取消</value>
-  </data>
   <data name="AllModVersionsPrereleasePrompt" xml:space="preserve">
     <value>{0}的发布状态为{1}，低于您设定的偏好值{2}。
 确定要安装吗？</value>

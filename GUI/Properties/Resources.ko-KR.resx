@@ -276,9 +276,6 @@
 
 이것은 CWAN이 당신의 모드들에 대해서 모두 잊어버렸다는 것을 뜻하지만, 모드들은 아직도 GameData 파일 안에 있어요. {2} 파일을 가져오면 재설치 할 수 있어요.</value>
   </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>취소하기</value>
-  </data>
   <data name="AllModVersionsInstallPrompt" xml:space="preserve">
     <value>{0}은 이 게임 버전을 지원하지 않고, 전혀 작동하지 않을 수도 있어요. 그러니 만약 어떠한 문제라도 생긴다면, 당신은 절대로 제작자에게 도움을 요청해선 안될 거예요.
 

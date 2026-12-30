@@ -131,17 +131,12 @@ namespace CKAN.Instances
             }
             try
             {
-                DeleteStale(path);
-                stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
-                                        512, FileOptions.DeleteOnClose);
-                var pid = System.Text.Encoding.ASCII.GetBytes(Process.GetCurrentProcess().Id.ToString());
-                stream.Write(pid, 0, pid.Length);
-                stream.Flush();
+                stream = RegistryLock.Acquire(path);
             }
-            catch (IOException)
+            catch (RegistryInUseKraken)
             {
                 Dispose();
-                throw new RegistryInUseKraken(path);
+                throw;
             }
         }
 
@@ -153,21 +148,6 @@ namespace CKAN.Instances
                 && !Directory.EnumerateFileSystemEntries(created).Any())
             {
                 Directory.Delete(created);
-            }
-        }
-
-        private static void DeleteStale(string path)
-        {
-            if (File.Exists(path) && int.TryParse(File.ReadAllText(path), out int pid))
-            {
-                try
-                {
-                    Process.GetProcessById(pid).Dispose();
-                }
-                catch (ArgumentException)
-                {
-                    File.Delete(path);
-                }
             }
         }
 

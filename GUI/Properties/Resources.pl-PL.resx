@@ -304,12 +304,6 @@ Którą kompilację (wersję) chcesz użyć?
 
 Oznacza to, że CWAN zapomniał o wszystkich zainstalowanych modyfikacjach, ale wciąż znajdują się w GameData. Możesz je ponownie zainstalować importując plik {2}.</value>
   </data>
-  <data name="MainDeleteLockfileYes" xml:space="preserve">
-    <value>Wymuś</value>
-  </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>Anuluj</value>
-  </data>
   <data name="AllModVersionsPrereleasePrompt" xml:space="preserve">
     <value>{0} ma status wydania '{1}', który jest mniej stabilny niż ustawienie tolerancji stabilności '{2}'.
 

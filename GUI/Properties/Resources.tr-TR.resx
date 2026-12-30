@@ -122,9 +122,6 @@
   <data name="MainQuit" xml:space="preserve">
     <value>Çık</value>
   </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>İptal</value>
-  </data>
   <data name="AllModVersionsInstallNo" xml:space="preserve">
     <value>İptal</value>
   </data>

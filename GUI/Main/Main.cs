@@ -348,16 +348,8 @@ namespace CKAN.GUI
                                 }
                                 catch (RegistryInUseKraken kraken)
                                 {
-                                    if (YesNoDialog(
-                                        kraken.Message,
-                                        Properties.Resources.MainDeleteLockfileYes,
-                                        Properties.Resources.MainDeleteLockfileNo))
-                                    {
-                                        // Delete it
-                                        File.Delete(kraken.lockfilePath);
-                                        // Loop back around to re-acquire the lock
-                                    }
-                                    else
+                                    // CWAN fork: true loops back around to re-acquire the lock
+                                    if (!LockQuestion(kraken))
                                     {
                                         // Couldn't get the lock, there is no current instance
                                         Manager.SetCurrentInstance((GameInstance?)null);

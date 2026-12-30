@@ -26,7 +26,6 @@ namespace CKAN
         private readonly string path;
         public readonly string lockfilePath;
         private FileStream?   lockfileStream = null;
-        private StreamWriter? lockfileWriter = null;
 
         private readonly GameInstance gameInstance;
 
@@ -68,14 +67,18 @@ namespace CKAN
             lockfilePath = InstanceRegistryLockPath(path);
 
             // Create a lock for this registry, so we cannot touch it again.
-            if (!GetLock())
+            // CWAN fork: RegistryLock decides when a lock that is there may be taken over
+            try
+            {
+                lockfileStream = RegistryLock.Acquire(lockfilePath);
+            }
+            catch (RegistryInUseKraken k) when (Instances.CopyMetadata.IsInPlaceGame(inst.GameDir))
             {
                 log.DebugFormat("Unable to acquire registry lock: {0}", Platform.FormatPath(lockfilePath));
                 // CWAN fork: a game modded in place is shared by all accounts on the computer
                 throw new RegistryInUseKraken(lockfilePath,
-                                              Instances.CopyMetadata.IsInPlaceGame(inst.GameDir)
-                                                  ? new Instances.Problem(Instances.ProblemCode.T25).Text
-                                                  : null);
+                                              new Instances.Problem(Instances.ProblemCode.T25).Text,
+                                              k, k.State, k.Why, k.Holder);
             }
 
             try
@@ -152,113 +155,10 @@ namespace CKAN
         #endregion
 
         /// <summary>
-        /// If the lock file exists, it contains the id of the owning process.
-        /// If there is no process with that id, then the lock file is stale.
-        /// If there IS a process with that id, there are two possibilities:
-        ///   1. It's actually the CKAN process that owns the lock
-        ///   2. It's some other process that got the same id by coincidence
-        /// If #1, it's definitely not stale.
-        /// If #2, it's stale, but we don't know that.
-        /// Since we can't tell the difference between #1 and #2, we need to
-        /// keep the lock file.
-        /// If we encounter any other errors (permissions, corrupt file, etc.),
-        /// then we need to keep the file.
-        /// </summary>
-        private void CheckStaleLock()
-        {
-            log.DebugFormat("Checking for stale lock file at {0}", Platform.FormatPath(lockfilePath));
-            if (IsInstanceMaybeLocked(gameInstance.CkanDir))
-            {
-                log.DebugFormat("Lock file found at {0}", Platform.FormatPath(lockfilePath));
-                string contents;
-                try
-                {
-                    contents = File.ReadAllText(lockfilePath);
-                }
-                catch
-                {
-                    // If we can't read the file, we can't check whether it's stale.
-                    log.DebugFormat("Lock file unreadable at {0}", Platform.FormatPath(lockfilePath));
-                    return;
-                }
-                log.DebugFormat("Lock file contents: {0}", contents);
-                if (int.TryParse(contents, out int pid))
-                {
-                    // File contains a valid integer.
-                    try
-                    {
-                        // Try to find the corresponding process.
-                        log.DebugFormat("Looking for process with ID: {0}", pid);
-                        Process.GetProcessById(pid);
-                        // If no exception is thrown, then a process with this id
-                        // is running, and it's not safe to delete the lock file.
-                        // We are done.
-                    }
-                    catch (ArgumentException)
-                    {
-                        // ArgumentException means the process doesn't exist,
-                        // so the lock file is stale and we can delete it.
-                        try
-                        {
-                            log.DebugFormat("Deleting stale lock file at {0}", Platform.FormatPath(lockfilePath));
-                            File.Delete(lockfilePath);
-                        }
-                        catch
-                        {
-                            // If we can't delete the file, then all this was for naught,
-                            // but at least we haven't crashed.
-                        }
-                    }
-                }
-            }
-        }
-
-        /// <summary>
-        /// Tries to lock the registry by creating a lock file.
-        /// </summary>
-        /// <returns><c>true</c>, if lock was gotten, <c>false</c> otherwise.</returns>
-        private bool GetLock()
-        {
-            try
-            {
-                CheckStaleLock();
-
-                log.DebugFormat("Trying to create lock file: {0}", Platform.FormatPath(lockfilePath));
-
-                lockfileStream = new FileStream(lockfilePath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 512, FileOptions.DeleteOnClose);
-
-                // Write the current process ID to the file.
-                lockfileWriter = new StreamWriter(lockfileStream);
-                lockfileWriter.Write(Process.GetCurrentProcess().Id);
-                lockfileWriter.Flush();
-                // The lock file is now locked and open.
-                log.DebugFormat("Lock file created: {0}", Platform.FormatPath(lockfilePath));
-            }
-            catch (IOException)
-            {
-                log.DebugFormat("Failed to create lock file: {0}", Platform.FormatPath(lockfilePath));
-                return false;
-            }
-
-            return true;
-        }
-
-        /// <summary>
         /// Release the lock by deleting the file, but only if we managed to create the file.
         /// </summary>
         public void ReleaseLock()
         {
-            // We have to dispose our writer first, otherwise it cries when
-            // it finds the stream is already disposed.
-            if (lockfileWriter != null)
-            {
-                log.DebugFormat("Disposing of lock file writer at {0}", Platform.FormatPath(lockfilePath));
-                lockfileWriter.Dispose();
-                lockfileWriter = null;
-            }
-
-            // Disposing the writer also disposes the underlying stream,
-            // but we're extra tidy just in case.
             if (lockfileStream != null)
             {
                 log.DebugFormat("Disposing of lock file stream at {0}", Platform.FormatPath(lockfilePath));

@@ -276,9 +276,6 @@ Try to move {2} out of {3} and restart CWAN.</value>
 
 これはCWANが全てのインストールされたModを忘れる事を意味します、しかしそれらのModは未だゲームデータ内に存在します。ファイル {2} をインポートすることで再インストール出来ます。</value>
   </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>取り消し</value>
-  </data>
   <data name="AllModVersionsInstallPrompt" xml:space="preserve">
     <value>{0} is not supported on your current game version and may not work at all. If you have any problems with it, you should NOT ask its maintainers for help.
 

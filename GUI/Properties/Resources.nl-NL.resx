@@ -276,12 +276,6 @@ Probeer {2} uit {3} te verplaatsen en CWAN opnieuw te starten.</value>
 
 Dit betekent dat CWAN al uw geïnstalleerde mods niet meer kan zien. Ze zitten nog steeds in je GameData. Je kunt ze opnieuw installeren door {2} te importeren.</value>
   </data>
-  <data name="MainDeleteLockfileYes" xml:space="preserve">
-    <value>Forceer</value>
-  </data>
-  <data name="MainDeleteLockfileNo" xml:space="preserve">
-    <value>Annuleer</value>
-  </data>
   <data name="AllModVersionsInstallPrompt" xml:space="preserve">
     <value>{0} wordt niet ondersteund op je huidige compatibele spelversies ({1}) en werkt mogelijk helemaal niet. Als je problemen hebt met de installatie, moet je de beheerders NIET vragen om hulp.
 
