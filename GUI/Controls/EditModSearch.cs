@@ -28,6 +28,10 @@ namespace CKAN.GUI
             ToolTip.SetToolTip(ExpandButton, Properties.Resources.EditModSearchTooltipExpandButton);
             ToolTip.ScaleFonts();
 
+            // CWAN fork: names for a screen reader, or the box is "Or:" after the hidden label
+            ExpandButton.AccessibleName          = Properties.Resources.EditModSearchExpandName;
+            FilterCombinedTextBox.AccessibleName = Properties.Resources.EditModSearchBoxName;
+
             // TextBox resizes unpredictably at runtime, so we need special logic
             // to line up the button with it
             ExpandButton.Top    = FilterCombinedTextBox.Top;
@@ -94,6 +98,9 @@ namespace CKAN.GUI
             {
                 FilterCombinedLabel.Visible = value;
                 FilterOrLabel.Visible = !value;
+                // CWAN fork: the name goes with the label shown
+                FilterCombinedTextBox.AccessibleName = value ? Properties.Resources.EditModSearchBoxName
+                                                             : Properties.Resources.EditModSearchOrName;
             }
         }
 

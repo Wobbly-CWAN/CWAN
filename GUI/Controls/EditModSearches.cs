@@ -21,6 +21,8 @@ namespace CKAN.GUI
         {
             InitializeComponent();
             ToolTip.SetToolTip(AddSearchButton, Properties.Resources.EditModSearchesTooltipAddSearchButton);
+            // CWAN fork: its text is only a "+"
+            AddSearchButton.AccessibleName = Properties.Resources.EditModSearchesAddName;
             ToolTip.ScaleFonts();
         }
 

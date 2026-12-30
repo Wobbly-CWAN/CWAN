@@ -1132,7 +1132,7 @@ namespace Tests.GUI
                     InstalledCell(manageMods, list, "Multi").Value = true;
 
                     Assert.IsFalse(manageMods.AllowClose());
-                    StringAssert.StartsWith("You ticked mods but didn't install them:", text);
+                    StringAssert.StartsWith("These changes aren't in your game yet:", text);
                     StringAssert.EndsWith("Close CWAN anyway?", text);
                 });
             }

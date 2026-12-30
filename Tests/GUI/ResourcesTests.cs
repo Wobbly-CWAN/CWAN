@@ -91,6 +91,31 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: the tiles have Install and the queue has "Apply changes", not check boxes and "Apply"
+        [Test]
+        public void Texts_NoOldWords()
+        {
+            var texts = new string[]
+            {
+                CKAN.GUI.Properties.Resources.QueueEmpty,
+                CKAN.GUI.Properties.Resources.MainInPlaceFirstModsOn,
+                CKAN.GUI.Properties.Resources.MainQuitWithUnappliedChanges,
+                CKAN.GUI.Properties.Resources.MainPlayPendingInstalls,
+                CKAN.GUI.Properties.Resources.MainQuitWithConflicts,
+                CKAN.Properties.Resources.DelistedNoticeHarmful,
+            };
+            Assert.Multiple(() =>
+            {
+                foreach (var text in texts)
+                {
+                    foreach (var word in new string[] { "tick", "Untick", "press Apply,", "Apply again" })
+                    {
+                        StringAssert.DoesNotContain(word, text);
+                    }
+                }
+            });
+        }
+
         // The types to test
         private static IEnumerable<Type> DialogsAndControls =>
             Assembly.GetAssembly(typeof(CKAN.GUI.Main))
