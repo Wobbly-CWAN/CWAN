@@ -62,6 +62,17 @@ namespace Tests.Data
         public void Newer() => Put("played on",     Date.AddDays(1));
         public void Gone()  => File.Delete(World);
 
+        /// <summary>One file goes back and another forward while this is played</summary>
+        public void Mixed(Action play)
+        {
+            Put("second",       Date, "PlayerData_2.sav");
+            play();
+            Put("an old world", Date.AddDays(-1));
+            Put("second, on",   Date.AddHours(-1).AddDays(1), "PlayerData_2.sav");
+        }
+
+        public void DeleteBackup(string backup) => Directory.Delete(backup, true);
+
         public void Dispose()
         {
             game.Dispose();
@@ -71,11 +82,12 @@ namespace Tests.Data
         private string World => Path.Combine(userData, "Save", "76561190000000000", "GameSaves",
                                              "SaveSlot_1", "PlayerData.sav");
 
-        private void Put(string text, DateTime date)
+        private void Put(string text, DateTime date, string name = "PlayerData.sav")
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(World)!);
-            File.WriteAllText(World, text);
-            File.SetLastWriteTimeUtc(World, date);
+            var path = Path.Combine(Path.GetDirectoryName(World)!, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+            File.SetLastWriteTimeUtc(path, date);
         }
 
         private static readonly DateTime Date = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);

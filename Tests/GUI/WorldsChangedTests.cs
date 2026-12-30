@@ -253,9 +253,23 @@ namespace Tests.GUI
                 main.LookAtWorldsAfterExit(fix.Inst);
 
                 Assert.IsTrue(Pump(() => StatusLine(main)
-                    == "Your normal worlds were updated after the game closed. CWAN has a backup of how they were before."));
+                    == "Your normal worlds were updated. CWAN has a backup."));
                 Assert.IsEmpty(shown);
                 Assert.IsFalse(fix.Told);
+            });
+        }
+
+        [Test]
+        public void AfterExit_Mixed_Shown()
+        {
+            WithMain((main, fix, shown) =>
+            {
+                fix.Mixed(() => fix.Play());
+
+                main.LookAtWorldsAfterExit(fix.Inst);
+
+                Assert.IsTrue(Pump(() => shown.Count == 1));
+                Assert.AreEqual(WorldsChange.Mixed, shown[0].Change);
             });
         }
 

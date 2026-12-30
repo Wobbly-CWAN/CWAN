@@ -367,7 +367,7 @@ namespace CKAN.Instances
         {
             try
             {
-                return SteamWorldsCompare.Compare(backup, from) >= WorldsChange.Older;
+                return SteamWorldsCompare.Compare(backup, from) > WorldsChange.Newer;
             }
             catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
             {

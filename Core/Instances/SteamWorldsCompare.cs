@@ -6,7 +6,8 @@ using System.Linq;
 namespace CKAN.Instances
 {
     /// <summary>What happened to the worlds; each is worse than the one before it</summary>
-    public enum WorldsChange { Same, Newer, Older, Gone }
+    /// <remarks>Mixed: in one slot some files are older and others newer</remarks>
+    public enum WorldsChange { Same, Newer, Mixed, Older, Gone }
 
     /// <summary>
     /// CWAN fork: whether the Steam worlds are the same, newer, older or gone, going by the
@@ -46,17 +47,18 @@ namespace CKAN.Instances
             {
                 return WorldsChange.Same;
             }
-            if (Newest(before) - Newest(after) > DateTolerance)
-            {
-                return WorldsChange.Older;
-            }
-            // Steam may leave a file it has no older one of, which then has the newest date still:
-            // older if some went back or away and none went forward
-            var back    = missing || changed.Any(f => was.TryGetValue(f.name, out var old)
-                                                      && old.LastWriteTimeUtc - f.file.LastWriteTimeUtc > DateTolerance);
+            // Playing on, here or on another PC, only ever gives a changed file a newer date. The
+            // slot's newest date alone doesn't tell: Steam may leave a file it has no older one of.
+            var back    = missing && Newest(before) - Newest(after) > DateTolerance
+                          || changed.Any(f => was.TryGetValue(f.name, out var old)
+                                              && old.LastWriteTimeUtc - f.file.LastWriteTimeUtc > DateTolerance);
             var forward = changed.Any(f => !was.TryGetValue(f.name, out var old)
                                            || f.file.LastWriteTimeUtc - old.LastWriteTimeUtc > DateTolerance);
-            return back && !forward ? WorldsChange.Older : WorldsChange.Newer;
+            // Missing beside newer ones: a new world in the slot of a deleted one
+            return !back && !missing ? WorldsChange.Newer
+                 : !forward          ? WorldsChange.Older
+                 : back              ? WorldsChange.Mixed
+                                     : WorldsChange.Newer;
         }
 
         private static DateTime Newest(List<(string name, FileInfo file)> files)

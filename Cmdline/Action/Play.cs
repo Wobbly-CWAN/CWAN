@@ -179,7 +179,7 @@ namespace CKAN.CmdLine
                 SteamWorldsText.Tell(inst, user, CancellationToken.None, timing);
             }
             else if (SteamWorldsWatch.AfterExit(inst, CancellationToken.None, timing) is WorldsNews news
-                     && news.Change >= WorldsChange.Older
+                     && news.Change > WorldsChange.Newer
                      && SteamWorldsWatch.Claim(news))
             {
                 showDialog(news);

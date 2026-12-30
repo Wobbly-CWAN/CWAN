@@ -18,6 +18,7 @@ namespace Tests.Core.Instances
         private const string Older = "After you closed the game, some of your normal worlds were replaced by older ones. This was probably Steam Cloud. The worlds in your modded instance are not affected.";
         private const string Gone = "After you closed the game, some of your normal worlds are missing. This was probably Steam Cloud. If you deleted them yourself, there's nothing to do. The worlds in your modded instance are not affected.";
         private const string Since = "Since you last played with mods, some of your normal worlds were replaced by older ones or are missing. This was probably Steam Cloud. If you did this yourself, there's nothing to do.";
+        private const string Mixed = "Some of your normal worlds are now a mix of older and newer parts. Some progress may be missing. This was probably Steam Cloud. If you did this yourself, there's nothing to do. The worlds in your modded instance are not affected.";
         private const string Advice = "To get these worlds back, read the steps first. Until then, don't start Wobbly Life from Steam.";
 
         [SetUp]
@@ -69,6 +70,39 @@ namespace Tests.Core.Instances
                 SteamWorldsWatch.AfterExit(fix.Inst, CancellationToken.None, fix.Timing)!));
             Assert.AreEqual(Since, SteamWorldsText.What(
                 SteamWorldsWatch.AtOpen(fix.Inst, fix.Timing)!));
+        }
+
+        [Test]
+        public void What_Mixed_TheSameAtOpen()
+        {
+            fix.Mixed(() => fix.Play());
+
+            Assert.AreEqual(Mixed, SteamWorldsText.What(
+                SteamWorldsWatch.AtOpen(fix.Inst, fix.Timing)!));
+            Assert.AreEqual(Mixed, SteamWorldsText.What(
+                SteamWorldsWatch.AfterExit(fix.Inst, CancellationToken.None, fix.Timing)!));
+        }
+
+        [Test]
+        public void Tell_Mixed_Told()
+        {
+            fix.Mixed(() => fix.Play());
+            var user = new Mock<IUser>();
+
+            SteamWorldsText.Tell(fix.Inst, user.Object, CancellationToken.None, fix.Timing);
+
+            user.Verify(u => u.RaiseError("{0}", It.Is<object[]>(a => ((string)a[0]).Contains(Mixed))),
+                        Times.Once);
+        }
+
+        /// <summary>Compared with nothing, all worlds would look new, with a backup that isn't there</summary>
+        [Test]
+        public void BackupDeletedByHand_NoNews()
+        {
+            fix.DeleteBackup(fix.Play());
+
+            Assert.IsNull(SteamWorldsWatch.AfterExit(fix.Inst, CancellationToken.None, fix.Timing));
+            Assert.IsNull(SteamWorldsWatch.AtOpen(fix.Inst, fix.Timing));
         }
 
         [Test]

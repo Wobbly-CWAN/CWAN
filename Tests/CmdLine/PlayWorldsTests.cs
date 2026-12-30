@@ -86,6 +86,16 @@ namespace Tests.CmdLine
         }
 
         [Test]
+        public void Shortcut_Mixed_Dialog()
+        {
+            fix.Mixed(() => fix.Play());
+
+            Play.LookAtWorlds(fix.Inst, user.Object, false, shown.Add, fix.Timing);
+
+            Assert.AreEqual(1, shown.Count);
+        }
+
+        [Test]
         public void Shortcut_Newer_NoDialog()
         {
             fix.Play();

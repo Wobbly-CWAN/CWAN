@@ -159,13 +159,24 @@ namespace Tests.Core.Registry
 #endif
         }
 
+        /// <remarks>Ignored, not passed, where the program that runs the helper isn't there</remarks>
         private static Process Start(string program, string arguments)
-            => Process.Start(new ProcessStartInfo(program, arguments)
-                             {
-                                 UseShellExecute        = false,
-                                 CreateNoWindow         = true,
-                                 RedirectStandardInput  = true,
-                                 RedirectStandardOutput = true,
-                             })!;
+        {
+            try
+            {
+                return Process.Start(new ProcessStartInfo(program, arguments)
+                                     {
+                                         UseShellExecute        = false,
+                                         CreateNoWindow         = true,
+                                         RedirectStandardInput  = true,
+                                         RedirectStandardOutput = true,
+                                     })!;
+            }
+            catch (System.ComponentModel.Win32Exception exc)
+            {
+                Assert.Ignore($"Not run: the LockHolder helper can't be started with \"{program}\": {exc.Message}");
+                throw;
+            }
+        }
     }
 }

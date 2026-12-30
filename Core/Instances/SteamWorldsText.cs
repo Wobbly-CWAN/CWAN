@@ -11,7 +11,8 @@ namespace CKAN.Instances
     {
         /// <summary>What happened</summary>
         public static string What(WorldsNews news)
-            => news.AtOpen                        ? Properties.Resources.WorldsChangedSince
+            => news.Change == WorldsChange.Mixed  ? Properties.Resources.WorldsChangedMixed
+               : news.AtOpen                      ? Properties.Resources.WorldsChangedSince
                : news.Change == WorldsChange.Gone ? Properties.Resources.WorldsChangedGone
                                                   : Properties.Resources.WorldsChangedOlder;
 
@@ -61,7 +62,7 @@ namespace CKAN.Instances
                                 WatchTiming?      timing = null)
         {
             if (SteamWorldsWatch.AfterExit(inst, token, timing) is WorldsNews news
-                && news.Change >= WorldsChange.Older
+                && news.Change > WorldsChange.Newer
                 && SteamWorldsWatch.Claim(news))
             {
                 user.RaiseError("{0}", Message(news));
