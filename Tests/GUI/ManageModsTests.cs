@@ -498,6 +498,29 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: at every width, not only the two above. Next to the buttons the box was as
+        // narrow as 105 where the font left the search between 220 and about 235 of the row
+        [Test]
+        [Category("Display")]
+        public void Bars_EveryListWidth_SearchBoxWideEnough()
+        {
+            WithShown(1000, (manageMods, scale) =>
+            {
+                var search = Field<EditModSearches>(manageMods, "EditModSearches");
+                search.SetSearches(new List<ModSearch>());
+                Application.DoEvents();
+                var box  = Descendants(search).OfType<TextBox>().First();
+                var form = manageMods.FindForm()!;
+                for (var width = 1000; width >= 300; width -= 3)
+                {
+                    form.ClientSize = new Size((int)(width * scale), form.ClientSize.Height);
+                    Application.DoEvents();
+
+                    Assert.GreaterOrEqual(box.Width, (int)(120 * scale), $"at {width}");
+                }
+            });
+        }
+
         // CWAN fork: the detailed search is wide enough for its toggles
         [TestCase(650),
          TestCase(300)]

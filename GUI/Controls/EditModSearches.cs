@@ -126,6 +126,22 @@ namespace CKAN.GUI
 
         private int rowH;
 
+        /// <summary>
+        /// CWAN fork: how wide this control must be for its first search box to be that wide.
+        /// The label and the buttons beside the box take the same room at any width; that room
+        /// is read while the box is above its least width, where it would be measured wrong.
+        /// </summary>
+        internal int WidthForBox(int boxWidth)
+        {
+            if (editors.FirstOrDefault() is EditModSearch first && first.BoxWidth > first.BoxLeast)
+            {
+                beside = Width - first.BoxWidth;
+            }
+            return beside + boxWidth;
+        }
+
+        private int beside;
+
         private void AddSearchButton_Click(object? sender, EventArgs? e)
         {
             AddSearch().Focus();

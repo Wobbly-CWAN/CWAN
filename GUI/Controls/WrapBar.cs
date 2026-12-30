@@ -32,6 +32,10 @@ namespace CKAN.GUI
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public int MinStretch { get; set; }
 
+        /// <summary>The least width of Stretch next to others in pixels, where it knows better</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public Func<int>? StretchLeast { get; set; }
+
         /// <summary>The first control of the group at the right end</summary>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public Control? RightFrom { get; set; }
@@ -76,7 +80,7 @@ namespace CKAN.GUI
                     ClientSize.Width,
                     items.Select(c => c is BarButton b ? b.Measure() : c.Size).ToArray(),
                     Stretch   == null ? -1 : Array.IndexOf(items, Stretch),
-                    (int)(MinStretch * scale),
+                    Math.Max((int)(MinStretch * scale), StretchLeast?.Invoke() ?? 0),
                     RightFrom == null ? -1 : Array.IndexOf(items, RightFrom),
                     (int)(6 * scale),
                     (int)(4 * scale),

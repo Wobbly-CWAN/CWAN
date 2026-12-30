@@ -112,6 +112,8 @@ namespace CKAN.GUI
             ActionBar.JoinToPrevious = PlayMenuButton;
             ActionBar.Stretch    = EditModSearches;
             ActionBar.MinStretch = 220;
+            // Its box stays readable next to the buttons, whatever the font makes of the label
+            ActionBar.StretchLeast = () => EditModSearches.WidthForBox(searchBoxLeast);
 
             foreach (var (button, tab, text, tip) in new (BarButton, ModTab, string, string)[]
             {
@@ -176,9 +178,15 @@ namespace CKAN.GUI
             => (new SingleAssemblyComponentResourceManager(typeof(ManageMods)).GetString(key) ?? "")
                    .Replace("&", "");
 
+        /// <summary>The least width of the search box next to the toolbar's buttons, at 100%</summary>
+        internal const int SearchBoxLeast = 120;
+
+        private int searchBoxLeast = SearchBoxLeast;
+
         private void ScaleBars()
         {
             var s = Util.ScaleOf(this) * Util.TextScaleFactor;
+            searchBoxLeast = (int)(SearchBoxLeast * s);
             ActionBar.ApplyScale(s);
             EditModSearches.AlignRows(PlayButton.Measure().Height);
             ActionBar.PerformLayout();

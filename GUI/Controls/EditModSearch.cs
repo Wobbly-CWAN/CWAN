@@ -97,6 +97,10 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>CWAN fork: the search box's width, and the least it shrinks to</summary>
+        internal int BoxWidth => FilterCombinedTextBox.Width;
+        internal int BoxLeast => FilterCombinedTextBox.MinimumSize.Width;
+
         public Point ButtonLocation => Location + (Size)ExpandButton.Location;
         public Size  ButtonSize     => ExpandButton.Size;
 
