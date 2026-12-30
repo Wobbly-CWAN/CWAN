@@ -877,4 +877,8 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModDetailsManual" xml:space="preserve"><value>Manual</value></data>
   <data name="ModBy" xml:space="preserve"><value>by {0}</value></data>
   <data name="ModByAnd" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="WorldsDialogOpenBackup" xml:space="preserve"><value>Open the backup folder</value></data>
+  <data name="WorldsDialogHowTo" xml:space="preserve"><value>How to get them back</value></data>
+  <data name="WorldsDialogClose" xml:space="preserve"><value>Close</value></data>
+  <data name="WorldsDialogNoFolder" xml:space="preserve"><value>The folder didn't open. You can copy its address from this window.</value></data>
 </root>

@@ -602,4 +602,16 @@ It's safer to undo it. {0} is then back at {2}, as before.</value></data>
   <data name="PlayGuardApply" xml:space="preserve"><value>CWAN shows you what will change. Press Apply changes there, then play.</value></data>
   <data name="PlayGuardPick" xml:space="preserve"><value>Pick it in the list that opens, then choose Roll back.</value></data>
   <data name="PlayGuardOpenCwan" xml:space="preserve"><value>You can do that in CWAN's window.</value></data>
+  <data name="WorldsChangedHeading" xml:space="preserve"><value>Your normal worlds have changed</value></data>
+  <data name="WorldsChangedOlder" xml:space="preserve"><value>After you closed the game, some of your normal worlds were replaced by older ones. This was probably Steam Cloud. The worlds in your modded instance are not affected.</value></data>
+  <data name="WorldsChangedGone" xml:space="preserve"><value>After you closed the game, some of your normal worlds are missing. This was probably Steam Cloud. If you deleted them yourself, there's nothing to do. The worlds in your modded instance are not affected.</value></data>
+  <data name="WorldsChangedSince" xml:space="preserve"><value>Since you last played with mods, some of your normal worlds were replaced by older ones or are missing. This was probably Steam Cloud. If you did this yourself, there's nothing to do.</value></data>
+  <data name="WorldsChangedBackup" xml:space="preserve"><value>CWAN made a backup before you played. CWAN won't delete it. It's here:
+{0}</value></data>
+  <data name="WorldsChangedOldBackup" xml:space="preserve"><value>CWAN couldn't back up your worlds the last time you played. This is an older backup, so your latest changes may be missing. CWAN won't delete it. It's here:
+{0}</value></data>
+  <data name="WorldsChangedAdvice" xml:space="preserve"><value>To get these worlds back, read the steps first. Until then, don't start Wobbly Life from Steam.</value></data>
+  <data name="WorldsNewer" xml:space="preserve"><value>Your normal worlds were updated after the game closed. CWAN has a backup of how they were before.</value></data>
+  <data name="WorldsChecking" xml:space="preserve"><value>Checking your normal worlds. This takes about 30 seconds.</value></data>
+  <data name="WorldsChangedPage" xml:space="preserve"><value>The steps are here: {0}</value></data>
 </root>

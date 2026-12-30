@@ -4,6 +4,7 @@ using System.IO;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading;
+using System.Threading.Tasks;
 
 using Autofac;
 
@@ -571,11 +572,38 @@ namespace CKAN.ConsoleUI {
                 {
                     // The Xbox app's game is followed on another thread, which mustn't draw
                     launched = inst;
-                    inst.PlayGame(commandLine, sayLater);
+                    var looked = new TaskCompletionSource<bool>();
+                    if (!inst.PlayGame(commandLine, sayLater,
+                                       LookOnExit(inst, sayLater, new WatchTiming(), looked)))
+                    {
+                        // Nothing was started, so there's nothing to look for
+                        looked.TrySetResult(true);
+                    }
+                    looking = looking is Task earlier ? Task.WhenAll(earlier, looked.Task) : looked.Task;
                 }
             }
             return true;
         }
+
+        /// <summary>
+        /// CWAN fork: what to run when the game quits, to look at the normal Steam worlds.
+        /// looked is done once all there is to tell has been said.
+        /// </summary>
+        internal static Action LookOnExit(GameInstance               inst,
+                                          IUser                      later,
+                                          WatchTiming                timing,
+                                          TaskCompletionSource<bool> looked)
+            => () => Task.Run(() =>
+            {
+                try
+                {
+                    SteamWorldsText.Tell(inst, later, CancellationToken.None, timing);
+                }
+                finally
+                {
+                    looked.TrySetResult(true);
+                }
+            });
 
         /// <summary>
         /// CWAN fork: show what the thread that follows the game had to say, on the screen's
@@ -584,7 +612,9 @@ namespace CKAN.ConsoleUI {
         protected override ConsoleKeyInfo ReadKey()
         {
             // In this order: it says everything before it completes
-            while ((launched?.Launching is { IsCompleted: false } || sayLater.Any)
+            while ((launched?.Launching is { IsCompleted: false }
+                    || looking is { IsCompleted: false }
+                    || sayLater.Any)
                    && !Console.KeyAvailable)
             {
                 if (sayLater.Take() is string message)
@@ -600,6 +630,7 @@ namespace CKAN.ConsoleUI {
         }
 
         private GameInstance? launched;
+        private Task?         looking;
         private readonly LaterUser sayLater = new LaterUser();
 
         private bool UpdateRegistry(bool showNewModsPrompt = true)

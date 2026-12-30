@@ -1340,6 +1340,8 @@ namespace CKAN.GUI
 
                 // CWAN fork: checks that may wait (starting Steam) run off the UI thread
                 var inst = CurrentInstance;
+                // CWAN fork: nothing about the normal worlds is shown from here until the game quits
+                PlayStarted();
                 Task.Run(() => inst.PrepareLaunch(currentUser))
                     .ContinueWith(t => Util.Invoke(this, () =>
                     {
@@ -1353,14 +1355,19 @@ namespace CKAN.GUI
                                                    {
                                                        ManageMods.OnGameExit();
                                                        UpdateStatusBar();
+                                                       // CWAN fork: Play is back at once
+                                                       PlayEnded();
+                                                       LookAtWorldsAfterExit(inst);
                                                    }))
                                 {
                                     // CWAN fork: nothing was started, so nothing will quit
+                                    PlayEnded();
                                     ManageMods.OnGameExit();
                                 }
                             }
                             catch (Exception exc)
                             {
+                                PlayEnded();
                                 currentUser.RaiseError("{0}", exc.Message);
                                 ManageMods.OnGameExit();
                             }
@@ -1371,6 +1378,7 @@ namespace CKAN.GUI
                             {
                                 currentUser.RaiseError("{0}", exc.Message);
                             }
+                            PlayEnded();
                             ManageMods.OnGameExit();
                         }
                     }));
@@ -1437,6 +1445,11 @@ namespace CKAN.GUI
                             }
                             // CWAN fork: says so if the last refresh didn't work
                             ShowListAge();
+                            // CWAN fork: what came after the last game was looked at
+                            if (CurrentInstance is GameInstance opened)
+                            {
+                                LookAtWorldsAtOpen(opened);
+                            }
                             // CWAN fork (D30): a new copy gets ModdingToolkit once the catalog is loaded
                             InstallToolkitIfPending();
                             // CWAN fork: hidden again while that install runs

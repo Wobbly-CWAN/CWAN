@@ -16,6 +16,7 @@ namespace CKAN
         public const string RemoveMods = UserGuide + "#remove-everything";
         public const string Console = "https://wobbly-cwan.github.io/console/";
         public const string PlayWithFriends = "https://wobbly-cwan.github.io/friends/";
+        public const string SteamCloud = "https://wobbly-cwan.github.io/steam-cloud/";
         public const string ManageInstances = Help;
         public const string CompatibleGameVersions = Help;
         public const string ModPacks = Help;

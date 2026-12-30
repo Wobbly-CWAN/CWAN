@@ -170,7 +170,7 @@ namespace CKAN.GUI
         /// CWAN fork: how tall the text is as the box itself wraps it, long paths included.
         /// Graphics.MeasureString can come out too low for those.
         /// </summary>
-        private static int WrappedHeight(TextBox box)
+        internal static int WrappedHeight(TextBox box)
         {
             if (box.TextLength == 0)
             {

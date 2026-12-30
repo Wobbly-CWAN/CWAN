@@ -133,6 +133,19 @@ namespace CKAN.CmdLine
                     // CWAN fork: and until it is said why it never appeared, or had no mods
                     inst.Launching?.Wait();
                 }
+                // CWAN fork: the normal worlds, which Steam Cloud may have replaced meanwhile
+                Action<WorldsNews>? dialog = null;
+                #if NETFRAMEWORK || WINDOWS
+                #if NET5_0_OR_GREATER
+                if (OperatingSystem.IsWindowsVersionAtLeast(6, 1) && user is GUI.MessageBoxUser)
+                #else
+                if (user is GUI.MessageBoxUser)
+                #endif
+                {
+                    dialog = GUI.WorldsChangedDialog.ShowAlone;
+                }
+                #endif
+                LookAtWorlds(inst, user, args.Contains("--headless"), dialog, new WatchTiming());
                 return Exit.OK;
             }
             catch (Exception exc)
@@ -140,6 +153,36 @@ namespace CKAN.CmdLine
                 log.Error("Play failed", exc);
                 user.RaiseError(Properties.Resources.PlayFailed, exc.Message);
                 return Exit.ERROR;
+            }
+        }
+
+        /// <summary>
+        /// CWAN fork: after the game, tell if the normal Steam worlds got older or went
+        /// missing. With nobody to tell, don't wait: CWAN tells it when it next opens.
+        /// showDialog shows the window from a shortcut, and is null in a terminal.
+        /// </summary>
+        internal static void LookAtWorlds(CKAN.GameInstance   inst,
+                                          IUser               user,
+                                          bool                headless,
+                                          Action<WorldsNews>? showDialog,
+                                          WatchTiming         timing)
+        {
+            if (headless
+                || showDialog == null && user.Headless
+                || !SteamWorldsText.Watching(inst, timing))
+            {
+                return;
+            }
+            if (showDialog == null)
+            {
+                user.RaiseMessage("{0}", CKAN.Properties.Resources.WorldsChecking);
+                SteamWorldsText.Tell(inst, user, CancellationToken.None, timing);
+            }
+            else if (SteamWorldsWatch.AfterExit(inst, CancellationToken.None, timing) is WorldsNews news
+                     && news.Change >= WorldsChange.Older
+                     && SteamWorldsWatch.Claim(news))
+            {
+                showDialog(news);
             }
         }
 
