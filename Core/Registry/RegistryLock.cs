@@ -599,6 +599,12 @@ namespace CKAN
             : base(path, mode, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 512)
         {
             this.path = path;
+#if !NETFRAMEWORK
+            // .NET (not Mono) takes a shared flock on every file it opens on Linux. Kept, it
+            // would stop the file's maker, or whoever takes it over, from getting the lock for
+            // as long as anyone else is looking at the file. A real holder still refuses the open
+            FileLock.Unlock(this);
+#endif
         }
 
         /// <summary>True once this CWAN holds the lock, so closing removes the file</summary>
@@ -681,6 +687,27 @@ namespace CKAN
                 return Result.None;
             }
         }
+
+#if !NETFRAMEWORK
+        private const int LOCK_UN = 8;
+
+        /// <summary>Give back whatever lock this open file has</summary>
+        public static void Unlock(FileStream stream)
+        {
+            if (!Usable)
+            {
+                return;
+            }
+            try
+            {
+                flock(stream.SafeFileHandle.DangerousGetHandle().ToInt32(), LOCK_UN);
+            }
+            catch (Exception exc) when (exc is DllNotFoundException
+                                        || exc is EntryPointNotFoundException)
+            {
+            }
+        }
+#endif
 
         /// <summary>
         /// Whether the open file is still the one the path names. Linux says so in
