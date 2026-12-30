@@ -116,7 +116,8 @@ namespace CKAN.GUI
                 Dock           = DockStyle.Fill,
                 Text           = Properties.Resources.QueueApply,
                 AccessibleName = Properties.Resources.QueueApply,
-                TabIndex       = 2,
+                // First in the tab order, so the keyboard doesn't arrive at "Clear all"
+                TabIndex       = 0,
             };
             ApplyButton.Click += (sender, e) => Apply?.Invoke();
 
@@ -128,7 +129,7 @@ namespace CKAN.GUI
                 ColumnCount  = 3,
                 RowCount     = 1,
                 Margin       = new Padding(0),
-                TabIndex     = 1,
+                TabIndex     = 2,
             };
             header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -142,7 +143,7 @@ namespace CKAN.GUI
             {
                 Dock     = DockStyle.Fill,
                 Margin   = new Padding(0),
-                TabIndex = 0,
+                TabIndex = 1,
             };
             middle.Controls.Add(List);
             middle.Controls.Add(EmptyLabel);
@@ -244,6 +245,19 @@ namespace CKAN.GUI
             if (IconColumn.Visible && List.Rows.Count > 0)
             {
                 List.InvalidateColumn(IconColumn.Index);
+            }
+        }
+
+        /// <summary>Where the focus goes when the queue is asked for</summary>
+        public void FocusFirst()
+        {
+            if (ApplyButton.Enabled && ApplyButton.Visible)
+            {
+                ApplyButton.Focus();
+            }
+            else
+            {
+                FocusList();
             }
         }
 

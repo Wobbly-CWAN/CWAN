@@ -2,6 +2,7 @@
 
 using System;
 using System.Drawing;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -71,6 +72,38 @@ namespace Tests.GUI
                 page.SelectedModule = null;
                 Assert.AreEqual("", by.Text);
                 Assert.IsFalse(by.Visible);
+            });
+        }
+
+        [Test]
+        public void Page_Manual_ShownForWebAddressesOnly()
+        {
+            WithPage((page, mod) =>
+            {
+                var button = Field<Button>(page, "ManualButton");
+                var opened = new List<string>();
+                page.OpenUrl = opened.Add;
+                page.SetActions(DetailsActions.For(false, true, false, "1.0", null));
+
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                Assert.IsFalse(button.Visible);
+
+                mod.Module.resources!.manual = new Uri("ftp://example.com/manual");
+                page.SelectedModule = mod;
+                Assert.IsFalse(button.Visible);
+
+                mod.Module.resources!.manual = new Uri("https://example.com/manual");
+                page.SelectedModule = mod;
+                Application.DoEvents();
+                Assert.IsTrue(button.Visible);
+                Assert.IsFalse(button.Focused);
+
+                button.PerformClick();
+                CollectionAssert.AreEqual(new string[] { "https://example.com/manual" }, opened);
+
+                page.SelectedModule = null;
+                Assert.IsFalse(button.Visible);
             });
         }
 

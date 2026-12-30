@@ -188,7 +188,7 @@ namespace CKAN.GUI
         {
             queueOpened = true;
             UpdateSidePanels();
-            queuePanel?.FocusList();
+            queuePanel?.FocusFirst();
         }
 
         private void HideQueue()

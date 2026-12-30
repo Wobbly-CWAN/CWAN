@@ -50,6 +50,15 @@ namespace CKAN.GUI
                     UndoClicked?.Invoke(ch);
                 }
             });
+            ManualButton.Text        = Properties.Resources.ModDetailsManual;
+            ManualButton.Visible     = false;
+            ManualButton.Click      += (sender, e) =>
+            {
+                if (manual != null)
+                {
+                    OpenUrl(manual.ToString());
+                }
+            };
             StatusLabel.AutoSize     = false;
             StatusLabel.AutoEllipsis = true;
             StatusLabel.UseMnemonic  = false;
@@ -60,6 +69,7 @@ namespace CKAN.GUI
             var headerItems = new Control[]
             {
                 BackButton, TitleLabel, StatusLabel, InstallButton, UpdateButton, RemoveButton, UndoButton,
+                ManualButton,
             };
             for (int i = 0; i < headerItems.Length; ++i)
             {
@@ -95,6 +105,9 @@ namespace CKAN.GUI
 
         /// <summary>Milliseconds, for telling a double click on a button</summary>
         internal Func<long> Clock = () => DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond;
+
+        /// <summary>Opens the manual; tests replace it</summary>
+        internal Action<string> OpenUrl = url => Utilities.ProcessStartURL(url);
 
         public event Action<GUIMod>? OnDownloadClick
         {
@@ -141,6 +154,21 @@ namespace CKAN.GUI
                 // Not ByLabel.Visible: it reads false under a hidden page
                 ByLabel.Visible     = ByLabel.Text.Length > 0;
                 toolTip.SetToolTip(ByLabel, ByLabel.Text);
+
+                var address = value?.Module.resources?.manual;
+                manual = address is { IsAbsoluteUri: true }
+                         && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp)
+                             ? address
+                             : null;
+                toolTip.SetToolTip(ManualButton, manual?.ToString() ?? "");
+                if (actions is DetailsActions a)
+                {
+                    SetActions(a);
+                }
+                else
+                {
+                    ManualButton.Visible = manual != null;
+                }
             }
         }
 
@@ -175,6 +203,7 @@ namespace CKAN.GUI
                 (UpdateButton,  a.Kind == DetailsActionKind.UpdateAndRemove),
                 (RemoveButton,  a.Kind is DetailsActionKind.Remove or DetailsActionKind.UpdateAndRemove),
                 (UndoButton,    a.Kind == DetailsActionKind.Queued && a.Undo != null),
+                (ManualButton,  manual != null),
             };
 
             Header.SuspendLayout();
@@ -189,7 +218,7 @@ namespace CKAN.GUI
             if (hadFocus)
             {
                 // Before the focused button is hidden, or WinForms moves the focus by itself
-                (wanted.Where(w => w.show && w.control is BarButton)
+                (wanted.Where(w => w.show && ActionButtons.Contains(w.control))
                        .Select(w => w.control)
                        .FirstOrDefault() ?? BackButton).Focus();
             }
@@ -336,6 +365,8 @@ namespace CKAN.GUI
         private readonly BarButton UpdateButton     = new BarButton();
         private readonly BarButton RemoveButton     = new BarButton();
         private readonly BarButton UndoButton       = new BarButton();
+        private readonly BarButton ManualButton     = new BarButton();
+        private Uri? manual;
 
         private DetailsActions? actions;
         private float           scale           = 1;

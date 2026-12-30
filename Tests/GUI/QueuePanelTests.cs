@@ -95,6 +95,40 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: the queue's first focus is "Apply changes", never "Clear all"
+        [Test]
+        [Category("Display")]
+        public void FocusFirst_ApplyElseList()
+        {
+            InForm(1, (form, panel) =>
+            {
+                panel.Load(Model(Install("Mod")));
+
+                panel.FocusFirst();
+                Assert.IsTrue(panel.ApplyButton.Focused);
+
+                panel.Load(Model());
+                panel.FocusFirst();
+                Assert.IsFalse(panel.ApplyButton.Focused);
+                Assert.IsFalse(panel.ClearAllLink.Focused);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void TabOrder_ApplyFirst()
+        {
+            InForm(1, (form, panel) =>
+            {
+                panel.Load(Model(Install("Mod")));
+                form.ActiveControl = null;
+
+                form.SelectNextControl(null, true, true, true, false);
+
+                Assert.IsTrue(panel.ApplyButton.Focused);
+            });
+        }
+
         [Test]
         [Category("Display")]
         public void Load_Empty_ShowsHint()

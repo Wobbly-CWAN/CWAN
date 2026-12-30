@@ -30,8 +30,9 @@ namespace CKAN.GUI
         }
 
         [ForbidGUICalls]
-        public bool YesNoDialog(string text, string? yesText = null, string? noText = null)
-            => yesNoDialog.ShowYesNoDialog(this, text, yesText, noText) == DialogResult.Yes;
+        public bool YesNoDialog(string text, string? yesText = null, string? noText = null,
+                                bool defaultNo = false)
+            => yesNoDialog.ShowYesNoDialog(this, text, yesText, noText, defaultNo) == DialogResult.Yes;
 
         /// <summary>
         /// Show a yes/no dialog with a "don't show again" checkbox

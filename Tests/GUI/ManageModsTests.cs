@@ -1088,6 +1088,37 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        [Category("Display")]
+        public void AllowClose_TickedAndNo_StaysOpen()
+        {
+            var ask  = ManageMods.AskQuit;
+            var text = "";
+            ManageMods.AskQuit = t =>
+            {
+                text = t;
+                return false;
+            };
+            try
+            {
+                WithWindow((manageMods, list, registry) =>
+                {
+                    Assert.IsTrue(manageMods.AllowClose());
+                    Assert.AreEqual("", text);
+
+                    InstalledCell(manageMods, list, "Multi").Value = true;
+
+                    Assert.IsFalse(manageMods.AllowClose());
+                    StringAssert.StartsWith("You ticked mods but didn't install them:", text);
+                    StringAssert.EndsWith("Close CWAN anyway?", text);
+                });
+            }
+            finally
+            {
+                ManageMods.AskQuit = ask;
+            }
+        }
+
         private static UpdateButtonCell UpdateCell(ManageMods manageMods, ModList list, string ident)
         {
             var cell = list.full_list_of_mod_rows[ident].Cells[Column(manageMods, "UpdateCol").Index];

@@ -32,10 +32,12 @@ namespace CKAN.GUI
             Util.Invoke(parentForm, () =>
             {
                 Setup(text, yesText, noText);
-                // CWAN fork: where saying yes removes something, Enter says no
+                // CWAN fork: where saying yes removes something, Enter and Esc say no
                 if (defaultNo)
                 {
                     ActiveControl = NoButton;
+                    AcceptButton  = NoButton;
+                    CancelButton  = NoButton;
                 }
                 task.SetResult(new Tuple<DialogResult, bool>(ShowOver(parentForm), SuppressCheckbox.Checked));
             });
@@ -144,6 +146,9 @@ namespace CKAN.GUI
                 ? ScrollBars.Vertical
                 : ScrollBars.None;
             ActiveControl = YesButton;
+            // The dialog is used again, after one whose answer was no by default
+            AcceptButton  = null;
+            CancelButton  = null;
         }
 
         /// <summary>

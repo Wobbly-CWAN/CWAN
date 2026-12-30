@@ -152,12 +152,15 @@ Which build would you like to use?
   <data name="MainReleasesOrDevBuildsYes" xml:space="preserve"><value>Use stable releases only</value></data>
   <data name="MainReleasesOrDevBuildsNo" xml:space="preserve"><value>Use dev builds</value></data>
   <data name="MainAutoUpdateFailed" xml:space="preserve"><value>Error in auto-update:&#xD;&#xA;{0}</value></data>
-  <data name="MainQuitWithConflicts" xml:space="preserve"><value>There are conflicts. Really quit?&#xD;&#xA;&#xD;&#xA;{0}</value></data>
+  <data name="MainQuitWithConflicts" xml:space="preserve"><value>Some ticked mods clash with each other:&#xD;&#xA;&#xD;&#xA;{0}&#xD;&#xA;&#xD;&#xA;Close CWAN anyway?</value></data>
   <data name="MainQuit" xml:space="preserve"><value>Quit</value></data>
   <data name="MainGoBack" xml:space="preserve"><value>Go Back</value></data>
-  <data name="MainQuitWithUnappliedChanges" xml:space="preserve"><value>You have unapplied changes. Really quit?
+  <data name="MainQuitWithUnappliedChanges" xml:space="preserve"><value>You ticked mods but didn't install them:
 
-{0}</value></data>
+{0}
+
+Close CWAN anyway?</value></data>
+  <data name="MainQuitAnyway" xml:space="preserve"><value>Close CWAN</value></data>
   <data name="MainUpgradingWaitTitle" xml:space="preserve"><value>Updating CWAN</value></data>
   <data name="MainUpgradingTo" xml:space="preserve"><value>Upgrading CWAN to {0}</value></data>
   <data name="MainFilterAll" xml:space="preserve"><value>Filter (All)</value></data>
@@ -246,7 +249,7 @@ Install it and update {2} too?</value></data>
 Open settings now?</value></data>
   <data name="MainInstallOpenSettings" xml:space="preserve"><value>Open Settings</value></data>
   <data name="MainInstallNo" xml:space="preserve"><value>No</value></data>
-  <data name="MainInstallSuccess" xml:space="preserve"><value>Success!</value></data>
+  <data name="MainInstallSuccess" xml:space="preserve"><value>Done. Your mods are in the game.</value></data>
   <data name="MainInstallErrorInstalling" xml:space="preserve"><value>Error during installation!</value></data>
   <data name="MainInstallKnownError" xml:space="preserve"><value>If the above message indicates a download error, please try again. Otherwise, please open an issue for us to investigate.
 If you suspect a metadata problem: https://github.com/Wobbly-CWAN/CWAN-NetKAN/issues/new
@@ -828,6 +831,7 @@ CWAN can't see its folder right now, so it deletes nothing, and the worlds are k
   <data name="ModTileEditionTip" xml:space="preserve"><value>For the {0} version of the game</value></data>
   <data name="ModTilesEmpty" xml:space="preserve"><value>No mods to show here</value></data>
   <data name="ModTilesName" xml:space="preserve"><value>Mods</value></data>
+  <data name="ModDetailsManual" xml:space="preserve"><value>Manual</value></data>
   <data name="ModBy" xml:space="preserve"><value>by {0}</value></data>
   <data name="ModByAnd" xml:space="preserve"><value>{0} and {1}</value></data>
 </root>

@@ -2562,15 +2562,22 @@ namespace CKAN.GUI
             }
         }
 
+        /// <summary>
+        /// CWAN fork: whether to close with mods ticked, "no" unless the player says otherwise.
+        /// Tests replace it.
+        /// </summary>
+        internal static Func<string, bool> AskQuit = text
+            => Main.Instance?.YesNoDialog(text, Properties.Resources.MainQuitAnyway,
+                                          Properties.Resources.MainGoBack, true)
+               ?? false;
+
         public bool AllowClose()
         {
             if (Conflicts != null && Conflicts.Count != 0)
             {
                 // Ask if they want to resolve conflicts
                 string confDescrip = string.Join(", ", Conflicts.Select(kvp => kvp.Value));
-                if (!Main.Instance?.YesNoDialog(string.Format(Properties.Resources.MainQuitWithConflicts, confDescrip),
-                    Properties.Resources.MainQuit,
-                    Properties.Resources.MainGoBack) ?? false)
+                if (!AskQuit(string.Format(Properties.Resources.MainQuitWithConflicts, confDescrip)))
                 {
                     return false;
                 }
@@ -2581,9 +2588,7 @@ namespace CKAN.GUI
                 string changeDescrip = string.Join(Environment.NewLine,
                                                    ChangeSet.GroupBy(ch => ch.ChangeType, ch => ch.Mod.name)
                                                             .Select(grp => $"{grp.Key}: " + string.Join(", ", grp)));
-                if (!Main.Instance?.YesNoDialog(string.Format(Properties.Resources.MainQuitWithUnappliedChanges, changeDescrip),
-                    Properties.Resources.MainQuit,
-                    Properties.Resources.MainGoBack) ?? false)
+                if (!AskQuit(string.Format(Properties.Resources.MainQuitWithUnappliedChanges, changeDescrip)))
                 {
                     return false;
                 }

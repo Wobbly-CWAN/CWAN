@@ -8,6 +8,8 @@ using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
 
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
 using CKAN.GUI;
@@ -54,6 +56,39 @@ namespace Tests.GUI
                 dialog.ShowYesNoDialog(parent, "Remove all mods?", defaultNo: true);
 
                 Assert.AreEqual("NoButton", active);
+            }
+        }
+
+        [TestCase(true,  "NoButton",  "NoButton"),
+         TestCase(false, "YesButton", null),
+         Apartment(ApartmentState.STA)]
+        public void ShowYesNoDialog_Default_EnterAndEsc(bool defaultNo, string active, string? keys)
+        {
+            using (var parent = new Form())
+            using (var dialog = new YesNoDialog())
+            {
+                var seen = new List<string?>();
+                // Shown is raised the first time only
+                dialog.VisibleChanged += (sender, e) =>
+                {
+                    if (dialog.Visible)
+                    {
+                        dialog.BeginInvoke(new Action(() =>
+                        {
+                            seen.Add(dialog.ActiveControl?.Name);
+                            seen.Add((dialog.AcceptButton as Button)?.Name);
+                            seen.Add((dialog.CancelButton as Button)?.Name);
+                            dialog.DialogResult = DialogResult.No;
+                        }));
+                    }
+                };
+
+                // Asked twice: the dialog is used again
+                dialog.ShowYesNoDialog(parent, "Close?", defaultNo: !defaultNo);
+                seen.Clear();
+                dialog.ShowYesNoDialog(parent, "Close?", defaultNo: defaultNo);
+
+                CollectionAssert.AreEqual(new string?[] { active, keys, keys }, seen);
             }
         }
 
