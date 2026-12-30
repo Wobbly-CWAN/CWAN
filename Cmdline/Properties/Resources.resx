@@ -124,6 +124,7 @@
   <data name="ArgumentMissing" xml:space="preserve"><value>argument missing, perhaps you forgot it?</value></data>
   <data name="Path" xml:space="preserve"><value>path</value></data>
   <data name="MainVersion" xml:space="preserve"><value>You are using CWAN version {0}</value></data>
+  <data name="MainLockOpenWindow" xml:space="preserve"><value>Open this game in CWAN's window: it asks you what to do.</value></data>
   <data name="MainUnknownCommand" xml:space="preserve"><value>Unknown command, try --help</value></data>
   <data name="MainMissingInstance" xml:space="preserve"><value>I don't know where a game instance is installed.
 Use 'cwan instance help' for assistance in setting this.</value></data>

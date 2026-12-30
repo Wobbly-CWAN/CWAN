@@ -168,9 +168,6 @@
   <data name="OK" xml:space="preserve">
     <value>Oké</value>
   </data>
-  <data name="Force" xml:space="preserve">
-    <value>Forceer</value>
-  </data>
   <data name="Tab" xml:space="preserve">
     <value>Tab</value>
   </data>

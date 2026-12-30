@@ -165,11 +165,9 @@ namespace CKAN.CmdLine
                 log.Info("CKAN exiting.");
                 return printMissingInstanceError(user);
             }
-            catch (RegistryInUseKraken kraken) when (IsInPlaceLock(kraken))
+            catch (RegistryInUseKraken kraken)
             {
-                // CWAN fork
-                user.RaiseError("{0}", kraken.Message);
-                return Exit.ERROR;
+                return LockError(user, kraken);
             }
 
             Options cmdline;
@@ -297,16 +295,30 @@ namespace CKAN.CmdLine
             {
                 return printMissingInstanceError(user);
             }
-            catch (RegistryInUseKraken kraken) when (IsInPlaceLock(kraken))
+            catch (RegistryInUseKraken kraken)
             {
-                // CWAN fork
-                user.RaiseError("{0}", kraken.Message);
-                return Exit.ERROR;
+                return LockError(user, kraken);
             }
             finally
             {
                 RegistryManager.DisposeAll();
             }
+        }
+
+        /// <summary>CWAN fork: the game is locked: one plain message and no stack trace</summary>
+        private static int LockError(IUser user, RegistryInUseKraken kraken)
+        {
+            var text = kraken.Message;
+            if (!IsInPlaceLock(kraken))
+            {
+                text = LockTexts.Text(kraken);
+                if (kraken.State == LockState.Unknown && kraken.Why != LockWhy.NoWrite)
+                {
+                    text += "\n" + Properties.Resources.MainLockOpenWindow;
+                }
+            }
+            user.RaiseError("{0}", text);
+            return Exit.ERROR;
         }
 
         /// <summary>CWAN fork: the lock of a game modded in place, CWAN/registry.locked</summary>

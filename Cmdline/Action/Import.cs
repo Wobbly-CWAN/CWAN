@@ -75,6 +75,11 @@ namespace CKAN.CmdLine
                 }
                 return Exit.ERROR;
             }
+            // CWAN fork: a locked game is said by the caller
+            catch (RegistryInUseKraken)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 user.RaiseError(Properties.Resources.ImportError, ex.Message);

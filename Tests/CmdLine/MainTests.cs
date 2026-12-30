@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 
 using NUnit.Framework;
@@ -67,6 +68,65 @@ namespace Tests.CmdLine
                 CollectionAssert.AreEquivalent(new string[] { "MakingHistory-DLC" },
                                                regMgr.registry.InstalledDlc.Keys);
             }
+        }
+
+        // CWAN fork: every command that opens a game's registry, while another CWAN has it
+        [TestCase("list"),
+         TestCase("show", "x"),
+         TestCase("search", "x"),
+         TestCase("available"),
+         TestCase("scan"),
+         TestCase("install", "x"),
+         TestCase("remove", "x"),
+         TestCase("upgrade", "--all"),
+         TestCase("import", "f.zip"),
+         TestCase("repo", "list"),
+         TestCase("mark", "auto", "x"),
+         TestCase("repair", "registry")]
+        public void Execute_GameHeld_SaysSo(params string[] args)
+        {
+            var user = new CapturingUser(false, q => true, (msg, objs) => 0);
+            using (var inst    = new DisposableKSP())
+            using (var config  = new FakeConfiguration(inst.KSP, inst.KSP.Name))
+            using (var manager = new GameInstanceManager(user, config))
+            using (var dir     = new TemporaryDirectory(Path.Combine(Path.GetTempPath(),
+                                                                     Path.GetRandomFileName())))
+            {
+                if (args[0] == "import")
+                {
+                    var file = Path.Combine(dir, args[1]);
+                    File.WriteAllText(file, "");
+                    args = new string[] { args[0], file };
+                }
+                RegistryManager.DisposeAll();
+                Directory.CreateDirectory(inst.KSP.CkanDir);
+                var path = Path.Combine(inst.KSP.CkanDir, "registry.locked");
+
+                // Held
+                using (var held = RegistryLock.Acquire(path))
+                {
+                    AssertSaid(manager, user, args, "CWAN is already open");
+                }
+
+                // A living program's number, as cwan.10 and older leave it
+                user.RaisedErrors.Clear();
+                File.WriteAllText(path, Process.GetCurrentProcess().Id.ToString());
+                AssertSaid(manager, user, args, "CWAN can't tell");
+                StringAssert.EndsWith("Open this game in CWAN's window: it asks you what to do.",
+                                      user.RaisedErrors[0]);
+                FileAssert.Exists(path);
+            }
+        }
+
+        private static void AssertSaid(GameInstanceManager manager, CapturingUser user,
+                                       string[] args, string start)
+        {
+            var exit = MainClass.Execute(manager, new CommonOptions(), args, user);
+
+            Assert.AreEqual(Exit.ERROR, exit);
+            Assert.AreEqual(1, user.RaisedErrors.Count, string.Join(" | ", user.RaisedErrors));
+            StringAssert.StartsWith(start, user.RaisedErrors[0]);
+            StringAssert.DoesNotContain("delete", user.RaisedErrors[0]);
         }
 
         [Test]

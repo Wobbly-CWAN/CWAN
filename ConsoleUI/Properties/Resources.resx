@@ -134,7 +134,9 @@
   <data name="Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="No" xml:space="preserve"><value>No</value></data>
   <data name="OK" xml:space="preserve"><value>OK</value></data>
-  <data name="Force" xml:space="preserve"><value>Force</value></data>
+  <data name="LockOpenAnyway" xml:space="preserve"><value>Open anyway</value></data>
+  <data name="LockCantBreak" xml:space="preserve"><value>The lock can't be removed:
+{0}</value></data>
   <data name="Tab" xml:space="preserve"><value>Tab</value></data>
   <data name="Enter" xml:space="preserve"><value>Enter</value></data>
   <data name="Esc" xml:space="preserve"><value>Esc</value></data>

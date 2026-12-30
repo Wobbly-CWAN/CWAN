@@ -222,6 +222,36 @@ namespace CKAN.ConsoleUI {
         protected override string MenuTip()
             => Properties.Resources.Sort;
 
+        /// <summary>CWAN fork: the game is locked; never removes a lock that is held</summary>
+        /// <param name="k">What is known about the lock</param>
+        /// <param name="ask">Text and the second button, beside "Go back"; true if that is pressed</param>
+        /// <param name="say">Shows a message</param>
+        /// <returns>true to try again</returns>
+        internal static bool LockAnswer(RegistryInUseKraken        k,
+                                        Func<string, string, bool> ask,
+                                        Action<string>             say)
+        {
+            if (k.State != LockState.Unknown || k.Why == LockWhy.NoWrite)
+            {
+                return ask(LockTexts.Text(k), Properties.Resources.InPlaceTryAgain);
+            }
+            if (!ask(LockTexts.Text(k), Properties.Resources.LockOpenAnyway))
+            {
+                return false;
+            }
+            try
+            {
+                RegistryLock.Break(k.lockfilePath);
+                return true;
+            }
+            catch (Exception exc) when (exc is IOException || exc is UnauthorizedAccessException)
+            {
+                say(string.Format(Properties.Resources.LockCantBreak,
+                                  Platform.FormatPath(k.lockfilePath)));
+                return false;
+            }
+        }
+
         /// <summary>
         /// Try to load the registry of an instance
         /// </summary>
@@ -284,20 +314,27 @@ namespace CKAN.ConsoleUI {
 
                 } catch (RegistryInUseKraken k) {
 
-                    ConsoleMessageDialog md = new ConsoleMessageDialog(
-                        theme,
-                        k.Message,
-                        new List<string>() {
-                            Properties.Resources.Cancel,
-                            Properties.Resources.Force
-                        }
-                    );
-                    if (md.Run() == 1) {
-                        // Delete it
-                        File.Delete(k.lockfilePath);
-                        retry = true;
-                    } else {
-                        // User cancelled, return failure
+                    // CWAN fork: the window's rules: no forcing a lock that is held
+                    retry = LockAnswer(k,
+                        (text, button) => {
+                            var md = new ConsoleMessageDialog(
+                                theme,
+                                text,
+                                new List<string>() { Properties.Resources.InPlaceGoBack, button }
+                            );
+                            md.AddBinding(Keys.Escape, sender =>
+                            {
+                                md.PressButton(0);
+                                return false;
+                            });
+                            return md.Run() == 1;
+                        },
+                        text => new ConsoleMessageDialog(
+                            theme,
+                            text,
+                            new List<string>() { Properties.Resources.OK }
+                        ).Run());
+                    if (!retry) {
                         return false;
                     }
 
