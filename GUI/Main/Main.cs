@@ -121,6 +121,7 @@ namespace CKAN.GUI
             AddRemoveAllModsMenuItem();
             MainMenu.ScaleFonts();
             StatusLabel.ScaleFonts();
+            howToLink = new DoneLink(statusStrip1, StatusLabel);
             StatusInstanceLabel.ScaleFonts();
             StatusProgress.ScaleFonts();
             minimizedContextMenuStrip.ScaleFonts();
@@ -871,6 +872,7 @@ namespace CKAN.GUI
                 if (dialog.ShowGameCommandLineOptionsDialog(this, configuration.CommandLines, defaults) == DialogResult.OK)
                 {
                     configuration.CommandLines = dialog.Results;
+                    ManageMods.UpdatePlayTip();
                 }
             }
         }
@@ -1195,6 +1197,18 @@ namespace CKAN.GUI
             StatusLabel.ToolTipText = StatusLabel.Text = message;
         }
 
+        private void ShowHowToLink()
+        {
+            if (doneHowTo is string ident && ManageMods.ModFor(ident) is GUIMod mod)
+            {
+                doneHowTo = null;
+                howToLink?.Put(() => ShowModDetails(mod));
+            }
+        }
+
+        // CWAN fork
+        private DoneLink? howToLink;
+
         private void ManageMods_ClearStatusBar()
         {
             StatusLabel.ToolTipText = StatusLabel.Text = "";
@@ -1430,6 +1444,7 @@ namespace CKAN.GUI
                             {
                                 doneLine = null;
                                 ManageMods_SetStatusBar(line);
+                                ShowHowToLink();
                             }
                             break;
                     }

@@ -217,6 +217,8 @@ namespace CKAN.GUI
         public string Abbrevation { get; private set; }
 
         public string SearchableName { get; private set; }
+        /// <summary>CWAN fork</summary>
+        public string[] SearchableKeywords { get; private set; }
         /// <summary>CWAN fork: the edition of the game the entry is for, if it says</summary>
         public ModEdition? Edition { get; private set; }
         /// <summary>CWAN fork: the instance has the other edition</summary>
@@ -425,6 +427,9 @@ namespace CKAN.GUI
             // Get the Searchables.
             SearchableName        = mod.SearchableName;
             SearchableAbstract    = mod.SearchableAbstract;
+            SearchableKeywords    = mod.keywords?.Select(k => CkanModule.nonAlphaNumsAnyLanguage.Replace(k, ""))
+                                                .ToArray()
+                                    ?? Array.Empty<string>();
             SearchableDescription = mod.SearchableDescription;
             SearchableAuthors     = mod.SearchableAuthors;
 

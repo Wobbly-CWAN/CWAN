@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Drawing;
 using System.Collections.Generic;
@@ -14,6 +14,7 @@ using log4net;
 using CKAN.Configuration;
 using CKAN.IO;
 using CKAN.Extensions;
+using CKAN.Instances;
 using CKAN.Versioning;
 using CKAN.GUI.Attributes;
 
@@ -811,46 +812,82 @@ namespace CKAN.GUI
         {
             if (guiConfig != null)
             {
-                var cmdLines = guiConfig.CommandLines;
-                // CWAN fork: the play time notes tell lines apart only beside a Steam line
-                var choice = cmdLines.Any(SteamLibrary.IsSteamCmdLine);
                 PlayMenu.Items.Clear();
                 PlayMenu.Items.AddRange(
-                    cmdLines.Select(cmdLine => (ToolStripItem)
-                                               new ToolStripMenuItem(CmdLineLabel(cmdLine), null,
-                                                                     LaunchGameToolStripMenuItem_Click)
-                                               {
-                                                   Tag = cmdLine,
-                                                   ShortcutKeyDisplayString = CmdLineHelp(cmdLine, choice),
-                                                   ToolTipText = cmdLine,
-                                               })
-                            .Append(CommandLinesToolStripSeparator)
-                            .Append(EditCommandLinesToolStripMenuItem)
-                            .ToArray());
+                    PlayItems(manager?.CurrentInstance, guiConfig.CommandLines,
+                              manager?.SteamLibrary.Games.Length > 0,
+                              LaunchGameToolStripMenuItem_Click, url => OpenSteam(url))
+                        .Append(CommandLinesToolStripSeparator)
+                        .Append(EditCommandLinesToolStripMenuItem)
+                        .ToArray());
             }
         }
 
-        /// <summary>
-        /// Show which edition a command line starts, as Steam names them
-        /// </summary>
-        private static string CmdLineLabel(string cmdLine)
-            => manager?.CurrentInstance?.Game is Games.WobblyLife.WobblyLife
-                   // CWAN fork: an exe alone says nothing a player needs, so only the edition
-                   ? Games.WobblyLife.WobblyLife.PlainEdition(cmdLine) is string plain
-                         ? string.Format(Properties.Resources.ManageModsPlayEdition, plain)
-                   : Games.WobblyLife.WobblyLife.EditionName(cmdLine) is string edition
-                         ? $"{edition}: {cmdLine}"
-                         : cmdLine
-                   : cmdLine;
+        /// <summary>Opens Steam's addresses; tests replace it</summary>
+        internal Func<string, bool> OpenSteam = url => Utilities.ProcessStartURL(url);
 
-        private static string CmdLineHelp(string cmdLine, bool choice)
-            => !choice ? ""
-               : manager?.SteamLibrary.Games.Length > 0
-                ? SteamLibrary.IsSteamCmdLine(cmdLine)
-                    ? Properties.Resources.ManageModsSteamPlayTimeYesTooltip
-                    : Properties.Resources.ManageModsSteamPlayTimeNoTooltip
-                : ""
-            ?? "";
+        /// <summary>
+        /// CWAN fork: the ways to start the game, over "Edit command lines". The first one
+        /// is what Play starts, and has the tick.
+        /// </summary>
+        internal static IEnumerable<ToolStripItem> PlayItems(GameInstance?         inst,
+                                                             IReadOnlyList<string> cmdLines,
+                                                             bool                  hasSteamGames,
+                                                             EventHandler          play,
+                                                             Func<string, bool>    openSteam)
+        {
+            // CWAN fork: the play time notes tell lines apart only beside a Steam line
+            var choice = cmdLines.Any(SteamLibrary.IsSteamCmdLine) && hasSteamGames;
+            var wobbly = inst?.Game is Games.WobblyLife.WobblyLife;
+            foreach (var (cmdLine, i) in cmdLines.Select((c, i) => (c, i)))
+            {
+                var steam = choice && SteamLibrary.IsSteamCmdLine(cmdLine);
+                yield return new ToolStripMenuItem(CmdLineLabel(wobbly, cmdLine), null, play)
+                {
+                    Tag     = cmdLine,
+                    Checked = i == 0,
+                    ShortcutKeyDisplayString = steam ? Properties.Resources.ManageModsSteamPlayTimeYesTooltip : "",
+                    ToolTipText = choice && !steam
+                        ? cmdLine + Environment.NewLine + Properties.Resources.ManageModsPlayNoPlayTime
+                        : cmdLine,
+                };
+            }
+            // The Xbox app's game is the normal game itself, and a base game starts as it is
+            if (wobbly && inst != null
+                && CopyMetadata.LoadActive(inst.GameDir) is { InPlace: false, SourceKind: GameSourceKind.Steam }
+                && inst.Game is Games.WobblyLife.WobblyLife game)
+            {
+                yield return new ToolStripSeparator();
+                yield return new ToolStripMenuItem(Properties.Resources.ManageModsPlayWithoutMods, null,
+                                                   (sender, e) => openSteam($"steam://rungameid/{game.SteamAppId}"))
+                {
+                    Name = "PlayWithoutMods",
+                };
+            }
+        }
+
+        /// <summary>What the Play button's tooltip says, empty if the edition isn't known</summary>
+        internal static string PlayTip(GameInstance? inst, IEnumerable<string>? cmdLines)
+            => inst?.Game is Games.WobblyLife.WobblyLife
+               && cmdLines?.FirstOrDefault() is string first
+               && Games.WobblyLife.WobblyLife.EditionName(first) is string edition
+                   ? string.Format(Properties.Resources.ManageModsPlayTip, edition)
+                   : "";
+
+        /// <summary>
+        /// Show which edition a command line starts, as Steam names them, and who can join
+        /// </summary>
+        private static string CmdLineLabel(bool wobbly, string cmdLine)
+            => !wobbly ? cmdLine
+               : Games.WobblyLife.WobblyLife.PlainEdition(cmdLine) switch
+                 {
+                     // CWAN fork: an exe alone says nothing a player needs, so only the edition
+                     "Crossplay"      => Properties.Resources.ManageModsPlayCrossplay,
+                     "Steam Workshop" => Properties.Resources.ManageModsPlaySteam,
+                     _ => Games.WobblyLife.WobblyLife.EditionName(cmdLine) is string edition
+                              ? $"{edition}: {cmdLine}"
+                              : cmdLine,
+                 };
 
         private void LaunchGameToolStripMenuItem_Click(object? sender, EventArgs? e)
         {
@@ -2207,6 +2244,12 @@ namespace CKAN.GUI
 
         private int CompareRows(DataGridViewRow a, DataGridViewRow b)
         {
+            // CWAN fork: matches in the name come first
+            if (MainModList != null && a.Tag is GUIMod first && b.Tag is GUIMod second
+                && MainModList.NameRank(first).CompareTo(MainModList.NameRank(second)) is not 0 and var rank)
+            {
+                return rank;
+            }
             foreach (var (col, desc) in SortColumnsAndDescending)
             {
                 if (CompareColumn(a, b, col) is not 0 and var val)
@@ -2617,7 +2660,23 @@ namespace CKAN.GUI
                 ClearList();
             }
             SetPlayButtonActiveInactive(false);
+            UpdatePlayTip();
         }
+
+        /// <summary>CWAN fork: the Play button says what it starts</summary>
+        public void UpdatePlayTip()
+        {
+            var tip = PlayTip(manager?.CurrentInstance, guiConfig?.CommandLines);
+            ToolTip.SetToolTip(PlayButton, tip);
+            PlayButton.AccessibleDescription = tip;
+        }
+
+        /// <summary>CWAN fork: the list's mod of that identifier, if any</summary>
+        internal GUIMod? ModFor(string identifier)
+            => MainModList != null
+               && MainModList.full_list_of_mod_rows.TryGetValue(identifier, out DataGridViewRow? row)
+                   ? row.Tag as GUIMod
+                   : null;
 
         public HashSet<ModChange> ComputeUserChangeSet()
             => currentInstance == null

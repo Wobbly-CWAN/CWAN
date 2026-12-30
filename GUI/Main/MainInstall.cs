@@ -549,6 +549,16 @@ namespace CKAN.GUI
         /// </summary>
         private string? doneLine;
 
+        /// <summary>CWAN fork: the mod whose "How to use it" that line links to</summary>
+        private string? doneHowTo;
+
+        /// <summary>The first mod installed that says how to use it, or null</summary>
+        internal static string? HowToTarget(IEnumerable<ModChange> done)
+            => done.FirstOrDefault(ch => ch.ChangeType == GUIModChangeType.Install
+                                         && !IsLibrary(ch.Mod)
+                                         && ch.Mod.howto is { Count: > 0 })
+                   ?.Mod.identifier;
+
         /// <param name="done">What was changed</param>
         /// <param name="left">Installed mods that aren't libraries, counted after the change</param>
         internal static string DoneText(IReadOnlyCollection<ModChange> done, int left)
@@ -712,6 +722,9 @@ namespace CKAN.GUI
                                             : RegistryManager.Instance(CurrentInstance, repoData)
                                                              .registry.InstalledModules
                                                              .Count(im => !IsLibrary(im.Module)));
+                    doneHowTo = doneLine == Properties.Resources.MainInstallSuccess
+                                    ? HowToTarget(done)
+                                    : null;
                     currentUser.RaiseMessage(doneLine);
                     if (success)
                     {

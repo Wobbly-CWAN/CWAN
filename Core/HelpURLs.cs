@@ -8,11 +8,11 @@ namespace CKAN
         #region CKAN documentation
 
         /// <summary>
-        /// CWAN fork: all help is the README's Help section. This is the one place to change.
+        /// CWAN fork: all help but the user guide is the README's Help section.
         /// </summary>
         public const string Help = "https://github.com/Wobbly-CWAN/CWAN#help";
 
-        public const string UserGuide = Help;
+        public const string UserGuide = "https://wobbly-cwan.github.io/install/";
         public const string ManageInstances = Help;
         public const string CompatibleGameVersions = Help;
         public const string ModPacks = Help;

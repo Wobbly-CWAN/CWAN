@@ -558,13 +558,31 @@ namespace CKAN.GUI
                 && MatchesUpgradeable(mod)
                 && MatchesReplaceable(mod);
 
+        // CWAN fork: the plain search looks in the description and the keywords too
         private bool MatchesName(GUIMod mod)
             => string.IsNullOrWhiteSpace(Name)
                 || ShouldNegateTerm(Name, out string subName) ^ (
-                    mod.Abbrevation.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1
-                    || mod.SearchableName.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1
-                    || mod.SearchableIdentifier.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1
-                    || mod.SearchableEdition.IndexOf(subName, StringComparison.InvariantCultureIgnoreCase) != -1);
+                    InName(mod, subName)
+                    || Contains(mod.SearchableAbstract, subName)
+                    || Contains(mod.SearchableDescription, subName)
+                    || mod.SearchableKeywords.Any(k => Contains(k, subName)));
+
+        /// <summary>CWAN fork: whether there is a plain term, which names can be ranked by</summary>
+        public bool HasNameTerm
+            => !string.IsNullOrWhiteSpace(Name) && !ShouldNegateTerm(Name, out _);
+
+        /// <summary>CWAN fork: found by the name itself, such mods come first</summary>
+        public bool FoundByName(GUIMod mod)
+            => HasNameTerm && InName(mod, Name);
+
+        private static bool InName(GUIMod mod, string term)
+            => Contains(mod.Abbrevation, term)
+               || Contains(mod.SearchableName, term)
+               || Contains(mod.SearchableIdentifier, term)
+               || Contains(mod.SearchableEdition, term);
+
+        private static bool Contains(string text, string term)
+            => text.IndexOf(term, StringComparison.InvariantCultureIgnoreCase) != -1;
 
         private bool MatchesAuthors(GUIMod mod)
             => Authors.Count < 1

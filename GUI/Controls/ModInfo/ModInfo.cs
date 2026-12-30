@@ -41,6 +41,7 @@ namespace CKAN.GUI
             // CWAN fork (D47)
             InitScreenshotStrip();
             InitWhatsNew();
+            InitHowTo();
         }
 
         /// <summary>
@@ -98,6 +99,7 @@ namespace CKAN.GUI
                     // CWAN fork (D47)
                     UpdateScreenshots(value);
                     UpdateWhatsNew(value);
+                    UpdateHowTo(value);
                 }
             }
             get => selectedModule;
@@ -134,7 +136,7 @@ namespace CKAN.GUI
             var s    = IsHandleCreated ? Util.ScaleOf(this) * Util.TextScaleFactor : 1;
             var cell = ModInfoTable.Width - ModInfoTable.Padding.Horizontal;
             foreach (var c in new Control[] { MetadataModuleAbstractLabel, MetadataModuleDescriptionTextBox,
-                                              WhatsNewLabel })
+                                              WhatsNewLabel, HowTo })
             {
                 var m     = c.Margin;
                 var extra = Math.Max(0, cell - (2 * m.Left) - (int)Math.Round(900 * s));
@@ -280,8 +282,12 @@ namespace CKAN.GUI
 
             // The rows above depend on how the abstract wraps
             ModInfoTable.PerformLayout();
+            if (HowTo.Fit())
+            {
+                ModInfoTable.PerformLayout();
+            }
             var news = NewsHeight;
-            var room = ClientSize.Height - ModInfoTable.GetRowHeights().Take(3).Sum()
+            var room = ClientSize.Height - ModInfoTable.GetRowHeights().Take(4).Sum()
                                          - box.Margin.Vertical;
             var full = TextBoxStringHeight(box);
             // All of a delisting notice, or the first lines of an ordinary description
@@ -294,7 +300,7 @@ namespace CKAN.GUI
             {
                 tabsGood  = Math.Max(tabsGood, TabNeed());
                 // CWAN fork: the page scrolls rather than squeeze the tabs or drop its pictures
-                var top   = ModInfoTable.GetRowHeights().Take(3).Sum() + box.Margin.Vertical;
+                var top   = ModInfoTable.GetRowHeights().Take(4).Sum() + box.Margin.Vertical;
                 strip     = stripWanted;
                 pageNeed  = top + least + news + (strip ? StripHeight : 0) + tabsGood;
                 room      = Math.Max(ClientSize.Height, pageNeed) - top;

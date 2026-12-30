@@ -455,6 +455,15 @@ namespace CKAN.GUI
             => full_list_of_mod_rows.Values.Any(row => ((row.Tag as GUIMod)?.IsInstalled ?? false)
                                                        && row.Visible);
 
+        /// <summary>
+        /// CWAN fork: 0 for what a search finds by its name, 1 for what it finds in the
+        /// other texts, and 0 for all without a plain search
+        /// </summary>
+        public int NameRank(GUIMod mod)
+            => mergedSearches.Any(s => s.HasNameTerm) && !mergedSearches.Any(s => s.FoundByName(mod))
+                   ? 1
+                   : 0;
+
         public bool IsVisible(GUIMod mod, GameInstance instance, Registry registry)
             => mergedSearches.IsEmptyOrAny(s => s.Matches(mod))
                && !HiddenByTagsOrLabels(mod, instance, registry);

@@ -1177,14 +1177,20 @@ namespace Tests.GUI
                                               exes.Select(item => item.ToolTipText));
 
                     window.configuration.CommandLines.Add("steam://rungameid/1211020");
+                    var beside = Lines();
                     CollectionAssert.AreEqual(
                         new string[]
                         {
-                            CKAN.GUI.Properties.Resources.ManageModsSteamPlayTimeNoTooltip,
-                            CKAN.GUI.Properties.Resources.ManageModsSteamPlayTimeNoTooltip,
+                            "",
+                            "",
                             CKAN.GUI.Properties.Resources.ManageModsSteamPlayTimeYesTooltip,
                         },
-                        Lines().Select(item => item.ShortcutKeyDisplayString));
+                        beside.Select(item => item.ShortcutKeyDisplayString));
+                    foreach (var item in beside.Take(2))
+                    {
+                        StringAssert.EndsWith(CKAN.GUI.Properties.Resources.ManageModsPlayNoPlayTime,
+                                              item.ToolTipText);
+                    }
                 });
             }
         }
