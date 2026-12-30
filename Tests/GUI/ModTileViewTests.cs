@@ -529,6 +529,149 @@ namespace Tests.GUI
             });
         }
 
+        // CWAN fork: the tiles for a screen reader
+        [Test]
+        [Category("Display")]
+        public void Access_ChildPerTile()
+        {
+            WithView(5, (view, form) =>
+            {
+                var list = view.AccessibilityObject;
+                Assert.AreEqual(5, list.GetChildCount());
+                for (var i = 0; i < 5; ++i)
+                {
+                    var tile = list.GetChild(i)!;
+                    var mod  = view.InfoSource!(ModAt(view, i));
+                    Assert.AreEqual(AccessibleRole.ListItem, tile.Role);
+                    Assert.AreEqual(mod.AccessibleName, tile.Name);
+                }
+                Assert.IsNull(list.GetChild(5));
+                Assert.IsNull(list.GetChild(-1));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Access_Bounds_MatchTheTile()
+        {
+            WithView(60, (view, form) =>
+            {
+                var list = view.AccessibilityObject;
+                Assert.AreEqual(view.RectangleToScreen(view.PartBounds(1, TilePart.Tile)),
+                                list.GetChild(1)!.Bounds);
+                var last = list.GetChild(59)!;
+                Assert.IsTrue(last.State.HasFlag(AccessibleStates.Offscreen));
+                view.EnsureVisible(59);
+                Assert.IsFalse(last.State.HasFlag(AccessibleStates.Offscreen));
+                Assert.AreEqual(view.RectangleToScreen(view.PartBounds(59, TilePart.Tile)), last.Bounds);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Access_StateFollowsCurrent()
+        {
+            WithView(5, (view, form) =>
+            {
+                var list = view.AccessibilityObject;
+                Assert.IsNull(list.GetSelected());
+                foreach (var current in new int[] { 2, 3 })
+                {
+                    view.Current = current;
+                    for (var i = 0; i < 5; ++i)
+                    {
+                        Assert.AreEqual(i == current,
+                                        list.GetChild(i)!.State.HasFlag(AccessibleStates.Selected));
+                    }
+                    Assert.AreSame(list.GetChild(current), list.GetSelected());
+                }
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Access_DefaultAction_NeverRemoves()
+        {
+            WithView(3, (view, form) =>
+            {
+                var clicks = new List<TileButton>();
+                view.ButtonClicked += (mod, button) => clicks.Add(button);
+                var now = 0L;
+                view.Clock = () => now += 10000;
+
+                foreach (var installed in new bool[] { false, true })
+                {
+                    Offer(view, installed, false);
+                    var tile = view.AccessibilityObject.GetChild(0)!;
+                    Assert.AreEqual(installed ? CKAN.GUI.Properties.Resources.ManageModsDetailsButton
+                                              : CKAN.GUI.Properties.Resources.ModDetailsInstall,
+                                    tile.DefaultAction);
+                    tile.DoDefaultAction();
+                    Application.DoEvents();
+                }
+
+                CollectionAssert.AreEqual(new TileButton[] { TileButton.Install, TileButton.Details },
+                                          clicks);
+                Assert.AreEqual(0, view.Current);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Access_HitTest()
+        {
+            WithView(5, (view, form) =>
+            {
+                var list  = view.AccessibilityObject;
+                var tile  = view.PointToScreen(Middle(view.PartBounds(2, TilePart.Tile)));
+                var strip = view.PointToScreen(new Point(view.ClientSize.Width - 2, 40));
+                Assert.AreSame(list.GetChild(2), list.HitTest(tile.X, tile.Y));
+                Assert.AreSame(list, list.HitTest(strip.X, strip.Y));
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Access_OldObject_AfterNewList()
+        {
+            WithView(5, (view, form) =>
+            {
+                var clicks = new List<TileButton>();
+                view.ButtonClicked += (mod, button) => clicks.Add(button);
+                var old = view.AccessibilityObject.GetChild(4)!;
+
+                view.SetItems(new GUIMod[] { ModAt(view, 0) });
+
+                Assert.IsNull(old.Name);
+                Assert.DoesNotThrow(() => old.DoDefaultAction());
+                Application.DoEvents();
+                Assert.IsEmpty(clicks);
+            });
+        }
+
+        [Test]
+        [Category("Display")]
+        public void Access_SameList_KeepsObjects()
+        {
+            WithView(5, (view, form) =>
+            {
+                var tile = view.AccessibilityObject.GetChild(1);
+                Assert.IsNotNull(tile);
+
+                view.SetItems(Enumerable.Range(0, 5).Select(i => ModAt(view, i)).ToArray());
+
+                Assert.AreSame(tile, view.AccessibilityObject.GetChild(1));
+            });
+        }
+
+        private static GUIMod ModAt(ModTileView view, int index)
+        {
+            view.Current = index;
+            var mod = view.CurrentMod!;
+            view.Current = -1;
+            return mod;
+        }
+
         private static void WithButtons(int count, bool installed,
                                         Action<ModTileView, List<TileButton>> test)
         {

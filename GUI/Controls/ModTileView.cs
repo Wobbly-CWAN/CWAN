@@ -34,7 +34,7 @@ namespace CKAN.GUI
     #if NET5_0_OR_GREATER
     [SupportedOSPlatform("windows")]
     #endif
-    internal class ModTileView : Control
+    internal partial class ModTileView : Control
     {
         public ModTileView()
         {
@@ -135,12 +135,17 @@ namespace CKAN.GUI
                 hotPart = TilePart.None;
                 pressed = new TileHit(-1, TilePart.None);
                 SetTip("");
+                tileAccess = new TileAccess?[0];
             }
             if (current >= items.Count)
             {
                 current = -1;
             }
             Relayout();
+            if (!same)
+            {
+                Say(AccessibleEvents.Reorder, -1);
+            }
         }
 
         public int ItemCount => items.Count;
@@ -158,6 +163,7 @@ namespace CKAN.GUI
                     InvalidateTile(current);
                     current = index;
                     InvalidateTile(current);
+                    SayCurrent();
                 }
             }
         }
@@ -994,6 +1000,8 @@ namespace CKAN.GUI
         {
             base.OnGotFocus(e);
             InvalidateTile(current);
+            // Windows has just announced the control itself, so the tile comes second
+            SayCurrent();
         }
 
         protected override void OnLostFocus(EventArgs e)

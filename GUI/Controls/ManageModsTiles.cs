@@ -90,7 +90,7 @@ namespace CKAN.GUI
                     }
                     break;
             }
-            TileView.Invalidate();
+            TileView.InfoChanged();
         }
 
         private void GridMoved(object? sender, EventArgs e)
@@ -240,7 +240,7 @@ namespace CKAN.GUI
                     }
                 }
             }
-            TileView.Invalidate();
+            TileView.InfoChanged();
         }
 
         /// <summary>What a mod's tile says, worked out when it's painted</summary>
