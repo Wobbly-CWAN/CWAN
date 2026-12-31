@@ -26,11 +26,15 @@ namespace CKAN.GUI
     public class MakeCopyDialog : Form
     {
         public MakeCopyDialog(GameInstanceManager manager, GameSource source,
-                              Func<string, long?>? freeBytes = null)
+                              Func<string, long?>? freeBytes = null,
+                              Func<IReadOnlyList<SteamDepotBuild>>? olderVersions = null)
         {
             this.manager   = manager;
             this.source    = source;
             this.freeBytes = freeBytes ?? CopyLocation.FreeBytes;
+            this.olderVersions = olderVersions
+                                 ?? (() => SteamDepots.Offered(SteamDepots.Load(source.Game, null),
+                                                               source.Game));
             tell           = ErrorBox;
             size           = GameInstanceManager.CopySize(source);
             copyFolder     = CopyLocation.DefaultFolder(source, size);
@@ -195,6 +199,7 @@ namespace CKAN.GUI
             options.Controls.Add(versionLabel, 0, 0);
             versionBox = new ComboBox()
             {
+                Name           = "Version",
                 AccessibleName = Properties.Resources.MakeCopyDialogVersion.TrimEnd(':'),
                 DropDownStyle  = ComboBoxStyle.DropDownList,
                 Dock           = DockStyle.Fill,
@@ -451,7 +456,7 @@ namespace CKAN.GUI
             IReadOnlyList<SteamDepotBuild> builds;
             try
             {
-                builds = await Task.Run(() => SteamDepots.Offered(SteamDepots.Load(source.Game, null), source.Game));
+                builds = await Task.Run(olderVersions);
             }
             catch
             {
@@ -689,6 +694,7 @@ namespace CKAN.GUI
         private readonly Button              optionsButton;
         private readonly TableLayoutPanel    options;
         private readonly Func<string, long?> freeBytes;
+        private readonly Func<IReadOnlyList<SteamDepotBuild>> olderVersions;
         private readonly bool                hasShortcuts;
         private readonly Label               versionLabel;
         private readonly ComboBox            versionBox;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 
 using NUnit.Framework;
@@ -372,15 +373,36 @@ namespace Tests.Core.Instances
         [Test]
         public void WholeRound_TheSteamWorldsAreOnlyRead()
         {
-            Put("2", "two", Date);
+            var save = Path.Combine(userData, "Save");
+            // Folder dates long past, so that anything made or removed in one of them
+            // moves its date by days
+            void Age()
+            {
+                foreach (var dir in Directory.GetDirectories(save, "*", SearchOption.AllDirectories)
+                                             .OrderByDescending(d => d.Length)
+                                             .Append(save))
+                {
+                    Directory.SetLastWriteTimeUtc(dir, Date.AddYears(-1));
+                }
+            }
+            // Dates and attributes are asked for by path: those in a folder's listing
+            // can be behind on Windows
             string Seen()
             {
-                var save = new DirectoryInfo(Path.Combine(userData, "Save"));
-                return string.Join("\n", save.EnumerateFileSystemInfos("*", SearchOption.AllDirectories)
-                                             .Select(f => $"{f.FullName}|{f.LastWriteTimeUtc.Ticks}|{f.Attributes}")
-                                             .OrderBy(s => s))
-                       + save.LastWriteTimeUtc.Ticks;
+                using (var sha = SHA256.Create())
+                {
+                    return string.Join("\n", Directory.GetFileSystemEntries(save, "*", SearchOption.AllDirectories)
+                                                      .Append(save)
+                                                      .OrderBy(p => p, StringComparer.Ordinal)
+                                                      .Select(p => Directory.Exists(p)
+                                                          ? $"{p}|{Directory.GetLastWriteTimeUtc(p).Ticks}|{File.GetAttributes(p)}"
+                                                          : $"{p}|{File.GetLastWriteTimeUtc(p).Ticks}|{File.GetAttributes(p)}"
+                                                            + $"|{new FileInfo(p).Length}"
+                                                            + $"|{Convert.ToBase64String(sha.ComputeHash(File.ReadAllBytes(p)))}"));
+                }
             }
+            Put("2", "two", Date);
+            Age();
             var seen = Seen();
 
             Play();
@@ -390,6 +412,7 @@ namespace Tests.Core.Instances
             Assert.AreEqual(seen, Seen());
 
             Put("1", "an old world", Date.AddDays(-1));
+            Age();
             seen = Seen();
             Play();
             Assert.IsTrue(SteamWorldsWatch.Claim(AfterExit()!));

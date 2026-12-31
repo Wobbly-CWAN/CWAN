@@ -1,8 +1,10 @@
 #if NETFRAMEWORK || WINDOWS
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -40,10 +42,15 @@ namespace Tests.GUI
         [TearDown]
         public void TearDown() => steam.Dispose();
 
-        private MakeCopyDialog Dialog(long free = Plenty)
+        // Never the list from the network: it would come in at any moment
+        private static IReadOnlyList<SteamDepotBuild> NoOlderVersions()
+            => Array.Empty<SteamDepotBuild>();
+
+        private MakeCopyDialog Dialog(long free = Plenty,
+                                      Func<IReadOnlyList<SteamDepotBuild>>? olderVersions = null)
         {
             var dialog = new MakeCopyDialog(steam.Manager, steam.Manager.FindSources().Single(),
-                                            dir => free);
+                                            dir => free, olderVersions ?? NoOlderVersions);
             dialog.Show();
             Application.DoEvents();
             return dialog;
@@ -202,6 +209,66 @@ namespace Tests.GUI
 
                 Assert.IsTrue(dialog.OptionsOpen);
             }
+        }
+
+        [Test]
+        public void OlderVersionListed_ItsBoxComesBeforeTheName()
+        {
+            var older    = new SteamDepotBuild[] { new SteamDepotBuild() { Version = "1.0.0.0" } };
+            var previous = SynchronizationContext.Current;
+            var context  = new QueuedContext();
+            // Or the next control made puts its own back
+            var autoInstall = WindowsFormsSynchronizationContext.AutoInstall;
+            WindowsFormsSynchronizationContext.AutoInstall = false;
+            SynchronizationContext.SetSynchronizationContext(context);
+            try
+            {
+                using (var dialog = Dialog(olderVersions: () => older))
+                {
+                    var box   = Controls<ComboBox>(dialog).Single();
+                    var clock = Stopwatch.StartNew();
+                    while (box.Items.Count < 2 && clock.Elapsed < TimeSpan.FromSeconds(10))
+                    {
+                        Application.DoEvents();
+                        context.RunPosted();
+                    }
+                    Assert.AreEqual(2, box.Items.Count, "the list never came");
+
+                    Find<Button>(dialog, "Options").PerformClick();
+                    Application.DoEvents();
+
+                    var expected = new string[] { "Create", "Cancel", "Options", "Version",
+                                                  "InstanceName", "Folder", "", "Shortcuts" };
+                    if (!Find<CheckBox>(dialog, "Shortcuts").Visible)
+                    {
+                        expected = expected.Take(7).ToArray();
+                    }
+                    CollectionAssert.AreEqual(expected, Stops(dialog));
+                }
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+                WindowsFormsSynchronizationContext.AutoInstall = autoInstall;
+            }
+        }
+
+        // Mono's WinForms context posts to the thread that used WinForms first, which in a
+        // whole test run is another one than this test's. This one hands back to us.
+        private sealed class QueuedContext : SynchronizationContext
+        {
+            public override void Post(SendOrPostCallback d, object? state)
+                => posted.Enqueue(() => d(state));
+
+            public void RunPosted()
+            {
+                while (posted.TryDequeue(out var action))
+                {
+                    action();
+                }
+            }
+
+            private readonly ConcurrentQueue<Action> posted = new ConcurrentQueue<Action>();
         }
 
         [Test]
@@ -457,7 +524,8 @@ namespace Tests.GUI
                 WobblyLifeDirs.Make(other);
                 steam.Manager.AddSource(other);
                 var source = steam.Manager.FindSources().Single(s => s.Kind == GameSourceKind.Added);
-                using (var dialog = new MakeCopyDialog(steam.Manager, source, dir => Plenty))
+                using (var dialog = new MakeCopyDialog(steam.Manager, source, dir => Plenty,
+                                                       NoOlderVersions))
                 {
                     dialog.Show();
                     Application.DoEvents();
