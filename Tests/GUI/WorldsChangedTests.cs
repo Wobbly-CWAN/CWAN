@@ -53,7 +53,7 @@ namespace Tests.GUI
                 Assert.AreEqual("CWAN made a backup before you played. CWAN won't delete it. It's here:",
                                 Find<Label>(dlg, "BackupIs").Text);
                 var path = Find<TextBox>(dlg, "BackupPath");
-                Assert.AreEqual("/made/up/backup", path.Text);
+                Assert.AreEqual(Platform.FormatPath("/made/up/backup"), path.Text);
                 Assert.IsTrue(path.ReadOnly);
                 Assert.IsTrue(path.WordWrap);
                 Assert.AreEqual("To get these worlds back, read the steps first. Until then, don't start Wobbly Life from Steam.",
@@ -79,7 +79,8 @@ namespace Tests.GUI
 
                 Assert.AreEqual("CWAN couldn't back up your worlds the last time you played. This is an older backup, so your latest changes may be missing. CWAN won't delete it. It's here:",
                                 Find<Label>(dlg, "BackupIs").Text);
-                Assert.AreEqual("/made/up/backup", Find<TextBox>(dlg, "BackupPath").Text);
+                Assert.AreEqual(Platform.FormatPath("/made/up/backup"),
+                                Find<TextBox>(dlg, "BackupPath").Text);
                 dlg.Close();
             }
         }
@@ -99,6 +100,30 @@ namespace Tests.GUI
                 Assert.IsFalse(StatusLine(main).StartsWith("Your normal worlds"));
                 Assert.IsEmpty(shown);
             });
+        }
+
+        [Test]
+        public void Dialog_PathWithBothSlashes_ShownWithTheSystemsOwn_OpenedAsItIs()
+        {
+            var backup = Platform.IsWindows ? @"C:\LocalLow\RubberBandGames/Wobbly Life\CWAN\x"
+                                            : "/LocalLow/RubberBandGames/Wobbly Life/CWAN/x";
+            var folders = new List<string>();
+            using (var dlg = new WorldsChangedDialog(What, backup)
+                             {
+                                 OpenFolder = path => { folders.Add(path); return true; },
+                             })
+            {
+                dlg.Show();
+
+                Find<Button>(dlg, "OpenBackup").PerformClick();
+
+                Assert.AreEqual(Platform.IsWindows
+                                    ? @"C:\LocalLow\RubberBandGames\Wobbly Life\CWAN\x"
+                                    : "/LocalLow/RubberBandGames/Wobbly Life/CWAN/x",
+                                Find<TextBox>(dlg, "BackupPath").Text);
+                CollectionAssert.AreEqual(new string[] { backup }, folders);
+                dlg.Close();
+            }
         }
 
         [Test]

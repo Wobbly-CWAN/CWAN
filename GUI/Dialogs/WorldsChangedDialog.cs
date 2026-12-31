@@ -52,7 +52,8 @@ namespace CKAN.GUI
             path = new TextBox()
             {
                 Name      = "BackupPath",
-                Text      = backup,
+                // The system's one kind of slash; what is opened stays as it is
+                Text      = Platform.FormatPath(backup),
                 ReadOnly  = true,
                 Multiline = true,
                 WordWrap  = true,

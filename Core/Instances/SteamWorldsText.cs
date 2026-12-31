@@ -20,7 +20,7 @@ namespace CKAN.Instances
         public static string Backup(string folder, bool missed)
             => string.Format(missed ? Properties.Resources.WorldsChangedOldBackup
                                     : Properties.Resources.WorldsChangedBackup,
-                             folder);
+                             Platform.FormatPath(folder));
 
         /// <summary>Whether there is a backup to compare the worlds with after a game</summary>
         public static bool Watching(GameInstance inst, WatchTiming? timing = null)

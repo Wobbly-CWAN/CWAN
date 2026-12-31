@@ -38,7 +38,7 @@ namespace Tests.Core.Instances
             Assert.AreEqual("Your normal worlds have changed" + nl + nl
                             + Older + nl + nl
                             + "CWAN made a backup before you played. CWAN won't delete it. It's here:\n"
-                            + backup + nl + nl
+                            + Platform.FormatPath(backup) + nl + nl
                             + Advice + nl
                             + "The steps are here: https://wobbly-cwan.github.io/steam-cloud/",
                             // the .resx is checked out with Windows line ends
@@ -56,8 +56,22 @@ namespace Tests.Core.Instances
             Assert.IsTrue(news.Missed);
             var message = SteamWorldsText.Message(news).Replace("here:\r\n", "here:\n");
             StringAssert.Contains("CWAN couldn't back up your worlds the last time you played. This is an older backup, so your latest changes may be missing. CWAN won't delete it. It's here:\n"
-                                  + backup, message);
+                                  + Platform.FormatPath(backup), message);
             StringAssert.DoesNotContain("CWAN made a backup", message);
+        }
+
+        [Test]
+        public void Backup_PathWithBothSlashes_ShownWithTheSystemsOwn()
+        {
+            var shown = SteamWorldsText.Backup(Platform.IsWindows
+                                                   ? @"C:\LocalLow\RubberBandGames/Wobbly Life\CWAN\x"
+                                                   : "/LocalLow/RubberBandGames/Wobbly Life/CWAN/x",
+                                               false);
+
+            StringAssert.EndsWith(Platform.IsWindows
+                                      ? @"C:\LocalLow\RubberBandGames\Wobbly Life\CWAN\x"
+                                      : "/LocalLow/RubberBandGames/Wobbly Life/CWAN/x",
+                                  shown);
         }
 
         [Test]
