@@ -303,6 +303,34 @@ namespace CKAN.GUI
             };
         }
 
+        /// <summary>
+        /// CWAN fork: a RichTextBox colours only the text it has at that moment, and what is put
+        /// in later is black, also on a dark window. So give it the box's colour again.
+        /// </summary>
+        internal static void KeepTextColour(RichTextBox box)
+        {
+            if (Util.DarkColors)
+            {
+                // Nothing opens a link here, and its blue can't be read on dark
+                box.DetectUrls = false;
+            }
+            // Mono gives new text the box's colour
+            if (Platform.IsMono)
+            {
+                return;
+            }
+            void Colour() => box.ForeColor = box.ForeColor;
+            box.TextChanged += (s, e) =>
+            {
+                if (box.IsHandleCreated)
+                {
+                    Colour();
+                }
+            };
+            // The text from before the window is put in after this event
+            box.HandleCreated += (s, e) => box.BeginInvoke(new Action(Colour));
+        }
+
         private static void StyleOne(Control c)
         {
             if (MonoWalk)

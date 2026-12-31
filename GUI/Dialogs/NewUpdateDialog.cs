@@ -18,6 +18,7 @@ namespace CKAN.GUI
         public NewUpdateDialog(string version, string? releaseNotes)
         {
             InitializeComponent();
+            DarkTheme.KeepTextColour(ReleaseNotesTextbox);
             this.ScaleFonts();
             label1.ScaleFonts();
             VersionLabel.ScaleFonts();

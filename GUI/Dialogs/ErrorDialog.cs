@@ -20,6 +20,7 @@ namespace CKAN.GUI
         public ErrorDialog()
         {
             InitializeComponent();
+            DarkTheme.KeepTextColour(ErrorMessage);
             this.ScaleFonts();
         }
 
