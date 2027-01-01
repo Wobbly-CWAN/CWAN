@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - [Core] Improve error messages for provide conflicts (#4608 by: Phantomical; reviewed: HebaruSan)
 - [Multiple] Support Windows text scaling setting on net10 (#4677 by: HebaruSan)
 - [GUI] Clearer names in the File menu and the instances window, a Type column that tells base games from modded instances, and a Create modded instance button that is always there
+- [Multiple] Mods can install script packs into CWAN/scripts, and going back a game version brings back the packs that belonged to it
 
 ### Bugfixes
 
@@ -26,8 +27,10 @@ All notable changes to this project will be documented in this file.
 - [Multiple] A new mod that needs a newer version of an installed one can be installed, and updates it too; a mod that can't be installed says why
 - [GUI] Retrying after a failed download no longer skips mods that the first try had already installed
 - [Core] Updating a mod works again when an auto-installed mod it needs has a newer version too
-- [GUI] An update that only changes a mod's catalog entry no longer stays listed after you install it.
+- [GUI] An update that only changes a mod's catalog entry no longer stays listed after you install it
 - [GUI] On Linux, CWAN no longer stays running in the background after its window is closed
+- [Cmdline] install --headless stops if a needed mod has to be chosen, instead of installing without it
+- [Core] Installing a mod whose DLL was put there by hand no longer fails with "Already added"
 
 ### Internal
 

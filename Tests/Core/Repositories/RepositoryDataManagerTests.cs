@@ -15,6 +15,28 @@ namespace Tests.Core.Repositories
     [TestFixture]
     public class RepositoryDataManagerTests
     {
+        // CWAN fork
+        [Test]
+        public void OwnReposDir_WithOlderCache_CopiesCatalogWithoutETagsOnce()
+        {
+            using (var dir = new TemporaryDirectory())
+            {
+                var old = Path.Combine(dir, "repos");
+                Directory.CreateDirectory(old);
+                File.WriteAllText(Path.Combine(old, "1234-default.json"), "first");
+                File.WriteAllText(Path.Combine(old, "etags.json"), "{}");
+
+                var own = RepositoryDataManager.OwnReposDir(dir);
+                File.WriteAllText(Path.Combine(old, "1234-default.json"), "second");
+
+                Assert.AreNotEqual(old, own);
+                Assert.AreEqual(own, RepositoryDataManager.OwnReposDir(dir));
+                CollectionAssert.AreEquivalent(new string[] { "1234-default.json" },
+                                               Directory.EnumerateFiles(own).Select(Path.GetFileName));
+                Assert.AreEqual("first", File.ReadAllText(Path.Combine(own, "1234-default.json")));
+            }
+        }
+
         [Test]
         public void UpdateRegistryTarGz()
         {

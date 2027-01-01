@@ -359,11 +359,46 @@ namespace CKAN
                         .DefaultIfEmpty(Path.Combine(reposDir, $"{hash}-{repo.name}.json"))
                         .First();
 
+        // Before defaultReposDir, which uses it
+        private static readonly ILog log = LogManager.GetLogger(typeof(RepositoryDataManager));
+
         private readonly string reposDir;
-        private static readonly string defaultReposDir = Path.Combine(CKANPathUtils.AppDataPath, "repos");
+        private static readonly string defaultReposDir = OwnReposDir(CKANPathUtils.AppDataPath);
+
+        /// <summary>
+        /// CWAN fork: a folder of our own for the saved catalog. Versions up to cwan.13 use "repos".
+        /// They leave out the script packs (spec v1.38) but save the same ETag, so sharing it would
+        /// hide the packs from this version, and what this version saves keeps theirs from opening.
+        /// Their saved catalog is copied once, without the ETags, so it's downloaded again.
+        /// Change the name when the fork's spec version goes up.
+        /// </summary>
+        internal static string OwnReposDir(string appData)
+        {
+            var dir = Path.Combine(appData, "repos-v1.38");
+            var old = Path.Combine(appData, "repos");
+            if (!Directory.Exists(dir))
+            {
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    if (Directory.Exists(old))
+                    {
+                        foreach (var file in Directory.EnumerateFiles(old, "*.json")
+                                                      .Where(f => Path.GetFileName(f) != "etags.json"))
+                        {
+                            File.Copy(file, Path.Combine(dir, Path.GetFileName(file)), true);
+                        }
+                    }
+                }
+                catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+                {
+                    // The next refresh downloads it
+                    log.Info($"Could not copy the saved catalog from {old}", exc);
+                }
+            }
+            return dir;
+        }
 
         #endregion
-
-        private static readonly ILog log = LogManager.GetLogger(typeof(RepositoryDataManager));
     }
 }
