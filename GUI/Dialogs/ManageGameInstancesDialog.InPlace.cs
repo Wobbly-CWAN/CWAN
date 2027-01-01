@@ -551,9 +551,9 @@ namespace CKAN.GUI
         {
             if (result.Extras.Count == 0)
             {
-                tell(CKAN.Properties.Resources.XboxUnmodDone);
+                tell(result.DoneText);
             }
-            else if (ask($"{CKAN.Properties.Resources.XboxUnmodDone} {string.Format(CKAN.Properties.Resources.XboxUnmodExtras, result.Extras.Count)}",
+            else if (ask($"{result.DoneText} {string.Format(CKAN.Properties.Resources.XboxUnmodExtras, result.Extras.Count)}",
                          Properties.Resources.MainInPlaceShowFiles,
                          Properties.Resources.MainInPlaceOk,
                          false))

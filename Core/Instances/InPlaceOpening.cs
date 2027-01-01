@@ -342,7 +342,7 @@ namespace CKAN.Instances
                     check.Unmodded = true;
                     check.Problem  = null;
                     check.CanPlay  = false;
-                    var lines = new List<string>() { Properties.Resources.XboxUnmodDone };
+                    var lines = new List<string>() { result.DoneText };
                     if (result.Extras.Count > 0)
                     {
                         lines.Add(string.Format(Properties.Resources.XboxUnmodExtras,

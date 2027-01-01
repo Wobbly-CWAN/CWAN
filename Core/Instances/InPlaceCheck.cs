@@ -472,7 +472,7 @@ namespace CKAN.Instances
             {
                 var unmod = new InPlaceModding(manager, repoData, mirror, repositories).Unmod(inst, false);
                 result.Unmodded = true;
-                result.Messages.Add(Properties.Resources.XboxUnmodDone);
+                result.Messages.Add(unmod.DoneText);
                 if (unmod.Extras.Count > 0)
                 {
                     result.Messages.Add(string.Format(Properties.Resources.XboxUnmodExtras,

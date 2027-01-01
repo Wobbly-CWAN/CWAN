@@ -17,13 +17,23 @@ namespace CKAN.Instances
     /// <summary>CWAN fork: how removing all mods from a game modded in place went</summary>
     public sealed class UnmodResult
     {
-        public UnmodResult(IReadOnlyList<string> extras)
+        public UnmodResult(IReadOnlyList<string> extras, IReadOnlyList<string> packFolders)
         {
-            Extras = extras;
+            Extras      = extras;
+            PackFolders = packFolders;
         }
 
         /// <summary>Files in the game that weren't there before and that CWAN left alone</summary>
         public IReadOnlyList<string> Extras { get; }
+
+        /// <summary>Folders with the player's script packs, which stayed in the game</summary>
+        public IReadOnlyList<string> PackFolders { get; }
+
+        /// <summary>What to tell the player, without the extras</summary>
+        public string DoneText
+            => PackFolders.Count == 0
+                   ? Properties.Resources.XboxUnmodDone
+                   : $"{Properties.Resources.XboxUnmodDone} {string.Format(Properties.Resources.XboxUnmodPacks, string.Join(", ", PackFolders))}";
     }
 
     /// <summary>
@@ -359,7 +369,10 @@ namespace CKAN.Instances
                         manager.RemoveInstance(name);
                     }
                     ChangeJournal.Delete(dir);
-                    return new UnmodResult(extras);
+                    var packs = packFolders.Where(rel => HasPacks(dir, rel))
+                                           .Select(rel => Platform.FormatPath(Path.Combine(dir, rel)))
+                                           .ToArray();
+                    return new UnmodResult(extras, packs);
                 }
             }
             catch (UnauthorizedAccessException exc)
@@ -511,6 +524,52 @@ namespace CKAN.Instances
         };
 
         private static readonly string[] loaderTopFolders = new string[] { "BepInEx", "dotnet" };
+
+        /// <summary>Where players put script packs they made themselves</summary>
+        private static readonly string[] packFolders = new string[]
+        {
+            $"{GameInstance.CkanDirName}/scripts",
+            $"{GameInstance.CkanDirName}/scripts-dev",
+        };
+
+        /// <summary>
+        /// What CWAN itself puts in its folder in the game. Only this is deleted there: what
+        /// isn't in the list may be the player's. A file missing here is left behind, never lost.
+        /// </summary>
+        /// <remarks>
+        /// instance.json, change.json and registry.locked have to stay. rollback and
+        /// upgrade-journal.json are left out too: the Game Pass game never has them, and a
+        /// rollback folder would hold a player's mods.
+        /// </remarks>
+        private static readonly HashSet<string> ownNames = new HashSet<string>(
+            new string[]
+            {
+                "registry.json", "playtime.json", "GUIConfig.json", "GUIConfig.xml",
+                "compatible_game_versions.json", "suppressed_compat_warning_identifiers.json",
+                "install_filters.json", "stability_tolerance.json",
+                GameFileList.FileName, ProtectionRecord.FileName, DelistedSeen.FileName,
+                "BepInEx.cfg.shipped", "BepInEx.cfg.player",
+                "last-start.json", "starting", "winhttp.dll.off",
+                "downloads", "history",
+            },
+            Platform.PathComparer);
+
+        /// <summary>Whether an entry of the CWAN folder in the game is CWAN's to delete</summary>
+        private static bool IsOwn(string name)
+        {
+            // SafeFile.Write leaves .tmp behind when the power goes
+            var isTmp = name.EndsWith(".tmp", Platform.PathComparison);
+            var stem  = isTmp ? name.Substring(0, name.Length - ".tmp".Length) : name;
+            return ownNames.Contains(stem)
+                   || (isTmp && (stem.Equals(CopyMetadata.FileName, Platform.PathComparison)
+                                 || stem.Equals(ChangeJournal.FileName, Platform.PathComparison)))
+                   || stem.StartsWith("registry.json_CORRUPTED_", Platform.PathComparison)
+                   || stem.StartsWith("instance.json_CORRUPTED_", Platform.PathComparison)
+                   || stem.StartsWith("TxFileMgr-", Platform.PathComparison)
+                   || (stem.StartsWith($"{Properties.Resources.RegistryManagerExportFilenamePrefix}-",
+                                       Platform.PathComparison)
+                       && stem.EndsWith(".ckan", Platform.PathComparison));
+        }
 
         /// <summary>Whether anything of a mod loader is in the folder</summary>
         internal static bool HasLoaderFiles(string gameDir)
@@ -848,6 +907,69 @@ namespace CKAN.Instances
                 MoveFile(player, Path.Combine(keptDir, LoaderSettings.Cfg));
             }
             KeepAside(dir, files, keptDir);
+            CopyPacks(dir, registry, keptDir);
+        }
+
+        /// <summary>
+        /// The player's script packs stay in the game. A copy outside it, because the Xbox app
+        /// may delete the whole folder. Packs that a mod came with aren't the player's.
+        /// </summary>
+        private static void CopyPacks(string dir, Registry? registry, string keptDir)
+        {
+            var ckanDir = new DirectoryInfo(Path.Combine(dir, GameInstance.CkanDirName));
+            if (IsLink(ckanDir))
+            {
+                return;
+            }
+            foreach (var folder in packFolders)
+            {
+                string[] files;
+                try
+                {
+                    files = FilesBelow(dir, folder).Where(f => registry?.FileOwner(f) == null)
+                                                   .ToArray();
+                }
+                catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+                {
+                    log.Warn($"Could not read {Path.Combine(dir, folder)}, not copying it", exc);
+                    continue;
+                }
+                foreach (var rel in files)
+                {
+                    var from = Path.Combine(dir, rel);
+                    var to   = Path.Combine(keptDir, rel);
+                    try
+                    {
+                        CopyFile(from, to);
+                    }
+                    catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+                    {
+                        log.Warn($"Could not copy {from}", exc);
+                        // Half a copy is worse than none
+                        Utilities.DefaultIfThrows(() =>
+                        {
+                            File.Delete(to);
+                            return to;
+                        });
+                    }
+                }
+            }
+        }
+
+        /// <summary>Whether a pack folder is there and worth telling the player about</summary>
+        private static bool HasPacks(string gameDir, string rel)
+        {
+            var dir = new DirectoryInfo(Path.Combine(gameDir, rel));
+            try
+            {
+                return dir.Exists && (IsLink(dir) || dir.EnumerateFileSystemInfos().Any());
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                // It's still there, though nobody can look into it
+                log.Warn($"Could not read {dir.FullName}", exc);
+                return true;
+            }
         }
 
         private static void DeleteModding(string dir, GameFileList? gameFiles)
@@ -863,16 +985,9 @@ namespace CKAN.Instances
             }
             LoaderSwitch.DeleteParked(dir);
             var ckanDir = new DirectoryInfo(Path.Combine(dir, GameInstance.CkanDirName));
-            var stay = new HashSet<string>(new string[]
-                                           {
-                                               CopyMetadata.FileName,
-                                               ChangeJournal.FileName,
-                                               "registry.locked",
-                                           },
-                                           Platform.PathComparer);
             foreach (var entry in ckanDir.EnumerateFileSystemInfos().ToArray())
             {
-                if (!stay.Contains(entry.Name))
+                if (IsOwn(entry.Name))
                 {
                     Delete(dir, $"{GameInstance.CkanDirName}/{entry.Name}", keep);
                 }

@@ -461,6 +461,11 @@ namespace CKAN.CmdLine
             {
                 var result = new InPlaceModding(Manager, repoData).Unmod(inst);
                 user.RaiseMessage("{0}", Properties.Resources.InstanceUnmodDone);
+                if (result.PackFolders.Count > 0)
+                {
+                    user.RaiseMessage(CKAN.Properties.Resources.XboxUnmodPacks,
+                                      string.Join(", ", result.PackFolders));
+                }
                 if (result.Extras.Count > 0)
                 {
                     user.RaiseMessage(Properties.Resources.InstanceUnmodExtras, result.Extras.Count);

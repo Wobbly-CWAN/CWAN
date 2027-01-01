@@ -5,10 +5,12 @@ using System.IO;
 using System.Linq;
 
 using Newtonsoft.Json.Linq;
+using ChinhDo.Transactions;
 using NUnit.Framework;
 
 using CKAN;
 using CKAN.Instances;
+using CKAN.IO;
 
 using Tests.Core.Configuration;
 using Tests.Data;
@@ -123,6 +125,272 @@ namespace Tests.Core.Instances
             }
         }
 
+        /// <summary>Script packs as a player makes them, with each file's text</summary>
+        internal static Dictionary<string, string> AddPacks(InPlaceFixture f)
+        {
+            var files = new Dictionary<string, string>
+            {
+                { "CWAN/scripts/party/wobblyscript.json",  "the party pack" },
+                { "CWAN/scripts/party/server/main.lua",    "-- party"       },
+                { "CWAN/scripts-dev/draft/server/main.lua", "-- draft"      },
+            };
+            foreach (var kvp in files)
+            {
+                InPlaceFixture.Write(f.InGame(kvp.Key), kvp.Value);
+            }
+            return files;
+        }
+
+        [Test]
+        public void Unmod_HandMadePacks_StayAndAreCopied()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var packs = AddPacks(f);
+
+                var result = f.Modding.Unmod(inst);
+
+                foreach (var kvp in packs)
+                {
+                    FileAssert.Exists(f.InGame(kvp.Key));
+                    Assert.AreEqual(kvp.Value, File.ReadAllText(f.InGame(kvp.Key)), kvp.Key);
+                    var copy = Directory.GetDirectories(Path.Combine(f.Mirror.DirFor(f.Id), "kept"))
+                                        .Select(d => Path.Combine(d, kvp.Key))
+                                        .Single(File.Exists);
+                    Assert.AreEqual(kvp.Value, File.ReadAllText(copy), kvp.Key);
+                }
+                CollectionAssert.IsEmpty(result.Extras);
+                CollectionAssert.AreEqual(new[] { PackFolder(f, "scripts"), PackFolder(f, "scripts-dev") },
+                                          result.PackFolders);
+                StringAssert.StartsWith(CKAN.Properties.Resources.XboxUnmodDone, result.DoneText);
+                StringAssert.Contains(string.Join(", ", result.PackFolders), result.DoneText);
+            }
+        }
+
+        [Test]
+        public void Unmod_ThenEnable_PacksStillThere()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var packs = AddPacks(f);
+
+                f.Modding.Unmod(inst);
+                f.Enable();
+
+                AssertPacks(f.Game, packs, "after Add mods");
+            }
+        }
+
+        [Test]
+        public void Unmod_RegistryUnreadable_PacksStay()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var packs = AddPacks(f);
+                RegistryManager.DisposeAll();
+                File.WriteAllText(f.InGame("CWAN/registry.json"), @"{ ""registry_version"": 999 }");
+
+                var result = f.Modding.Unmod(inst);
+
+                AssertPacks(f.Game, packs, "removed");
+                DirectoryAssert.DoesNotExist(f.InGame("BepInEx"));
+                FileAssert.DoesNotExist(f.InGame("CWAN/registry.json"));
+                Assert.AreEqual(2, result.PackFolders.Count);
+                Assert.AreEqual(1, Directory.GetFiles(f.Mirror.DirFor(f.Id), "wobblyscript.json",
+                                                      SearchOption.AllDirectories)
+                                            .Length);
+            }
+        }
+
+        [Test]
+        public void Unmod_CrashesWithPacks_NeverAMomentWithoutThem()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var packs = AddPacks(f);
+
+                var crashes = f.Crashes(() => f.Modding.Unmod(inst));
+
+                Assert.Greater(crashes.Count, 10);
+                foreach (var (step, copy) in crashes)
+                {
+                    var root = copy.Directory.FullName;
+                    var game = InPlaceFixture.GameIn(root);
+                    AssertPacks(game, packs, step);
+                    if (CopyMetadata.Read(game).State != FolderState.InPlace)
+                    {
+                        continue;
+                    }
+                    FinishUnmod(f, inst, root);
+                    AssertPacks(game, packs, $"{step}, finished");
+                    FileAssert.DoesNotExist(Path.Combine(game, "winhttp.dll"), step);
+                }
+            }
+        }
+
+        [Test]
+        public void Unmod_UnknownFilesInCwanFolder_Stay()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var mine = new[] { "CWAN/Plugins/x.dll", "CWAN/my notes.txt", "CWAN/registry.json.old" };
+                foreach (var rel in mine)
+                {
+                    InPlaceFixture.Write(f.InGame(rel), rel);
+                }
+
+                var result = f.Modding.Unmod(inst);
+
+                foreach (var rel in mine)
+                {
+                    Assert.AreEqual(rel, File.ReadAllText(f.InGame(rel)), rel);
+                }
+                CollectionAssert.IsEmpty(result.PackFolders);
+            }
+        }
+
+        [Test]
+        public void Unmod_OwnLeftovers_Deleted()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var left = new[]
+                {
+                    "CWAN/registry.json_CORRUPTED_20270101000000",
+                    "CWAN/registry.json.tmp",
+                    "CWAN/installed-x.ckan",
+                    "CWAN/TxFileMgr-abc/a.tmp",
+                    "CWAN/last-start.json",
+                };
+                foreach (var rel in left)
+                {
+                    InPlaceFixture.Write(f.InGame(rel), "left over");
+                }
+
+                f.Modding.Unmod(inst);
+
+                foreach (var rel in left)
+                {
+                    FileAssert.DoesNotExist(f.InGame(rel));
+                }
+                DirectoryAssert.DoesNotExist(f.InGame("CWAN/TxFileMgr-abc"));
+            }
+        }
+
+        [Test]
+        public void Unmod_PackFolderIsALink_LinkAndTargetStay()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var target = Path.Combine(f.Root, "project");
+                InPlaceFixture.Write(Path.Combine(target, "draft", "server", "main.lua"), "-- linked");
+                var before = InPlaceFixture.Snapshot(target);
+                var link = f.InGame("CWAN/scripts-dev");
+                DirectoryLink.Create(target, link, new TxFileManager());
+
+                var result = f.Modding.Unmod(inst);
+
+                Assert.IsTrue(new DirectoryInfo(link).Attributes.HasFlag(FileAttributes.ReparsePoint));
+                Assert.AreEqual("-- linked",
+                                File.ReadAllText(Path.Combine(link, "draft", "server", "main.lua")));
+                CollectionAssert.AreEqual(before, InPlaceFixture.Snapshot(target));
+                CollectionAssert.IsEmpty(Directory.GetFiles(f.Mirror.DirFor(f.Id), "main.lua",
+                                                            SearchOption.AllDirectories));
+                CollectionAssert.AreEqual(new[] { PackFolder(f, "scripts-dev") }, result.PackFolders);
+            }
+        }
+
+        [Test]
+        public void Unmod_PackCannotBeCopied_GoesOn()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var packs = AddPacks(f);
+                InPlaceModding.SameVolume = true;
+                var failed = 0;
+                LoaderSwitch.Step = step =>
+                {
+                    if (step == "file copied")
+                    {
+                        ++failed;
+                        throw new IOException("disk full");
+                    }
+                };
+
+                var result = f.Modding.Unmod(inst);
+
+                InPlaceModding.SameVolume = null;
+                Assert.AreEqual(packs.Count, failed);
+                AssertPacks(f.Game, packs, "removed");
+                Assert.AreEqual(2, result.PackFolders.Count);
+                DirectoryAssert.DoesNotExist(f.InGame("BepInEx"));
+                foreach (var name in packs.Keys.Select(Path.GetFileName))
+                {
+                    CollectionAssert.IsEmpty(Directory.GetFiles(f.Mirror.DirFor(f.Id), name!,
+                                                                SearchOption.AllDirectories),
+                                             name);
+                }
+            }
+        }
+
+        [TestCase(false), TestCase(true)]
+        public void Unmod_NoPacks_TextAsBefore(bool emptyFolder)
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                if (emptyFolder)
+                {
+                    Directory.CreateDirectory(f.InGame("CWAN/scripts"));
+                }
+
+                var result = f.Modding.Unmod(inst);
+
+                CollectionAssert.IsEmpty(result.PackFolders);
+                Assert.AreEqual(CKAN.Properties.Resources.XboxUnmodDone, result.DoneText);
+                Assert.AreEqual(emptyFolder, Directory.Exists(f.InGame("CWAN/scripts")));
+            }
+        }
+
+        private static string PackFolder(InPlaceFixture f, string name)
+            => Platform.FormatPath(Path.Combine(f.Game, $"CWAN/{name}"));
+
+        private static void AssertPacks(string game, Dictionary<string, string> packs, string step)
+        {
+            foreach (var kvp in packs)
+            {
+                var path = Path.Combine(game, kvp.Key);
+                Assert.IsTrue(File.Exists(path), $"{step}: {kvp.Key}");
+                Assert.AreEqual(kvp.Value, File.ReadAllText(path), $"{step}: {kvp.Key}");
+            }
+        }
+
+        /// <summary>Remove all mods again in a copy of the fixture's folder, as after a crash</summary>
+        private static void FinishUnmod(InPlaceFixture f, CKAN.GameInstance inst, string root)
+        {
+            RegistryManager.DisposeAll();
+            using (var config  = new FakeConfiguration(new List<Tuple<string, string, string>>(), null,
+                                                       Path.Combine(root, "downloads")))
+            using (var manager = f.NewManager(root, config))
+            {
+                var again = new CKAN.GameInstance(inst.Game, InPlaceFixture.GameIn(root), "again");
+                new InPlaceModding(manager, f.RepoData,
+                                   new InPlaceMirror(Path.Combine(root, "appdata"),
+                                                     Path.Combine(root, "shared")),
+                                   f.Repos)
+                    .Unmod(again);
+                RegistryManager.DisposeAll();
+            }
+        }
+
         [Test]
         public void Unmod_RegistryUnreadable_StillRemovesEverything()
         {
@@ -175,23 +443,11 @@ namespace Tests.Core.Instances
                     {
                         continue;
                     }
-                    RegistryManager.DisposeAll();
-                    using (var config  = new FakeConfiguration(new List<Tuple<string, string, string>>(), null,
-                                                               Path.Combine(root, "downloads")))
-                    using (var manager = f.NewManager(root, config))
-                    {
-                        var again = new CKAN.GameInstance(inst.Game, game, "again");
-                        new InPlaceModding(manager, f.RepoData,
-                                           new InPlaceMirror(Path.Combine(root, "appdata"),
-                                                             Path.Combine(root, "shared")),
-                                           f.Repos)
-                            .Unmod(again);
+                    FinishUnmod(f, inst, root);
 
-                        var after = InPlaceFixture.Snapshot(game);
-                        Assert.IsTrue(after.Remove("CWAN/instance.json"), step);
-                        CollectionAssert.AreEqual(before, after, step);
-                        RegistryManager.DisposeAll();
-                    }
+                    var after = InPlaceFixture.Snapshot(game);
+                    Assert.IsTrue(after.Remove("CWAN/instance.json"), step);
+                    CollectionAssert.AreEqual(before, after, step);
                 }
             }
         }

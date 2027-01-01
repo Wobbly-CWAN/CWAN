@@ -164,6 +164,7 @@ namespace Tests.Core.Instances
                 File.WriteAllText(f.InGame("CWAN/registry.json"), "{ cut");
                 File.Delete(Path.Combine(f.Mirror.DirFor(f.Id), "registry.json"));
             }
+            InPlaceModdingTests.AddPacks(f);
             asker.Choices.Enqueue(ModsOffChoice.RemoveAll);
 
             InPlaceOpened opened;
@@ -178,6 +179,8 @@ namespace Tests.Core.Instances
             CollectionAssert.AreEqual(new[] { "RemoveAll", "Tell" }, asker.Calls.Skip(1));
             StringAssert.StartsWith("The mods are gone and the game is back to normal.",
                                     asker.Told.Single().message);
+            StringAssert.Contains(Platform.FormatPath(Path.Combine(f.Game, "CWAN/scripts")),
+                                  asker.Told.Single().message);
             FileAssert.DoesNotExist(f.InGame("winhttp.dll"));
             DirectoryAssert.DoesNotExist(f.InGame("BepInEx"));
             Assert.IsEmpty(f.User.Errors);

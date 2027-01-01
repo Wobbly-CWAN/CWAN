@@ -449,6 +449,28 @@ namespace Tests.Core.Instances
         }
 
         [Test]
+        public void Check_InterruptedUnmodWithPacks_FinishedAndPacksStay()
+        {
+            f.Modded();
+            var packs = InPlaceModdingTests.AddPacks(f);
+            LoaderSwitch.Off(f.Game, false);
+            new ChangeJournal() { Operation = ChangeOperation.Unmod }.Save(f.Game);
+            var (manager, inst) = Open();
+
+            var result = Check(manager, inst);
+
+            Assert.IsTrue(result.Unmodded);
+            foreach (var kvp in packs)
+            {
+                Assert.AreEqual(kvp.Value, File.ReadAllText(f.InGame(kvp.Key)), kvp.Key);
+            }
+            var folders = new[] { "CWAN/scripts", "CWAN/scripts-dev" }
+                              .Select(d => Platform.FormatPath(Path.Combine(f.Game, d)));
+            CollectionAssert.Contains(result.Messages,
+                $"{CKAN.Properties.Resources.XboxUnmodDone} {string.Format(CKAN.Properties.Resources.XboxUnmodPacks, string.Join(", ", folders))}");
+        }
+
+        [Test]
         public void UnmodAskedByThePlayer_StillAsks()
         {
             var inst = f.Modded();

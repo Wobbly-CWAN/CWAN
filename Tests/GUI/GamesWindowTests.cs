@@ -834,6 +834,21 @@ namespace Tests.GUI
         }
 
         [Test]
+        public void RemoveAll_WithPacks_SaysWhereTheyAre()
+        {
+            var (dialog, _) = WithMods(current: true);
+            Tests.Core.Instances.InPlaceModdingTests.AddPacks(f);
+
+            RemoveAll(dialog);
+            Pump(() => told.Count > 0);
+
+            var folders = new[] { "CWAN/scripts", "CWAN/scripts-dev" }
+                              .Select(d => Platform.FormatPath(Path.Combine(f.Game, d)));
+            Assert.AreEqual($"{CKAN.Properties.Resources.XboxUnmodDone} {string.Format(CKAN.Properties.Resources.XboxUnmodPacks, string.Join(", ", folders))}",
+                            told.Single());
+        }
+
+        [Test]
         public void RemoveAll_Extras_ShowFilesOpensTheGameFolder()
         {
             var (dialog, inst) = WithMods(current: false);
