@@ -294,16 +294,131 @@ namespace Tests.Core.Instances
                 var before = InPlaceFixture.Snapshot(target);
                 var link = f.InGame("CWAN/scripts-dev");
                 DirectoryLink.Create(target, link, new TxFileManager());
+                try
+                {
+                    var result = f.Modding.Unmod(inst);
 
-                var result = f.Modding.Unmod(inst);
+                    Assert.IsTrue(new DirectoryInfo(link).Attributes.HasFlag(FileAttributes.ReparsePoint));
+                    Assert.AreEqual("-- linked",
+                                    File.ReadAllText(Path.Combine(link, "draft", "server", "main.lua")));
+                    CollectionAssert.AreEqual(before, InPlaceFixture.Snapshot(target));
+                    CollectionAssert.IsEmpty(Directory.GetFiles(f.Mirror.DirFor(f.Id), "main.lua",
+                                                                SearchOption.AllDirectories));
+                    CollectionAssert.AreEqual(new[] { PackFolder(f, "scripts-dev") }, result.PackFolders);
+                }
+                finally
+                {
+                    RemoveLink(link);
+                }
+            }
+        }
 
-                Assert.IsTrue(new DirectoryInfo(link).Attributes.HasFlag(FileAttributes.ReparsePoint));
-                Assert.AreEqual("-- linked",
-                                File.ReadAllText(Path.Combine(link, "draft", "server", "main.lua")));
-                CollectionAssert.AreEqual(before, InPlaceFixture.Snapshot(target));
-                CollectionAssert.IsEmpty(Directory.GetFiles(f.Mirror.DirFor(f.Id), "main.lua",
-                                                            SearchOption.AllDirectories));
-                CollectionAssert.AreEqual(new[] { PackFolder(f, "scripts-dev") }, result.PackFolders);
+        [Test]
+        public void Unmod_LinksInWhatGetsDeleted_TargetStays()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var target = Path.Combine(f.Root, "project");
+                InPlaceFixture.Write(Path.Combine(target, "draft", "main.lua"), "-- linked");
+                var before = InPlaceFixture.Snapshot(target);
+                var pack = f.InGame("CWAN/scripts/party/linked");
+                var deleted = new[]
+                {
+                    f.InGame("BepInEx/plugins/linked"),
+                    f.InGame("CWAN/history/linked"),
+                    f.InGame("CWAN/downloads"),
+                };
+                try
+                {
+                    foreach (var link in deleted.Append(pack))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+                        DirectoryLink.Create(target, link, new TxFileManager());
+                    }
+
+                    f.Modding.Unmod(inst);
+
+                    CollectionAssert.AreEqual(before, InPlaceFixture.Snapshot(target));
+                    Assert.IsTrue(new DirectoryInfo(pack).Attributes.HasFlag(FileAttributes.ReparsePoint));
+                    foreach (var link in deleted)
+                    {
+                        DirectoryAssert.DoesNotExist(link);
+                    }
+                    DirectoryAssert.DoesNotExist(f.InGame("BepInEx"));
+                    Assert.AreEqual(FolderState.Unmodded, CopyMetadata.Read(f.Game).State);
+                }
+                finally
+                {
+                    foreach (var link in deleted.Append(pack))
+                    {
+                        RemoveLink(link);
+                    }
+                }
+            }
+        }
+
+        /// <summary>The list of other files is only for a message</summary>
+        [TestCase(false), TestCase(true)]
+        public void Unmod_OtherFilesCannotBeListed_StillFinishes(bool deadLink)
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var link = f.InGame("linked");
+                try
+                {
+                    if (deadLink)
+                    {
+                        // Only Windows can't list this one
+                        var target = Path.Combine(f.Root, "gone");
+                        Directory.CreateDirectory(target);
+                        DirectoryLink.Create(target, link, new TxFileManager());
+                        Directory.Delete(target);
+                    }
+                    else
+                    {
+                        // Deeper than GameCopier goes
+                        Directory.CreateDirectory(f.InGame(string.Join("/", Enumerable.Repeat("a", 66))));
+                    }
+
+                    f.Modding.Unmod(inst);
+
+                    Assert.AreEqual(FolderState.Unmodded, CopyMetadata.Read(f.Game).State);
+                    DirectoryAssert.DoesNotExist(f.InGame("BepInEx"));
+                }
+                finally
+                {
+                    RemoveLink(link);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Before the fixture goes: on Windows, .NET before 11 can't delete a folder with a
+        /// junction in it (dotnet/runtime#86249). Never throws, that would hide a failed assertion.
+        /// </summary>
+        private static void RemoveLink(string link)
+        {
+            try
+            {
+                if (Platform.IsWindows)
+                {
+                    // Not DirectoryLink.Remove: if that fails, the folder stays in use
+                    Directory.Delete(link);
+                }
+                else
+                {
+                    File.Delete(link);
+                }
+            }
+            catch (DirectoryNotFoundException)
+            {
+                // Gone already
+            }
+            catch (Exception exc)
+            {
+                TestContext.Progress.WriteLine($"Could not remove {link}: {exc.Message}");
             }
         }
 

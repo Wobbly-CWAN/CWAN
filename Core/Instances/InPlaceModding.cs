@@ -1054,11 +1054,20 @@ namespace CKAN.Instances
         private static string[] Extras(string dir, GameFileList gameFiles)
         {
             var known = new HashSet<string>(gameFiles.Files.Select(f => f.Path), Platform.PathComparer);
-            return GameCopier.Plan(dir, new string[] { GameInstance.CkanDirName })
-                             .Files
-                             .Select(f => f.Path)
-                             .Where(p => !known.Contains(p))
-                             .ToArray();
+            try
+            {
+                return GameCopier.Plan(dir, new string[] { GameInstance.CkanDirName })
+                                 .Files
+                                 .Select(f => f.Path)
+                                 .Where(p => !known.Contains(p))
+                                 .ToArray();
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+            {
+                // Only for a message: a junction to a folder that's gone mustn't stop the removal
+                log.Warn($"Could not list what else is in {dir}", exc);
+                return Array.Empty<string>();
+            }
         }
 
         private void WriteUnmodded(string dir, CopyMetadata? meta, Guid id, string family)
