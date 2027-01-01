@@ -165,27 +165,56 @@ namespace CKAN
                              OptionalRelationships           optRels,
                              RelationshipCache               relationshipCache)
              : this(source, relationship, reason,
+                    // If we are choosing between multiple options,
+                    // cache the branches separately
                     providers.ToDictionary(prov => prov,
-                                           prov => ResolvedRelationshipsTree.ResolveModule(
-                                                       prov, definitelyInstalling, allInstalling, registry, dlls, installed, stabilityTolerance, crit,
-                                                       relationship.suppress_recommendations
-                                                           ? optRels & ~OptionalRelationships.Recommendations
-                                                                     & ~OptionalRelationships.Suggestions
-                                                           : (optRels & OptionalRelationships.AllSuggestions) == 0
-                                                               ? optRels & ~OptionalRelationships.Suggestions
-                                                               : optRels,
-                                                       // If we are choosing between multiple options,
-                                                       // cache the branches separately
-                                                       providers.Count == 1
-                                                           ? relationshipCache
-                                                           : new RelationshipCache(relationshipCache))
-                                                       .ToArray()),
+                                           prov => providers.Count == 1
+                                                       ? relationshipCache
+                                                       : new RelationshipCache(relationshipCache)),
+                    definitelyInstalling, allInstalling, registry, dlls, installed,
+                    stabilityTolerance, crit, optRels)
+        {
+        }
+
+        private ResolvedByNew(CkanModule                                source,
+                              RelationshipDescriptor                    relationship,
+                              SelectionReason                           reason,
+                              Dictionary<CkanModule, RelationshipCache> branches,
+                              IReadOnlyCollection<CkanModule>           definitelyInstalling,
+                              IReadOnlyCollection<CkanModule>           allInstalling,
+                              IRegistryQuerier                          registry,
+                              IReadOnlyCollection<string>               dlls,
+                              IReadOnlyCollection<CkanModule>           installed,
+                              StabilityToleranceConfig                  stabilityTolerance,
+                              GameVersionCriteria                       crit,
+                              OptionalRelationships                     optRels)
+             : this(source, relationship, reason,
+                    branches.ToDictionary(kvp => kvp.Key,
+                                          kvp => ResolvedRelationshipsTree.ResolveModule(
+                                                     kvp.Key, definitelyInstalling, allInstalling, registry, dlls, installed, stabilityTolerance, crit,
+                                                     relationship.suppress_recommendations
+                                                         ? optRels & ~OptionalRelationships.Recommendations
+                                                                   & ~OptionalRelationships.Suggestions
+                                                         : (optRels & OptionalRelationships.AllSuggestions) == 0
+                                                             ? optRels & ~OptionalRelationships.Suggestions
+                                                             : optRels,
+                                                     kvp.Value)
+                                                     .ToArray()),
                     new ResolutionContext(registry, installed,
                                           allInstalling.Append(source).ToArray(),
                                           new StabilityToleranceConfig(stabilityTolerance),
                                           crit))
         {
+            if (branches.Count > 1)
+            {
+                this.branches = branches;
+            }
         }
+
+        /// <summary>
+        /// CWAN fork: everything that was found out below each option, if there is more than one
+        /// </summary>
+        internal IReadOnlyDictionary<CkanModule, RelationshipCache>? branches;
 
         /// <summary>
         /// The modules that can satisfy this relationship and their own relationships.
@@ -224,7 +253,7 @@ namespace CKAN
 
         public override ResolvedRelationship WithSource(CkanModule newSrc, SelectionReason newRsn)
             => source == newSrc ? this
-                                : new ResolvedByNew(newSrc, relationship, newRsn, resolved, context);
+                                : new ResolvedByNew(newSrc, relationship, newRsn, resolved, context) { branches = branches };
 
 
         public override IEnumerable<UnsatisfiedRelation> UnsatisfiedFrom()

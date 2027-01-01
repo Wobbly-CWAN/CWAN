@@ -171,11 +171,12 @@ namespace CKAN
                     // left to choose, what this mod needs has to be found here too. Below a choice
                     // that goes for mods without an alternative as well; elsewhere it's all there.
                     if (candidates.Count == 1
-                        && (resRel.resolved.Count == 1 || installable.Contains(candidates[0])))
+                        && installable.Contains(candidates[0])
+                        && resRel.branches != null)
                     {
-                        foreach (var rr in resRel.resolved[candidates[0]])
+                        foreach (var kvp in resRel.branches[candidates[0]])
                         {
-                            relationshipCache.TryAdd(rr.relationship, rr);
+                            relationshipCache.TryAdd(kvp.Key, kvp.Value);
                         }
                     }
                     break;
