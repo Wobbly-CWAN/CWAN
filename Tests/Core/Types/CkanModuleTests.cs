@@ -117,6 +117,10 @@ namespace Tests.Core.Types
             // We shouldn't support this far-in-the-future version.
             // NB: V2K bug!!!
             Assert.IsFalse(CkanModule.IsSpecSupported(new ModuleVersion("v2000.99.99")));
+
+            // CWAN fork: v1.38 is the fork's own (CWAN/scripts), nothing later is known
+            Assert.IsTrue(CkanModule.IsSpecSupported(new ModuleVersion("v1.38")));
+            Assert.IsFalse(CkanModule.IsSpecSupported(new ModuleVersion("v1.39")));
         }
 
         [Test]

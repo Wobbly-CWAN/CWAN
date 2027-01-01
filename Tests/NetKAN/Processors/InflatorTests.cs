@@ -160,6 +160,76 @@ namespace Tests.NetKAN.Processors
             }
         }
 
+        // CWAN fork: netkan writes the mark by itself
+        [TestCase("CWAN/scripts",    "v1.38"),
+         TestCase("BepInEx/plugins", "v1.37")]
+        public void Inflate_InstallTarget_SetsSpecVersion(string installTo, string specVersion)
+        {
+            // Arrange
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetFileCache(cacheDir))
+            {
+                var http    = new Mock<IHttpService>();
+                var game    = new CKAN.Games.WobblyLife.WobblyLife();
+                var sut     = new Inflator(null, null, null, game, cache, http.Object,
+                                           new ModuleService(game), new FileService(cache));
+                var netkans = YamlExtensions.Parse($@"
+                                  identifier: DogeCoinFlag
+                                  $kref: '#/ckan/github/testuser/testrepo'
+                                  abstract: A test mod
+                                  game_version: '1.2'
+                                  install:
+                                    - find: DogeCoinFlag
+                                      install_to: {installTo}
+                                  ")
+                                            .Select(yaml => new Metadata(yaml))
+                                            .ToArray();
+                var opts    = new TransformOptions(1, 0, null, null, false, null);
+                http.Setup(h => h.DownloadText(It.Is<Uri>(u => u.AbsolutePath.StartsWith("/repos/")
+                                                               && !u.AbsolutePath.EndsWith("/releases")),
+                                               It.IsAny<string?>(), It.IsAny<string?>()))
+                    .Returns(@"{
+                                 ""name"": ""Example Project"",
+                                 ""owner"": {
+                                     ""login"": ""authoruser"",
+                                     ""type"":  ""User""
+                                 },
+                                 ""license"": {
+                                     ""spdx_id"": ""GPL-3.0""
+                                 },
+                                 ""html_url"": ""https://github.com/ExampleAccount/ExampleProject"",
+                             }");
+                http.Setup(h => h.DownloadText(It.Is<Uri>(u => u.AbsolutePath.StartsWith("/repos/")
+                                                               && u.AbsolutePath.EndsWith("/releases")),
+                                               It.IsAny<string?>(), It.IsAny<string?>()))
+                    .Returns(@"[
+                                 {
+                                     ""author"": {
+                                         ""login"": ""ExampleProject""
+                                     },
+                                     ""tag_name"": ""1.0"",
+                                     ""published_at"": ""2025-01-05T00:00:00Z"",
+                                     ""assets"": [
+                                         {
+                                             ""name"":                 ""download.zip"",
+                                             ""browser_download_url"": ""http://github.example/download/1.0""
+                                         }
+                                     ]
+                                 }
+                             ]");
+                http.Setup(h => h.DownloadModule(It.IsAny<Metadata>()))
+                    .Returns(TestData.DogeCoinFlagImportableZip());
+
+                // Act
+                var json = sut.Inflate("DogeCoinFlag.netkan", netkans, opts)
+                              .Single()
+                              .AllJson;
+
+                // Assert
+                Assert.AreEqual(specVersion, (string?)json["spec_version"]);
+            }
+        }
+
         [Test]
         public void Inflate_BothGameVersionNames_Throws()
         {

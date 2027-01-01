@@ -14,7 +14,10 @@ namespace CKAN
 
         public static ModuleVersion MinimumSpecVersion(JObject json)
             // Add new stuff at the top, versions in this function should be in descending order
-            => HasLicense(json, "0BSD")
+            => (json["install"] as JArray)?.OfType<JObject>().Any(stanza =>
+                   IsScriptsInstallTo((string?)stanza["install_to"])) == true ? v1p38
+
+             : HasLicense(json, "0BSD")
                || GameVersionProperties.HasCurrentNames(json)
                || HasFourPartGameVersion(json)
                || (json["install"] as JArray)?.OfType<JObject>().Any(stanza =>
@@ -115,8 +118,17 @@ namespace CKAN
         /// <param name="install_to">The install_to value of an install stanza</param>
         /// <returns>true if it's one of those targets</returns>
         public static bool IsWobblyLifeOnlyInstallTo(string? install_to)
-            => install_to is "BepInEx/patchers" or "CWAN/scripts"
+            => install_to == "BepInEx/patchers"
                || (install_to?.StartsWith("BepInEx/plugins/") ?? false);
+
+        /// <summary>
+        /// Check whether an install_to value is the script packs folder,
+        /// which spec v1.38 added. v1.38 is the CWAN fork's own.
+        /// </summary>
+        /// <param name="install_to">The install_to value of an install stanza</param>
+        /// <returns>true if it's CWAN/scripts</returns>
+        public static bool IsScriptsInstallTo(string? install_to)
+            => install_to == "CWAN/scripts";
 
         private static bool HasLicense(JObject json,
                                        string  name)
@@ -168,5 +180,6 @@ namespace CKAN
         private static readonly ModuleVersion v1p35 = new ModuleVersion("v1.35");
         private static readonly ModuleVersion v1p36 = new ModuleVersion("v1.36");
         private static readonly ModuleVersion v1p37 = new ModuleVersion("v1.37");
+        private static readonly ModuleVersion v1p38 = new ModuleVersion("v1.38");
     }
 }

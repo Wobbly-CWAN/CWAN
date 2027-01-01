@@ -27,7 +27,8 @@ namespace CKAN
             new Regex(@"^(?<prefix>v\d+\.)(?<minor>\d+)\.\d*[13579]\.")
                 .TryMatch(ReleaseVersion.ToString(), out Match? m)
                 && int.TryParse(m.Groups["minor"].Value, out int minor)
-                ? new ModuleVersion($"{m.Groups["prefix"]}{minor + 1}.999")
+                // CWAN fork: v1.38 is the fork's own, for CWAN/scripts
+                ? new ModuleVersion($"{m.Groups["prefix"]}{minor + 2}.999")
                 : ReleaseVersion;
 
         public static readonly bool IsNetKAN =

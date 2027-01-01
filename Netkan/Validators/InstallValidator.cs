@@ -65,7 +65,13 @@ namespace CKAN.NetKAN.Validators
                         && metadata.SpecVersion < v1p37
                         && SpecVersionAnalyzer.IsWobblyLifeOnlyInstallTo(install_to))
                     {
-                        throw new Kraken("spec_version v1.37+ required to install to BepInEx/patchers, CWAN/scripts or a subfolder of BepInEx/plugins");
+                        throw new Kraken("spec_version v1.37+ required to install to BepInEx/patchers or a subfolder of BepInEx/plugins");
+                    }
+                    if (metadata.SpecVersion != null
+                        && metadata.SpecVersion < v1p38
+                        && SpecVersionAnalyzer.IsScriptsInstallTo(install_to))
+                    {
+                        throw new Kraken("spec_version v1.38+ required to install to CWAN/scripts");
                     }
                     if (metadata.SpecVersion != null
                         && metadata.SpecVersion < v1p4 && stanza.ContainsKey("find"))
@@ -134,6 +140,7 @@ namespace CKAN.NetKAN.Validators
         private static readonly ModuleVersion v1p25 = new ModuleVersion("v1.25");
         private static readonly ModuleVersion v1p29 = new ModuleVersion("v1.29");
         private static readonly ModuleVersion v1p37 = new ModuleVersion("v1.37");
+        private static readonly ModuleVersion v1p38 = new ModuleVersion("v1.38");
         private static readonly string[] pathProperties = {"find", "file", "install_to"};
     }
 }

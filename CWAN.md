@@ -206,10 +206,10 @@ so it comes from the release workflow.
   effect for users who untick the major.minor entry under compatible game versions.
   Use four parts to record what a mod was tested with, not to keep it off other
   patches of the same minor version.
-- Metadata that uses the `game_version*` names, four-part versions, `BepInEx/patchers`,
-  `CWAN/scripts` or a subfolder of `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it when it inflates a
-  `.netkan`. `--validate-ckan` checks a `.ckan` as written, so a hand-written one must
-  declare v1.37 itself.
+- Metadata that uses the `game_version*` names, four-part versions, `BepInEx/patchers`
+  or a subfolder of `BepInEx/plugins` needs `spec_version` v1.37, and `CWAN/scripts` needs
+  v1.38. netkan sets it when it inflates a `.netkan`. `--validate-ckan` checks a `.ckan`
+  as written, so a hand-written one must declare it itself.
 
 ## Releases
 
@@ -256,10 +256,12 @@ repository has Actions on, and the first push to master would start `deploy.yml`
 
 - The version comes from the first `## v` line in `CHANGELOG.md` plus a `.yyddd` build
   stamp. Master's `1.36.5` is an odd, dev-build number, and dev builds accept metadata
-  up to `spec_version` v1.37.999. The `0BSD` license, the `game_version*` names,
-  four-part game versions and the Wobbly Life install targets need `spec_version` v1.37, which netkan sets
-  automatically. If the fork's CHANGELOG version ever becomes an even release such as
-  `1.36.6`, the client stops accepting v1.37 metadata.
+  up to `spec_version` v1.38.999 (upstream's go up to v1.37.999; v1.38 is the fork's own,
+  see `Core/Meta.cs`). The `0BSD` license, the `game_version*` names,
+  four-part game versions and the Wobbly Life install targets in `BepInEx` need `spec_version`
+  v1.37, and `CWAN/scripts` needs v1.38. netkan sets it automatically. If the fork's CHANGELOG
+  version ever becomes an even release such as `1.36.6`, the client stops accepting v1.37
+  and v1.38 metadata.
 - v1.36.5-cwan.1 ignores `game_version*`, so it treats re-inflated mods as compatible
   with every game version. Ship a newer client before the catalog is re-inflated.
 - The instance list, the modpack editor and exported modpacks keep all four parts.
@@ -298,6 +300,8 @@ Points to raise if the upstreamable commits go to KSP-CKAN/CKAN:
 - **The v1.37 gates assume upstream's next spec version is v1.37.** If upstream
   releases v1.37 first, renumber `0BSD`, the four-part versions and the Wobbly Life
   install targets to the next one.
+- **v1.38 for `CWAN/scripts` is the fork's own**, so older CWAN versions don't offer
+  script packs. If upstream uses v1.38 for something else, look at the numbers again.
 - **`GameVersionBound.AsInclusiveLower(keepBuild)`** is a new optional parameter. KSP
   callers don't pass it, so their output is unchanged.
 - **Upgrade-all plus install fails the dependency check** (`MoveVersionChangesToUpgrades`).

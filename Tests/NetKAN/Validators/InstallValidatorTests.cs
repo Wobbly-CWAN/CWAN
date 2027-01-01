@@ -18,7 +18,7 @@ namespace Tests.NetKAN.Validators
          TestCase("v1.28", "v1.29", "Ships/Script"),
          TestCase("v1.36", "v1.37", "BepInEx/patchers"),
          TestCase("v1.36", "v1.37", "BepInEx/plugins/MyMod"),
-         TestCase("v1.36", "v1.37", "CWAN/scripts"),
+         TestCase("v1.37", "v1.38", "CWAN/scripts"),
         ]
         public void Validate_SpecVersionSpecificInstallTo_OnlyThrowsBeforeVersion(string throwsSpecVersion,
                                                                                   string doesNotThrowSpecVersion,
