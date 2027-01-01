@@ -16,6 +16,7 @@ using CKAN.GUI.Attributes;
 using CKAN.Configuration;
 using CKAN.Extensions;
 using CKAN.Instances;
+using CKAN.Versioning;
 
 // Don't warn if we use our own obsolete properties
 #pragma warning disable 0618
@@ -384,10 +385,7 @@ namespace CKAN.GUI
                                                                      .ToArray(),
                                             registry.InstalledDlls, registry.InstalledDlc,
                                             // Consider virtual dependencies satisfied so user can make a new choice if they skip
-                                            // CWAN fork: only if the skipped mod was the user's choice. Without a question,
-                                            // the next round would pick the same mod again.
-                                            rel => toInstall.Any(rel.WithinBounds)
-                                                   && rel.LatestAvailableWithProvides(registry, stabilityTolerance, crit).Count > 1)
+                                            rel => CanChooseAgain(rel, toInstall, registry, stabilityTolerance, crit))
                                         .ToHashSet();
                                     toInstall.RemoveAll(m => dependers.Contains(m.identifier));
                                 }
@@ -590,6 +588,19 @@ namespace CKAN.GUI
         /// <summary>A mod's name is in the line, and its braces aren't places to fill in</summary>
         internal static void SayDone(IUser user, string line)
             => user.RaiseMessage("{0}", line);
+
+        /// <summary>
+        /// CWAN fork: whether a dependency whose download was skipped is asked about again.
+        /// Only if the skipped mod was the user's choice. Without a question,
+        /// the next round would pick the same mod again.
+        /// </summary>
+        internal static bool CanChooseAgain(RelationshipDescriptor          rel,
+                                            IReadOnlyCollection<CkanModule> toInstall,
+                                            IRegistryQuerier                registry,
+                                            StabilityToleranceConfig        stabilityTolerance,
+                                            GameVersionCriteria             crit)
+            => toInstall.Any(rel.WithinBounds)
+               && rel.LatestAvailableWithProvides(registry, stabilityTolerance, crit).Count > 1;
 
         private static bool IsLibrary(CkanModule mod)
             => mod.Tags?.Contains("library") ?? false;
