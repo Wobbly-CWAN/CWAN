@@ -249,12 +249,15 @@ namespace CKAN
                                         IDictionary<string, UnmanagedModuleVersion>? dlc,
                                         out CkanModule?                              matched)
         {
-            matched = any_of?.AsParallel()
-                             .Select(rel => rel.MatchesAny(modules, dlls, dlc, out CkanModule? whatMached)
-                                                ? whatMached
-                                                : null)
-                             .FirstOrDefault(m => m != null);
-            return matched != null;
+            // CWAN fork: a DLL put there by hand matches without a module, as it does for a plain dependency
+            var found = any_of?.Select(rel => (ok:  rel.MatchesAny(modules, dlls, dlc, out CkanModule? mod),
+                                               mod: mod))
+                               .Where(tuple => tuple.ok)
+                               .ToArray()
+                              ?? Array.Empty<(bool ok, CkanModule? mod)>();
+            matched = found.Select(tuple => tuple.mod)
+                           .FirstOrDefault(mod => mod != null);
+            return found.Length > 0;
         }
 
         public override List<CkanModule> LatestAvailableWithProvides(IRegistryQuerier                 registry,

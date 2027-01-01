@@ -284,6 +284,8 @@ namespace CKAN
             var all   = querier.UpgradeableModules(instance,
                                                    heldIdents.Except(chosen).ToHashSet(),
                                                    ignoreMissingIdents)
+                               // A DLL put there by hand isn't updated on the way, the installer deals with it
+                               .Where(m => installed.ContainsKey(m.identifier) || chosen.Contains(m.identifier))
                                .ToDictionary(m => m.identifier, m => m);
 
             bool Newer(Dictionary<string, CkanModule> a, Dictionary<string, CkanModule> b, string ident)

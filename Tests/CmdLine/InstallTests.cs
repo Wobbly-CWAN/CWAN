@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
+using ICSharpCode.SharpZipLib.Zip;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
@@ -489,14 +491,104 @@ namespace Tests.CmdLine
                    new Upgrade(manager, repoData, user).RunCommand(
                        inst, new UpgradeOptions() { modules = new List<string> { "Pack" } }));
 
+        // CWAN fork: a WobblyScript DLL put there by hand satisfies either edition, and stays as it is
+
+        [TestCase("BepInEx/plugins/WobblyScript.dll",              true),
+         TestCase("BepInEx/plugins/WobblyScript.dll",              false),
+         TestCase("BepInEx/plugins/WobblyScript/WobblyScript.dll", true),
+         TestCase("BepInEx/plugins/WobblyScript/WobblyScript.dll", false)]
+        public void RunCommand_EditionPairWithHandDll_InstallsPackAndKeepsDll(string dll, bool headless)
+            => HeadlessInstall(new string[]
+                               {
+                                   EditionCatalog.Mod("Pack", "1.0",
+                                                      EditionCatalog.Pair(EditionCatalog.Script, "1.2")),
+                               },
+                               (result, user, installed) =>
+               {
+                   Assert.AreEqual(Exit.OK, result, string.Join("; ", user.RaisedErrors));
+                   CollectionAssert.IsEmpty(user.RaisedErrors);
+                   CollectionAssert.IsEmpty(user.RaisedSelectionDialogs);
+                   CollectionAssert.AreEquivalent(new string[] { "Pack" }, installed);
+               },
+               (inst, registry) => WriteHandDll(inst, dll),
+               (inst, registry) => Assert.AreEqual("by hand", File.ReadAllText(inst.ToAbsoluteGameDir(dll))),
+               headless: headless);
+
+        // CWAN fork: over a DLL put there by hand, installing the mod itself doesn't crash. In the
+        // mod's own folder the DLL is replaced, anywhere else the player is told where it is.
+        [TestCase("BepInEx/plugins/WobblyScript.dll",              true,  false),
+         TestCase("BepInEx/plugins/WobblyScript.dll",              false, false),
+         TestCase("BepInEx/plugins/WobblyScript/WobblyScript.dll", true,  true),
+         TestCase("BepInEx/plugins/WobblyScript/WobblyScript.dll", false, true)]
+        public void RunCommand_InstallOverHandDll(string dll, bool headless, bool replaced)
+        {
+            // Newer than the catalog's metapackages, and with a file of its own
+            var script = JObject.Parse(EditionCatalog.WithFiles(EditionCatalog.Script));
+            script["version"] = "1.3";
+            script.Add("install", new JArray(new JObject()
+            {
+                { "find",       EditionCatalog.Script },
+                { "install_to", "BepInEx/plugins" },
+            }));
+            HeadlessInstall(
+                new string[] { script.ToString() },
+                (result, user, installed) =>
+                {
+                    var errors = string.Join("; ", user.RaisedErrors);
+                    if (replaced)
+                    {
+                        Assert.AreEqual(Exit.OK, result, errors);
+                        CollectionAssert.Contains(installed, EditionCatalog.Script);
+                    }
+                    else
+                    {
+                        Assert.AreEqual(Exit.ERROR, result, errors);
+                        StringAssert.Contains("WobblyScript.dll", errors);
+                        CollectionAssert.IsEmpty(installed);
+                    }
+                },
+                (inst, registry) => WriteHandDll(inst, dll),
+                (inst, registry) => Assert.AreEqual(replaced ? "from the catalog" : "by hand",
+                                                    File.ReadAllText(inst.ToAbsoluteGameDir(dll))),
+                (inst, manager, repoData, user) =>
+                {
+                    using (var dir = new TemporaryDirectory())
+                    {
+                        var zip = Path.Combine(dir, "script.zip");
+                        using (var output = new ZipOutputStream(File.Create(zip)))
+                        {
+                            output.PutNextEntry(new ZipEntry("WobblyScript/WobblyScript.dll"));
+                            var data = System.Text.Encoding.ASCII.GetBytes("from the catalog");
+                            output.Write(data, 0, data.Length);
+                            output.CloseEntry();
+                        }
+                        manager.Cache!.Store(CkanModule.FromJson(script.ToString()), zip, null);
+                    }
+                    return new Install(manager, repoData, user).RunCommand(
+                        inst, new InstallOptions()
+                        {
+                            modules = new List<string> { EditionCatalog.Script },
+                        });
+                },
+                headless);
+        }
+
+        private static void WriteHandDll(CKAN.GameInstance inst, string relPath)
+        {
+            var path = inst.ToAbsoluteGameDir(relPath);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "by hand");
+        }
+
         private static void HeadlessInstall(string[]                                  more,
                                             Action<int, CapturingUser, string[]>      assert,
                                             Action<CKAN.GameInstance, CKAN.Registry>? before = null,
                                             Action<CKAN.GameInstance, CKAN.Registry>? after  = null,
                                             Func<CKAN.GameInstance, GameInstanceManager,
-                                                 RepositoryDataManager, IUser, int>?  run    = null)
+                                                 RepositoryDataManager, IUser, int>?  run    = null,
+                                            bool                                      headless = true)
         {
-            var user = new CapturingUser(true, q => true, (msg, objs) => -1);
+            var user = new CapturingUser(headless, q => true, (msg, objs) => -1);
             using (var gameDir  = new TemporaryDirectory())
             using (var repo     = new TemporaryRepository(EditionCatalog.Mods.Concat(more).ToArray()))
             using (var repoData = new TemporaryRepositoryData(user, repo.repo))
