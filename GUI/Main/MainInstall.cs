@@ -384,7 +384,10 @@ namespace CKAN.GUI
                                                                      .ToArray(),
                                             registry.InstalledDlls, registry.InstalledDlc,
                                             // Consider virtual dependencies satisfied so user can make a new choice if they skip
-                                            rel => rel.LatestAvailableWithProvides(registry, stabilityTolerance, crit).Count > 1)
+                                            // CWAN fork: only if the skipped mod was the user's choice. Without a question,
+                                            // the next round would pick the same mod again.
+                                            rel => toInstall.Any(rel.WithinBounds)
+                                                   && rel.LatestAvailableWithProvides(registry, stabilityTolerance, crit).Count > 1)
                                         .ToHashSet();
                                     toInstall.RemoveAll(m => dependers.Contains(m.identifier));
                                 }

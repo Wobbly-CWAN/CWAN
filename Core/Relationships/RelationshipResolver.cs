@@ -321,7 +321,8 @@ namespace CKAN
                 if (candidates.Count > 1)
                 {
                     // Oh no, too many to pick from!
-                    if (options.without_toomanyprovides_kraken)
+                    if (options.without_toomanyprovides_kraken
+                        && !(options.choice_needed_for_depends && reason is SelectionReason.Depends))
                     {
                         if (options.get_recommenders && reason is not SelectionReason.Depends)
                         {

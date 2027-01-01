@@ -215,6 +215,8 @@ namespace CKAN.CmdLine
                 with_recommends                = !options?.no_recommends ?? true,
                 allow_incompatible             = options?.allow_incompatible ?? false,
                 without_toomanyprovides_kraken = user.Headless,
+                // CWAN fork: never install without a needed mod
+                choice_needed_for_depends      = user.Headless,
                 without_enforce_consistency    = user.Headless,
             };
 
@@ -236,6 +238,15 @@ namespace CKAN.CmdLine
                 }
                 catch (TooManyModsProvideKraken ex)
                 {
+                    // CWAN fork: nothing has been changed yet, nobody can be asked
+                    if (user.Headless)
+                    {
+                        user.RaiseError(Properties.Resources.InstallHeadlessChoice,
+                                        ex.requester.name,
+                                        string.Join(", ", ex.modules.Select(m => m.identifier)));
+                        return Exit.ERROR;
+                    }
+
                     // Request the user selects one of the mods
                     int result;
                     var choices = ex.modules.OrderByDescending(m => repoData.GetDownloadCount(regMgr.registry.Repositories.Values,

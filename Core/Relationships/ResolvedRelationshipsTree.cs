@@ -89,9 +89,22 @@ namespace CKAN
                     break;
 
                 case ResolvedByNew resRel:
+                    // CWAN fork: with more than one, leave out those whose own dependencies can't be met,
+                    // unless that's all of them
+                    var installable = resRel.resolved.Count > 1
+                                          ? resRel.resolved.Where(kvp => !kvp.Value.SelectMany(rr => rr.UnsatisfiedFrom())
+                                                                                   .Any())
+                                                           .Select(kvp => kvp.Key)
+                                                           .ToHashSet()
+                                          : new HashSet<CkanModule>();
                     // We need to have this loop at this level to accumulate the list of candidates
                     foreach ((CkanModule module, ResolvedRelationship[] rrs) in resRel.resolved)
                     {
+                        if (installable.Count > 0 && !installable.Contains(module))
+                        {
+                            continue;
+                        }
+
                         var versionClash = installing.FirstOrDefault(m => m.identifier == module.identifier
                                                                           && m.version  != module.version);
                         if (versionClash != null)
@@ -153,6 +166,17 @@ namespace CKAN
                         }
 
                         candidates.Add(module);
+                    }
+                    // CWAN fork: a branch of a choice has its own cache. Now that there is nothing
+                    // left to choose, what this mod needs has to be found here too. Below a choice
+                    // that goes for mods without an alternative as well; elsewhere it's all there.
+                    if (candidates.Count == 1
+                        && (resRel.resolved.Count == 1 || installable.Contains(candidates[0])))
+                    {
+                        foreach (var rr in resRel.resolved[candidates[0]])
+                        {
+                            relationshipCache.TryAdd(rr.relationship, rr);
+                        }
                     }
                     break;
             }

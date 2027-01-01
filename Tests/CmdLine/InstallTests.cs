@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 using CKAN;
@@ -357,6 +358,179 @@ namespace Tests.CmdLine
                 CollectionAssert.AreEquivalent(
                     new string[] { "Kit 2.0", "Multi 2.0" },
                     registry.InstalledModules.Select(im => $"{im.identifier} {im.Module.version}"));
+            }
+        }
+
+        // CWAN fork: --headless never installs without a needed mod
+
+        [TestCase("depends",    TestName = "RunCommand_HeadlessChoice_StopsAndInstallsNothing")]
+        [TestCase("recommends", TestName = "RunCommand_HeadlessChoiceInRecommends_StillInstalls")]
+        public void RunCommand_HeadlessChoice(string relationship)
+        {
+            var choice = new JObject()
+            {
+                { "any_of", new JArray(EditionCatalog.Need("One"), EditionCatalog.Need("Two")) },
+            };
+            var pack = relationship == "depends"
+                           ? EditionCatalog.Mod("Pack", "1.0", choice)
+                           : EditionCatalog.Recommending("Pack", choice);
+            HeadlessInstall(new string[]
+                            {
+                                EditionCatalog.Mod("One", "1.0"),
+                                EditionCatalog.Mod("Two", "1.0"),
+                                pack,
+                            },
+                            (result, user, installed) =>
+            {
+                if (relationship == "depends")
+                {
+                    Assert.AreEqual(Exit.ERROR, result);
+                    CollectionAssert.IsEmpty(installed);
+                    CollectionAssert.AreEqual(
+                        new string[] { "Pack needs one of these mods: One, Two. Add the one you want to the command. Nothing was changed." },
+                        user.RaisedErrors);
+                }
+                else
+                {
+                    Assert.AreEqual(Exit.OK, result);
+                    CollectionAssert.IsEmpty(user.RaisedErrors);
+                    CollectionAssert.AreEquivalent(new string[] { "Pack" }, installed);
+                }
+            });
+        }
+
+        [Test]
+        public void RunCommand_HeadlessEditionPair_InstallsAll()
+            => HeadlessInstall(new string[]
+                               {
+                                   EditionCatalog.Mod("Pack", "1.0",
+                                                      EditionCatalog.Pair(EditionCatalog.Script)),
+                               },
+                               (result, user, installed) =>
+               {
+                   Assert.AreEqual(Exit.OK, result);
+                   CollectionAssert.IsEmpty(user.RaisedErrors);
+                   CollectionAssert.AreEquivalent(
+                       new string[] { "Pack", "BepInEx", "ModdingToolkit", "WobblyScript" },
+                       installed);
+               });
+
+        // The needed mod is there, but too old: it's updated along and stays auto-installed
+        [Test]
+        public void RunCommand_HeadlessEditionPairTooOld_UpdatesAndStaysAutoInstalled()
+            => HeadlessInstall(new string[]
+                               {
+                                   EditionCatalog.Mod("Pack", "1.0",
+                                                      EditionCatalog.Pair(EditionCatalog.Script, "1.2"),
+                                                      EditionCatalog.Pair(EditionCatalog.Utilities)),
+                               },
+                               (result, user, installed) =>
+               {
+                   Assert.AreEqual(Exit.OK, result, string.Join("; ", user.RaisedErrors));
+                   CollectionAssert.AreEquivalent(
+                       new string[] { "Pack", "BepInEx", "ModdingToolkit", "WobblyScript",
+                                      "WobblyScript-Utilities" },
+                       installed);
+               },
+               (inst, registry) =>
+               {
+                   foreach (var (ident, version) in new (string, string)[]
+                            {
+                                ("BepInEx", "5.4"), ("ModdingToolkit", "0.7.2"), ("WobblyScript", "1.1"),
+                            })
+                   {
+                       registry.RegisterModule(registry.GetModuleByVersion(ident, version)!,
+                                               Array.Empty<string>(), inst, true);
+                   }
+               },
+               (inst, registry) =>
+               {
+                   Assert.AreEqual("1.2", registry.InstalledModule("WobblyScript")!.Module.version.ToString());
+                   // Updated along, but still there only because others need it
+                   Assert.IsTrue(registry.InstalledModule("WobblyScript")!.AutoInstalled);
+               });
+
+        // An update of a pack that needs one more mod: brings only that, the rest stays as it is
+        [Test]
+        public void UpgradeCommand_HeadlessPackNeedsAnotherPair_AddsOnlyThat()
+            => HeadlessInstall(new string[]
+                               {
+                                   EditionCatalog.Mod("Pack", "1.0", EditionCatalog.Pair(EditionCatalog.Script)),
+                                   EditionCatalog.Mod("Pack", "2.0", EditionCatalog.Pair(EditionCatalog.Script),
+                                                                     EditionCatalog.Pair(EditionCatalog.Utilities)),
+                               },
+                               (result, user, installed) =>
+               {
+                   Assert.AreEqual(Exit.OK, result, string.Join("; ", user.RaisedErrors));
+                   CollectionAssert.AreEquivalent(
+                       new string[] { "Pack", "BepInEx", "ModdingToolkit", "WobblyScript",
+                                      "WobblyScript-Utilities" },
+                       installed);
+               },
+               (inst, registry) =>
+               {
+                   foreach (var (ident, version) in new (string, string)[]
+                            {
+                                ("BepInEx", "5.4"), ("ModdingToolkit", "0.7.2"), ("WobblyScript", "1.1"),
+                                ("Pack", "1.0"),
+                            })
+                   {
+                       registry.RegisterModule(registry.GetModuleByVersion(ident, version)!,
+                                               Array.Empty<string>(), inst, ident != "Pack");
+                   }
+               },
+               (inst, registry) =>
+               {
+                   Assert.AreEqual("2.0", registry.InstalledModule("Pack")!.Module.version.ToString());
+                   Assert.AreEqual("1.1", registry.InstalledModule("WobblyScript")!.Module.version.ToString());
+                   Assert.IsTrue(registry.InstalledModule("WobblyScript")!.AutoInstalled);
+               },
+               (inst, manager, repoData, user) =>
+                   new Upgrade(manager, repoData, user).RunCommand(
+                       inst, new UpgradeOptions() { modules = new List<string> { "Pack" } }));
+
+        private static void HeadlessInstall(string[]                                  more,
+                                            Action<int, CapturingUser, string[]>      assert,
+                                            Action<CKAN.GameInstance, CKAN.Registry>? before = null,
+                                            Action<CKAN.GameInstance, CKAN.Registry>? after  = null,
+                                            Func<CKAN.GameInstance, GameInstanceManager,
+                                                 RepositoryDataManager, IUser, int>?  run    = null)
+        {
+            var user = new CapturingUser(true, q => true, (msg, objs) => -1);
+            using (var gameDir  = new TemporaryDirectory())
+            using (var repo     = new TemporaryRepository(EditionCatalog.Mods.Concat(more).ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            {
+                EditionCatalog.MakeInstall(gameDir, false);
+                var inst = new CKAN.GameInstance(new CKAN.Games.WobblyLife.WobblyLife(), gameDir, "editions");
+                try
+                {
+                    using (var config  = new FakeConfiguration(inst, inst.Name))
+                    using (var manager = new GameInstanceManager(user, config))
+                    using (var regMgr  = RegistryManager.Instance(inst, repoData.Manager,
+                                                                  new Repository[] { repo.repo }))
+                    {
+                        manager.SetCurrentInstance(inst);
+                        regMgr.ScanDlc();
+                        before?.Invoke(inst, regMgr.registry);
+                        var result = run?.Invoke(inst, manager, repoData.Manager, user)
+                                     ?? new Install(manager, repoData.Manager, user).RunCommand(
+                                            inst, new InstallOptions()
+                                            {
+                                                modules = new List<string> { "Pack" },
+                                            });
+                        assert(result, user,
+                               regMgr.registry.InstalledModules
+                                              .Where(m => !m.Module.IsDLC)
+                                              .Select(m => m.identifier)
+                                              .ToArray());
+                        after?.Invoke(inst, regMgr.registry);
+                    }
+                }
+                finally
+                {
+                    RegistryManager.DisposeInstance(inst);
+                }
             }
         }
 

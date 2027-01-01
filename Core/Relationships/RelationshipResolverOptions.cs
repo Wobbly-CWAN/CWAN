@@ -78,6 +78,12 @@ namespace CKAN
         public bool without_toomanyprovides_kraken = false;
 
         /// <summary>
+        /// CWAN fork: with without_toomanyprovides_kraken, still throw if a choice is
+        /// needed for a dependency, not for a recommendation
+        /// </summary>
+        public bool choice_needed_for_depends = false;
+
+        /// <summary>
         /// If true, we skip our sanity check at the end of our relationship
         /// resolution. Note that non-sane resolutions can't actually be
         /// installed, so this is mostly useful for giving the user feedback

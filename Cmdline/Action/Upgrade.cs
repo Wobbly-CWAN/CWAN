@@ -334,6 +334,14 @@ namespace CKAN.CmdLine
                     }
                     catch (TooManyModsProvideKraken k)
                     {
+                        // CWAN fork: say why it stops, nobody can be asked
+                        if (user.Headless)
+                        {
+                            user.RaiseError(Properties.Resources.InstallHeadlessChoice,
+                                            k.requester.name,
+                                            string.Join(", ", k.modules.Select(m => m.identifier)));
+                            return;
+                        }
                         int choice = user.RaiseSelectionDialog(
                             k.Message,
                             k.modules.Select(m => $"{m.identifier} ({m.name})").ToArray());

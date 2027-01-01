@@ -1277,6 +1277,58 @@ namespace Tests.GUI
             }
         }
 
+        // CWAN fork: the list of changes shows which edition comes along with a pack
+        [TestCase(false), TestCase(true)]
+        public void ComputeFullChangeSetFromUserChangeSet_EditionPair_BringsTheOwnEdition(bool gamePass)
+        {
+            var user = new NullUser();
+            using (var gameDir  = new TemporaryDirectory())
+            using (var repo     = new TemporaryRepository(EditionCatalog.Mods.Append(
+                                      EditionCatalog.Mod("Pack", "1.0",
+                                                         EditionCatalog.Pair(EditionCatalog.Script)))
+                                  .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                EditionCatalog.MakeInstall(gameDir, gamePass);
+                var inst = new CKAN.GameInstance(new CKAN.Games.WobblyLife.WobblyLife(), gameDir, "editions");
+                try
+                {
+                    using (var config = new FakeConfiguration(inst, inst.Name))
+                    using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
+                                                                 new Repository[] { repo.repo }))
+                    {
+                        regMgr.ScanDlc();
+                        var guiConfig = new GUIConfiguration();
+                        var labels    = ModuleLabelList.GetDefaultLabels();
+                        var registry  = regMgr.registry;
+                        var mods      = ModList.GetGUIMods(registry, repoData.Manager, inst,
+                                                           labels, cache, guiConfig)
+                                               .ToArray();
+                        var modlist   = new ModList(mods, inst, labels, new ModuleTagList(),
+                                                    guiConfig, graphics);
+
+                        var pack = mods.First(m => m.Identifier == "Pack");
+                        pack.SelectedMod = pack.LatestCompatibleMod;
+                        var changes = modlist.ComputeUserChangeSet(registry, inst, null, null);
+                        var full    = ModList.ComputeFullChangeSetFromUserChangeSet(registry, changes,
+                                                                                    config, inst);
+
+                        CollectionAssert.AreEquivalent(
+                            new string[] { "Pack", "BepInEx", "ModdingToolkit", "WobblyScript" }
+                                .Select(m => m == "Pack" ? m : EditionCatalog.For(gamePass, m)),
+                            full.Item1.Select(ch => ch.Mod.identifier));
+                        CollectionAssert.IsEmpty(full.Item2);
+                    }
+                }
+                finally
+                {
+                    RegistryManager.DisposeInstance(inst);
+                }
+            }
+        }
+
         // CWAN fork: a modpack that asks for the version an installed mod is updated to for it
         [Test]
         public void ComputeFullChangeSetFromUserChangeSet_InstallAndUpdateSameMod_UpdatedOnce()

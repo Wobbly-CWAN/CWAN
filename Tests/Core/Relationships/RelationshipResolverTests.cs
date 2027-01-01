@@ -2304,6 +2304,279 @@ namespace Tests.Core.Relationships
             }
         }
 
+        // CWAN fork: an any_of over both editions of a mod is no choice
+
+        [TestCase(false, TestName = "AnyOf_EditionPair_PicksTheInstancesOwn(steam)"),
+         TestCase(true,  TestName = "AnyOf_EditionPair_PicksTheInstancesOwn(Game Pass)")]
+        public void AnyOf_EditionPair_PicksTheInstancesOwn(bool gamePass)
+            => WithEditions(gamePass, new string[]
+               {
+                   EditionCatalog.Mod("Pack", "1.0", EditionCatalog.Pair(EditionCatalog.Script)),
+               },
+               (inst, registry) =>
+               {
+                   CollectionAssert.AreEquivalent(
+                       Edition(gamePass, "Pack", "BepInEx", "ModdingToolkit", "WobblyScript"),
+                       Resolve(inst, registry, "Pack"));
+               });
+
+        [TestCase(false, "Pack"), TestCase(true, "Pack"),
+         TestCase(false, "Reversed"), TestCase(true, "Reversed")]
+        public void AnyOf_TwoPairs_SameEdition(bool gamePass, string pack)
+            => WithEditions(gamePass, new string[]
+               {
+                   EditionCatalog.Mod("Pack", "1.0",
+                                      EditionCatalog.Pair(EditionCatalog.Script),
+                                      EditionCatalog.Pair(EditionCatalog.Utilities)),
+                   EditionCatalog.Mod("Reversed", "1.0",
+                                      EditionCatalog.Pair(EditionCatalog.Utilities),
+                                      EditionCatalog.Pair(EditionCatalog.Script)),
+               },
+               (inst, registry) =>
+               {
+                   CollectionAssert.AreEquivalent(
+                       Edition(gamePass, pack, "BepInEx", "ModdingToolkit",
+                               "WobblyScript", "WobblyScript-Utilities"),
+                       Resolve(inst, registry, pack));
+               });
+
+        [Test]
+        public void AnyOf_TwoPairs_OnePartInstalled()
+            => WithEditions(false, new string[]
+               {
+                   EditionCatalog.Mod("Pack", "1.0",
+                                      EditionCatalog.Pair(EditionCatalog.Script),
+                                      EditionCatalog.Pair(EditionCatalog.Utilities)),
+               },
+               (inst, registry) =>
+               {
+                   foreach (var ident in new string[] { "BepInEx", "ModdingToolkit", "WobblyScript" })
+                   {
+                       registry.RegisterModule(registry.LatestAvailable(ident, inst.StabilityToleranceConfig,
+                                                                        inst.VersionCriteria())!,
+                                               Array.Empty<string>(), inst, false);
+                   }
+                   CollectionAssert.AreEquivalent(new string[] { "Pack", "WobblyScript-Utilities" },
+                                                  Resolve(inst, registry, "Pack"));
+               });
+
+        [Test]
+        public void AnyOf_BothInstallable_StillAsks()
+            => WithEditions(false, new string[]
+               {
+                   EditionCatalog.Mod("One", "1.0", EditionCatalog.Need("BepInEx")),
+                   EditionCatalog.Mod("Two", "1.0", EditionCatalog.Need("BepInEx")),
+                   EditionCatalog.Mod("Pack", "1.0", new JObject()
+                   {
+                       { "any_of", new JArray(EditionCatalog.Need("One"), EditionCatalog.Need("Two")) },
+                   }),
+               },
+               (inst, registry) =>
+               {
+                   var ex = Assert.Throws<TooManyModsProvideKraken>(
+                                () => Resolve(inst, registry, "Pack"))!;
+                   CollectionAssert.AreEquivalent(new string[] { "One", "Two" },
+                                                  ex.modules.Select(m => m.identifier));
+               });
+
+        [Test]
+        public void AnyOf_NoneInstallable_ErrorNamesTheNeed()
+            => WithEditions(false, new string[]
+               {
+                   EditionCatalog.Mod("One", "1.0", EditionCatalog.Need("BepInEx-IL2CPP")),
+                   EditionCatalog.Mod("Two", "1.0", EditionCatalog.Need("BepInEx-IL2CPP")),
+                   EditionCatalog.Mod("Pack", "1.0", new JObject()
+                   {
+                       { "any_of", new JArray(EditionCatalog.Need("One"), EditionCatalog.Need("Two")) },
+                   }),
+               },
+               (inst, registry) =>
+               {
+                   var ex = Assert.Throws<DependenciesNotSatisfiedKraken>(
+                                () => Resolve(inst, registry, "Pack"))!;
+                   StringAssert.Contains("WobblyLife-IL2CPP", ex.Message);
+               });
+
+        [TestCase(false), TestCase(true)]
+        public void AnyOf_PairInRecommends_OwnEditionOnly(bool gamePass)
+            => WithEditions(gamePass, new string[]
+               {
+                   EditionCatalog.Recommending("Fan", EditionCatalog.Pair(EditionCatalog.Script)),
+               },
+               (inst, registry) =>
+               {
+                   CollectionAssert.AreEquivalent(
+                       Edition(gamePass, "Fan", "BepInEx", "ModdingToolkit", "WobblyScript"),
+                       Resolve(inst, registry, "Fan",
+                               new RelationshipResolverOptions(inst.StabilityToleranceConfig)
+                               {
+                                   with_recommends = true,
+                               }));
+               });
+
+        // Two that fit, but one conflicts with what's installed along: the other brings its own needs
+        [Test]
+        public void AnyOf_OneConflicts_OtherComesWithItsNeeds()
+            => WithEditions(false, new string[]
+               {
+                   EditionCatalog.Mod("One", "1.0", EditionCatalog.Need("ModdingToolkit")),
+                   EditionCatalog.Mod("Two", "1.0", EditionCatalog.Need("ModdingToolkit")),
+                   EditionCatalog.Conflicting("Blocker", EditionCatalog.Need("One")),
+                   EditionCatalog.Mod("Pack", "1.0", EditionCatalog.Need("Blocker"), new JObject()
+                   {
+                       { "any_of", new JArray(EditionCatalog.Need("One"), EditionCatalog.Need("Two")) },
+                   }),
+               },
+               (inst, registry) =>
+               {
+                   CollectionAssert.AreEquivalent(
+                       new string[] { "Pack", "Blocker", "Two", "ModdingToolkit", "BepInEx" },
+                       Resolve(inst, registry, "Pack"));
+               });
+
+        // The own edition can't be installed: say so, never fall back to the other one
+        [Test]
+        public void AnyOf_OwnEditionConflicts_NeverTheOther()
+            => WithEditions(false, new string[]
+               {
+                   EditionCatalog.Conflicting("Blocker", EditionCatalog.Need(EditionCatalog.Script)),
+                   EditionCatalog.Mod("Pack", "1.0", EditionCatalog.Need("Blocker"),
+                                                     EditionCatalog.Pair(EditionCatalog.Script)),
+               },
+               (inst, registry) =>
+               {
+                   var ex = Assert.Throws<DependenciesNotSatisfiedKraken>(
+                                () => Resolve(inst, registry, "Pack"))!;
+                   StringAssert.Contains("Blocker", ex.Message);
+                   CollectionAssert.DoesNotContain(
+                       Resolve(inst, registry, "Pack",
+                               RelationshipResolverOptions.ConflictsOpts(inst.StabilityToleranceConfig)),
+                       "WobblyScript-IL2CPP");
+               });
+
+        // The choice is one level down, under a mod that is the only candidate
+        [TestCase(false), TestCase(true)]
+        public void AnyOf_PairBelowAnotherMod_PicksTheInstancesOwn(bool gamePass)
+            => WithEditions(gamePass, new string[]
+               {
+                   EditionCatalog.Mod("Library", "1.0", EditionCatalog.Pair(EditionCatalog.Utilities)),
+                   EditionCatalog.Mod("Pack", "1.0", EditionCatalog.Need("Library")),
+               },
+               (inst, registry) =>
+               {
+                   CollectionAssert.AreEquivalent(
+                       Edition(gamePass, "Pack", "BepInEx", "ModdingToolkit",
+                               "WobblyScript", "WobblyScript-Utilities").Append("Library"),
+                       Resolve(inst, registry, "Pack"));
+               });
+
+        // The newest one is for a newer game: the newest that fits this game, or an error
+        [Test]
+        public void AnyOf_EditionPair_OlderGame()
+            => WithEditions(false, new string[]
+               {
+                   EditionCatalog.ForGame("1.3", EditionCatalog.Mod(EditionCatalog.Script, "1.3",
+                                                                    EditionCatalog.Need("BepInEx"),
+                                                                    EditionCatalog.Need("ModdingToolkit"))),
+                   EditionCatalog.ForGame("1.3", EditionCatalog.Mod("Newer", "1.0", EditionCatalog.Need("BepInEx"))),
+                   EditionCatalog.Mod("Newer-IL2CPP", "1.0", EditionCatalog.Need("BepInEx-IL2CPP")),
+                   EditionCatalog.Mod("Pack", "1.0", EditionCatalog.Pair(EditionCatalog.Script)),
+                   EditionCatalog.Mod("PackOfNewer", "1.0", EditionCatalog.Pair("Newer")),
+               },
+               (inst, registry) =>
+               {
+                   var resolver = new RelationshipResolver(
+                                      new CkanModule[]
+                                      {
+                                          registry.LatestAvailable("Pack", inst.StabilityToleranceConfig,
+                                                                   inst.VersionCriteria())!,
+                                      },
+                                      null, new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                                      registry, inst.Game, inst.VersionCriteria());
+                   Assert.AreEqual("1.2", resolver.ModList().First(mod => mod.identifier == "WobblyScript")
+                                                            .version.ToString());
+                   Assert.Throws<DependenciesNotSatisfiedKraken>(
+                       () => Resolve(inst, registry, "PackOfNewer"));
+               });
+
+        // What comes along for an edition pair stays while the pack does, and goes with it
+        [Test]
+        public void AnyOf_EditionPair_AutoInstalledAndRemovedWithThePack()
+            => WithEditions(false, new string[]
+               {
+                   EditionCatalog.WithFiles("Pack", EditionCatalog.Pair(EditionCatalog.Script)),
+               },
+               (inst, registry) =>
+               {
+                   var pack = registry.LatestAvailable("Pack", inst.StabilityToleranceConfig,
+                                                       inst.VersionCriteria())!;
+                   var resolver = new RelationshipResolver(
+                                      new CkanModule[] { pack }, null,
+                                      new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                                      registry, inst.Game, inst.VersionCriteria());
+                   foreach (var mod in resolver.ModList().ToArray())
+                   {
+                       registry.RegisterModule(mod, Array.Empty<string>(), inst, resolver.IsAutoInstalled(mod));
+                   }
+                   string[] Removable(params string[] removing)
+                       => registry.FindRemovableAutoInstalled(Array.Empty<CkanModule>(),
+                                                              removing.ToHashSet(), inst)
+                                  .Select(im => im.identifier)
+                                  .ToArray();
+                   CollectionAssert.IsEmpty(Removable());
+                   // The other two are needed by a metapackage in this catalog, so they aren't auto-installed
+                   CollectionAssert.AreEqual(new string[] { "WobblyScript" }, Removable("Pack"));
+               });
+
+        /// <summary>The mods of the edition, and what isn't a mod of either</summary>
+        private static string[] Edition(bool gamePass, string pack, params string[] mods)
+            => mods.Select(m => EditionCatalog.For(gamePass, m)).Prepend(pack).ToArray();
+
+        private static string[] Resolve(CKAN.GameInstance            inst,
+                                        CKAN.Registry                registry,
+                                        string                       identifier,
+                                        RelationshipResolverOptions? options = null)
+            => new RelationshipResolver(
+                   new CkanModule[]
+                   {
+                       registry.LatestAvailable(identifier, inst.StabilityToleranceConfig,
+                                                inst.VersionCriteria())!,
+                   },
+                   null,
+                   options ?? new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                   registry, inst.Game, inst.VersionCriteria())
+                   .ModList()
+                   .Where(m => !m.IsDLC)
+                   .Select(m => m.identifier)
+                   .ToArray();
+
+        private static void WithEditions(bool                                     gamePass,
+                                         string[]                                 more,
+                                         Action<CKAN.GameInstance, CKAN.Registry> test)
+        {
+            var user = new NullUser();
+            using (var gameDir  = new TemporaryDirectory())
+            using (var repo     = new TemporaryRepository(EditionCatalog.Mods.Concat(more).ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            {
+                EditionCatalog.MakeInstall(gameDir, gamePass);
+                var inst = new CKAN.GameInstance(new CKAN.Games.WobblyLife.WobblyLife(), gameDir, "editions");
+                try
+                {
+                    using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
+                                                                 new Repository[] { repo.repo }))
+                    {
+                        regMgr.ScanDlc();
+                        test(inst, regMgr.registry);
+                    }
+                }
+                finally
+                {
+                    RegistryManager.DisposeInstance(inst);
+                }
+            }
+        }
+
         public static string MergeWithDefaults(string json)
         {
             var incoming = JObject.Parse(json);

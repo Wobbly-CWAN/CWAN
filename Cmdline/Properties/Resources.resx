@@ -225,6 +225,7 @@ If a newly compatible version was just released, you can do a `cwan update` and 
 Or `cwan install --allow-incompatible` to ignore compatibility of the modules on the command line (but not dependencies).</value></data>
   <data name="InstallCancelled" xml:space="preserve"><value>Install canceled. Your files have been returned to their initial state.</value></data>
   <data name="InstallAborted" xml:space="preserve"><value>Installation aborted: {0}</value></data>
+  <data name="InstallHeadlessChoice" xml:space="preserve"><value>{0} needs one of these mods: {1}. Add the one you want to the command. Nothing was changed.</value></data>
   <data name="InstallTryAuthToken" xml:space="preserve"><value>Try the authtoken command. See {0} for details.</value></data>
   <data name="ListUnknownFormat" xml:space="preserve"><value>Unknown export format: {0}</value></data>
   <data name="ListGameFound" xml:space="preserve"><value>{0} found at: {1}</value></data>
