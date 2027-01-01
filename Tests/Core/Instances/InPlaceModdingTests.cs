@@ -341,6 +341,39 @@ namespace Tests.Core.Instances
             }
         }
 
+        [Test]
+        public void Unmod_NoRoomForACopy_PacksStayAndNothingIsCopied()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var packs = AddPacks(f);
+                var reserve = InPlaceModding.PacksReserve;
+                try
+                {
+                    // No drive has this much room
+                    InPlaceModding.PacksReserve = long.MaxValue / 2;
+
+                    var result = f.Modding.Unmod(inst);
+
+                    AssertPacks(f.Game, packs, "removed");
+                    Assert.AreEqual(2, result.PackFolders.Count);
+                    DirectoryAssert.DoesNotExist(f.InGame("BepInEx"));
+                    foreach (var name in packs.Keys.Select(Path.GetFileName))
+                    {
+                        CollectionAssert.IsEmpty(Directory.GetFiles(f.Mirror.DirFor(f.Id), name!,
+                                                                    SearchOption.AllDirectories),
+                                                 name);
+                    }
+                    Assert.AreEqual(FolderState.Unmodded, CopyMetadata.Read(f.Game).State);
+                }
+                finally
+                {
+                    InPlaceModding.PacksReserve = reserve;
+                }
+            }
+        }
+
         [TestCase(false), TestCase(true)]
         public void Unmod_NoPacks_TextAsBefore(bool emptyFolder)
         {

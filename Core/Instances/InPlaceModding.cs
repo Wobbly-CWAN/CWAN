@@ -921,40 +921,59 @@ namespace CKAN.Instances
             {
                 return;
             }
+            var files = new List<string>();
             foreach (var folder in packFolders)
             {
-                string[] files;
                 try
                 {
-                    files = FilesBelow(dir, folder).Where(f => registry?.FileOwner(f) == null)
-                                                   .ToArray();
+                    files.AddRange(FilesBelow(dir, folder).Where(f => registry?.FileOwner(f) == null)
+                                                          .ToArray());
                 }
                 catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
                 {
                     log.Warn($"Could not read {Path.Combine(dir, folder)}, not copying it", exc);
-                    continue;
                 }
-                foreach (var rel in files)
+            }
+            if (files.Count == 0)
+            {
+                return;
+            }
+            try
+            {
+                // A full drive would stop the rest of the removal, and CWAN's own files are there
+                Directory.CreateDirectory(keptDir);
+                CKANPathUtils.CheckFreeSpace(new DirectoryInfo(keptDir),
+                                             PacksReserve + files.Sum(f => new FileInfo(Path.Combine(dir, f)).Length + 8192),
+                                             "");
+            }
+            catch (Exception exc) when (exc is NotEnoughSpaceKraken or IOException or UnauthorizedAccessException)
+            {
+                log.Warn($"Not copying the script packs of {dir}", exc);
+                return;
+            }
+            foreach (var rel in files)
+            {
+                var from = Path.Combine(dir, rel);
+                var to   = Path.Combine(keptDir, rel);
+                try
                 {
-                    var from = Path.Combine(dir, rel);
-                    var to   = Path.Combine(keptDir, rel);
-                    try
+                    CopyFile(from, to);
+                }
+                catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
+                {
+                    log.Warn($"Could not copy {from}", exc);
+                    // Half a copy is worse than none
+                    Utilities.DefaultIfThrows(() =>
                     {
-                        CopyFile(from, to);
-                    }
-                    catch (Exception exc) when (exc is IOException or UnauthorizedAccessException)
-                    {
-                        log.Warn($"Could not copy {from}", exc);
-                        // Half a copy is worse than none
-                        Utilities.DefaultIfThrows(() =>
-                        {
-                            File.Delete(to);
-                            return to;
-                        });
-                    }
+                        File.Delete(to);
+                        return to;
+                    });
                 }
             }
         }
+
+        /// <summary>What has to stay free on the drive of the kept folder. Tests change it.</summary>
+        internal static long PacksReserve = 1L << 30;
 
         /// <summary>Whether a pack folder is there and worth telling the player about</summary>
         private static bool HasPacks(string gameDir, string rel)
