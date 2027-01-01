@@ -508,7 +508,11 @@ namespace CKAN.GUI
             else if (upgradeChecked && SelectedMod != null)
             {
                 // Reinstall
-                yield return new ModReinstall(SelectedMod, false, metadataChanged,
+                // CWAN fork: always with the catalog's entry. SelectedMod can be the installed one
+                // (after an undo), and registering that again leaves the update on offer.
+                yield return new ModReinstall(registry.GetModuleByVersion(SelectedMod.identifier, SelectedMod.version)
+                                                  ?? SelectedMod,
+                                              false, metadataChanged,
                                               installMetadataChanged || (!InstalledMod?.AllFilesExist(instance, filters) ?? false),
                                               ServiceLocator.Container.Resolve<IConfiguration>());
             }
