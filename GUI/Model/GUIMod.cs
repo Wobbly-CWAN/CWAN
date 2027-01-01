@@ -508,7 +508,7 @@ namespace CKAN.GUI
             else if (upgradeChecked && SelectedMod != null)
             {
                 // Reinstall
-                yield return new ModReinstall(Mod, false, metadataChanged,
+                yield return new ModReinstall(SelectedMod, false, metadataChanged,
                                               installMetadataChanged || (!InstalledMod?.AllFilesExist(instance, filters) ?? false),
                                               ServiceLocator.Container.Resolve<IConfiguration>());
             }

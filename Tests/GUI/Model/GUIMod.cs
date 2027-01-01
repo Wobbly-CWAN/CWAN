@@ -329,6 +329,41 @@ namespace Tests.GUI
             }
         }
 
+        [Test]
+        public void GetModChanges_ReinstallAfterMetadataChange_TakesCatalogEntry()
+        {
+            var user = new NullUser();
+            using (var inst     = new DisposableKSP())
+            using (var repo     = new TemporaryRepository(RelationshipResolverTests.MergeWithDefaults(
+                                      @"{ ""identifier"": ""Mod"", ""version"": ""1.0"",
+                                          ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""0.7.2"" } ] }",
+                                      @"{ ""identifier"": ""Kit"", ""version"": ""0.7.2"" }")
+                                     .ToArray()))
+            using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+            using (var cacheDir = new TemporaryDirectory())
+            using (var cache    = new NetModuleCache(cacheDir))
+            {
+                var registry = new CKAN.Registry(repoData.Manager, repo.repo);
+                var old      = CkanModule.FromJson(RelationshipResolverTests.MergeWithDefaults(
+                                   @"{ ""identifier"": ""Mod"", ""version"": ""1.0"",
+                                       ""depends"": [ { ""name"": ""Kit"", ""min_version"": ""0.7.0"" } ] }"));
+                registry.RegisterModule(old, Array.Empty<string>(), inst.KSP, false);
+                Assert.IsTrue(registry.MetadataChanged("Mod", out bool files), "changed before");
+                Assert.IsFalse(files);
+                var sut = new GUIMod(registry.InstalledModule("Mod")!,
+                                     repoData.Manager, registry,
+                                     inst.KSP.StabilityToleranceConfig, inst.KSP,
+                                     cache, false, true, true);
+
+                var change = sut.GetModChanges(true, false, true, false, inst.KSP, new HashSet<string>())
+                                .OfType<ModReinstall>().Single();
+                Assert.IsTrue(change.SkipReinstallingFiles);
+                registry.ReregisterModule(inst.KSP, change.Mod);
+
+                Assert.IsFalse(registry.MetadataChanged("Mod", out _), "changed after");
+            }
+        }
+
         // CWAN fork
         [TestCase("MapOverlay",        CKAN.Games.WobblyLife.ModEdition.Steam,    false),
          TestCase("MapOverlay-IL2CPP", CKAN.Games.WobblyLife.ModEdition.GamePass, true),
