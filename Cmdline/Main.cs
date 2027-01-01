@@ -9,6 +9,7 @@ using System.Net;
 using System.Diagnostics;
 using System.Linq;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.InteropServices;
 #if WINDOWS && NET5_0_OR_GREATER
 using System.Runtime.Versioning;
 #endif
@@ -47,10 +48,18 @@ namespace CKAN.CmdLine
                 // CWAN fork: Mono waits for a download that's still running in the background,
                 // for ever if the server never answers. .NET doesn't, so leave the way it does.
                 // The registry, config and playtime have been written by now.
+                // Mono's exit can hang if threads are waiting for the same lock at that moment.
+                // Then the system ends the process; the alarm needs no thread of ours.
+                alarm(ExitTimeoutSeconds);
                 Environment.Exit(exitCode);
             }
             return exitCode;
         }
+
+        private const uint ExitTimeoutSeconds = 5;
+
+        [DllImport("libc")]
+        private static extern uint alarm(uint seconds);
 
         [ExcludeFromCodeCoverage]
         private static int RunMain(string[] args)

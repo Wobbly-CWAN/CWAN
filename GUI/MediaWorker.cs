@@ -11,6 +11,9 @@ namespace CKAN.GUI
     /// A slow or hanging download then holds one of these, never a thread-pool thread
     /// that the mod list's filtering needs. The newest request runs first, so what the
     /// player is looking at now loads before rows they scrolled past.
+    /// A thread ends when there's nothing left to do. It must not wait for more: on Mono,
+    /// Environment.Exit hangs when two or more threads wait on the same monitor, and CWAN
+    /// then stays running after its window is closed.
     /// </summary>
     public static class MediaWorker
     {
@@ -31,7 +34,18 @@ namespace CKAN.GUI
                         IsBackground = true,
                     }.Start();
                 }
-                Monitor.Pulse(queue);
+            }
+        }
+
+        /// <summary>Media threads that are running; for tests</summary>
+        internal static int Threads
+        {
+            get
+            {
+                lock (queue)
+                {
+                    return threads;
+                }
             }
         }
 
@@ -42,9 +56,11 @@ namespace CKAN.GUI
                 Action work;
                 lock (queue)
                 {
-                    while (queue.Count == 0)
+                    if (queue.Count == 0)
                     {
-                        Monitor.Wait(queue);
+                        // Under the lock, so Enqueue sees that it needs a new thread
+                        --threads;
+                        return;
                     }
                     work = queue.First!.Value;
                     queue.RemoveFirst();
