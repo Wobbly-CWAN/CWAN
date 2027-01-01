@@ -352,7 +352,13 @@ namespace CKAN.Instances
                     // Step 4
                     if (regMgr != null)
                     {
+                        // Packs from the catalog go even if uninstalling fails. This has to
+                        // be done before the list of mods is deleted
+                        var packFiles = FilesBelow(dir, WobblyLife.ScriptsDir)
+                                            .Where(f => regMgr.registry.FileOwner(f) != null)
+                                            .ToArray();
                         Uninstall(inst, regMgr);
+                        DeletePackFiles(dir, packFiles);
                     }
                     // Step 5
                     var gameFiles = Utilities.DefaultIfThrows(() => GameFileList.Load(dir));
@@ -391,6 +397,29 @@ namespace CKAN.Instances
                 // Only now, so no other CWAN opens the folder halfway
                 regMgr?.Dispose();
             }
+        }
+
+        /// <summary>
+        /// Delete what is still there of the catalog's packs, and the folders this empties.
+        /// The player's files in them and CWAN/scripts itself stay.
+        /// </summary>
+        private static void DeletePackFiles(string gameDir, string[] files)
+        {
+            var nothing = new HashSet<string>(Platform.PathComparer);
+            var above   = new HashSet<string>(Platform.PathComparer);
+            foreach (var rel in files)
+            {
+                Delete(gameDir, rel, nothing);
+                for (var folder = rel.Substring(0, rel.LastIndexOf('/'));
+                     folder.Length > WobblyLife.ScriptsDir.Length;
+                     folder = folder.Substring(0, folder.LastIndexOf('/')))
+                {
+                    above.Add(folder);
+                }
+            }
+            DeleteEmptyFolders(gameDir, FoldersBelow(gameDir, WobblyLife.ScriptsDir)
+                                            .Where(above.Contains)
+                                            .ToArray());
         }
 
         /// <summary>
@@ -589,7 +618,7 @@ namespace CKAN.Instances
             => entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
 
         /// <summary>The folder and those below it, not following links or junctions</summary>
-        private static IEnumerable<string> FoldersBelow(string gameDir, string rel)
+        internal static IEnumerable<string> FoldersBelow(string gameDir, string rel)
         {
             var dir = new DirectoryInfo(Path.Combine(gameDir, rel));
             return dir.Exists && !IsLink(dir)
@@ -599,11 +628,17 @@ namespace CKAN.Instances
                        : Enumerable.Empty<string>();
         }
 
-        private static IEnumerable<string> FilesBelow(string gameDir, string rel)
+        internal static IEnumerable<string> FilesBelow(string gameDir, string rel)
             => FoldersBelow(gameDir, rel)
                    .SelectMany(folder => new DirectoryInfo(Path.Combine(gameDir, folder))
                                              .EnumerateFiles()
                                              .Select(f => $"{folder}/{f.Name}"));
+
+        /// <summary>The files in CWAN/scripts that no mod owns</summary>
+        internal static List<string> LoosePackFiles(string gameDir, Registry registry)
+            => FilesBelow(gameDir, WobblyLife.ScriptsDir)
+                   .Where(f => registry.FileOwner(f) == null)
+                   .ToList();
 
         /// <summary>
         /// Moving what's behind a link would change files outside the game
@@ -626,7 +661,7 @@ namespace CKAN.Instances
             }
         }
 
-        private static void DeleteEmptyFolders(string gameDir, IEnumerable<string> folders)
+        internal static void DeleteEmptyFolders(string gameDir, IEnumerable<string> folders)
         {
             foreach (var folder in folders.OrderByDescending(f => f.Length))
             {

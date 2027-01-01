@@ -177,6 +177,155 @@ namespace Tests.Core.Instances
 
         #endregion
 
+        #region Script packs
+
+        private const string PackMain = "CWAN/scripts/football/server/main.lua";
+        private const string MyPack   = "CWAN/scripts/mine/server/main.lua";
+
+        /// <summary>An update cut short: a file of the pack that no mod owns, beside a hand-made one</summary>
+        private CKAN.GameInstance LeaveHalfAPack(List<string>? handAddedPacks)
+        {
+            var inst = f.Modded();
+            InPlaceFixture.Write(f.InGame(MyPack), "-- mine");
+            new ChangeJournal()
+            {
+                Operation      = ChangeOperation.Change,
+                HandAdded      = new List<string>(),
+                HandAddedPacks = handAddedPacks,
+            }.Save(f.Game);
+            LoaderSwitch.Off(f.Game, false);
+            InPlaceFixture.Write(f.InGame(PackMain), "half");
+            return inst;
+        }
+
+        [Test]
+        public void HalfPack_GoesToTheKeptFolder_HandMadeStays()
+        {
+            var inst = LeaveHalfAPack(new List<string>() { MyPack });
+
+            var result = Repair(inst);
+
+            Assert.AreEqual(RepairOutcome.PutRight, result.Outcome, result.Text);
+            FileAssert.DoesNotExist(f.InGame(PackMain));
+            Assert.AreEqual("half", File.ReadAllText(Path.Combine(result.KeptDir!, PackMain)));
+            Assert.AreEqual("-- mine", File.ReadAllText(f.InGame(MyPack)));
+            AssertOn();
+        }
+
+        [Test]
+        public void OldJournalWithoutPacks_ScriptsUntouched()
+        {
+            var inst = LeaveHalfAPack(null);
+
+            Repair(inst);
+
+            Assert.AreEqual("half", File.ReadAllText(f.InGame(PackMain)));
+            Assert.AreEqual("-- mine", File.ReadAllText(f.InGame(MyPack)));
+            AssertOn();
+        }
+
+        [Test]
+        public void ListLost_ScriptsUntouched()
+        {
+            LeaveHalfAPack(new List<string>());
+            Damage("registry lost for good");
+            var open = Open(f.Root, false);
+
+            var result = Repair(open);
+
+            Assert.AreEqual(RepairOutcome.ListLost, result.Outcome, result.Text);
+            Assert.AreEqual("half", File.ReadAllText(f.InGame(PackMain)));
+            Assert.AreEqual("-- mine", File.ReadAllText(f.InGame(MyPack)));
+        }
+
+        [Test]
+        public void BrokenPack_InstalledAgain()
+        {
+            var inst = f.Modded();
+            InPlaceFixture.Write(f.InGame(MyPack), "-- mine");
+            f.Install(inst, (GamePassCatalog.Pack, "1.0"));
+            var old = "CWAN/scripts/football/server/old.lua";
+            File.WriteAllText(f.InGame(PackMain), "edited");
+            File.Delete(f.InGame(old));
+            new ChangeJournal() { Operation = ChangeOperation.Change }.Save(f.Game);
+            LoaderSwitch.Off(f.Game, false);
+
+            var result = Repair(inst);
+
+            Assert.AreEqual(RepairOutcome.PutRight, result.Outcome, result.Text);
+            Assert.AreEqual("-- main 1.0", File.ReadAllText(f.InGame(PackMain)));
+            Assert.AreEqual("-- old", File.ReadAllText(f.InGame(old)));
+            Assert.AreEqual("edited", File.ReadAllText(Path.Combine(result.KeptDir!, PackMain)));
+            Assert.AreEqual("-- mine", File.ReadAllText(f.InGame(MyPack)));
+            AssertOn();
+        }
+
+        [TestCase("install"), TestCase("update")]
+        public void PackChange_CrashesThenOpenedAgain_HandMadeWholeAndNoHalfPack(string what)
+        {
+            var inst = f.Modded();
+            InPlaceFixture.Write(f.InGame(MyPack), "-- mine");
+            if (what == "update")
+            {
+                f.Install(inst, (GamePassCatalog.Pack, "1.0"));
+            }
+            var crashes = f.Crashes(() =>
+            {
+                if (what == "update")
+                {
+                    f.Upgrade(inst, GamePassCatalog.Pack, "1.1");
+                }
+                else
+                {
+                    f.Install(inst, (GamePassCatalog.Pack, "1.0"));
+                }
+            });
+            RegistryManager.DisposeAll();
+
+            var sawHalf = false;
+            foreach (var (step, copy) in crashes)
+            {
+                var mark = toDispose.Count;
+                try
+                {
+                    var root = Copied(copy);
+                    var game = InPlaceFixture.GameIn(root);
+                    Assert.AreEqual("-- mine", File.ReadAllText(Path.Combine(game, MyPack)), step);
+                    sawHalf |= PackState(game) == null;
+                    var open = Open(root, false);
+                    OpenAgain(open);
+                    Assert.AreEqual("-- mine", File.ReadAllText(Path.Combine(game, MyPack)), step);
+                    Assert.IsNotNull(PackState(game), $"{step}: half a pack, {last}");
+                }
+                finally
+                {
+                    Release(mark);
+                }
+            }
+            Assert.IsTrue(sawHalf, "no cut was in the middle of the pack");
+        }
+
+        /// <summary>
+        /// The pack's files and what the list of mods says about it, or null if they disagree
+        /// </summary>
+        private static string? PackState(string game)
+        {
+            var root  = Path.Combine(game, "CWAN", "scripts", "football");
+            var files = InPlaceFixture.Snapshot(root).Keys
+                                      .Select(k => $"CWAN/scripts/football/{k}")
+                                      .ToArray();
+            var pack = JObject.Parse(File.ReadAllText(Path.Combine(game, "CWAN", "registry.json")))
+                           ["installed_modules"]![GamePassCatalog.Pack];
+            var owned = ((JObject?)pack?["installed_files"])?.Properties()
+                        .Select(p => p.Name)
+                        .Where(p => !Directory.Exists(Path.Combine(game, p)))
+                        .OrderBy(p => p, StringComparer.Ordinal)
+                        .ToArray() ?? Array.Empty<string>();
+            return files.SequenceEqual(owned) ? string.Join(",", files) : null;
+        }
+
+        #endregion
+
         #region Repair
 
         [Test]

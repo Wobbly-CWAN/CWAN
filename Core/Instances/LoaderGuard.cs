@@ -283,10 +283,15 @@ namespace CKAN.Instances
         /// </summary>
         private bool LeftBehind()
             => operation == GuardOperation.Change
-               && ChangeJournal.Read(inst.GameDir) is { HandAdded: List<string> before }
-               && HandAdded(inst.GameDir, regMgr!.registry)
-                      .Except(before, Platform.PathComparer)
-                      .Any();
+               && ChangeJournal.Read(inst.GameDir) is ChangeJournal journal
+               && (journal.HandAdded is List<string> before
+                   && HandAdded(inst.GameDir, regMgr!.registry)
+                          .Except(before, Platform.PathComparer)
+                          .Any()
+                   || journal.HandAddedPacks is List<string> packsBefore
+                   && InPlaceModding.LoosePackFiles(inst.GameDir, regMgr!.registry)
+                                    .Except(packsBefore, Platform.PathComparer)
+                                    .Any());
 
         /// <summary>
         /// A toolkit that came along with a mod would be removed together with it, or
@@ -325,6 +330,7 @@ namespace CKAN.Instances
                 {
                     Operation         = ChangeOperation.Change,
                     HandAdded         = HandAdded(gameDir, regMgr.registry),
+                    HandAddedPacks    = InPlaceModding.LoosePackFiles(gameDir, regMgr.registry),
                     SettingsUnchanged = LoaderSettings.Unchanged(gameDir, regMgr.registry),
                 }.Save(gameDir);
             }
@@ -391,6 +397,7 @@ namespace CKAN.Instances
                               {
                                   Operation = ChangeOperation.Change,
                                   HandAdded = HandAdded(gameDir, regMgr.registry),
+                                  HandAddedPacks = InPlaceModding.LoosePackFiles(gameDir, regMgr.registry),
                               };
                 journal.Attempts++;
                 journal.LastProblem = null;

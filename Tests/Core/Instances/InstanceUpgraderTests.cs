@@ -7,6 +7,7 @@ using Moq;
 using NUnit.Framework;
 
 using CKAN;
+using CKAN.IO;
 using CKAN.Instances;
 using CKAN.Versioning;
 
@@ -342,6 +343,228 @@ namespace Tests.Core.Instances
                 user.Verify(u => u.RaiseYesNoDialog(It.IsAny<string>()), Times.Never);
                 Assert.IsNull(UpgradeJournal.Load(copy.GameDir));
             }
+        }
+
+        [Test]
+        public void RollBack_CatalogPack_FilesMatchTheList()
+            => WithCopy((steam, copy) =>
+            {
+                var dir = copy.GameDir;
+                InstallPack(dir, pack10);
+                var upgraded = Upgrade(steam, copy);
+                InstallPack(dir, pack11);
+
+                var back = InstanceUpgrader.Rollback(steam.Manager, upgraded, restoreSaves: false);
+                CollectionAssert.AreEquivalent(Lines(pack10), Scripts(dir));
+
+                InstanceUpgrader.Rollback(steam.Manager, back, restoreSaves: false);
+                CollectionAssert.AreEquivalent(Lines(pack11), Scripts(dir));
+            });
+
+        [Test]
+        public void RollBack_HandMadePack_Untouched()
+            => WithCopy((steam, copy) =>
+            {
+                var dir = copy.GameDir;
+                InstallPack(dir, pack10);
+                WriteScript(dir, "mine/server/main.lua", "-- mine");
+                var upgraded = Upgrade(steam, copy);
+                InstallPack(dir, pack11);
+                WriteScript(dir, "later/server/main.lua", "-- made after the upgrade");
+                var hand = new string[]
+                {
+                    "mine/server/main.lua=-- mine",
+                    "later/server/main.lua=-- made after the upgrade",
+                };
+
+                var back = InstanceUpgrader.Rollback(steam.Manager, upgraded, restoreSaves: false);
+                CollectionAssert.AreEquivalent(Lines(pack10).Concat(hand), Scripts(dir));
+
+                InstanceUpgrader.Rollback(steam.Manager, back, restoreSaves: false);
+                CollectionAssert.AreEquivalent(Lines(pack11).Concat(hand), Scripts(dir));
+            });
+
+        [Test]
+        public void RollBack_PlayersFileInTheWay_ComesBackGoingForward()
+            => WithCopy((steam, copy) =>
+            {
+                var dir = copy.GameDir;
+                InstallPack(dir, pack10);
+                var upgraded = Upgrade(steam, copy);
+                InstallPack(dir, pack11);
+                // Where 1.0 has a file of its own
+                WriteScript(dir, "football/server/old.lua", "my own");
+
+                var back = InstanceUpgrader.Rollback(steam.Manager, upgraded, restoreSaves: false);
+                CollectionAssert.AreEquivalent(Lines(pack10), Scripts(dir));
+                Assert.AreEqual("my own",
+                                File.ReadAllText(Path.Combine(InstanceUpgrader.LatestRollback(dir)!.Dir,
+                                                              "scripts", "football", "server", "old.lua")));
+
+                InstanceUpgrader.Rollback(steam.Manager, back, restoreSaves: false);
+                CollectionAssert.AreEquivalent(
+                    Lines(pack11).Append("football/server/old.lua=my own"), Scripts(dir));
+            });
+
+        [Test]
+        public void RollBack_OldRollbackFolderWithoutScripts()
+            => WithCopy((steam, copy) =>
+            {
+                var dir = copy.GameDir;
+                AddMod(dir, "ModX", "{ \"installed_files\": {} }");
+                var upgraded = Upgrade(steam, copy);
+                DirectoryAssert.DoesNotExist(Path.Combine(InstanceUpgrader.LatestRollback(dir)!.Dir,
+                                                          "scripts"));
+                InstallPack(dir, pack11);
+                WriteScript(dir, "mine/server/main.lua", "-- mine");
+
+                InstanceUpgrader.Rollback(steam.Manager, upgraded, restoreSaves: false);
+
+                CollectionAssert.AreEquivalent(new string[] { "mine/server/main.lua=-- mine" },
+                                               Scripts(dir));
+                FileAssert.Exists(Path.Combine(InstanceUpgrader.LatestRollback(dir)!.Dir,
+                                               "scripts", "football", "server", "new.lua"));
+            });
+
+        [TestCase("rollback stashed",       false),
+         TestCase("rollback stashed",       true),
+         TestCase("pack file put back",     false),
+         TestCase("pack file put back",     true),
+         TestCase("packs swapped",          false),
+         TestCase("packs swapped",          true)]
+        public void RollBack_CutShortAtEachStep_ResumeAndUndo(string step, bool undo)
+            => WithCopy((steam, copy) =>
+            {
+                var dir = copy.GameDir;
+                InstallPack(dir, pack10);
+                WriteScript(dir, "mine/server/main.lua", "-- mine");
+                var upgraded = Upgrade(steam, copy);
+                InstallPack(dir, pack11);
+                var hand   = "mine/server/main.lua=-- mine";
+                var before = Scripts(dir);
+                var list   = File.ReadAllText(Path.Combine(dir, "CWAN", "registry.json"));
+
+                try
+                {
+                    LoaderSwitch.Step = what =>
+                    {
+                        if (what == step)
+                        {
+                            throw new IOException("Simulated cut");
+                        }
+                    };
+                    Assert.Throws<IOException>(
+                        () => InstanceUpgrader.Rollback(steam.Manager, upgraded, restoreSaves: false));
+                }
+                finally
+                {
+                    LoaderSwitch.Step = null;
+                }
+                CollectionAssert.Contains(Scripts(dir), hand);
+
+                if (undo)
+                {
+                    InstanceUpgrader.Undo(steam.Manager, upgraded);
+                    CollectionAssert.AreEquivalent(before, Scripts(dir));
+                    Assert.AreEqual(list, File.ReadAllText(Path.Combine(dir, "CWAN", "registry.json")));
+                }
+                else
+                {
+                    InstanceUpgrader.Resume(steam.Manager, upgraded);
+                    CollectionAssert.AreEquivalent(Lines(pack10).Append(hand), Scripts(dir));
+                }
+            });
+
+        [Test]
+        public void RollBack_UnreadableList_ScriptsUntouched()
+            => WithCopy((steam, copy) =>
+            {
+                var dir = copy.GameDir;
+                AddMod(dir, "ModX", "registry 1");
+                WriteScript(dir, "football/server/main.lua", "-- anyone's");
+                var upgraded = Upgrade(steam, copy);
+                WriteScript(dir, "football/server/new.lua", "-- added");
+                var before = Scripts(dir);
+
+                InstanceUpgrader.Rollback(steam.Manager, upgraded, restoreSaves: false);
+
+                CollectionAssert.AreEquivalent(before, Scripts(dir));
+            });
+
+        private static readonly (string rel, string text)[] pack10 =
+        {
+            ("football/wobblyscript.json", "{ 1.0 }"),
+            ("football/server/main.lua",   "-- main 1.0"),
+            ("football/server/old.lua",    "-- old"),
+        };
+
+        private static readonly (string rel, string text)[] pack11 =
+        {
+            ("football/wobblyscript.json", "{ 1.1 }"),
+            ("football/server/main.lua",   "-- main 1.1"),
+            ("football/server/new.lua",    "-- new"),
+        };
+
+        private static void WithCopy(Action<SteamFixture, CKAN.GameInstance> test)
+        {
+            using (var steam  = new SteamFixture())
+            using (var target = new TemporaryDirectory())
+            {
+                test(steam, steam.Manager.CopyFromSource(steam.Manager.FindSources().Single(), "Modded",
+                                                         Path.Combine(target, "copy"), null,
+                                                         CancellationToken.None));
+            }
+        }
+
+        private static CKAN.GameInstance Upgrade(SteamFixture steam, CKAN.GameInstance copy)
+        {
+            BumpSource(steam.GameDir);
+            return InstanceUpgrader.Upgrade(steam.Manager, copy,
+                                            steam.Manager.FindSources().Single(), null);
+        }
+
+        private static void WriteScript(string dir, string rel, string text)
+        {
+            var path = Path.Combine(dir, "CWAN", "scripts", rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text);
+        }
+
+        /// <summary>What installing or updating the pack leaves: its files and a list that owns them</summary>
+        private static void InstallPack(string dir, (string rel, string text)[] files)
+        {
+            foreach (var (rel, _) in pack10.Concat(pack11))
+            {
+                var path = Path.Combine(dir, "CWAN", "scripts", rel);
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            foreach (var (rel, text) in files)
+            {
+                WriteScript(dir, rel, text);
+            }
+            var owned = files.Select(f => $"CWAN/scripts/{f.rel}")
+                             .Concat(new string[]
+                             {
+                                 "CWAN/scripts/football", "CWAN/scripts/football/server",
+                             })
+                             .Select(f => $"\"{f}\": \"GameMode-Test\"");
+            File.WriteAllText(Path.Combine(dir, "CWAN", "registry.json"),
+                              $"{{ \"installed_files\": {{ {string.Join(", ", owned)} }} }}");
+        }
+
+        private static string[] Lines((string rel, string text)[] files)
+            => files.Select(f => $"{f.rel}={f.text}").ToArray();
+
+        private static string[] Scripts(string dir)
+        {
+            var root = Path.Combine(dir, "CWAN", "scripts");
+            return Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+                            .Select(f => $"{CKANPathUtils.NormalizePath(f.Substring(root.Length + 1))}"
+                                         + $"={File.ReadAllText(f)}")
+                            .ToArray();
         }
 
         private static void AddMod(string dir, string name, string registry)

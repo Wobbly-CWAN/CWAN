@@ -6,10 +6,12 @@ using System.Threading;
 
 using log4net;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Converters;
 
 using CKAN.Extensions;
 using CKAN.Games;
+using CKAN.Games.WobblyLife;
 using CKAN.IO;
 
 namespace CKAN.Instances
@@ -163,6 +165,8 @@ namespace CKAN.Instances
         public const string GameSubdir   = "game";
         public const string LoaderSubdir = "loader";
         public const string CwanSubdir   = "cwan";
+        /// <summary>Copies of the script pack files, as they are below CWAN/scripts</summary>
+        public const string ScriptsSubdir = "scripts";
 
         /// <summary>The copy's own files that a rollback folder keeps a copy of</summary>
         private static readonly string[] CwanFiles =
@@ -267,7 +271,7 @@ namespace CKAN.Instances
                            GameSource.DescribeVersion(meta.Version, meta.BuildHash),
                            source.VersionDescription);
 
-            Stash(manager, inst.GameDir, game, meta, stash, moveLoader: false);
+            Stash(manager, inst.GameDir, game, meta, stash, restoreDir: null, moveLoader: false);
 
             journal.Phase = UpgradePhase.Filling;
             journal.Save(inst.GameDir);
@@ -333,11 +337,12 @@ namespace CKAN.Instances
                            GameSource.DescribeVersion(meta.Version, meta.BuildHash),
                            target.Description);
 
-            Stash(manager, inst.GameDir, game, meta, stash, moveLoader: true);
+            Stash(manager, inst.GameDir, game, meta, stash, restoreDir: target.Dir, moveLoader: true);
+            LoaderSwitch.OnStep("rollback stashed");
 
             journal.Phase = UpgradePhase.Filling;
             journal.Save(inst.GameDir);
-            FillFromRollback(inst.GameDir, target.Dir);
+            FillFromRollback(inst.GameDir, target.Dir, stash);
 
             journal.Phase = UpgradePhase.Finishing;
             journal.Save(inst.GameDir);
@@ -366,6 +371,7 @@ namespace CKAN.Instances
             {
                 // Idempotent: moves what's still in place
                 Stash(manager, inst.GameDir, game, meta, journal.StashDir,
+                      restoreDir: journal.RestoreDir,
                       moveLoader: journal.Operation == UpgradeOperation.Rollback);
                 journal.Phase = UpgradePhase.Filling;
                 journal.Save(inst.GameDir);
@@ -384,7 +390,7 @@ namespace CKAN.Instances
                 plan = LoadPlan(journal.RestoreDir!);
                 if (journal.Phase == UpgradePhase.Filling)
                 {
-                    FillFromRollback(inst.GameDir, journal.RestoreDir!);
+                    FillFromRollback(inst.GameDir, journal.RestoreDir!, journal.StashDir);
                 }
             }
             journal.Phase = UpgradePhase.Finishing;
@@ -442,6 +448,13 @@ namespace CKAN.Instances
                 if (journal.Operation == UpgradeOperation.Rollback)
                 {
                     MoveLoaderBack(Path.Combine(journal.StashDir, LoaderSubdir), inst.GameDir, game);
+                }
+                // Nothing in CWAN/scripts changed yet while the old files were put away,
+                // and an upgrade never touches it
+                if (journal.Operation == UpgradeOperation.Rollback
+                    && journal.Phase != UpgradePhase.Stashing)
+                {
+                    UndoScripts(inst.GameDir, journal.StashDir, journal.RestoreDir!);
                 }
                 RestoreCwanFiles(journal.StashDir, inst.GameDir);
                 var left = stashedPlan.Files.Count(f => File.Exists(Path.Combine(journal.StashDir, GameSubdir, f.Path)));
@@ -574,7 +587,8 @@ namespace CKAN.Instances
         /// copy the client's files there, and snapshot the saves
         /// </summary>
         private static void Stash(GameInstanceManager manager, string gameDir, ICopyBasedGame game,
-                                  CopyMetadata meta, string stashDir, bool moveLoader)
+                                  CopyMetadata meta, string stashDir, string? restoreDir,
+                                  bool moveLoader)
         {
             var plan = GameFileList.Load(gameDir)
                        ?? GameCopier.Plan(gameDir, game.NotCopiedFromSource);
@@ -590,6 +604,7 @@ namespace CKAN.Instances
                     File.Copy(from, to);
                 }
             }
+            StashScripts(gameDir, stashDir, restoreDir);
             // The list of what's being stashed, saved first so an undo knows what to move back
             if (!File.Exists(Path.Combine(stashDir, GameFileList.FileName)))
             {
@@ -655,11 +670,13 @@ namespace CKAN.Instances
             }
         }
 
-        private static void FillFromRollback(string gameDir, string rollbackDir)
+        private static void FillFromRollback(string gameDir, string rollbackDir, string stashDir)
         {
             MoveBack(rollbackDir, gameDir, LoadPlan(rollbackDir));
             MoveLoaderBack(Path.Combine(rollbackDir, LoaderSubdir), gameDir,
                            null);
+            SwapScripts(gameDir, stashDir, rollbackDir);
+            LoaderSwitch.OnStep("packs swapped");
             var registry = Path.Combine(rollbackDir, CwanSubdir, "registry.json");
             if (File.Exists(registry))
             {
@@ -745,6 +762,194 @@ namespace CKAN.Instances
                                old.Description);
                 DeleteTree(Path.Combine(old.Dir, GameSubdir));
             }
+        }
+
+        #endregion
+
+        #region Script packs
+
+        // Files the list of mods owns belong to the mod. Every other file in CWAN/scripts is
+        // the player's: it stays, or it is copied before anything takes its place.
+        // Everything is copied, never moved, so each step can be repeated.
+
+        /// <summary>The files below CWAN/scripts that a registry file says a mod owns</summary>
+        private static string[] OwnedScripts(string registryPath)
+        {
+            try
+            {
+                if (File.Exists(registryPath)
+                    && JObject.Parse(File.ReadAllText(registryPath))["installed_files"] is JObject files)
+                {
+                    return files.Properties()
+                                .Select(p => p.Name)
+                                .Where(p => p.StartsWith($"{WobblyLife.ScriptsDir}/", Platform.PathComparison)
+                                            && !p.Split('/', '\\').Contains(".."))
+                                .ToArray();
+                }
+                log.InfoFormat("No list of installed files in {0}", registryPath);
+            }
+            catch (Exception exc) when (exc is IOException or UnauthorizedAccessException or JsonException)
+            {
+                log.Info($"Could not read the list of installed files in {registryPath}", exc);
+            }
+            return Array.Empty<string>();
+        }
+
+        /// <summary>The paths below CWAN/scripts that a registry file says a mod owns</summary>
+        private static IEnumerable<string> OwnedBelowScripts(string stashDir)
+            => OwnedScripts(Path.Combine(stashDir, CwanSubdir, "registry.json"))
+                   .Select(p => p.Substring(WobblyLife.ScriptsDir.Length + 1));
+
+        /// <summary>The paths below scripts/ of the pack files a rollback folder keeps</summary>
+        private static IEnumerable<string> KeptScripts(string rollbackDir)
+            => InPlaceModding.FilesBelow(rollbackDir, ScriptsSubdir)
+                             .Where(p => !p.EndsWith(TempSuffix, Platform.PathComparison))
+                             .Select(p => p.Substring(ScriptsSubdir.Length + 1));
+
+        private static string InGameScripts(string gameDir, string rel)
+            => Path.Combine(gameDir, WobblyLife.ScriptsDir, rel);
+
+        /// <summary>A link leads to files outside the copy, so they are left alone</summary>
+        private static bool ScriptsLinked(string gameDir)
+        {
+            var dir = new DirectoryInfo(Path.Combine(gameDir, WobblyLife.ScriptsDir));
+            if (dir.Exists && dir.Attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                log.InfoFormat("{0} is a link, leaving it alone", dir.FullName);
+                return true;
+            }
+            return false;
+        }
+
+        private const string TempSuffix = ".cwan-tmp";
+
+        /// <summary>Copy in one step: a copy cut short is never taken for a whole one</summary>
+        private static void CopyWhole(string from, string to)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            var temp = to + TempSuffix;
+            File.Copy(from, temp, true);
+            if (File.Exists(to))
+            {
+                File.Delete(to);
+            }
+            File.Move(temp, to);
+        }
+
+        private static bool SameContents(string a, string b)
+            => new FileInfo(a).Length == new FileInfo(b).Length
+               && SafeFile.Sha256(a) == SafeFile.Sha256(b);
+
+        /// <summary>
+        /// Copy the packs of the version being left into its rollback folder, and whatever
+        /// is where a file of the version to restore has to go
+        /// </summary>
+        private static void StashScripts(string gameDir, string stashDir, string? restoreDir)
+        {
+            if (ScriptsLinked(gameDir))
+            {
+                return;
+            }
+            var wanted = OwnedBelowScripts(stashDir);
+            if (restoreDir != null)
+            {
+                wanted = wanted.Concat(KeptScripts(restoreDir));
+            }
+            foreach (var rel in wanted.Distinct(Platform.PathComparer).ToArray())
+            {
+                var from = InGameScripts(gameDir, rel);
+                var to   = Path.Combine(stashDir, ScriptsSubdir, rel);
+                if (File.Exists(from) && !File.Exists(to))
+                {
+                    CopyWhole(from, to);
+                }
+            }
+        }
+
+        /// <summary>Take out the packs of the version being left and put the old ones back</summary>
+        private static void SwapScripts(string gameDir, string stashDir, string restoreDir)
+        {
+            if (ScriptsLinked(gameDir))
+            {
+                return;
+            }
+            var owned = OwnedBelowScripts(stashDir).ToArray();
+            foreach (var rel in owned)
+            {
+                var path = InGameScripts(gameDir, rel);
+                if (File.Exists(path) && File.Exists(Path.Combine(stashDir, ScriptsSubdir, rel)))
+                {
+                    File.Delete(path);
+                    LoaderSwitch.OnStep("pack file deleted");
+                }
+            }
+            foreach (var rel in KeptScripts(restoreDir).ToArray())
+            {
+                var from = Path.Combine(restoreDir, ScriptsSubdir, rel);
+                var to   = InGameScripts(gameDir, rel);
+                if (File.Exists(to))
+                {
+                    if (SameContents(from, to))
+                    {
+                        continue;
+                    }
+                    var stashed = Path.Combine(stashDir, ScriptsSubdir, rel);
+                    if (!File.Exists(stashed))
+                    {
+                        CopyWhole(to, stashed);
+                    }
+                }
+                CopyWhole(from, to);
+                LoaderSwitch.OnStep("pack file put back");
+            }
+            DeleteEmptiedPackFolders(gameDir, owned);
+        }
+
+        /// <summary>Put CWAN/scripts back as it was before a rollback that was cut short</summary>
+        private static void UndoScripts(string gameDir, string stashDir, string restoreDir)
+        {
+            if (ScriptsLinked(gameDir))
+            {
+                return;
+            }
+            var added = new List<string>();
+            foreach (var rel in KeptScripts(restoreDir).ToArray())
+            {
+                var path = InGameScripts(gameDir, rel);
+                if (File.Exists(path)
+                    && !File.Exists(Path.Combine(stashDir, ScriptsSubdir, rel))
+                    && SameContents(path, Path.Combine(restoreDir, ScriptsSubdir, rel)))
+                {
+                    File.Delete(path);
+                    added.Add(rel);
+                }
+            }
+            foreach (var rel in KeptScripts(stashDir).ToArray())
+            {
+                CopyWhole(Path.Combine(stashDir, ScriptsSubdir, rel), InGameScripts(gameDir, rel));
+            }
+            DeleteEmptiedPackFolders(gameDir, added);
+        }
+
+        /// <summary>
+        /// Remove the folders that held these files and are empty now, but never CWAN/scripts
+        /// itself and never through a link
+        /// </summary>
+        private static void DeleteEmptiedPackFolders(string gameDir, IEnumerable<string> files)
+        {
+            var above = new HashSet<string>(Platform.PathComparer);
+            foreach (var rel in files)
+            {
+                var parts = rel.Split('/');
+                for (int i = 1; i < parts.Length; ++i)
+                {
+                    above.Add($"{WobblyLife.ScriptsDir}/{string.Join("/", parts.Take(i))}");
+                }
+            }
+            InPlaceModding.DeleteEmptyFolders(gameDir,
+                                              InPlaceModding.FoldersBelow(gameDir, WobblyLife.ScriptsDir)
+                                                            .Where(above.Contains)
+                                                            .ToArray());
         }
 
         #endregion

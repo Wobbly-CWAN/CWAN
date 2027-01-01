@@ -293,6 +293,7 @@ namespace CKAN.Instances
                     journal ??= new ChangeJournal() { Operation = ChangeOperation.Change };
                     journal.RegistryLost = true;
                     journal.HandAdded    = null;
+                    journal.HandAddedPacks = null;
                     journal.Save(dir);
                     ProtectionRecord.Delete(dir);
                     var registry = Path.Combine(dir, GameInstance.CkanDirName, "registry.json");

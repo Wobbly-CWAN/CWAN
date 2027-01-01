@@ -185,6 +185,13 @@ namespace CKAN.Instances
         public List<string>? HandAdded { get; set; }
 
         /// <summary>
+        /// Files below CWAN/scripts that no mod owned before the change, or null if that
+        /// isn't known, for example in a journal from an older CWAN
+        /// </summary>
+        [JsonProperty("handAddedPacks", NullValueHandling = NullValueHandling.Ignore)]
+        public List<string>? HandAddedPacks { get; set; }
+
+        /// <summary>
         /// The loader's settings file wasn't changed by the player before the change, so a
         /// different one after a crash is a loader's own
         /// </summary>

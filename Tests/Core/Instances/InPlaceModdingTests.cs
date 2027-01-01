@@ -141,6 +141,65 @@ namespace Tests.Core.Instances
             return files;
         }
 
+        private const string PackFile = "CWAN/scripts/football/server/main.lua";
+
+        [TestCase(false), TestCase(true)]
+        public void Unmod_CatalogPackGone_HandMadeStays(bool uninstallFails)
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                var packs = AddPacks(f);
+                f.Install(inst, (GamePassCatalog.Pack, "1.0"));
+                FileAssert.Exists(f.InGame(PackFile));
+                if (uninstallFails)
+                {
+                    // Uninstalling gives up halfway and puts the files back
+                    LoaderSwitch.Step = what =>
+                    {
+                        if (what == "uninstalling")
+                        {
+                            throw new IOException("Simulated failure");
+                        }
+                    };
+                }
+
+                var result = f.Modding.Unmod(inst);
+
+                DirectoryAssert.DoesNotExist(f.InGame("CWAN/scripts/football"));
+                AssertPacks(f.Game, packs, "after removing all mods");
+                CollectionAssert.AreEqual(new[] { PackFolder(f, "scripts"), PackFolder(f, "scripts-dev") },
+                                          result.PackFolders);
+                Assert.IsFalse(Directory.GetFiles(Path.Combine(f.Mirror.DirFor(f.Id), "kept"), "*",
+                                                  SearchOption.AllDirectories)
+                                        .Any(p => CKANPathUtils.NormalizePath(p).Contains("scripts/football")),
+                               "a catalog pack isn't the player's");
+            }
+        }
+
+        [Test]
+        public void Unmod_OnlyACatalogPack_NoMessageAboutPacks()
+        {
+            using (var f = new InPlaceFixture())
+            {
+                var inst = f.Modded();
+                f.Install(inst, (GamePassCatalog.Pack, "1.0"));
+                LoaderSwitch.Step = what =>
+                {
+                    if (what == "uninstalling")
+                    {
+                        throw new IOException("Simulated failure");
+                    }
+                };
+
+                var result = f.Modding.Unmod(inst);
+
+                DirectoryAssert.Exists(f.InGame("CWAN/scripts"));
+                FileAssert.DoesNotExist(f.InGame(PackFile));
+                CollectionAssert.IsEmpty(result.PackFolders);
+            }
+        }
+
         [Test]
         public void Unmod_HandMadePacks_StayAndAreCopied()
         {

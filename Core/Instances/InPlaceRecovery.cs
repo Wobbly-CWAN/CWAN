@@ -184,7 +184,8 @@ namespace CKAN.Instances
                     {
                         // Step 3. Until step 4 is through, half a mod may be in the game
                         guard.StayOff = true;
-                        MoveLeftovers(current?.HandAdded, registryLost, kept, putBack);
+                        MoveLeftovers(current?.HandAdded, current?.HandAddedPacks,
+                                      registryLost, kept, putBack);
                         // Step 4
                         var protectionBroken = LoaderSwitch.Verify(inst, regMgr.registry, true) != null;
                         var broken = BrokenMods(kept);
@@ -253,10 +254,12 @@ namespace CKAN.Instances
         /// interrupted change. The player's own mods stay.
         /// </summary>
         /// <param name="handAdded">What the player had added before the change, null if unknown</param>
+        /// <param name="handAddedPacks">The same for the files in CWAN/scripts</param>
         /// <param name="registryLost">Nothing is owned then, so nothing stays or goes back</param>
         /// <param name="kept">Where the files go</param>
         /// <param name="putBack">Filled with the mods that may be the player's</param>
         private void MoveLeftovers(IReadOnlyCollection<string>? handAdded,
+                                   IReadOnlyCollection<string>? handAddedPacks,
                                    bool                         registryLost,
                                    Lazy<string>                 kept,
                                    List<string>                 putBack)
@@ -286,6 +289,13 @@ namespace CKAN.Instances
                 putBack.AddRange(plugins);
             }
             files.AddRange(plugins);
+            // If it isn't known what was the player's, CWAN/scripts isn't touched
+            if (handAddedPacks != null && !registryLost)
+            {
+                var mine = new HashSet<string>(handAddedPacks, Platform.PathComparer);
+                files.AddRange(InPlaceModding.LoosePackFiles(gameDir, reg)
+                                             .Where(f => !mine.Contains(f)));
+            }
             // The loader's settings file is left alone, unless no installed loader owns it
             // and one is still to be installed: the installer would stop on it
             if (CopyMetadata.LoadActive(gameDir) is { PendingToolkitInstall: true }
