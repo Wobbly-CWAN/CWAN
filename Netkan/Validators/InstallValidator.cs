@@ -65,7 +65,7 @@ namespace CKAN.NetKAN.Validators
                         && metadata.SpecVersion < v1p37
                         && SpecVersionAnalyzer.IsWobblyLifeOnlyInstallTo(install_to))
                     {
-                        throw new Kraken("spec_version v1.37+ required to install to BepInEx/patchers or a subfolder of BepInEx/plugins");
+                        throw new Kraken("spec_version v1.37+ required to install to BepInEx/patchers, CWAN/scripts or a subfolder of BepInEx/plugins");
                     }
                     if (metadata.SpecVersion != null
                         && metadata.SpecVersion < v1p4 && stanza.ContainsKey("find"))

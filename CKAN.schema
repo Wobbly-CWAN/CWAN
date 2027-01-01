@@ -523,6 +523,10 @@
                 {
                     "description" : "Wobbly Life BepInEx patchers folder",
                     "enum"        : [ "BepInEx/patchers" ]
+                },
+                {
+                    "description" : "Wobbly Life script packs folder",
+                    "enum"        : [ "CWAN/scripts" ]
                 }
             ]
         },

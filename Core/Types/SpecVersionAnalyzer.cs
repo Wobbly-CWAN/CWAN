@@ -115,7 +115,7 @@ namespace CKAN
         /// <param name="install_to">The install_to value of an install stanza</param>
         /// <returns>true if it's one of those targets</returns>
         public static bool IsWobblyLifeOnlyInstallTo(string? install_to)
-            => install_to is "BepInEx/patchers"
+            => install_to is "BepInEx/patchers" or "CWAN/scripts"
                || (install_to?.StartsWith("BepInEx/plugins/") ?? false);
 
         private static bool HasLicense(JObject json,

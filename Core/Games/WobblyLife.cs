@@ -32,6 +32,12 @@ namespace CKAN.Games.WobblyLife
     {
         public string ShortName => "WobblyLife";
 
+        /// <summary>Where WobblyScript loads script packs from</summary>
+        public const string ScriptsDir = GameInstance.CkanDirName + "/scripts";
+
+        /// <summary>Where players and authors write packs; never an install target</summary>
+        private const string ScriptsDevDir = GameInstance.CkanDirName + "/scripts-dev";
+
         // Steam Early Access release; 1.0 followed on 2025-09-18
         public DateTime FirstReleaseDate => new DateTime(2020, 7, 8);
 
@@ -78,6 +84,7 @@ namespace CKAN.Games.WobblyLife
             "BepInEx",
             "BepInEx/plugins",
             "BepInEx/patchers",
+            ScriptsDir,
             // The .NET runtime in the IL2CPP loader's zip
             "dotnet",
         };
@@ -93,7 +100,12 @@ namespace CKAN.Games.WobblyLife
         public bool IsReservedDirectory(GameInstance inst, string path)
             => path == inst.GameDir
                || path == inst.CkanDir
-               || path == PrimaryModDirectory(inst);
+               || path == PrimaryModDirectory(inst)
+               // Packs the player made live there, never offer the folder for deletion
+               || new string[] { ScriptsDir, ScriptsDevDir }.Any(
+                      dir => string.Equals(path,
+                                           CKANPathUtils.NormalizePath(Path.Combine(inst.GameDir, dir)),
+                                           Platform.PathComparison));
 
         public bool AllowInstallationIn(string name, [NotNullWhen(true)] out string? path)
             => allowedFolders.TryGetValue(name, out path);
@@ -733,6 +745,7 @@ namespace CKAN.Games.WobblyLife
         private readonly Dictionary<string, string> allowedFolders = new Dictionary<string, string>
         {
             { "BepInEx/patchers", "BepInEx/patchers" },
+            { ScriptsDir, ScriptsDir },
         };
 
         private static readonly ILog log = LogManager.GetLogger(typeof(WobblyLife));

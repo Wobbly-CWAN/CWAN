@@ -22,6 +22,8 @@ namespace Tests.Core.Types
                   ExpectedResult = "v1.37"),
          TestCase(@"{ ""install"": [ { ""file"": ""MyMod"", ""install_to"": ""BepInEx/plugins/MyMod"" } ] }",
                   ExpectedResult = "v1.37"),
+         TestCase(@"{ ""install"": [ { ""find"": ""football"", ""install_to"": ""CWAN/scripts"" } ] }",
+                  ExpectedResult = "v1.37"),
          TestCase(@"{ ""game_version"": ""1.12.5"" }",
                   ExpectedResult = "v1.37"),
          TestCase(@"{ ""game_version_min"": ""1.8"", ""game_version_max"": ""1.12"" }",

@@ -158,6 +158,8 @@ namespace Tests.Core.Games
                   @"""install_to"": ""BepInEx/patchers"""),
          TestCase(@"""ksp_version"": ""any""",
                   @"""install_to"": ""GameRoot"""),
+         TestCase(@"""ksp_version"": ""1.2""",
+                  @"""install_to"": ""CWAN/scripts"""),
         ]
         public void Schema_WobblyLifeModule_Valid(string compatJson, string installToJson)
         {
@@ -171,6 +173,10 @@ namespace Tests.Core.Games
                   @"""install_to"": ""BepInEx/config"""),
          TestCase(@"""ksp_version"": ""1.2.0.0""",
                   @"""install_to"": ""BepInEx/patchers/MyMod"""),
+         TestCase(@"""ksp_version"": ""1.2.0.0""",
+                  @"""install_to"": ""CWAN/scripts/football"""),
+         TestCase(@"""ksp_version"": ""1.2.0.0""",
+                  @"""install_to"": ""CWAN/scripts-dev"""),
         ]
         public void Schema_BadWobblyLifeModule_Invalid(string compatJson, string installToJson)
         {
@@ -253,6 +259,142 @@ namespace Tests.Core.Games
             Assert.AreEqual("BepInEx/patchers", path);
             Assert.IsFalse(game.AllowInstallationIn("BepInEx/config", out _));
             Assert.IsFalse(game.AllowInstallationIn("BepInEx", out _));
+        }
+
+        [Test]
+        public void AllowInstallationIn_Scripts_OnlyTheFolderItself()
+        {
+            var game = new WobblyLife();
+            Assert.IsTrue(game.AllowInstallationIn("CWAN/scripts", out string? path));
+            Assert.AreEqual("CWAN/scripts", path);
+            Assert.IsFalse(game.AllowInstallationIn("CWAN", out _));
+            Assert.IsFalse(game.AllowInstallationIn("CWAN/scripts/x", out _));
+            Assert.IsFalse(game.AllowInstallationIn("CWAN/scripts-dev", out _));
+        }
+
+        [Test]
+        public void IsReservedDirectory_ScriptFolders()
+        {
+            var game = new WobblyLife();
+            using (var gameDir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(gameDir);
+                var inst = new CKAN.GameInstance(game, gameDir, "scripts");
+                bool Reserved(string rel)
+                    => game.IsReservedDirectory(
+                           inst, CKANPathUtils.NormalizePath(Path.Combine(inst.GameDir, rel)));
+
+                Assert.IsTrue(Reserved("CWAN/scripts"));
+                Assert.IsTrue(Reserved("CWAN/scripts-dev"));
+                Assert.IsFalse(Reserved("CWAN/scripts/football"));
+            }
+        }
+
+        [Test]
+        public void Install_ScriptPack_GoesToTheScriptsFolder()
+            => WithScriptPack((gameDir, installer, regMgr, install) =>
+            {
+                DirectoryAssert.DoesNotExist(Path.Combine(gameDir, "CWAN", "scripts"));
+
+                install();
+
+                FileAssert.Exists(Path.Combine(gameDir, "CWAN", "scripts", "football",
+                                               "wobblyscript.json"));
+                FileAssert.Exists(Path.Combine(gameDir, "CWAN", "scripts", "football",
+                                               "server", "main.lua"));
+            });
+
+        [Test]
+        public void UninstallList_LastPackBesideHandMadeOne_NothingOffered()
+            => WithScriptPack((gameDir, installer, regMgr, install) =>
+            {
+                install();
+                var mine = Path.Combine(gameDir, "CWAN", "scripts", "mine", "server", "main.lua");
+                Directory.CreateDirectory(Path.GetDirectoryName(mine)!);
+                File.WriteAllText(mine, "-- mine");
+
+                HashSet<string>? possibleConfigOnlyDirs = null;
+                installer.UninstallList(new string[] { "GameMode-Test" },
+                                        ref possibleConfigOnlyDirs, regMgr,
+                                        ConfirmPrompt: false);
+
+                CollectionAssert.IsEmpty(possibleConfigOnlyDirs ?? new HashSet<string>());
+                Assert.AreEqual("-- mine", File.ReadAllText(mine));
+                DirectoryAssert.DoesNotExist(Path.Combine(gameDir, "CWAN", "scripts", "football"));
+            });
+
+        [Test]
+        public void UninstallList_PlayersFileInThePack_OnlyThatFolderOffered()
+            => WithScriptPack((gameDir, installer, regMgr, install) =>
+            {
+                install();
+                var notes = Path.Combine(gameDir, "CWAN", "scripts", "football", "notes.txt");
+                File.WriteAllText(notes, "my notes");
+
+                HashSet<string>? possibleConfigOnlyDirs = null;
+                installer.UninstallList(new string[] { "GameMode-Test" },
+                                        ref possibleConfigOnlyDirs, regMgr,
+                                        ConfirmPrompt: false);
+
+                CollectionAssert.AreEqual(
+                    new string[] { "CWAN/scripts/football" },
+                    (possibleConfigOnlyDirs ?? new HashSet<string>())
+                        .Select(d => CKANPathUtils.ToRelative(CKANPathUtils.NormalizePath(d), gameDir)));
+                Assert.AreEqual("my notes", File.ReadAllText(notes));
+            });
+
+        /// <summary>A Steam install and a script pack that can be installed into it</summary>
+        private static void WithScriptPack(Action<string, ModuleInstaller, RegistryManager, Action> test)
+        {
+            var user = new NullUser();
+            using (var gameDir  = new TemporaryDirectory())
+            using (var zipDir   = new TemporaryDirectory())
+            using (var cacheDir = new TemporaryDirectory())
+            {
+                MakeVanillaInstall(gameDir);
+                var zip = Path.Combine(zipDir, "GameMode-Test.zip");
+                WriteZip(zip, "football/wobblyscript.json", "football/server/main.lua");
+                using (var repo = new TemporaryRepository(RelationshipResolverTests.MergeWithDefaults(
+                           @"{
+                               ""identifier"":  ""GameMode-Test"",
+                               ""version"":     ""1.0"",
+                               ""download"":    ""https://example.com/GameMode-Test.zip"",
+                               ""ksp_version"": ""any"",
+                               ""install"": [
+                                   { ""find"": ""football"", ""install_to"": ""CWAN/scripts"" }
+                               ]
+                           }")))
+                using (var repoData = new TemporaryRepositoryData(user, repo.repo))
+                {
+                    var inst = new CKAN.GameInstance(new WobblyLife(), gameDir, "scripts");
+                    try
+                    {
+                        using (var config = new FakeConfiguration(inst, inst.Name))
+                        using (var regMgr = RegistryManager.Instance(inst, repoData.Manager,
+                                                                     new Repository[] { repo.repo }))
+                        using (var cache  = new NetModuleCache(cacheDir))
+                        {
+                            var pack = regMgr.registry.LatestAvailable("GameMode-Test",
+                                                                       inst.StabilityToleranceConfig,
+                                                                       inst.VersionCriteria())!;
+                            cache.Store(pack, zip, null);
+                            var installer = new ModuleInstaller(inst, cache, config, user);
+                            test(gameDir, installer, regMgr, () =>
+                            {
+                                HashSet<string>? dirs = null;
+                                installer.InstallList(new CkanModule[] { pack },
+                                                      new RelationshipResolverOptions(inst.StabilityToleranceConfig),
+                                                      regMgr, ref dirs,
+                                                      ConfirmPrompt: false);
+                            });
+                        }
+                    }
+                    finally
+                    {
+                        RegistryManager.DisposeInstance(inst);
+                    }
+                }
+            }
         }
 
         [Test]

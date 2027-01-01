@@ -303,7 +303,7 @@ In addition a destination directive *must* be provided:
   - Valid values for this entry for KSP1 mods are `GameData`, `Missions`(**v1.25**), `Ships`, `Ships/SPH`(**v1.12**), `Ships/VAB`(**v1.12**), `Ships/@thumbs/VAB`(**v1.16**), `Ships/@thumbs/SPH`(**v1.16**), `Ships/Script`(**v1.29**), `Tutorial`, `Scenarios` (**v1.14**),
   and `GameRoot` (which should be used sparingly, if at all).
   - Valid values for this entry for KSP2 mods are `GameRoot`, `BepInEx/plugins` (**v1.32**), and `GameData/Mods` (**v1.33**)
-  - Valid values for this entry for Wobbly Life mods are `GameRoot`, `BepInEx/plugins`, a subfolder of it such as `BepInEx/plugins/MyMod` (**v1.37**), and `BepInEx/patchers` (**v1.37**)
+  - Valid values for this entry for Wobbly Life mods are `GameRoot`, `BepInEx/plugins`, a subfolder of it such as `BepInEx/plugins/MyMod` (**v1.37**), and `BepInEx/patchers` (**v1.37**), and `CWAN/scripts` (**v1.37**) for script packs. `CWAN/scripts` only as it is, no subfolder
   - A path to a given subfolder location can be specified *only* under `GameData` (**v1.2**);
   for example: `GameData/MyMod/Plugins`. The client *must* check this path and abort the install
   if any attempts to traverse up directories are found (eg: `GameData/../Example`).

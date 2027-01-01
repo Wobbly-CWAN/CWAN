@@ -528,7 +528,7 @@ namespace CKAN.Instances
         /// <summary>Where players put script packs they made themselves</summary>
         private static readonly string[] packFolders = new string[]
         {
-            $"{GameInstance.CkanDirName}/scripts",
+            WobblyLife.ScriptsDir,
             $"{GameInstance.CkanDirName}/scripts-dev",
         };
 

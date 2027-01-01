@@ -193,8 +193,9 @@ so it comes from the release workflow.
   install BepInEx. Test on a copy of a real install, or create an empty
   `Wobbly Life_Data/Managed/Game.dll` in the fake folder.
 - Install targets: `GameRoot` (BepInEx itself), `BepInEx/plugins` (with an optional
-  subfolder) and `BepInEx/patchers`. `BepInEx/config` isn't a target because BepInEx
-  and the user write config files there.
+  subfolder), `BepInEx/patchers` and `CWAN/scripts` (WobblyScript's script packs; only
+  the folder itself, each pack brings its own). `BepInEx/config` isn't a target because BepInEx
+  and the user write config files there. `CWAN/scripts-dev` is the author's, never a target.
 - Known builds: `Core/builds-wobbly.json`, refreshed at run time from
   `builds.json` in [CWAN-meta](https://github.com/Wobbly-CWAN/CWAN-meta).
   Keep the two in sync when a game update ships.
@@ -205,8 +206,8 @@ so it comes from the release workflow.
   effect for users who untick the major.minor entry under compatible game versions.
   Use four parts to record what a mod was tested with, not to keep it off other
   patches of the same minor version.
-- Metadata that uses the `game_version*` names, four-part versions, `BepInEx/patchers`
-  or a subfolder of `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it when it inflates a
+- Metadata that uses the `game_version*` names, four-part versions, `BepInEx/patchers`,
+  `CWAN/scripts` or a subfolder of `BepInEx/plugins` needs `spec_version` v1.37. netkan sets it when it inflates a
   `.netkan`. `--validate-ckan` checks a `.ckan` as written, so a hand-written one must
   declare v1.37 itself.
 

@@ -32,6 +32,12 @@ namespace Tests.Data
         /// <summary>Comes with a settings file</summary>
         public const string SettingsMod = "SettingsMod-IL2CPP";
 
+        /// <summary>
+        /// A script pack: one entry for both editions, needs TestMod of either.
+        /// 1.1 drops server/old.lua and adds server/new.lua
+        /// </summary>
+        public const string Pack = "GameMode-Test";
+
         /// <param name="testModNeedsLoader">
         /// The oldest loader that TestMod 1.1 accepts, null for any
         /// </param>
@@ -100,6 +106,20 @@ namespace Tests.Data
                 new JArray(Stanza("find", "TestMod", "BepInEx/plugins")),
                 ("TestMod/TestMod.dll", Assembly("TestMod", "1.0.0")),
                 ("TestMod/big.assets",  Big()));
+
+            foreach (var (v, extra) in new[] { ("1.0", "old"), ("1.1", "new") })
+            {
+                Add(Pack, v,
+                    new JArray(new JObject()
+                    {
+                        { "any_of", new JArray(new JObject() { { "name", "TestMod" } },
+                                               new JObject() { { "name", TestMod } }) },
+                    }),
+                    new JArray(Stanza("find", "football", "CWAN/scripts")),
+                    ("football/wobblyscript.json",  Text($"{{ \"version\": \"{v}\" }}")),
+                    ("football/server/main.lua",    Text($"-- main {v}")),
+                    ($"football/server/{extra}.lua", Text($"-- {extra}")));
+            }
         }
 
         /// <summary>The BepInEx.cfg that a loader version ships</summary>
@@ -162,6 +182,12 @@ namespace Tests.Data
 
         private void Add(string identifier, string version, string depends, JArray install,
                          params (string path, byte[] content)[] files)
+            => Add(identifier, version,
+                   new JArray(new JObject() { { "name", depends } }),
+                   install, files);
+
+        private void Add(string identifier, string version, JArray depends, JArray install,
+                         params (string path, byte[] content)[] files)
         {
             var zip = Path.Combine(dir, $"{identifier}-{version}.zip");
             using (var stream = new ZipOutputStream(File.Create(zip)))
@@ -184,7 +210,7 @@ namespace Tests.Data
                 { "version",      version },
                 { "game_version", "1.2" },
                 { "download",     new Uri(zip).AbsoluteUri },
-                { "depends",      new JArray(new JObject() { { "name", depends } }) },
+                { "depends",      depends },
                 { "install",      install },
             }.ToString(Formatting.Indented);
             File.WriteAllText(Path.Combine(dir, $"{identifier}-{version}.ckan"), json);
